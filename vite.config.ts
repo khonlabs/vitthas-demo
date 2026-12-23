@@ -9,5 +9,5 @@ export default defineConfig(({ command }) => ({
   // ปลั๊กอินของ React ต้องอยู่หลัง TanStack Start
   plugins: [tailwindcss(), tanstackStart(), viteReact()],
   // รวม dependency ไว้ใน dist/server ตอน build เพื่อให้ image ไม่ต้องมี node_modules
-  environments: command === 'build' ? { ssr: { resolve: { noExternal: true } } } : {},
+  ...(command === 'build' && { environments: { ssr: { resolve: { noExternal: true } } } }),
 }))
