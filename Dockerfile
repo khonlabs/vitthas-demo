@@ -1,21 +1,19 @@
 # syntax=docker/dockerfile:1
 
-FROM node:24-alpine AS build
+FROM oven/bun:1.5.0-alpine AS build
 WORKDIR /app
-RUN npm install --global pnpm@10.28.0
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 COPY . .
-RUN pnpm build
-# pnpm ใช้ symlink จึงคัดลอกตัวจริงออกมา srvx ไม่มี dependency อื่น
-RUN cp -rL node_modules/srvx /srvx
+RUN bun run build
 
-FROM node:24-alpine
+FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000
-COPY --from=build /srvx ./srvx
+# server ถูกรวมเป็นไฟล์เดียวตอน build จึงต้องการแค่ srvx ซึ่งไม่มี dependency อื่น
+COPY --from=build /app/node_modules/srvx ./srvx
 COPY --from=build /app/dist ./dist
-USER node
+USER bun
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD wget -qO /dev/null "http://127.0.0.1:$PORT/setup" || exit 1
-CMD ["node", "srvx/bin/srvx.mjs", "serve", "--prod", "--dir", "dist/server", "--entry", "server.js", "--static", "../client"]
+CMD ["bun", "srvx/bin/srvx.mjs", "serve", "--prod", "--dir", "dist/server", "--entry", "server.js", "--static", "../client"]

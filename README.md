@@ -4,11 +4,13 @@ Demo หน้า Dashboard ของโครงงาน Developer-first Backe
 
 ## เริ่มใช้งาน
 
+ใช้ [Bun](https://bun.com) 1.5 ขึ้นไป
+
 ```sh
-pnpm install
-pnpm dev        # http://localhost:3000
-pnpm typecheck
-pnpm build
+bun install
+bun run dev      # http://localhost:3000
+bun run typecheck
+bun run build
 ```
 
 ## Deploy ด้วย Docker
@@ -18,7 +20,7 @@ docker build -t vitthas-demo .
 docker run --rm -p 3000:3000 vitthas-demo   # http://localhost:3000
 ```
 
-เปลี่ยนพอร์ตภายใน container ได้ด้วยตัวแปร `PORT` ค่าอื่นไม่ต้องตั้ง ถ้าจะรันโดยไม่ใช้ Docker ให้ใช้ `pnpm build` แล้ว `pnpm start`
+เปลี่ยนพอร์ตภายใน container ได้ด้วยตัวแปร `PORT` ค่าอื่นไม่ต้องตั้ง ถ้าจะรันโดยไม่ใช้ Docker ให้ใช้ `bun run build` แล้ว `bun run start`
 
 ## ลำดับที่แนะนำเวลาสาธิต
 
