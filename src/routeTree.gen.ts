@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as ProjectsRouteImport } from './routes/projects'
 import { Route as RequestsRouteImport } from './routes/requests'
 import { Route as SetupRouteImport } from './routes/setup'
 import { Route as DeploysIndexRouteImport } from './routes/deploys.index'
@@ -29,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
 const AlertsRoute = AlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RequestsRoute = RequestsRouteImport.update({
@@ -80,6 +86,7 @@ const TracesTraceIdRoute = TracesTraceIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/alerts': typeof AlertsRoute
+  '/projects': typeof ProjectsRoute
   '/requests': typeof RequestsRoute
   '/setup': typeof SetupRoute
   '/deploys/$deployId': typeof DeploysDeployIdRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/alerts': typeof AlertsRoute
+  '/projects': typeof ProjectsRoute
   '/requests': typeof RequestsRoute
   '/setup': typeof SetupRoute
   '/deploys/$deployId': typeof DeploysDeployIdRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/alerts': typeof AlertsRoute
+  '/projects': typeof ProjectsRoute
   '/requests': typeof RequestsRoute
   '/setup': typeof SetupRoute
   '/deploys/$deployId': typeof DeploysDeployIdRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/alerts'
+    | '/projects'
     | '/requests'
     | '/setup'
     | '/deploys/$deployId'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/alerts'
+    | '/projects'
     | '/requests'
     | '/setup'
     | '/deploys/$deployId'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/alerts'
+    | '/projects'
     | '/requests'
     | '/setup'
     | '/deploys/$deployId'
@@ -162,6 +174,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AlertsRoute: typeof AlertsRoute
+  ProjectsRoute: typeof ProjectsRoute
   RequestsRoute: typeof RequestsRoute
   SetupRoute: typeof SetupRoute
   DeploysDeployIdRoute: typeof DeploysDeployIdRoute
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts'
       fullPath: '/alerts'
       preLoaderRoute: typeof AlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/requests': {
@@ -258,6 +278,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AlertsRoute: AlertsRoute,
+  ProjectsRoute: ProjectsRoute,
   RequestsRoute: RequestsRoute,
   SetupRoute: SetupRoute,
   DeploysDeployIdRoute: DeploysDeployIdRoute,

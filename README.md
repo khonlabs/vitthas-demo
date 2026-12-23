@@ -33,14 +33,14 @@ docker run --rm -p 3000:3000 vitthas-demo   # http://localhost:3000
 
 ## โครงสร้าง
 
-| ที่อยู่ | หน้าที่ |
-| --- | --- |
-| `src/schemas.ts` | Zod schema ของข้อมูล ฟอร์ม และ search params |
-| `src/mocks/` | สร้าง trace จำลอง 14,000 รายการแบบ deterministic แล้วคำนวณทุกตัวเลขจากชุดนี้ |
-| `src/lib/api.ts` | จุดเดียวที่หน้าจออ่านข้อมูล เปลี่ยนเป็น `fetch()` ตรงนี้เมื่อมี Query API |
-| `src/lib/queries.ts` | query options ของ TanStack Query |
-| `src/lib/fingerprint.ts` | ตัดค่าที่เปลี่ยนไปออกจากข้อความแล้วสร้าง fingerprint |
-| `src/stores/ui.ts` | สถานะ UI ใน Zustand (ธีม ช่วงเวลา บริการ มุมมอง trace) |
-| `src/routes/` | หน้าต่าง ๆ |
+| ที่อยู่                      | หน้าที่                                                                  |
+| ------------------------ | --------------------------------------------------------------------- |
+| `src/schemas.ts`         | Zod schema ของข้อมูล ฟอร์ม และ search params                             |
+| `src/mocks/`             | สร้าง trace จำลอง 14,000 รายการแบบ deterministic แล้วคำนวณทุกตัวเลขจากชุดนี้ |
+| `src/lib/api.ts`         | จุดเดียวที่หน้าจออ่านข้อมูล เปลี่ยนเป็น `fetch()` ตรงนี้เมื่อมี Query API             |
+| `src/lib/queries.ts`     | query options ของ TanStack Query                                      |
+| `src/lib/fingerprint.ts` | ตัดค่าที่เปลี่ยนไปออกจากข้อความแล้วสร้าง fingerprint                           |
+| `src/stores/ui.ts`       | สถานะ UI ใน Zustand (ธีม ช่วงเวลา บริการ มุมมอง trace)                    |
+| `src/routes/`            | หน้าต่าง ๆ                                                              |
 
 เวลาปัจจุบันของ demo ถูกตรึงไว้ที่ 24 ธ.ค. 2569 10:30 น. (`NOW` ใน `src/mocks/fixtures.ts`) สิ่งที่แก้ในหน้าจอ เช่น สถานะข้อผิดพลาดหรือกฎแจ้งเตือน จะกลับเป็นค่าเดิมเมื่อโหลดหน้าใหม่

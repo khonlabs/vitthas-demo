@@ -3,7 +3,19 @@
   "style": "base-nova",
   "rsc": false,
   "tsx": true,
-  "tailwind": { "config": "", "css": "src/styles.css", "baseColor": "neutral", "cssVariables": true, "prefix": "" },
+  "tailwind": {
+    "config": "",
+    "css": "src/styles.css",
+    "baseColor": "neutral",
+    "cssVariables": true,
+    "prefix": ""
+  },
   "iconLibrary": "lucide",
-  "aliases": { "components": "~/components", "ui": "~/components/ui", "utils": "~/lib/utils", "lib": "~/lib", "hooks": "~/hooks" }
+  "aliases": {
+    "components": "~/components",
+    "ui": "~/components/ui",
+    "utils": "~/lib/utils",
+    "lib": "~/lib",
+    "hooks": "~/hooks"
+  }
 }

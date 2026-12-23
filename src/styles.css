@@ -1,36 +1,48 @@
-@import 'tailwindcss';
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
-@import '@fontsource-variable/ibm-plex-sans';
-@import '@fontsource/ibm-plex-sans-thai/400.css';
-@import '@fontsource/ibm-plex-sans-thai/500.css';
-@import '@fontsource/ibm-plex-sans-thai/600.css';
-@import '@fontsource/ibm-plex-mono/400.css';
-@import '@fontsource/ibm-plex-mono/500.css';
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/anuphan";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
-@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 :root {
-  /* ชื่อ token หลักตามแบบ shadcn/ui เพื่อให้ component ที่ติดตั้งใช้ธีมเดียวกัน */
   color-scheme: light;
-  --background: #f3f6f5;
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: #0c1f1e;
   --card: #ffffff;
-  --muted: #eaefed;
-  --foreground: #13201e;
-  --muted-foreground: #566562;
-  --border: #dce3e1;
-  --axis: #b9c4c1;
-  --primary: #006664;
-  --accent: #dcecea;
+  --popover: #ffffff;
+  --muted: #f1f5f4;
+  --muted-foreground: #566967;
+  --accent: #e0f0ed;
+  --border: #e0e8e6;
+  --input: #cfdad7;
+  --primary: #00706a;
   --primary-foreground: #ffffff;
-  --bar: #a9bab7;
+
+  --sidebar: #0b2f2d;
+  --sidebar-foreground: #b4cfcb;
+  --sidebar-accent: #17453f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1c4742;
+  --sidebar-brand: #6fe0cd;
+
+  /* สถานะ ใช้คู่กับไอคอนและข้อความเสมอ */
   --critical: #dc3c3d;
   --critical-ink: #b3262b;
-  --critical-soft: #fbe9e8;
-  --good-ink: #006c10;
-  --good-soft: #e2f3e4;
+  --critical-soft: #fdeceb;
+  --good-ink: #00701d;
+  --good-soft: #e3f5e6;
   --warn-ink: #7a5000;
-  --warn-soft: #fdf0d2;
+  --warn-soft: #fdf1d5;
+
+  /* กราฟ */
+  --axis: #b5c3c0;
+  --dot: #8fa8a4;
+  --bar: #b3c6c2;
 
   /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
   --l-request: #93a19e;
@@ -42,26 +54,37 @@
   --l-db: #008a17;
   --l-external: #6a4ce2;
 }
-[data-theme='dark'] {
+
+[data-theme="dark"] {
   color-scheme: dark;
-  --background: #0c1211;
-  --card: #141c1b;
-  --muted: #1d2826;
-  --foreground: #e7eeec;
-  --muted-foreground: #9aaaa7;
-  --border: #273331;
-  --axis: #445451;
-  --primary: #55bdb7;
-  --accent: #17322f;
-  --primary-foreground: #06201e;
-  --bar: #566865;
-  --critical: #e25152;
-  --critical-ink: #ff9a96;
-  --critical-soft: #381b1c;
-  --good-ink: #6fd07a;
-  --good-soft: #15301a;
+  --background: #0c1413;
+  --foreground: #e6efed;
+  --card: #121c1b;
+  --popover: #172322;
+  --muted: #1a2625;
+  --muted-foreground: #97aaa7;
+  --accent: #16332f;
+  --border: #22302e;
+  --input: #33443f;
+  --primary: #5cc9bd;
+  --primary-foreground: #04211e;
+
+  --sidebar: #091010;
+  --sidebar-foreground: #9db2ae;
+  --sidebar-accent: #15302c;
+  --sidebar-border: #1a2726;
+
+  --critical: #e8595a;
+  --critical-ink: #ff9d99;
+  --critical-soft: #3a1c1d;
+  --good-ink: #74d580;
+  --good-soft: #15321a;
   --warn-ink: #f5c65c;
-  --warn-soft: #35290f;
+  --warn-soft: #372b10;
+
+  --axis: #465753;
+  --dot: #5d7672;
+  --bar: #4a5f5b;
 
   --l-request: #6f7f7c;
   --l-middleware: #338ced;
@@ -74,16 +97,19 @@
 }
 
 @theme inline {
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.5rem;
-  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Thai', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Thai', ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Anuphan Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Anuphan Variable", ui-monospace, monospace;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--foreground);
-  --color-popover: var(--card);
+  --color-popover: var(--popover);
   --color-popover-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
@@ -95,8 +121,18 @@
   --color-accent-foreground: var(--foreground);
   --color-destructive: var(--critical);
   --color-border: var(--border);
-  --color-input: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--primary);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-brand);
+  --color-sidebar-primary-foreground: var(--sidebar);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-brand);
+
   --color-axis: var(--axis);
   --color-critical: var(--critical);
   --color-critical-ink: var(--critical-ink);
@@ -108,31 +144,91 @@
 }
 
 @layer base {
-  body {
-    @apply bg-background text-foreground font-sans text-sm leading-relaxed antialiased;
+  * {
+    @apply border-border;
   }
-  h1, h2, h3 {
+  body {
+    @apply bg-background font-sans text-sm leading-relaxed text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
     text-wrap: balance;
   }
-  button:not(:disabled), select, summary, [role='button'] {
+  a,
+  button,
+  summary,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  [role="combobox"] {
+    -webkit-tap-highlight-color: transparent;
     cursor: pointer;
   }
-  :focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
-  }
-  input, select {
-    @apply border-border bg-card text-foreground h-9 rounded-md border px-2.5;
-  }
-  th {
-    @apply text-muted-foreground font-medium;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    * { animation: none !important; transition: none !important; }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 25%, transparent);
   }
 }
 
-/* แถวตารางที่คลิกได้ทั้งแถว: ลิงก์ในแถวขยายพื้นที่คลิกด้วย ::after */
+/* แถวที่คลิกได้ทั้งแถว: ลิงก์หลักของแถวขยายพื้นที่คลิกด้วย ::after */
 @utility row-link {
-  &::after { content: ''; position: absolute; inset: 0; }
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::after {
+    outline: 2px solid var(--ring, var(--primary));
+    outline-offset: -2px;
+  }
+}
+
+/* เปลี่ยนหน้า: เฉพาะเนื้อหาจางเข้าและขยับเล็กน้อย เมนูกับแถบบนอยู่นิ่ง */
+@layer utilities {
+  .page-surface {
+    view-transition-name: page;
+  }
+}
+::view-transition-group(*),
+::view-transition-image-pair(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-old(page) {
+  animation: page-out 90ms ease-in both;
+}
+::view-transition-new(page) {
+  animation: page-in 260ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,24 +1,86 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import type { Range, RequestsSearch, SamplingPolicy, Scope } from '~/schemas'
+import type { AlertCondition, Range, RequestsSearch, SamplingPolicy, Scope } from '~/schemas'
 import { api } from './api'
 
+/** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง */
 const keep = { placeholderData: keepPreviousData } as const
 
+/** key ทุกตัวของข้อมูลในโปรเจคขึ้นต้นด้วยชนิด เพื่อ invalidate ทั้งกลุ่มได้ */
 export const queries = {
-  overview: (scope: Scope) => queryOptions({ queryKey: ['overview', scope], queryFn: () => api.overview(scope), ...keep }),
-  routes: (scope: Scope) => queryOptions({ queryKey: ['routes', scope], queryFn: () => api.routes(scope), ...keep }),
-  route: (id: string, range: Range) =>
-    queryOptions({ queryKey: ['route', id, range], queryFn: () => api.route(id, range) }),
+  /** รายชื่อโปรเจค บริการ และ route เปลี่ยนน้อยมาก โหลดครั้งเดียวที่ root */
+  projects: () =>
+    queryOptions({ queryKey: ['projects'], queryFn: api.projects, staleTime: Number.POSITIVE_INFINITY }),
+  projectSummaries: (range: Range) =>
+    queryOptions({
+      queryKey: ['project-summaries', range],
+      queryFn: () => api.projectSummaries(range),
+      ...keep,
+    }),
+
+  overview: (scope: Scope) =>
+    queryOptions({ queryKey: ['overview', scope], queryFn: () => api.overview(scope), ...keep }),
+  timeline: (scope: Scope, routeId?: string) =>
+    queryOptions({
+      queryKey: ['timeline', scope, routeId],
+      queryFn: () => api.timeline(scope, routeId),
+      ...keep,
+    }),
+  points: (scope: Scope, routeId?: string) =>
+    queryOptions({
+      queryKey: ['points', scope, routeId],
+      queryFn: () => api.points(scope, routeId),
+      ...keep,
+    }),
+  routes: (scope: Scope) =>
+    queryOptions({ queryKey: ['routes', scope], queryFn: () => api.routes(scope), ...keep }),
+  route: (project: string, id: string, range: Range) =>
+    queryOptions({
+      queryKey: ['route', project, id, range],
+      queryFn: () => api.route(project, id, range),
+      ...keep,
+    }),
   requests: (scope: Scope, search: RequestsSearch) =>
-    queryOptions({ queryKey: ['requests', scope, search], queryFn: () => api.requests(scope, search), ...keep }),
-  trace: (id: string) => queryOptions({ queryKey: ['trace', id], queryFn: () => api.trace(id) }),
-  errors: (service: Scope['service']) =>
-    queryOptions({ queryKey: ['errors', 'list', service], queryFn: () => api.errors(service), ...keep }),
-  error: (fp: string) => queryOptions({ queryKey: ['errors', 'detail', fp], queryFn: () => api.error(fp) }),
-  deploys: (service: Scope['service']) =>
-    queryOptions({ queryKey: ['deploys', 'list', service], queryFn: () => api.deploys(service), ...keep }),
-  deploy: (id: string) => queryOptions({ queryKey: ['deploys', 'detail', id], queryFn: () => api.deploy(id) }),
-  alerts: () => queryOptions({ queryKey: ['alerts'], queryFn: api.alerts }),
-  sampling: (policy: SamplingPolicy) =>
-    queryOptions({ queryKey: ['sampling', policy], queryFn: () => api.sampling(policy), ...keep }),
+    queryOptions({
+      queryKey: ['requests', scope, search],
+      queryFn: () => api.requests(scope, search),
+      ...keep,
+    }),
+  trace: (project: string, id: string) =>
+    queryOptions({ queryKey: ['trace', project, id], queryFn: () => api.trace(project, id) }),
+
+  errors: (project: string, service = 'all') =>
+    queryOptions({
+      queryKey: ['errors', project, 'list', service],
+      queryFn: () => api.errors(project, service),
+      ...keep,
+    }),
+  error: (project: string, fingerprint: string) =>
+    queryOptions({
+      queryKey: ['errors', project, 'detail', fingerprint],
+      queryFn: () => api.error(project, fingerprint),
+    }),
+
+  deploys: (project: string, service = 'all') =>
+    queryOptions({
+      queryKey: ['deploys', project, 'list', service],
+      queryFn: () => api.deploys(project, service),
+      ...keep,
+    }),
+  deploy: (project: string, id: string) =>
+    queryOptions({ queryKey: ['deploys', project, 'detail', id], queryFn: () => api.deploy(project, id) }),
+
+  alerts: (project: string) =>
+    queryOptions({ queryKey: ['alerts', project], queryFn: () => api.alerts(project) }),
+  alertPreview: (project: string, rule: AlertCondition) =>
+    queryOptions({
+      queryKey: ['alert-preview', project, rule],
+      queryFn: () => api.previewAlert(project, rule),
+      ...keep,
+    }),
+  sampling: (project: string, policy: SamplingPolicy) =>
+    queryOptions({
+      queryKey: ['sampling', project, policy],
+      queryFn: () => api.sampling(project, policy),
+      ...keep,
+    }),
 }

@@ -1,0 +1,12 @@
+import { createFileRoute } from '@tanstack/react-router'
+import { ProjectsPage } from '~/features/projects/projects-page'
+import { queries } from '~/lib/queries'
+import { scopeOf } from '~/lib/scope'
+
+export const Route = createFileRoute('/projects')({
+  staticData: { scope: { range: true } },
+  loaderDeps: ({ search }) => ({ range: scopeOf(search).range }),
+  loader: ({ context, deps }) => context.queryClient.ensureQueryData(queries.projectSummaries(deps.range)),
+  head: () => ({ meta: [{ title: 'โปรเจคทั้งหมด | Vitthas' }] }),
+  component: ProjectsPage,
+})

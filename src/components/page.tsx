@@ -1,0 +1,73 @@
+import { createLink } from '@tanstack/react-router'
+import { cn } from 'cn'
+import { ChevronLeft } from 'lucide-react'
+import type { ComponentProps, ReactNode } from 'react'
+
+/** ลิงก์ในเนื้อหา ตรวจ type ของ to, params, search เหมือน Link ปกติ */
+export const TextLink = createLink(({ className, ...props }: ComponentProps<'a'>) => (
+  <a
+    {...props}
+    className={cn(
+      'font-medium text-primary underline-offset-4 hover:underline focus-visible:underline',
+      className,
+    )}
+  />
+))
+
+export const BackLink = createLink(({ className, children, ...props }: ComponentProps<'a'>) => (
+  <a
+    {...props}
+    className={cn(
+      'group/back -ml-1 mb-2 inline-flex items-center gap-0.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground',
+      className,
+    )}
+  >
+    <ChevronLeft className="size-4 transition-transform group-hover/back:-translate-x-0.5" aria-hidden />
+    {children}
+  </a>
+))
+
+type PageHeaderProps = { title: ReactNode; note?: ReactNode; back?: ReactNode; actions?: ReactNode }
+
+export function PageHeader({ title, note, back, actions }: PageHeaderProps) {
+  return (
+    <header className="mb-6">
+      {back}
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-[1.625rem] leading-[1.3] font-semibold tracking-[-0.01em] break-words">
+            {title}
+          </h1>
+          {note && <div className="mt-1 max-w-[80ch] text-[15px] text-muted-foreground">{note}</div>}
+        </div>
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      </div>
+    </header>
+  )
+}
+
+type SectionProps = Omit<ComponentProps<'section'>, 'title'> & {
+  title: ReactNode
+  note?: ReactNode
+  actions?: ReactNode
+}
+
+export function Section({ title, note, actions, className, children, ...props }: SectionProps) {
+  return (
+    <section className={cn('min-w-0', className)} {...props}>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="min-w-0">
+          <h2 className="text-[17px] leading-snug font-semibold">{title}</h2>
+          {note && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{note}</p>}
+        </div>
+        {actions}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+/** พื้นผิวของเนื้อหาที่เป็นชิ้นเดียว เช่น ตาราง กราฟ หรือแผงรายละเอียด */
+export function Panel({ className, ...props }: ComponentProps<'div'>) {
+  return <div className={cn('overflow-hidden rounded-xl border bg-card', className)} {...props} />
+}

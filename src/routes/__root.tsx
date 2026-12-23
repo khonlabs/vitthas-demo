@@ -1,21 +1,49 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
-import { useEffect, type ReactNode } from 'react'
-import { Shell } from '~/components/shell'
-import { Empty, TextLink } from '~/components/common'
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  notFound,
+  Outlet,
+  retainSearchParams,
+  Scripts,
+} from '@tanstack/react-router'
+import { Compass, Unplug } from 'lucide-react'
+import { domMax, LazyMotion, MotionConfig } from 'motion/react'
+import type { ReactNode } from 'react'
+import { TextLink } from '~/components/page'
+import { AppSidebar } from '~/components/shell/app-sidebar'
+import { CommandMenu } from '~/components/shell/command-menu'
+import { Topbar } from '~/components/shell/topbar'
+import { EmptyState } from '~/components/states'
+import { Button } from '~/components/ui/button'
+import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar'
+import { Toaster } from '~/components/ui/sonner'
+import { TooltipProvider } from '~/components/ui/tooltip'
+import { themeScript, useThemeSync } from '~/hooks/use-theme-sync'
+import { queries } from '~/lib/queries'
+import { scopeOf } from '~/lib/scope'
+import { ScopeSearchSchema } from '~/schemas'
 import { useUi } from '~/stores/ui'
 import css from '~/styles.css?url'
 
-// อ่านธีมที่บันทึกไว้ก่อนวาดหน้าแรก กันหน้าจอกระพริบ
-const themeScript = `try{document.documentElement.dataset.theme=JSON.parse(localStorage.getItem('vitthas-ui')).state.theme}catch{}`
-
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  validateSearch: ScopeSearchSchema,
+  // ตัวกรองติดไปทุกหน้าโดยลิงก์ไม่ต้องส่งเอง
+  search: { middlewares: [retainSearchParams(['project', 'range', 'service'])] },
+  loaderDeps: ({ search }) => ({ project: scopeOf(search).project }),
+  loader: async ({ context, deps }) => {
+    const projects = await context.queryClient.ensureQueryData(queries.projects())
+    if (!projects.some((p) => p.id === deps.project)) throw notFound()
+  },
   head: () => ({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
       { title: 'Vitthas' },
-      { name: 'description', content: 'ระบบสังเกตการณ์แบ็กเอนด์ที่เข้าใจโครงสร้างของ Express, Fastify และ NestJS' },
+      {
+        name: 'description',
+        content: 'ระบบสังเกตการณ์แบ็กเอนด์ที่เข้าใจโครงสร้างของเฟรมเวิร์กที่คุณใช้',
+      },
     ],
     links: [{ rel: 'stylesheet', href: css }],
     scripts: [{ children: themeScript }],
@@ -23,31 +51,69 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: Document,
   component: App,
   notFoundComponent: () => (
-    <Empty title="ไม่พบสิ่งที่คุณเปิด">ลิงก์อาจพิมพ์ผิดหรือข้อมูลถูกลบไปแล้ว <TextLink to="/">กลับไปหน้าภาพรวม</TextLink></Empty>
+    <EmptyState
+      icon={Compass}
+      title="ไม่พบสิ่งที่คุณเปิด"
+      action={
+        <TextLink to="/" search={{ project: undefined }}>
+          กลับไปหน้าภาพรวม
+        </TextLink>
+      }
+    >
+      ลิงก์อาจพิมพ์ผิดหรือข้อมูลถูกลบไปแล้ว
+    </EmptyState>
   ),
   errorComponent: ({ reset }) => (
-    <Empty title="แสดงหน้านี้ไม่ได้">
-      <button type="button" className="underline" onClick={reset}>ลองอีกครั้ง</button>
-    </Empty>
+    <EmptyState icon={Unplug} title="แสดงหน้านี้ไม่ได้" action={<Button onClick={reset}>ลองอีกครั้ง</Button>}>
+      โหลดข้อมูลไม่สำเร็จ
+    </EmptyState>
   ),
 })
 
 function App() {
-  useEffect(() => {
-    const apply = () => { document.documentElement.dataset.theme = useUi.getState().theme }
-    // persist จะไม่มีค่าเมื่อเบราว์เซอร์ปิด localStorage
-    void useUi.persist?.rehydrate()
-    apply()
-    return useUi.subscribe(apply)
-  }, [])
-  return <Shell><Outlet /></Shell>
+  useThemeSync()
+  const sidebarOpen = useUi((s) => s.sidebarOpen)
+  const setSidebarOpen = useUi((s) => s.setSidebarOpen)
+  return (
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <TooltipProvider>
+          <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
+            <a
+              href="#main"
+              className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+            >
+              ข้ามไปเนื้อหา
+            </a>
+            <AppSidebar />
+            <SidebarInset className="min-w-0">
+              <Topbar />
+              <div
+                id="main"
+                className="page-surface mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-16 sm:px-6 lg:px-8"
+              >
+                <Outlet />
+              </div>
+            </SidebarInset>
+            <CommandMenu />
+          </SidebarProvider>
+          <Toaster position="bottom-right" />
+        </TooltipProvider>
+      </MotionConfig>
+    </LazyMotion>
+  )
 }
 
 function Document({ children }: { children: ReactNode }) {
   return (
     <html lang="th" suppressHydrationWarning>
-      <head><HeadContent /></head>
-      <body>{children}<Scripts /></body>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        {children}
+        <Scripts />
+      </body>
     </html>
   )
 }
