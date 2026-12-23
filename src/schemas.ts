@@ -2,10 +2,20 @@ import { z } from 'zod'
 
 /* ---------- ค่าพื้นฐาน ---------- */
 
-export const FrameworkSchema = z.enum(['express', 'fastify', 'nestjs'])
+export const FrameworkSchema = z.enum([
+  'express',
+  'fastify',
+  'nestjs',
+  'hono',
+  'elysia',
+  'gin',
+  'fiber',
+  'laravel',
+  'spring',
+])
 export type Framework = z.infer<typeof FrameworkSchema>
 
-export const ServiceIdSchema = z.enum(['gateway', 'catalog-api', 'orders-api', 'worker'])
+export const ServiceIdSchema = z.string()
 export type ServiceId = z.infer<typeof ServiceIdSchema>
 
 /** ชั้นกลางที่ทุก adapter แปลงมาหา (attribute `fw.layer`) */
@@ -25,10 +35,39 @@ export const RangeSchema = z.enum(['1h', '6h', '24h'])
 export type Range = z.infer<typeof RangeSchema>
 
 export const ScopeSchema = z.object({
+  project: z.string(),
   range: RangeSchema,
-  service: z.union([z.literal('all'), ServiceIdSchema]),
+  /** 'all' หรือรหัสบริการในโปรเจกต์ */
+  service: ServiceIdSchema,
 })
 export type Scope = z.infer<typeof ScopeSchema>
+
+/** ตัวกรองที่ทุกหน้าใช้ร่วมกัน อยู่ใน URL จึงแชร์ลิงก์แล้วเห็นภาพเดียวกัน */
+export const ScopeSearchSchema = z.object({
+  project: z.string().optional().catch(undefined),
+  range: RangeSchema.optional().catch(undefined),
+  service: ServiceIdSchema.optional().catch(undefined),
+})
+export type ScopeSearch = z.infer<typeof ScopeSearchSchema>
+
+export const ProjectSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string(),
+  services: z.array(
+    z.object({ id: ServiceIdSchema, framework: FrameworkSchema, kind: z.enum(['http', 'worker']) }),
+  ),
+  routes: z.array(
+    z.object({
+      id: z.string(),
+      method: z.string(),
+      path: z.string(),
+      service: ServiceIdSchema,
+      via: z.array(ServiceIdSchema),
+    }),
+  ),
+})
+export type Project = z.infer<typeof ProjectSchema>
 
 const LayerTimesSchema = z.record(LayerSchema, z.number())
 export type LayerTimes = z.infer<typeof LayerTimesSchema>
@@ -106,8 +145,9 @@ export const RouteCompareSchema = z.object({
   path: z.string(),
   before: z.object({ count: z.number(), p95: z.number(), errorRate: z.number(), layers: LayerTimesSchema }),
   after: z.object({ count: z.number(), p95: z.number(), errorRate: z.number(), layers: LayerTimesSchema }),
-  verdict: z.enum(['slower', 'faster', 'errors', 'same']),
-  /** ชั้นที่เวลาเปลี่ยนมากที่สุด และสัดส่วนของการเปลี่ยนแปลงทั้งหมด */
+  /** unsure คือคำขอน้อยเกินกว่าจะสรุป */
+  verdict: z.enum(['slower', 'faster', 'errors', 'same', 'unsure']),
+  /** ชั้นที่เวลาเฉลี่ยเปลี่ยนมากที่สุด */
   topLayer: LayerSchema,
   topLayerDelta: z.number(),
 })
@@ -116,8 +156,12 @@ export type RouteCompare = z.infer<typeof RouteCompareSchema>
 export const DeployDetailSchema = z.object({
   deploy: DeploySchema,
   windowMinutes: z.number(),
+  /** สั้นกว่า windowMinutes เมื่อเพิ่ง deploy ไปไม่นาน */
+  afterMinutes: z.number(),
   routes: z.array(RouteCompareSchema),
-  newErrors: z.array(z.object({ fingerprint: z.string(), type: z.string(), message: z.string(), count: z.number() })),
+  newErrors: z.array(
+    z.object({ fingerprint: z.string(), type: z.string(), message: z.string(), count: z.number() }),
+  ),
 })
 export type DeployDetail = z.infer<typeof DeployDetailSchema>
 
@@ -158,23 +202,50 @@ export const InsightSchema = z.object({
 })
 export type Insight = z.infer<typeof InsightSchema>
 
+/** จุดบนกราฟ หนึ่งจุดคือหนึ่งคำขอ เก็บเป็นคอลัมน์เพื่อให้เล็กและวาดได้เร็ว */
+export const PointsSchema = z.object({
+  routes: z.array(z.string()),
+  id: z.array(z.string()),
+  ts: z.array(z.number()),
+  duration: z.array(z.number()),
+  /** ลำดับใน routes */
+  route: z.array(z.number()),
+  status: z.array(z.number()),
+})
+export type Points = z.infer<typeof PointsSchema>
+
+/** สถิติรายช่วงเวลาและ deploy ที่เกิดในช่วงเดียวกัน */
+export const TimelineSchema = z.object({
+  buckets: z.array(BucketSchema),
+  bucketMs: z.number(),
+  deploys: z.array(DeploySchema),
+})
+
 export const OverviewSchema = z.object({
   stats: StatsSchema,
   previous: StatsSchema.nullable(),
-  buckets: z.array(BucketSchema),
-  bucketMs: z.number(),
-  deploys: z.array(DeploySchema),
   insights: z.array(InsightSchema),
   services: z.array(
-    StatsSchema.extend({ service: ServiceIdSchema, framework: FrameworkSchema, version: z.string(), layers: LayerTimesSchema }),
+    StatsSchema.extend({
+      service: ServiceIdSchema,
+      framework: FrameworkSchema,
+      version: z.string(),
+      layers: LayerTimesSchema,
+    }),
   ),
 })
 
+export const ProjectSummarySchema = z.object({
+  id: z.string(),
+  stats: StatsSchema,
+  trend: z.array(z.number().nullable()),
+  openErrors: z.number(),
+  insights: z.array(InsightSchema),
+})
+export type ProjectSummary = z.infer<typeof ProjectSummarySchema>
+
 export const RouteDetailSchema = z.object({
   route: RouteStatsSchema,
-  buckets: z.array(BucketSchema),
-  bucketMs: z.number(),
-  deploys: z.array(DeploySchema),
   slowest: z.array(TraceSummarySchema),
   failed: z.array(TraceSummarySchema),
 })
@@ -186,14 +257,23 @@ export const RoutesSearchSchema = z.object({
   sort: z.enum(['count', 'p50', 'p95', 'errorRate']).optional().catch(undefined),
 })
 
+export type RoutesSearch = z.infer<typeof RoutesSearchSchema>
+
 export const RequestsSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
   status: z.enum(['ok', '4xx', 'error']).optional().catch(undefined),
   route: z.string().optional().catch(undefined),
   sort: z.enum(['recent', 'slow']).optional().catch(undefined),
   page: z.number().int().min(1).optional().catch(undefined),
+  /** พื้นที่ที่ลากเลือกบนกราฟ: ช่วงเวลาและช่วง latency */
+  from: z.number().optional().catch(undefined),
+  to: z.number().optional().catch(undefined),
+  min: z.number().optional().catch(undefined),
+  max: z.number().optional().catch(undefined),
 })
 export type RequestsSearch = z.infer<typeof RequestsSearchSchema>
+/** ตัวกรองที่กราฟและรายการใช้ร่วมกัน จึงเป็นคำขอชุดเดียวกันเสมอ */
+export type RequestFilter = Pick<RequestsSearch, 'q' | 'status' | 'route'>
 
 export const RequestsPageSchema = z.object({
   total: z.number(),
@@ -265,12 +345,16 @@ export const AlertInputSchema = z
     target: z.string().trim(),
   })
   .superRefine((v, ctx) => {
-    const ok = v.channel === 'email' ? z.email().safeParse(v.target).success : z.url().safeParse(v.target).success
+    const ok =
+      v.channel === 'email' ? z.email().safeParse(v.target).success : z.url().safeParse(v.target).success
     if (!ok)
       ctx.addIssue({
         code: 'custom',
         path: ['target'],
-        message: v.channel === 'email' ? 'ใส่อีเมลให้ถูกต้อง เช่น dev@example.com' : 'ใส่ URL ให้ครบ เช่น https://example.com/hook',
+        message:
+          v.channel === 'email'
+            ? 'ใส่อีเมลให้ถูกต้อง เช่น dev@example.com'
+            : 'ใส่ URL ให้ครบ เช่น https://example.com/hook',
       })
     if (v.metric === 'errorRate' && v.threshold > 100)
       ctx.addIssue({ code: 'custom', path: ['threshold'], message: 'อัตราข้อผิดพลาดต้องไม่เกิน 100%' })
@@ -278,6 +362,7 @@ export const AlertInputSchema = z
 export type AlertInput = z.infer<typeof AlertInputSchema>
 
 export const AlertIncidentSchema = z.object({
+  /** เวลาที่กฎเริ่มแจ้งเตือน */
   start: z.number(),
   end: z.number().nullable(),
   peak: z.number(),
@@ -296,8 +381,28 @@ export const AlertRuleSchema = z.object({
   current: z.number().nullable(),
   firing: z.boolean(),
   incidents: z.array(AlertIncidentSchema),
+  series: z.array(z.object({ ts: z.number(), value: z.number().nullable() })),
 })
 export type AlertRule = z.infer<typeof AlertRuleSchema>
+
+/** ผลการประเมินย้อนหลังของกฎที่ยังไม่ได้บันทึก */
+export const AlertConditionSchema = z.object({
+  metric: AlertMetricSchema,
+  routeId: z.string(),
+  threshold: z.number().positive(),
+  windowMinutes: z.number().int().positive(),
+})
+export type AlertCondition = z.infer<typeof AlertConditionSchema>
+export const AlertPreviewSchema = AlertRuleSchema.pick({
+  current: true,
+  firing: true,
+  incidents: true,
+  series: true,
+}).extend({
+  /** เงื่อนไขที่ใช้ประเมินชุดนี้ */
+  condition: AlertConditionSchema,
+})
+export type AlertPreview = z.infer<typeof AlertPreviewSchema>
 
 /* ---------- sampling ---------- */
 
@@ -317,3 +422,4 @@ export const SamplingResultSchema = z.object({
   errorsTotal: z.number(),
   errorsLost: z.number(),
 })
+export type SamplingResult = z.infer<typeof SamplingResultSchema>

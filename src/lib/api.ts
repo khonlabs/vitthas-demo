@@ -1,39 +1,100 @@
 import { notFound } from '@tanstack/react-router'
 import { z } from 'zod'
+import * as alerts from '~/mocks/alerts'
 import * as db from '~/mocks/db'
+import * as deploys from '~/mocks/deploys'
+import * as errors from '~/mocks/errors'
+import { findProject } from '~/mocks/projects'
+import type { ProjectDef } from '~/mocks/projects/types'
 import {
-  AlertInputSchema, AlertRuleSchema, DeployDetailSchema, ErrorDetailSchema, ErrorGroupSchema, OverviewSchema,
-  RequestsPageSchema, RouteDetailSchema, RouteStatsSchema, SamplingPolicySchema, SamplingResultSchema, TraceDetailSchema,
-  type AlertInput, type ErrorStatus, type Range, type RequestsSearch, type SamplingPolicy, type Scope,
+  type AlertCondition,
+  type AlertInput,
+  AlertInputSchema,
+  AlertPreviewSchema,
+  AlertRuleSchema,
+  DeployDetailSchema,
+  ErrorDetailSchema,
+  ErrorGroupSchema,
+  type ErrorStatus,
+  OverviewSchema,
+  PointsSchema,
+  ProjectSchema,
+  ProjectSummarySchema,
+  type Range,
+  type RequestFilter,
+  RequestsPageSchema,
+  type RequestsSearch,
+  RouteDetailSchema,
+  RouteStatsSchema,
+  type SamplingPolicy,
+  SamplingPolicySchema,
+  SamplingResultSchema,
+  type Scope,
+  TimelineSchema,
+  TraceDetailSchema,
 } from '~/schemas'
 
-/**
+/*
  * จุดเดียวที่หน้าจอคุยกับข้อมูล เมื่อมี Query API แล้วให้เปลี่ยนไส้ในเป็น fetch()
  * โดยคง schema เดิมไว้ หน้าจอจะไม่ต้องแก้
  */
+
+const LATENCY_MS = 120
+
 async function respond<S extends z.ZodType>(schema: S, read: () => unknown): Promise<z.output<S>> {
-  await new Promise((r) => setTimeout(r, 120))
+  await new Promise((resolve) => setTimeout(resolve, LATENCY_MS))
   const data = read()
   if (data === null) throw notFound()
   return schema.parse(data)
 }
 
+/** ทรัพยากรที่อยู่ในโปรเจกต์ ไม่พบโปรเจกต์ถือว่าไม่พบข้อมูล */
+const within = <S extends z.ZodType>(schema: S, projectId: string, read: (project: ProjectDef) => unknown) =>
+  respond(schema, () => {
+    const project = findProject(projectId)
+    return project ? read(project) : null
+  })
+
+const Done = z.undefined()
+
 export const api = {
-  overview: (scope: Scope) => respond(OverviewSchema, () => db.getOverview(scope)),
-  routes: (scope: Scope) => respond(z.array(RouteStatsSchema), () => db.listRoutes(scope)),
-  route: (id: string, range: Range) => respond(RouteDetailSchema, () => db.getRoute(id, range)),
-  requests: (scope: Scope, search: RequestsSearch) => respond(RequestsPageSchema, () => db.listRequests(scope, search)),
-  trace: (id: string) => respond(TraceDetailSchema, () => db.getTrace(id)),
-  errors: (service: Scope['service']) => respond(z.array(ErrorGroupSchema), () => db.listErrors(service)),
-  error: (fingerprint: string) => respond(ErrorDetailSchema, () => db.getError(fingerprint)),
-  setErrorStatus: (fingerprint: string, status: ErrorStatus) =>
-    respond(z.undefined(), () => db.setErrorStatus(fingerprint, status)),
-  deploys: (service: Scope['service']) => respond(z.array(DeployDetailSchema), () => db.listDeploys(service)),
-  deploy: (id: string) => respond(DeployDetailSchema, () => db.getDeploy(id)),
-  alerts: () => respond(z.array(AlertRuleSchema), () => db.listAlerts()),
-  createAlert: (input: AlertInput) => respond(z.undefined(), () => db.createAlert(AlertInputSchema.parse(input))),
-  toggleAlert: (id: string, enabled: boolean) => respond(z.undefined(), () => db.toggleAlert(id, enabled)),
-  deleteAlert: (id: string) => respond(z.undefined(), () => db.deleteAlert(id)),
-  sampling: (policy: SamplingPolicy) =>
-    respond(SamplingResultSchema, () => db.simulateSampling(SamplingPolicySchema.parse(policy))),
+  projects: () => respond(z.array(ProjectSchema), db.listProjects),
+  projectSummaries: (range: Range) =>
+    respond(z.array(ProjectSummarySchema), () => db.summarizeProjects(range)),
+
+  overview: (scope: Scope) => within(OverviewSchema, scope.project, (p) => db.getOverview(p, scope)),
+  points: (scope: Scope, filter: RequestFilter) =>
+    within(PointsSchema, scope.project, (p) => db.getPoints(p, scope, filter)),
+  timeline: (scope: Scope, filter: RequestFilter) =>
+    within(TimelineSchema, scope.project, (p) => db.getTimeline(p, scope, filter)),
+  routes: (scope: Scope) => within(z.array(RouteStatsSchema), scope.project, (p) => db.listRoutes(p, scope)),
+  route: (project: string, id: string, range: Range) =>
+    within(RouteDetailSchema, project, (p) => db.getRoute(p, id, range)),
+  requests: (scope: Scope, search: RequestsSearch) =>
+    within(RequestsPageSchema, scope.project, (p) => db.listRequests(p, scope, search)),
+  trace: (project: string, id: string) => within(TraceDetailSchema, project, (p) => db.getTrace(p, id)),
+
+  errors: (project: string, service: string) =>
+    within(z.array(ErrorGroupSchema), project, (p) => errors.listErrors(p, service)),
+  error: (project: string, fingerprint: string) =>
+    within(ErrorDetailSchema, project, (p) => errors.getError(p, fingerprint)),
+  setErrorStatus: (project: string, fingerprint: string, status: ErrorStatus) =>
+    within(Done, project, (p) => errors.setErrorStatus(p, fingerprint, status)),
+
+  deploys: (project: string, service: string) =>
+    within(z.array(DeployDetailSchema), project, (p) => deploys.listDeploys(p, service)),
+  deploy: (project: string, id: string) =>
+    within(DeployDetailSchema, project, (p) => deploys.getDeploy(p, id)),
+
+  alerts: (project: string) => within(z.array(AlertRuleSchema), project, alerts.listAlerts),
+  previewAlert: (project: string, rule: AlertCondition) =>
+    within(AlertPreviewSchema, project, (p) => alerts.evaluateRule(p, rule)),
+  createAlert: (project: string, input: AlertInput) =>
+    within(Done, project, (p) => alerts.createAlert(p, AlertInputSchema.parse(input))),
+  toggleAlert: (project: string, id: string, enabled: boolean) =>
+    within(Done, project, (p) => alerts.toggleAlert(p, id, enabled)),
+  deleteAlert: (project: string, id: string) => within(Done, project, (p) => alerts.deleteAlert(p, id)),
+
+  sampling: (project: string, policy: SamplingPolicy) =>
+    within(SamplingResultSchema, project, (p) => db.simulateSampling(p, SamplingPolicySchema.parse(policy))),
 }

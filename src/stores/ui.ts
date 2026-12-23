@@ -1,43 +1,39 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { Range, Scope } from '~/schemas'
+
+export type Theme = 'light' | 'dark' | 'system'
+/** framework = เห็นทุกชั้นจาก adapter, plain = เห็นเฉพาะ span HTTP และ DB */
+export type TraceView = 'framework' | 'plain'
 
 type UiState = {
-  theme: 'light' | 'dark'
-  range: Range
-  service: Scope['service']
-  /** framework = เห็นทุกชั้นจาก adapter, plain = เห็นเฉพาะ span HTTP และ DB */
-  traceView: 'framework' | 'plain'
-  setTheme: (theme: UiState['theme']) => void
-  setRange: (range: Range) => void
-  setService: (service: Scope['service']) => void
-  setTraceView: (v: UiState['traceView']) => void
+  theme: Theme
+  traceView: TraceView
+  sidebarOpen: boolean
+  commandOpen: boolean
+  setTheme: (theme: Theme) => void
+  setTraceView: (view: TraceView) => void
+  setSidebarOpen: (open: boolean) => void
+  setCommandOpen: (open: boolean) => void
 }
 
+/** สถานะของหน้าจอเท่านั้น ข้อมูลอยู่ใน TanStack Query และตัวกรองอยู่ใน URL */
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
       theme: 'light',
-      range: '6h',
-      service: 'all',
       traceView: 'framework',
+      sidebarOpen: true,
+      commandOpen: false,
       setTheme: (theme) => set({ theme }),
-      setRange: (range) => set({ range }),
-      setService: (service) => set({ service }),
       setTraceView: (traceView) => set({ traceView }),
+      setSidebarOpen: (sidebarOpen) => set({ sidebarOpen }),
+      setCommandOpen: (commandOpen) => set({ commandOpen }),
     }),
-    // เรียก rehydrate() เองหลัง mount เพื่อให้ HTML จาก server ตรงกับรอบแรกใน browser
-    { name: 'vitthas-ui', skipHydration: true, partialize: ({ theme, traceView }) => ({ theme, traceView }) },
+    {
+      name: 'vitthas-ui',
+      // เรียก rehydrate() เองหลัง mount เพื่อให้ HTML จาก server ตรงกับรอบแรกใน browser
+      skipHydration: true,
+      partialize: ({ theme, traceView, sidebarOpen }) => ({ theme, traceView, sidebarOpen }),
+    },
   ),
 )
-
-export const useScope = (): Scope => {
-  const range = useUi((s) => s.range)
-  const service = useUi((s) => s.service)
-  return { range, service }
-}
-
-export const currentScope = (): Scope => {
-  const { range, service } = useUi.getState()
-  return { range, service }
-}

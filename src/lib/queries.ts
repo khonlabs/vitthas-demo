@@ -1,24 +1,112 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import type { Range, RequestsSearch, SamplingPolicy, Scope } from '~/schemas'
+import { keepPreviousData, type Query, queryOptions, skipToken } from '@tanstack/react-query'
+import {
+  type AlertCondition,
+  type Range,
+  type RequestFilter,
+  type RequestsSearch,
+  RequestsSearchSchema,
+  type SamplingPolicy,
+  type Scope,
+} from '~/schemas'
 import { api } from './api'
 
-const keep = { placeholderData: keepPreviousData } as const
+/** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง แต่ไม่ข้ามไปใช้ของโปรเจกต์อื่น */
+const keepWithin = (project: string) => ({
+  placeholderData: <T>(previous: T | undefined, query: Query<T> | undefined) =>
+    query?.queryKey[1] === project ? previous : undefined,
+})
 
+/** เหลือเฉพาะที่มีค่า ตัวกรองเดียวกันจึงได้ key เดียวกันเสมอ */
+const filterOf = ({ q, status, route }: RequestFilter): RequestFilter => ({ q, status, route })
+
+/** key เป็น [ชนิด, โปรเจกต์, ...] จึง invalidate ทั้งกลุ่มหรือเฉพาะโปรเจกต์ได้ */
 export const queries = {
-  overview: (scope: Scope) => queryOptions({ queryKey: ['overview', scope], queryFn: () => api.overview(scope), ...keep }),
-  routes: (scope: Scope) => queryOptions({ queryKey: ['routes', scope], queryFn: () => api.routes(scope), ...keep }),
-  route: (id: string, range: Range) =>
-    queryOptions({ queryKey: ['route', id, range], queryFn: () => api.route(id, range) }),
-  requests: (scope: Scope, search: RequestsSearch) =>
-    queryOptions({ queryKey: ['requests', scope, search], queryFn: () => api.requests(scope, search), ...keep }),
-  trace: (id: string) => queryOptions({ queryKey: ['trace', id], queryFn: () => api.trace(id) }),
-  errors: (service: Scope['service']) =>
-    queryOptions({ queryKey: ['errors', 'list', service], queryFn: () => api.errors(service), ...keep }),
-  error: (fp: string) => queryOptions({ queryKey: ['errors', 'detail', fp], queryFn: () => api.error(fp) }),
-  deploys: (service: Scope['service']) =>
-    queryOptions({ queryKey: ['deploys', 'list', service], queryFn: () => api.deploys(service), ...keep }),
-  deploy: (id: string) => queryOptions({ queryKey: ['deploys', 'detail', id], queryFn: () => api.deploy(id) }),
-  alerts: () => queryOptions({ queryKey: ['alerts'], queryFn: api.alerts }),
-  sampling: (policy: SamplingPolicy) =>
-    queryOptions({ queryKey: ['sampling', policy], queryFn: () => api.sampling(policy), ...keep }),
+  /** รายชื่อโปรเจกต์ บริการ และ route เปลี่ยนน้อยมาก โหลดครั้งเดียวที่ root */
+  projects: () =>
+    queryOptions({ queryKey: ['projects'], queryFn: api.projects, staleTime: Number.POSITIVE_INFINITY }),
+  projectSummaries: (range: Range) =>
+    queryOptions({
+      queryKey: ['project-summaries', range],
+      queryFn: () => api.projectSummaries(range),
+      placeholderData: keepPreviousData,
+    }),
+
+  overview: (scope: Scope) =>
+    queryOptions({
+      queryKey: ['overview', scope.project, scope],
+      queryFn: () => api.overview(scope),
+      ...keepWithin(scope.project),
+    }),
+  timeline: (scope: Scope, filter: RequestFilter = {}) =>
+    queryOptions({
+      queryKey: ['timeline', scope.project, scope, filterOf(filter)],
+      queryFn: () => api.timeline(scope, filterOf(filter)),
+      ...keepWithin(scope.project),
+    }),
+  points: (scope: Scope, filter: RequestFilter = {}) =>
+    queryOptions({
+      queryKey: ['points', scope.project, scope, filterOf(filter)],
+      queryFn: () => api.points(scope, filterOf(filter)),
+      ...keepWithin(scope.project),
+    }),
+  routes: (scope: Scope) =>
+    queryOptions({
+      queryKey: ['routes', scope.project, scope],
+      queryFn: () => api.routes(scope),
+      ...keepWithin(scope.project),
+    }),
+  route: (project: string, id: string, range: Range) =>
+    queryOptions({
+      queryKey: ['route', project, id, range],
+      queryFn: () => api.route(project, id, range),
+      ...keepWithin(project),
+    }),
+  requests: (scope: Scope, params: RequestsSearch) => {
+    // search ของ route รวมตัวกรองร่วมมาด้วย เหลือเฉพาะของหน้านี้เพื่อให้ key ตรงกันทุกที่
+    const search = RequestsSearchSchema.parse(params)
+    return queryOptions({
+      queryKey: ['requests', scope.project, scope, search],
+      queryFn: () => api.requests(scope, search),
+      ...keepWithin(scope.project),
+    })
+  },
+  trace: (project: string, id: string) =>
+    queryOptions({ queryKey: ['trace', project, id], queryFn: () => api.trace(project, id) }),
+
+  errors: (project: string, service = 'all') =>
+    queryOptions({
+      queryKey: ['errors', project, 'list', service],
+      queryFn: () => api.errors(project, service),
+      ...keepWithin(project),
+    }),
+  error: (project: string, fingerprint: string) =>
+    queryOptions({
+      queryKey: ['errors', project, 'detail', fingerprint],
+      queryFn: () => api.error(project, fingerprint),
+    }),
+
+  deploys: (project: string, service = 'all') =>
+    queryOptions({
+      queryKey: ['deploys', project, 'list', service],
+      queryFn: () => api.deploys(project, service),
+      ...keepWithin(project),
+    }),
+  deploy: (project: string, id: string) =>
+    queryOptions({ queryKey: ['deploys', project, 'detail', id], queryFn: () => api.deploy(project, id) }),
+
+  alerts: (project: string) =>
+    queryOptions({ queryKey: ['alerts', project], queryFn: () => api.alerts(project) }),
+  /** ไม่มีเงื่อนไขเมื่อฟอร์มยังกรอกไม่ครบ */
+  alertPreview: (project: string, condition: AlertCondition | undefined) =>
+    queryOptions({
+      queryKey: ['alert-preview', project, condition],
+      queryFn: condition ? () => api.previewAlert(project, condition) : skipToken,
+      ...keepWithin(project),
+    }),
+  sampling: (project: string, policy: SamplingPolicy) =>
+    queryOptions({
+      queryKey: ['sampling', project, policy],
+      queryFn: () => api.sampling(project, policy),
+      ...keepWithin(project),
+    }),
 }
