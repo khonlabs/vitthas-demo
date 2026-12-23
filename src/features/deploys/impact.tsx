@@ -6,14 +6,14 @@ import type { DeployDetail, RouteCompare } from '~/schemas'
 /** route ที่เปลี่ยนไปจริง เรียงจากที่ต้องดูก่อน */
 export const changedRoutes = ({ routes }: DeployDetail) =>
   routes
-    .filter((r) => r.verdict !== 'same')
+    .filter((r) => r.verdict !== 'same' && r.verdict !== 'unsure')
     .sort((a, b) => VERDICT[a.verdict].order - VERDICT[b.verdict].order || b.after.p95 - a.after.p95)
 
 export function changeText({ verdict, before, after }: RouteCompare) {
   if (verdict === 'errors') return `ล้มเหลว ${percent(after.errorRate)}`
   if (verdict === 'slower') return `ช้าลง ${times(after.p95 / before.p95)}`
   if (verdict === 'faster') return `เร็วขึ้น ${times(before.p95 / after.p95)}`
-  return VERDICT.same.label
+  return VERDICT[verdict].label
 }
 
 /** ผลของ deploy แบบย่อ */

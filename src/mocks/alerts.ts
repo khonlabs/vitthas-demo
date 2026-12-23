@@ -1,6 +1,6 @@
 import { MIN } from '~/lib/clock'
 import type { AlertCondition, AlertInput, AlertPreview, AlertRule } from '~/schemas'
-import { slotsOf, statsOf } from './aggregate'
+import { isJob, slotsOf, statsOf } from './aggregate'
 import { firstSeen } from './errors'
 import type { ProjectDef } from './projects/types'
 import { dataset, SPAN_MS } from './traces'
@@ -16,7 +16,9 @@ const rulesOf = (project: ProjectDef) => stored.get(project.id) ?? project.alert
 /** ไล่ประเมินกฎทีละช่วงตลอด 24 ชั่วโมงกับข้อมูลจำลอง */
 export function evaluateRule(project: ProjectDef, rule: AlertCondition): AlertPreview {
   const windowMs = rule.windowMinutes * MIN
-  const traces = dataset(project).traces.filter((t) => rule.routeId === 'all' || t.routeId === rule.routeId)
+  const traces = dataset(project).traces.filter((t) =>
+    rule.routeId === 'all' ? rule.metric !== 'p95' || !isJob(t) : t.routeId === rule.routeId,
+  )
 
   const series = slotsOf(traces, SPAN_MS, windowMs).map(({ ts, items }) => {
     if (rule.metric === 'newError') {

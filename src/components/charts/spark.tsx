@@ -24,7 +24,6 @@ export function SparkBars({ values, label }: { values: number[]; label: string }
     <div role="img" aria-label={label} className="flex h-7 w-32 items-end gap-0.5">
       {values.map((v, i) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: ตำแหน่งคือเวลา ไม่มีการสลับลำดับ
           key={i}
           className="flex-1 rounded-t-[1.5px]"
           style={{

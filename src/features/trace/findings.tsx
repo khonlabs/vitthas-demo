@@ -1,4 +1,4 @@
-import { CircleAlert, type LucideIcon, Repeat2, Rocket } from 'lucide-react'
+import { CircleAlert, type LucideIcon, Repeat2, Rocket, Timer } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { TextLink } from '~/components/page'
 import { Button } from '~/components/ui/button'
@@ -10,13 +10,14 @@ type FindingsProps = {
   trace: TraceSummary
   thrower?: Span
   nPlusOne: NPlusOne | null
+  bottleneck: Span | null
   deploy: Deploy | null
   onInspect: (id: string) => void
 }
 
 /** สิ่งที่ผิดปกติในคำขอนี้ บอกก่อนให้ผู้ใช้ไล่ดูเอง */
-export function Findings({ trace, thrower, nPlusOne, deploy, onInspect }: FindingsProps) {
-  if (!thrower && !nPlusOne && !deploy) return null
+export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, onInspect }: FindingsProps) {
+  if (!thrower && !nPlusOne && !bottleneck && !deploy) return null
   return (
     <ul className="mb-8 grid gap-3 lg:auto-cols-fr lg:grid-flow-col">
       {thrower?.error && (
@@ -47,6 +48,23 @@ export function Findings({ trace, thrower, nPlusOne, deploy, onInspect }: Findin
           <pre className="mt-2 rounded-md bg-muted px-2.5 py-1.5 font-mono text-[13px] break-words whitespace-pre-wrap">
             {batched(nPlusOne.statement)}
           </pre>
+        </Finding>
+      )}
+      {bottleneck && (
+        <Finding
+          icon={Timer}
+          tone="text-warn-ink bg-warn-soft"
+          title={`${percent(bottleneck.self / trace.duration)} ของเวลาอยู่ที่ขั้นตอนเดียว`}
+        >
+          <p>
+            <Code>{bottleneck.name}</Code> ใน {bottleneck.service} ชั้น {bottleneck.layer} ใช้{' '}
+            {ms(bottleneck.self)}
+          </p>
+          <Actions>
+            <Button variant="outline" size="sm" onClick={() => onInspect(bottleneck.id)}>
+              ดูขั้นตอนนี้
+            </Button>
+          </Actions>
         </Finding>
       )}
       {deploy && (

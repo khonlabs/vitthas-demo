@@ -6,6 +6,7 @@ import { niceStep } from '~/components/charts/scale'
 import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
+import { useWidth } from '~/hooks/use-width'
 import { ms } from '~/lib/format'
 import { isOpen, type Row, toRows } from '~/lib/span-tree'
 import type { Layer, Span } from '~/schemas'
@@ -72,14 +73,20 @@ export function Waterfall({
     if (!row || e.metaKey || e.ctrlKey || e.altKey) return
     const expandable = row.kind === 'repeat' || row.hasChildren
     const open = isOpen(row, toggled)
-    const parent = () => moveTo(rows.findLastIndex((r, i) => i < current && r.depth < row.depth))
+    const isOpenGroup = (r?: Row) => r?.kind === 'repeat' && isOpen(r, toggled)
+    const toParent = () => {
+      const index = rows.findLastIndex((r, i) => i < current && r.depth < row.depth)
+      if (isOpenGroup(rows[index])) toggle(rows[index].key)
+      else moveTo(index)
+    }
     const actionsByKey: Record<string, () => void> = {
       ArrowDown: () => moveTo(current + 1),
-      ArrowUp: () => moveTo(current - 1),
+      // แถวกลุ่มที่กางอยู่ใช้ตัวแทนเดียวกับลูกคนแรก จึงข้ามไปแถวเหนือกลุ่ม
+      ArrowUp: () => moveTo(isOpenGroup(rows[current - 1]) ? current - 2 : current - 1),
       Home: () => moveTo(0),
       End: () => moveTo(rows.length - 1),
       ArrowRight: () => (expandable && !open ? toggle(row.key) : expandable && moveTo(current + 1)),
-      ArrowLeft: () => (expandable && open ? toggle(row.key) : parent()),
+      ArrowLeft: () => (expandable && open ? toggle(row.key) : toParent()),
       Enter: () => zoomTo(row),
       ' ': () => onInspect(spanOf(row).id),
       Escape: () => setView([0, total]),
@@ -204,14 +211,18 @@ export function Waterfall({
   )
 }
 
+/** ระยะห่างขั้นต่ำของป้ายเวลา หน่วยเป็นพิกเซล */
+const TICK_GAP = 80
+
 function Ruler({ domain: [from, to] }: { domain: Domain }) {
-  const step = niceStep((to - from) / 4)
+  const [ref, width] = useWidth<HTMLDivElement>(360)
+  const step = niceStep((to - from) / Math.max(1, Math.floor(width / TICK_GAP)))
   const ticks: number[] = []
   for (let t = Math.ceil(from / step) * step; t < to - step * 0.3; t += step) ticks.push(t)
   return (
     <div aria-hidden className={`${ROW_GRID} h-7 text-xs text-muted-foreground tabular-nums`}>
       <span className="self-center pl-2">ขั้นตอน</span>
-      <div data-track className="relative overflow-hidden">
+      <div ref={ref} data-track className="relative overflow-hidden">
         {ticks.map((t) => (
           <span
             key={t}

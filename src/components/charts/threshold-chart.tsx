@@ -36,7 +36,7 @@ export function ThresholdChart({ series, windowMs, threshold, format, height = 1
   return (
     <div
       ref={ref}
-      className="relative"
+      className="relative overflow-x-clip"
       style={{ height }}
       onPointerMove={(e) => {
         const i = Math.floor(

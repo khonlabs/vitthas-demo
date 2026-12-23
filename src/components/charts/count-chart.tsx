@@ -29,7 +29,7 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
   return (
     <div
       ref={ref}
-      className="relative"
+      className="relative overflow-x-clip"
       style={{ height }}
       onPointerMove={(e) => {
         const i = Math.floor(

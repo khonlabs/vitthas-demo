@@ -27,7 +27,6 @@ export function CodeBlock({ title, code }: { title: string; code: string }) {
       <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed [tab-size:2]">
         {tokens(code).map((t, i) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: ลำดับในโค้ดคงที่
             key={i}
             className={cn(
               t.kind === 'string' && 'text-primary',

@@ -6,4 +6,5 @@ export const VERDICT: Record<RouteCompare['verdict'], { tone: Tone; label: strin
   slower: { tone: 'critical', label: 'ช้าลง', order: 1 },
   faster: { tone: 'good', label: 'เร็วขึ้น', order: 2 },
   same: { tone: 'neutral', label: 'ใกล้เคียงเดิม', order: 3 },
+  unsure: { tone: 'neutral', label: 'คำขอน้อยเกินสรุป', order: 4 },
 }

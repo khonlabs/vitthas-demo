@@ -62,7 +62,7 @@ function Change({ now, before, upIsBad, format }: ChangeProps) {
         </span>
       ) : (
         'ใกล้เคียงเดิม'
-      )}
+      )}{' '}
       จาก {format(before)}
     </span>
   )

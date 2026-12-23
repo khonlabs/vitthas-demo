@@ -2,13 +2,13 @@ import type { QueryClient } from '@tanstack/react-query'
 import {
   createRootRouteWithContext,
   HeadContent,
-  notFound,
   Outlet,
+  redirect,
   retainSearchParams,
   Scripts,
 } from '@tanstack/react-router'
 import { Compass, Unplug } from 'lucide-react'
-import { domMax, LazyMotion, MotionConfig } from 'motion/react'
+import { LazyMotion, MotionConfig } from 'motion/react'
 import type { ReactNode } from 'react'
 import { TextLink } from '~/components/page'
 import { AppSidebar } from '~/components/shell/app-sidebar'
@@ -26,6 +26,9 @@ import { ScopeSearchSchema } from '~/schemas'
 import { useUi } from '~/stores/ui'
 import css from '~/styles.css?url'
 
+/** ตัวขับ animation โหลดแยก หน้าแรกจึงไม่ต้องรอ */
+const loadMotion = () => import('~/lib/motion-features').then((m) => m.default)
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   validateSearch: ScopeSearchSchema,
   // ตัวกรองติดไปทุกหน้าโดยลิงก์ไม่ต้องส่งเอง
@@ -33,7 +36,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   loaderDeps: ({ search }) => ({ project: scopeOf(search).project }),
   loader: async ({ context, deps }) => {
     const projects = await context.queryClient.ensureQueryData(queries.projects())
-    if (!projects.some((p) => p.id === deps.project)) throw notFound()
+    // ลิงก์เก่าที่โปรเจคไม่มีแล้ว พาไปโปรเจคเริ่มต้นแทนหน้าที่ใช้อะไรไม่ได้
+    if (!projects.some((p) => p.id === deps.project))
+      throw redirect({ to: '/', search: { project: undefined } })
   },
   head: () => ({
     meta: [
@@ -51,15 +56,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   shellComponent: Document,
   component: App,
   notFoundComponent: () => (
-    <EmptyState
-      icon={Compass}
-      title="ไม่พบสิ่งที่คุณเปิด"
-      action={
-        <TextLink to="/" search={{ project: undefined }}>
-          กลับไปหน้าภาพรวม
-        </TextLink>
-      }
-    >
+    <EmptyState icon={Compass} title="ไม่พบสิ่งที่คุณเปิด" action={<TextLink to="/">กลับไปหน้าภาพรวม</TextLink>}>
       ลิงก์อาจพิมพ์ผิดหรือข้อมูลถูกลบไปแล้ว
     </EmptyState>
   ),
@@ -75,7 +72,7 @@ function App() {
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const setSidebarOpen = useUi((s) => s.setSidebarOpen)
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={loadMotion} strict>
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
           <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>

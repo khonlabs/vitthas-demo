@@ -25,9 +25,11 @@ export function TraceList({ traces, hideRoute }: TraceListProps) {
             aria-label={`${t.method} ${t.path} สถานะ ${t.status} ใช้เวลา ${ms(t.duration)}`}
             className="row-link flex min-w-0 items-center gap-3"
           >
-            <StatusCode status={t.status} />
+            <span className="w-16 shrink-0">
+              <StatusCode method={t.method} status={t.status} />
+            </span>
             {!hideRoute && <RouteName method={t.method} path={t.path} className="truncate" />}
-            <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums max-sm:hidden">
+            <span className="ml-auto shrink-0 text-[13px] text-muted-foreground tabular-nums max-sm:hidden">
               {day(t.ts)} {timeSec(t.ts)}
             </span>
           </Link>

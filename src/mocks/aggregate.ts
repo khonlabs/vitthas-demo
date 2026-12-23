@@ -10,6 +10,8 @@ export const RANGE: Record<Range, { ms: number; bucketMs: number }> = {
   '24h': { ms: 24 * HOUR, bucketMs: 30 * MIN },
 }
 
+export const isJob = (t: Pick<TraceSummary, 'method'>) => t.method === 'JOB'
+
 export function quantile(values: number[], q: number) {
   if (!values.length) return 0
   const sorted = values.toSorted((a, b) => a - b)

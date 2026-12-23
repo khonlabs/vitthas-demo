@@ -35,6 +35,14 @@ export function findNPlusOne(spans: Span[]): NPlusOne | null {
   }
 }
 
+/** ขั้นตอนเดียวที่กินเวลาเกินเท่านี้ของคำขอถือว่าเป็นคอขวด */
+const BOTTLENECK_SHARE = 0.4
+
+export function findBottleneck(spans: Span[]): Span | null {
+  const slowest = spans.reduce((a, b) => (b.self > a.self ? b : a))
+  return slowest.self >= spans[0].duration * BOTTLENECK_SHARE ? slowest : null
+}
+
 /** แถวที่ผู้ใช้พับหรือกางต่างจากค่าเริ่มต้น: span กางอยู่ ส่วนกลุ่ม query ซ้ำพับอยู่ */
 export type Toggled = ReadonlySet<string>
 

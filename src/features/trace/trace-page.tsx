@@ -10,7 +10,7 @@ import { useMediaQuery } from '~/hooks/use-media-query'
 import { dateTime, ms, times } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import { findNPlusOne, withoutAdapter } from '~/lib/span-tree'
+import { findBottleneck, findNPlusOne, withoutAdapter } from '~/lib/span-tree'
 import type { Layer, Span } from '~/schemas'
 import { useUi } from '~/stores/ui'
 
@@ -34,7 +34,10 @@ export function TracePage() {
 
   const thrower = spans.find((s) => s.error)
   const nPlusOne = findNPlusOne(spans)
-  const [selectedId, setSelectedId] = useState((thrower ?? nPlusOne?.spans[0] ?? spans[0]).id)
+  const ratio = trace.duration / routeP50
+  // N+1 และข้อผิดพลาดอธิบายได้ชัดกว่า จึงหาคอขวดเมื่อไม่มีทั้งสองอย่าง
+  const bottleneck = thrower || nPlusOne || ratio < SLOW_RATIO ? null : findBottleneck(spans)
+  const [selectedId, setSelectedId] = useState((thrower ?? nPlusOne?.spans[0] ?? bottleneck ?? spans[0]).id)
   const selected = visibleAncestor(selectedId, spans, shown)
   const [focusLayer, setFocusLayer] = useState<Layer | null>(null)
 
@@ -45,7 +48,6 @@ export function TracePage() {
     if (!wide) setDrawerOpen(true)
   }
 
-  const ratio = trace.duration / routeP50
   return (
     <>
       <PageHeader
@@ -53,7 +55,7 @@ export function TracePage() {
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <RouteName method={trace.method} path={trace.path} className="text-[1.5rem]" />
-            <StatusCode status={trace.status} />
+            <StatusCode method={trace.method} status={trace.status} />
           </span>
         }
         note={
@@ -68,7 +70,14 @@ export function TracePage() {
           </CopyButton>
         }
       />
-      <Findings trace={trace} thrower={thrower} nPlusOne={nPlusOne} deploy={deploy} onInspect={inspect} />
+      <Findings
+        trace={trace}
+        thrower={thrower}
+        nPlusOne={nPlusOne}
+        bottleneck={bottleneck}
+        deploy={deploy}
+        onInspect={inspect}
+      />
       <LayerBreakdown
         layers={trace.layers}
         active={!plain}

@@ -11,7 +11,7 @@ const COMPARE_MS = 2 * HOUR
 const MIN_REQUESTS = 30
 
 function verdictOf(before: RouteCompare['before'], after: RouteCompare['after']): RouteCompare['verdict'] {
-  if (before.count < MIN_REQUESTS || after.count < MIN_REQUESTS) return 'same'
+  if (before.count < MIN_REQUESTS || after.count < MIN_REQUESTS) return 'unsure'
   if (after.errorRate > 0.04 && after.errorRate > before.errorRate * 3) return 'errors'
   const ratio = after.p95 / before.p95
   if (ratio > 1.5) return 'slower'

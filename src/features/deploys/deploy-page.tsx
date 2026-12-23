@@ -104,6 +104,7 @@ function headline(detail: DeployDetail) {
     slower: `ช้าลง ${times(after.p95 / before.p95)}`,
     faster: `เร็วขึ้น ${times(before.p95 / after.p95)}`,
     same: '',
+    unsure: '',
   }[verdict]
   return `${method} ${path} ${what}${rest.length ? ` และอีก ${rest.length} route เปลี่ยนไป` : ''}`
 }

@@ -16,7 +16,7 @@ import type {
   TimelineSchema,
   TraceDetailSchema,
 } from '~/schemas'
-import { bucketsOf, meanLayers, quantile, RANGE, statsOf, trendOf } from './aggregate'
+import { bucketsOf, isJob, meanLayers, quantile, RANGE, statsOf, trendOf } from './aggregate'
 import { insightsOf } from './deploys'
 import { errorGroups } from './errors'
 import { PROJECTS } from './projects'
@@ -30,8 +30,6 @@ const between = (project: ProjectDef, from: number, to: number, service = 'all')
 
 const inRange = (project: ProjectDef, { range, service }: Pick<Scope, 'range' | 'service'>) =>
   between(project, NOW - RANGE[range].ms, NOW, service)
-
-const isJob = (t: TraceRecord) => t.method === 'JOB'
 
 /** งานเบื้องหลังใช้เวลานานตามปกติ ถ้ารวมด้วยจะบังอาการช้าของ HTTP จึงนับเมื่อเลือก worker เท่านั้น */
 const forCharts = (project: ProjectDef, service: string, traces: TraceRecord[]) =>
@@ -180,7 +178,10 @@ export function listRequests(
 ): z.input<typeof RequestsPageSchema> {
   const q = search.q?.trim().toLowerCase()
   const { min = 0, max = Number.POSITIVE_INFINITY, from = NOW - RANGE[range].ms, to = NOW } = search
-  const found = between(project, from, to, service).filter(
+  const all = between(project, from, to, service)
+  // พื้นที่ที่ลากเลือกต้องได้คำขอชุดเดียวกับจุดบนกราฟ
+  const pool = search.min === undefined || search.route ? all : forCharts(project, service, all)
+  const found = pool.filter(
     (t) =>
       t.duration >= min &&
       t.duration <= max &&

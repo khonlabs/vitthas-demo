@@ -13,7 +13,7 @@ const GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 lg:grid-cols-[minmax(0
 
 /** p95 ก่อนและหลังของแต่ละ route บนแกน log เดียวกัน เส้นยิ่งยาวยิ่งเปลี่ยนมาก */
 export function CompareChart({ routes }: { routes: RouteCompare[] }) {
-  const values = routes.flatMap((r) => [r.before.p95, r.after.p95]).filter((v) => v > 0)
+  const values = routes.filter((r) => r.verdict !== 'unsure').flatMap((r) => [r.before.p95, r.after.p95])
   const domain = [Math.min(...values) / 1.4, Math.max(...values) * 1.4] as const
   const at = log(domain, 0, 100).at
   const ticks = LATENCY_TICKS.filter((t) => t > domain[0] && t < domain[1])
@@ -53,7 +53,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
                   style={{ left: `${at(t)}%` }}
                 />
               ))}
-              {r.before.count > 0 && r.after.count > 0 && <Dumbbell route={r} at={at} />}
+              {r.verdict !== 'unsure' && <Dumbbell route={r} at={at} />}
             </div>
             <div className="flex flex-col items-end text-right">
               <ToneBadge tone={VERDICT[r.verdict].tone}>{changeText(r)}</ToneBadge>

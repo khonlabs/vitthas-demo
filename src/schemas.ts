@@ -145,8 +145,9 @@ export const RouteCompareSchema = z.object({
   path: z.string(),
   before: z.object({ count: z.number(), p95: z.number(), errorRate: z.number(), layers: LayerTimesSchema }),
   after: z.object({ count: z.number(), p95: z.number(), errorRate: z.number(), layers: LayerTimesSchema }),
-  verdict: z.enum(['slower', 'faster', 'errors', 'same']),
-  /** ชั้นที่เวลาเปลี่ยนมากที่สุด และสัดส่วนของการเปลี่ยนแปลงทั้งหมด */
+  /** unsure คือคำขอน้อยเกินกว่าจะสรุป */
+  verdict: z.enum(['slower', 'faster', 'errors', 'same', 'unsure']),
+  /** ชั้นที่เวลาเฉลี่ยเปลี่ยนมากที่สุด */
   topLayer: LayerSchema,
   topLayerDelta: z.number(),
 })

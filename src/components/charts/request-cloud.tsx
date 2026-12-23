@@ -126,7 +126,7 @@ export function RequestCloud({
   return (
     <div
       ref={ref}
-      className="relative touch-pan-y select-none"
+      className="relative touch-pan-y overflow-x-clip select-none"
       style={{ height, cursor: hovered !== null ? 'pointer' : 'crosshair' }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

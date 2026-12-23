@@ -1,5 +1,12 @@
 import { keepPreviousData, queryOptions } from '@tanstack/react-query'
-import type { AlertCondition, Range, RequestsSearch, SamplingPolicy, Scope } from '~/schemas'
+import {
+  type AlertCondition,
+  type Range,
+  type RequestsSearch,
+  RequestsSearchSchema,
+  type SamplingPolicy,
+  type Scope,
+} from '~/schemas'
 import { api } from './api'
 
 /** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง */
@@ -39,12 +46,15 @@ export const queries = {
       queryFn: () => api.route(project, id, range),
       ...keep,
     }),
-  requests: (scope: Scope, search: RequestsSearch) =>
-    queryOptions({
+  requests: (scope: Scope, params: RequestsSearch) => {
+    // search ของ route รวมตัวกรองร่วมมาด้วย เหลือเฉพาะของหน้านี้เพื่อให้ key ตรงกันทุกที่
+    const search = RequestsSearchSchema.parse(params)
+    return queryOptions({
       queryKey: ['requests', scope, search],
       queryFn: () => api.requests(scope, search),
       ...keep,
-    }),
+    })
+  },
   trace: (project: string, id: string) =>
     queryOptions({ queryKey: ['trace', project, id], queryFn: () => api.trace(project, id) }),
 

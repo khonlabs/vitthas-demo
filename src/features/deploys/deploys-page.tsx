@@ -41,7 +41,8 @@ function Entry({ detail }: { detail: DeployDetail }) {
       <div className="tabular-nums sm:pt-4 sm:text-right">
         <p className="font-semibold">{time(d.ts)} น.</p>
         <p className="text-[13px] text-muted-foreground">
-          {day(d.ts)}, {ago(d.ts)}
+          {day(d.ts)}
+          <span className="sm:block"> {ago(d.ts)}</span>
         </p>
       </div>
       <span

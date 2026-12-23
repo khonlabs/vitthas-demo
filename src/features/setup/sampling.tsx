@@ -82,7 +82,6 @@ function Result({ data }: { data: SamplingResult }) {
       >
         {cellColors(data).map((color, i) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: ช่องอยู่ตำแหน่งเดิมเสมอ เปลี่ยนแค่สี
             key={i}
             className="aspect-square rounded-[2px] transition-colors duration-300"
             style={{ background: color }}

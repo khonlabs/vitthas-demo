@@ -33,11 +33,14 @@ export function ToneBadge({
   )
 }
 
-export function StatusCode({ status }: { status: number }) {
+type StatusCodeProps = { method: string; status: number }
+
+/** งานเบื้องหลังไม่มีรหัส HTTP จึงบอกแค่ผล */
+export function StatusCode({ method, status }: StatusCodeProps) {
   const tone = status >= 500 ? 'critical' : status >= 400 ? 'warn' : 'neutral'
   return (
     <ToneBadge tone={tone} className="font-mono">
-      {status}
+      {method === 'JOB' ? (status >= 500 ? 'พัง' : 'สำเร็จ') : status}
     </ToneBadge>
   )
 }

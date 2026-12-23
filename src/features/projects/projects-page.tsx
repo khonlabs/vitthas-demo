@@ -78,7 +78,7 @@ function ProjectRow({
         </ul>
         <Status insights={insights} openErrors={openErrors} />
       </div>
-      <div className="flex min-w-0 flex-wrap items-end justify-between gap-x-6 gap-y-3 lg:justify-end">
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 lg:justify-end">
         <SparkLine values={trend} width={200} height={64} label={`แนวโน้ม p95 ของ ${project.name}`} />
         <dl className="grid grid-cols-3 gap-6 tabular-nums">
           <Figure label="p95" value={ms(stats.p95)} />

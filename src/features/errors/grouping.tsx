@@ -38,12 +38,10 @@ export function Grouping({ count, messages, input }: GroupingProps) {
 const Message = ({ text }: { text: string }) =>
   messageParts(text).map((part, i) =>
     part.kind ? (
-      // biome-ignore lint/suspicious/noArrayIndexKey: ลำดับในข้อความคงที่
       <mark key={i} className="rounded bg-warn-soft px-0.5 text-warn-ink">
         {part.text}
       </mark>
     ) : (
-      // biome-ignore lint/suspicious/noArrayIndexKey: ลำดับในข้อความคงที่
       <Fragment key={i}>{part.text}</Fragment>
     ),
   )

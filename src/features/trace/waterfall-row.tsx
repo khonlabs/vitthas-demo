@@ -38,7 +38,6 @@ export function WaterfallRow(props: WaterfallRowProps) {
   const end = repeat ? row.end : span.start + span.duration
   const threw = !repeat && !!span.error
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: ต้นไม้รับคีย์บอร์ดที่ตัวครอบด้วย aria-activedescendant
     <m.div
       id={id}
       role="treeitem"
@@ -61,7 +60,6 @@ export function WaterfallRow(props: WaterfallRowProps) {
     >
       <div className="flex h-[34px] min-w-0 items-center pl-1 [--indent:0.5rem] sm:[--indent:0.875rem]">
         {Array.from({ length: row.depth }, (_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: เส้นนำสายตาตามระดับความลึก
           <span key={i} aria-hidden className="h-full w-(--indent) shrink-0 border-l border-border" />
         ))}
         {expandable ? (
