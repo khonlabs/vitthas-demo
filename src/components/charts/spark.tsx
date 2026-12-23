@@ -1,4 +1,4 @@
-import { linePath } from './scale'
+import { linePath } from '~/lib/scale'
 
 type SparkLineProps = { values: (number | null)[]; label: string; width?: number; height?: number }
 

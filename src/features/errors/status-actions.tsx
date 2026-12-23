@@ -1,23 +1,29 @@
 import { Check, EyeOff, RotateCcw } from 'lucide-react'
 import { Button } from '~/components/ui/button'
-import type { ErrorGroup } from '~/schemas'
+import { focusHeading } from '~/lib/focus'
+import type { ErrorGroup, ErrorStatus } from '~/schemas'
 import { useErrorStatus } from './use-error-status'
 
 export function StatusActions({ group }: { group: ErrorGroup }) {
   const setStatus = useErrorStatus()
+  const change = (status: ErrorStatus) => {
+    // ปุ่มชุดนี้จะถูกแทนที่ทันที
+    focusHeading()
+    setStatus(group, status)
+  }
   if (group.status !== 'open')
     return (
-      <Button variant="outline" size="lg" onClick={() => setStatus(group, 'open')}>
+      <Button variant="outline" size="lg" onClick={() => change('open')}>
         <RotateCcw aria-hidden /> เปิดใหม่
       </Button>
     )
   return (
     <>
-      <Button variant="ghost" size="lg" onClick={() => setStatus(group, 'ignored')}>
-        <EyeOff aria-hidden /> ไม่ติดตาม
+      <Button variant="ghost" size="lg" onClick={() => change('ignored')}>
+        <EyeOff aria-hidden /> เลิกติดตาม
       </Button>
-      <Button size="lg" onClick={() => setStatus(group, 'resolved')}>
-        <Check aria-hidden /> แก้แล้ว
+      <Button size="lg" onClick={() => change('resolved')}>
+        <Check aria-hidden /> ทำเครื่องหมายว่าแก้แล้ว
       </Button>
     </>
   )

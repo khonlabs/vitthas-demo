@@ -3,11 +3,43 @@ import { LayerDot } from '~/components/layers'
 import { StackTrace } from '~/components/stack-trace'
 import { ms, percent } from '~/lib/format'
 import { FRAMEWORKS } from '~/lib/frameworks'
+import { type Row, sumDuration } from '~/lib/span-tree'
 import type { Span } from '~/schemas'
 
-type SpanDetailProps = { span: Span; total: number; plain: boolean }
+type StepDetailProps = { row: Row; total: number; plain: boolean }
 
-export function SpanDetail({ span, total, plain }: SpanDetailProps) {
+export const StepDetail = ({ row, total, plain }: StepDetailProps) =>
+  row.kind === 'span' ? (
+    <SpanDetail span={row.span} total={total} plain={plain} />
+  ) : (
+    <RepeatDetail spans={row.spans} total={total} plain={plain} />
+  )
+
+/** query เดียวกันทั้งกลุ่ม ดูเวลารวมและเฉลี่ยแทนที่จะดูทีละครั้ง */
+function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; plain: boolean }) {
+  const [first] = spans
+  const sum = sumDuration(spans)
+  return (
+    <div className="divide-y">
+      <div className="p-4">
+        <h2 className="font-mono text-[15px] font-medium break-words">{first.name}</h2>
+        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          {!plain && <LayerDot layer={first.layer} />}
+          query เดียวกันถูกเรียกติดกัน
+        </p>
+        <Timeline spans={spans} total={total} />
+        <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
+          <Figure label="เรียกซ้ำ" value={`${spans.length} ครั้ง`} />
+          <Figure label="ใช้เวลารวม" value={ms(sum)} note={percent(sum / total)} />
+          <Figure label="เฉลี่ยครั้งละ" value={ms(sum / spans.length)} />
+        </dl>
+      </div>
+      <Statement sql={first.attributes['db.statement']} />
+    </div>
+  )
+}
+
+function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: boolean }) {
   const sql = span.attributes['db.statement']
   const attributes = Object.entries(span.attributes).filter(
     ([key]) => key !== 'db.statement' && !(plain && key.startsWith('fw.')),
@@ -35,13 +67,7 @@ export function SpanDetail({ span, total, plain }: SpanDetailProps) {
           <StackTrace frames={span.error.stack} />
         </div>
       )}
-      {sql && (
-        <Block title="คำสั่ง SQL">
-          <pre className="rounded-md bg-muted p-3 font-mono text-[13px] break-words whitespace-pre-wrap">
-            {sql}
-          </pre>
-        </Block>
-      )}
+      {sql && <Statement sql={sql} />}
       <Block title="Attributes">
         <dl className="font-mono text-[13px]">
           {attributes.map(([key, value]) => (
@@ -65,24 +91,35 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
+const Statement = ({ sql }: { sql: ReactNode }) => (
+  <Block title="คำสั่ง SQL">
+    <pre className="rounded-md bg-muted p-3 font-mono text-[13px] break-words whitespace-pre-wrap">{sql}</pre>
+  </Block>
+)
+
 /** ช่วงที่ขั้นตอนนี้อยู่ในคำขอ และสัดส่วนที่ทำงานเองเทียบกับรอขั้นตอนข้างใน */
-function Timing({ span, total }: { span: Span; total: number }) {
-  return (
-    <>
-      <div aria-hidden className="relative mt-4 h-1.5 rounded-full bg-muted">
-        <span
-          className="absolute inset-y-0 min-w-1 rounded-full bg-foreground transition-[left,width] duration-300 ease-out-quart"
-          style={{ left: `${(span.start / total) * 100}%`, width: `${(span.duration / total) * 100}%` }}
-        />
-      </div>
-      <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
-        <Figure label="เริ่มที่" value={ms(span.start)} />
-        <Figure label="ใช้เวลารวม" value={ms(span.duration)} note={percent(span.duration / total)} />
-        <Figure label="ทำงานเอง" value={ms(span.self)} note={percent(span.self / total)} />
-      </dl>
-    </>
-  )
-}
+const Timing = ({ span, total }: { span: Span; total: number }) => (
+  <>
+    <Timeline spans={[span]} total={total} />
+    <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
+      <Figure label="เริ่มที่" value={ms(span.start)} />
+      <Figure label="ใช้เวลารวม" value={ms(span.duration)} note={percent(span.duration / total)} />
+      <Figure label="ทำงานเอง" value={ms(span.self)} note={percent(span.self / total)} />
+    </dl>
+  </>
+)
+
+const Timeline = ({ spans, total }: { spans: Span[]; total: number }) => (
+  <div aria-hidden className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
+    {spans.map((s, i) => (
+      <span
+        key={i}
+        className="absolute inset-y-0 min-w-px rounded-full bg-foreground transition-[left,width] duration-300 ease-out-quart"
+        style={{ left: `${(s.start / total) * 100}%`, width: `${(s.duration / total) * 100}%` }}
+      />
+    ))}
+  </div>
+)
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: string }) => (
   <div>

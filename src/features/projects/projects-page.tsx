@@ -3,10 +3,11 @@ import { Link } from '@tanstack/react-router'
 import { ToneBadge } from '~/components/badges'
 import { SparkLine } from '~/components/charts/spark'
 import { PageHeader } from '~/components/page'
-import { ProjectMark } from '~/components/shell/project-menu'
+import { ProjectMark } from '~/components/project-mark'
+import { describeChange } from '~/components/route-change'
 import { PageSkeleton, Stale } from '~/components/states'
 import { Badge } from '~/components/ui/badge'
-import { int, ms, percent, times } from '~/lib/format'
+import { int, ms, percent } from '~/lib/format'
 import { FRAMEWORKS } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
 import { scopeSearch, useProjects, useScope } from '~/lib/scope'
@@ -21,7 +22,7 @@ export function ProjectsPage() {
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
-        title={affected ? `${affected} จาก ${data.length} โปรเจคมี route ที่แย่ลงหลัง deploy` : 'ทุกโปรเจคเป็นปกติ'}
+        title={affected ? `${affected} จาก ${data.length} โปรเจกต์มี route ที่แย่ลงหลัง deploy` : 'ทุกโปรเจกต์เป็นปกติ'}
         note="แต่ละบริการใช้ adapter ของเฟรมเวิร์กตัวเอง แต่ส่งข้อมูลมาในรูปแบบเดียวกัน"
       />
       <ul className="grid gap-4">
@@ -90,22 +91,27 @@ function ProjectRow({
   )
 }
 
+const CHIPS = 2
+
 function Status({ insights, openErrors }: Pick<ProjectSummary, 'insights' | 'openErrors'>) {
+  const rest = insights.length - CHIPS
   return (
     <ul className="mt-4 flex flex-wrap gap-2">
-      {insights.slice(0, 2).map(({ deploy, route: r }) => (
-        <li key={`${deploy.id} ${r.routeId}`}>
+      {insights.slice(0, CHIPS).map(({ deploy, route }) => (
+        <li key={`${deploy.id} ${route.routeId}`}>
           <ToneBadge tone="critical">
-            {r.method} {r.path}{' '}
-            {r.verdict === 'slower'
-              ? `ช้าลง ${times(r.after.p95 / r.before.p95)}`
-              : `ล้มเหลว ${percent(r.after.errorRate)}`}
+            {route.method} {route.path} {describeChange(route)}
           </ToneBadge>
         </li>
       ))}
+      {rest > 0 && (
+        <li>
+          <ToneBadge tone="critical">อีก {rest} route</ToneBadge>
+        </li>
+      )}
       <li>
         <ToneBadge tone={openErrors ? 'warn' : 'good'}>
-          {openErrors ? `ข้อผิดพลาดค้างแก้ ${openErrors} กลุ่ม` : 'ไม่มีข้อผิดพลาดค้างอยู่'}
+          {openErrors ? `ข้อผิดพลาดที่ยังไม่แก้ ${openErrors} กลุ่ม` : 'ไม่มีข้อผิดพลาดค้างอยู่'}
         </ToneBadge>
       </li>
     </ul>

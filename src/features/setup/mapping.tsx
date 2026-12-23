@@ -39,7 +39,7 @@ export function Mapping() {
                       used.has(f) ? 'text-primary' : 'text-muted-foreground',
                     )}
                   >
-                    {used.has(f) ? 'ใช้ในโปรเจคนี้' : FRAMEWORKS[f].language}
+                    {used.has(f) ? 'ใช้ในโปรเจกต์นี้' : FRAMEWORKS[f].language}
                   </span>
                 </TableCell>
                 {STAGES.map(({ layer, from }) => (

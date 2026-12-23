@@ -1,47 +1,59 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { api } from '~/lib/api'
+import { queries } from '~/lib/queries'
+import { useScope } from '~/lib/scope'
 import type { ErrorGroup, ErrorStatus } from '~/schemas'
 
 export const STATUS_LABEL: Record<ErrorStatus, string> = {
   open: 'ยังไม่แก้',
   resolved: 'แก้แล้ว',
-  ignored: 'ไม่ติดตาม',
+  ignored: 'เลิกติดตาม',
 }
+
+/** นานพอให้อ่านแล้วกดเลิกทำทัน */
+const UNDO_MS = 10_000
 
 type Change = { group: ErrorGroup; status: ErrorStatus }
 
 /** เปลี่ยนสถานะโดยแสดงผลทันที แล้วให้ย้อนกลับได้จาก toast */
 export function useErrorStatus() {
+  const { project } = useScope()
   const client = useQueryClient()
+  const errorsKey = ['errors', project]
   const { mutate } = useMutation({
-    mutationFn: ({ group, status }: Change) => api.setErrorStatus(group.fingerprint, status),
+    mutationFn: ({ group, status }: Change) => api.setErrorStatus(project, group.fingerprint, status),
     onMutate: async ({ group, status }) => {
-      const lists = {
-        queryKey: ['errors'],
-        predicate: ({ queryKey }: { queryKey: readonly unknown[] }) => queryKey[2] === 'list',
-      }
-      await client.cancelQueries({ queryKey: ['errors'] })
-      const previous = client.getQueriesData<ErrorGroup[]>(lists)
+      const lists = { queryKey: [...errorsKey, 'list'] }
+      const detailKey = queries.error(project, group.fingerprint).queryKey
+      await client.cancelQueries({ queryKey: errorsKey })
+      const previous = client.getQueriesData({ queryKey: errorsKey })
       client.setQueriesData<ErrorGroup[]>(lists, (groups) =>
         groups?.map((g) => (g.fingerprint === group.fingerprint ? { ...g, status } : g)),
       )
+      client.setQueryData(detailKey, (detail) => detail && { ...detail, group: { ...detail.group, status } })
       return { previous }
     },
+    onSuccess: (_data, { group, status }) => {
+      toast.success(`${group.type}: ${STATUS_LABEL[status]}`, {
+        duration: UNDO_MS,
+        action: { label: 'เลิกทำ', onClick: () => setStatus({ ...group, status }, group.status) },
+      })
+    },
     onError: (_error, _change, context) => {
-      for (const [key, groups] of context?.previous ?? []) client.setQueryData(key, groups)
+      for (const [key, data] of context?.previous ?? []) client.setQueryData(key, data)
       toast.error('เปลี่ยนสถานะไม่สำเร็จ')
     },
     onSettled: () =>
       Promise.all([
-        client.invalidateQueries({ queryKey: ['errors'] }),
+        client.invalidateQueries({ queryKey: errorsKey }),
+        client.invalidateQueries({ queryKey: ['overview', project] }),
         client.invalidateQueries({ queryKey: ['project-summaries'] }),
       ]),
   })
-  return (group: ErrorGroup, status: ErrorStatus) => {
+
+  function setStatus(group: ErrorGroup, status: ErrorStatus): void {
     mutate({ group, status })
-    toast.success(`${group.type}: ${STATUS_LABEL[status]}`, {
-      action: { label: 'เลิกทำ', onClick: () => mutate({ group, status: group.status }) },
-    })
   }
+  return setStatus
 }

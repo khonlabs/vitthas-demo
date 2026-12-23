@@ -37,7 +37,7 @@ export function Segmented<T extends string>({
           {o.value === value && (
             <m.span
               layoutId={id}
-              className="absolute inset-0 rounded-md bg-background shadow-sm ring-1 ring-foreground/5 dark:bg-accent"
+              className="absolute inset-0 rounded-md bg-background shadow-sm ring-1 ring-input dark:bg-accent"
               transition={{ type: 'spring', bounce: 0.15, duration: 0.4 }}
             />
           )}

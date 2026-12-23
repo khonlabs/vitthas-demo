@@ -2,9 +2,10 @@ import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { Fragment, useState } from 'react'
 import { RequestChart } from '~/components/charts/request-chart'
 import { PageHeader, TextLink } from '~/components/page'
+import { describeChange } from '~/components/route-change'
 import { StatRow } from '~/components/stat-row'
 import { PageSkeleton, Stale } from '~/components/states'
-import { time, times } from '~/lib/format'
+import { time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import type { Insight } from '~/schemas'
@@ -43,10 +44,7 @@ export function OverviewPage() {
 
 const HEADLINE_MAX = 2
 
-const phrase = ({ route: r }: Insight) =>
-  r.verdict === 'slower'
-    ? `${r.method} ${r.path} ช้าลง ${times(r.after.p95 / r.before.p95)}`
-    : `${r.method} ${r.path} ล้มเหลวมากขึ้น`
+const phrase = ({ route }: Insight) => `${route.method} ${route.path} ${describeChange(route)}`
 
 /** ประโยคเดียวที่ตอบว่าตอนนี้ระบบเป็นอย่างไร */
 function Headline({ insights }: { insights: Insight[] }) {
@@ -54,7 +52,19 @@ function Headline({ insights }: { insights: Insight[] }) {
   const { data: alerts } = useSuspenseQuery(queries.alerts(project))
   const firing = alerts.filter((a) => a.firing).length
   const alerting = firing > 0 && <TextLink to="/alerts">กำลังแจ้งเตือนอยู่ {firing} กฎ</TextLink>
-  if (insights.length === 0) return <PageHeader title="ไม่พบ route ที่แย่ลงจาก deploy ในช่วงนี้" note={alerting} />
+  if (insights.length === 0)
+    return firing > 0 ? (
+      <PageHeader
+        title={`กำลังแจ้งเตือนอยู่ ${firing} กฎ`}
+        note={
+          <>
+            ไม่พบว่าเกิดจาก deploy <TextLink to="/alerts">ดูการแจ้งเตือน</TextLink>
+          </>
+        }
+      />
+    ) : (
+      <PageHeader title="ทุก route เป็นปกติ" note="ไม่มี route ที่แย่ลงหลัง deploy ใน 24 ชั่วโมงล่าสุด" />
+    )
 
   const rest = insights.length - HEADLINE_MAX
   const deploys = [...new Map(insights.map((i) => [i.deploy.id, i.deploy])).values()]

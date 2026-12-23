@@ -2,13 +2,15 @@ import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { ArrowRight } from 'lucide-react'
 import { RouteName } from '~/components/badges'
-import { LayerBar } from '~/components/layers'
+import { describeChange, LayerCompare } from '~/components/route-change'
 import { buttonVariants } from '~/components/ui/button'
-import { ms, percent, signedMs, time, times } from '~/lib/format'
-import { totalOf } from '~/lib/layers'
+import { ms, percent, signedMs, time } from '~/lib/format'
 import type { Insight, RouteCompare } from '~/schemas'
 
 type InsightListProps = { items: Insight[]; focused: Insight; onFocus: (item: Insight) => void }
+
+/** รายการแรก ๆ แสดงรายละเอียด ที่เหลือย่อไว้ให้เห็นครบโดยไม่ต้องเลื่อนไกล */
+const DETAILED = 2
 
 /** route เดียวกันอาจแย่ลงจากหลาย deploy */
 export const insightKey = ({ deploy, route }: Insight) => `${deploy.id} ${route.routeId}`
@@ -19,9 +21,10 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
     <section aria-label="Route ที่แย่ลงหลัง deploy">
       <h2 className="mb-3 text-[17px] leading-snug font-semibold">แย่ลงหลัง deploy</h2>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const { route: r, deploy, sampleTraceId } = item
           const active = item === focused
+          const compact = index >= DETAILED
           return (
             <li
               key={insightKey(item)}
@@ -39,22 +42,31 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                 />
                 <RouteName method={r.method} path={r.path} />
               </div>
-              <Finding route={r} />
-              <p className="mt-2 text-[13px] text-muted-foreground">
+              <p className={cn('mt-2 font-semibold', compact ? 'text-base' : 'text-xl')}>
+                {describeChange(r)}
+              </p>
+              {!compact && <Finding route={r} />}
+              <p className="mt-1 text-[13px] text-muted-foreground">
                 หลัง {deploy.service} {deploy.version} เวลา {time(deploy.ts)} น.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link
                   to="/traces/$traceId"
                   params={{ traceId: sampleTraceId }}
-                  className={buttonVariants({ size: 'lg', className: 'px-3.5' })}
+                  className={cn(
+                    buttonVariants({
+                      size: compact ? 'default' : 'lg',
+                      variant: compact ? 'outline' : 'default',
+                      className: 'px-3',
+                    }),
+                  )}
                 >
                   ดู trace ตัวอย่าง <ArrowRight aria-hidden />
                 </Link>
                 <Link
                   to="/deploys/$deployId"
                   params={{ deployId: deploy.id }}
-                  className={buttonVariants({ size: 'lg', variant: 'ghost' })}
+                  className={cn(buttonVariants({ size: compact ? 'default' : 'lg', variant: 'ghost' }))}
                 >
                   เทียบก่อนและหลัง
                 </Link>
@@ -69,30 +81,16 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
 
 function Finding({ route: r }: { route: RouteCompare }) {
   if (r.verdict === 'errors')
-    return (
-      <>
-        <p className="mt-2 text-xl font-semibold">ล้มเหลว {percent(r.after.errorRate)}</p>
-        <p className="text-[13px] text-muted-foreground">จากเดิม {percent(r.before.errorRate)}</p>
-      </>
-    )
-  const max = Math.max(totalOf(r.before.layers), totalOf(r.after.layers))
+    return <p className="text-[13px] text-muted-foreground">จากเดิม {percent(r.before.errorRate)}</p>
   return (
     <>
-      <p className="mt-2 text-xl font-semibold">ช้าลง {times(r.after.p95 / r.before.p95)}</p>
-      <p className="text-[13px] text-muted-foreground">
-        เวลาที่เพิ่มอยู่ในชั้น {r.topLayer} เฉลี่ย {signedMs(r.topLayerDelta)}
+      <p className="text-[13px] text-muted-foreground tabular-nums">
+        p95 จาก {ms(r.before.p95)} เป็น {ms(r.after.p95)}
       </p>
-      <dl className="mt-2 text-[13px]">
-        {(['before', 'after'] as const).map((side) => (
-          <div key={side} className="grid grid-cols-[2rem_minmax(0,1fr)_3.75rem] items-center gap-2">
-            <dt className="text-muted-foreground">{side === 'before' ? 'ก่อน' : 'หลัง'}</dt>
-            <dd>
-              <LayerBar layers={r[side].layers} max={max} />
-            </dd>
-            <dd className="text-right font-medium tabular-nums">{ms(r[side].p95)}</dd>
-          </div>
-        ))}
-      </dl>
+      <LayerCompare route={r} />
+      <p className="mt-1 text-[13px] text-muted-foreground">
+        เวลาเฉลี่ย ส่วนที่เพิ่มมากที่สุดคือชั้น {r.topLayer} {signedMs(r.topLayerDelta)}
+      </p>
     </>
   )
 }

@@ -3,7 +3,7 @@ import type { AlertCondition, AlertInput, AlertPreview, AlertRule } from '~/sche
 import { isJob, slotsOf, statsOf } from './aggregate'
 import { firstSeen } from './errors'
 import type { ProjectDef } from './projects/types'
-import { dataset, SPAN_MS } from './traces'
+import { dataset, SPAN_MS, type TraceRecord } from './traces'
 
 type StoredRule = AlertInput & { id: string; enabled: boolean }
 
@@ -13,43 +13,61 @@ const MIN_SAMPLES = 5
 const stored = new Map<string, StoredRule[]>()
 const rulesOf = (project: ProjectDef) => stored.get(project.id) ?? project.alerts
 
+type Slot = { ts: number; items: TraceRecord[] }
+
+/** เวลาที่พบข้อผิดพลาดแต่ละชนิดครั้งแรกในช่วงนี้ เรียงจากก่อนไปหลัง */
+const newErrorTimes = (project: ProjectDef, { ts, items }: Slot) =>
+  [...new Set(items.flatMap((t) => t.fingerprint ?? []))]
+    .map((f) => firstSeen(project, f))
+    .filter((first) => first >= ts)
+    .sort((a, b) => a - b)
+
 /** ไล่ประเมินกฎทีละช่วงตลอด 24 ชั่วโมงกับข้อมูลจำลอง */
 export function evaluateRule(project: ProjectDef, rule: AlertCondition): AlertPreview {
-  const windowMs = rule.windowMinutes * MIN
+  const { metric, routeId, threshold, windowMinutes } = rule
+  const windowMs = windowMinutes * MIN
   const traces = dataset(project).traces.filter((t) =>
-    rule.routeId === 'all' ? rule.metric !== 'p95' || !isJob(t) : t.routeId === rule.routeId,
+    routeId === 'all' ? metric === 'newError' || !isJob(t) : t.routeId === routeId,
   )
+  const slots = slotsOf(traces, SPAN_MS, windowMs)
 
-  const series = slotsOf(traces, SPAN_MS, windowMs).map(({ ts, items }) => {
-    if (rule.metric === 'newError') {
-      const seen = new Set(items.flatMap((t) => t.fingerprint ?? []))
-      return { ts, value: [...seen].filter((f) => firstSeen(project, f) >= ts).length }
-    }
-    if (items.length < MIN_SAMPLES) return { ts, value: null }
-    const s = statsOf(items)
-    return { ts, value: rule.metric === 'p95' ? s.p95 : s.errorRate * 100 }
-  })
+  const measure = (slot: Slot, index: number) => {
+    // ช่วงแรกสุดไม่มีอดีตให้เทียบ จึงบอกไม่ได้ว่าข้อผิดพลาดไหนใหม่
+    if (metric === 'newError') return index === 0 ? null : newErrorTimes(project, slot).length
+    if (slot.items.length < MIN_SAMPLES) return null
+    const stats = statsOf(slot.items)
+    return metric === 'p95' ? stats.p95 : stats.errorRate * 100
+  }
+  const breaches = (value: number | null): value is number =>
+    value !== null && (metric === 'newError' ? value >= threshold : value > threshold)
+  /** ค่าเฉลี่ยรู้ผลเมื่อจบช่วง ส่วนข้อผิดพลาดใหม่เตือนทันทีที่พบครบตามเกณฑ์ */
+  const firedAt = (slot: Slot) =>
+    metric === 'newError' ? newErrorTimes(project, slot)[Math.ceil(threshold) - 1] : slot.ts + windowMs
 
-  const breaches = (value: number | null) =>
-    value !== null && (rule.metric === 'newError' ? value >= rule.threshold : value > rule.threshold)
-
+  const series = slots.map((slot, i) => ({ ts: slot.ts, value: measure(slot, i) }))
   const incidents: AlertPreview['incidents'] = []
-  for (const { ts, value } of series) {
+  for (const [i, { ts, value }] of series.entries()) {
     const open = incidents[0]?.end === null ? incidents[0] : null
-    if (value !== null && breaches(value)) {
+    if (breaches(value)) {
       if (open) open.peak = Math.max(open.peak, value)
-      else incidents.unshift({ start: ts, end: null, peak: value })
+      else incidents.unshift({ start: firedAt(slots[i]), end: null, peak: value })
     } else if (open) {
-      open.end = ts
+      open.end = ts + windowMs
     }
   }
   const current = series[series.length - 1].value
-  return { current, firing: breaches(current), incidents, series }
+  return {
+    condition: { metric, routeId, threshold, windowMinutes },
+    current,
+    firing: breaches(current),
+    incidents,
+    series,
+  }
 }
 
 export const listAlerts = (project: ProjectDef): AlertRule[] =>
   rulesOf(project).map((rule) => {
-    const result = evaluateRule(project, rule)
+    const { condition: _, ...result } = evaluateRule(project, rule)
     return { ...rule, ...result, firing: rule.enabled && result.firing }
   })
 

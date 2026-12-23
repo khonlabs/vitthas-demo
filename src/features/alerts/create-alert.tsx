@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
-import { type FormEvent, type ReactNode, useId, useState } from 'react'
+import { type ChangeEvent, type FormEvent, type ReactNode, useId, useState } from 'react'
 import { RouteSelect } from '~/components/route-select'
 import { Segmented } from '~/components/segmented'
+import { Stale } from '~/components/states'
 import { Button } from '~/components/ui/button'
 import { Field, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '~/components/ui/input-group'
 import { SheetFooter } from '~/components/ui/sheet'
+import { useDebounced } from '~/hooks/use-debounced'
 import { minutes } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
@@ -27,37 +29,49 @@ const INITIAL = {
   target: '',
 }
 
+type Form = typeof INITIAL
+
+/** ช่องที่พิมพ์ผิดได้ เรียงตามลำดับในฟอร์ม */
+const TYPED = ['name', 'threshold', 'target'] as const
+
+const toInput = (form: Form) => ({
+  ...form,
+  threshold: form.threshold === '' ? undefined : Number(form.threshold),
+})
+
 export function CreateAlertForm({ onDone }: { onDone: () => void }) {
   const id = useId()
   const [form, setForm] = useState(INITIAL)
   const [submitted, setSubmitted] = useState(false)
   const create = useCreateAlert(onDone)
 
-  const input = { ...form, threshold: form.threshold === '' ? undefined : Number(form.threshold) }
-  const parsed = AlertInputSchema.safeParse(input)
-  const issue = (field: keyof typeof form) =>
-    submitted ? parsed.error?.issues.find((i) => i.path[0] === field)?.message : undefined
-  const set = (patch: Partial<typeof form>) => setForm((f) => ({ ...f, ...patch }))
+  const parsed = AlertInputSchema.safeParse(toInput(form))
+  const problem = (field: keyof Form) => parsed.error?.issues.find((i) => i.path[0] === field)?.message
+  const issue = (field: keyof Form) => (submitted ? problem(field) : undefined)
+  const inputProps = (field: (typeof TYPED)[number]) => ({
+    id: `${id}-${field}`,
+    value: form[field],
+    'aria-required': true,
+    'aria-invalid': !!issue(field),
+    'aria-describedby': issue(field) && `${id}-${field}-error`,
+    onChange: (e: ChangeEvent<HTMLInputElement>) => set({ [field]: e.target.value }),
+  })
+  const set = (patch: Partial<Form>) => setForm((f) => ({ ...f, ...patch }))
   const metric = METRICS[form.metric]
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
     setSubmitted(true)
-    if (parsed.success) create.mutate(parsed.data)
+    if (parsed.success) return create.mutate(parsed.data)
+    const first = TYPED.find(problem)
+    if (first) document.getElementById(`${id}-${first}`)?.focus()
   }
   return (
     <form noValidate onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
-        <Preview input={input} />
+        <Preview form={form} />
         <FormField label="ชื่อกฎ" htmlFor={`${id}-name`} error={issue('name')}>
-          <Input
-            id={`${id}-name`}
-            className="h-9"
-            value={form.name}
-            aria-invalid={!!issue('name')}
-            onChange={(e) => set({ name: e.target.value })}
-            placeholder="เช่น หน้าสินค้าช้า"
-          />
+          <Input {...inputProps('name')} className="h-9" placeholder="เช่น หน้าสินค้าช้า" />
         </FormField>
         <FormField label="เฝ้าดู">
           <Segmented
@@ -78,14 +92,7 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
         <div className="grid gap-5 sm:grid-cols-2">
           <FormField label={metric.input} htmlFor={`${id}-threshold`} error={issue('threshold')}>
             <InputGroup className="h-9">
-              <InputGroupInput
-                id={`${id}-threshold`}
-                type="number"
-                inputMode="decimal"
-                value={form.threshold}
-                aria-invalid={!!issue('threshold')}
-                onChange={(e) => set({ threshold: e.target.value })}
-              />
+              <InputGroupInput {...inputProps('threshold')} type="number" inputMode="decimal" />
               <InputGroupAddon align="inline-end">
                 <InputGroupText>{metric.unit}</InputGroupText>
               </InputGroupAddon>
@@ -118,12 +125,9 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
           error={issue('target')}
         >
           <Input
-            id={`${id}-target`}
+            {...inputProps('target')}
             className="h-9"
             type={form.channel === 'email' ? 'email' : 'url'}
-            value={form.target}
-            aria-invalid={!!issue('target')}
-            onChange={(e) => set({ target: e.target.value })}
             placeholder={form.channel === 'email' ? 'dev@example.com' : 'https://example.com/hook'}
           />
         </FormField>
@@ -141,12 +145,13 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
 }
 
 /** ลองกฎกับข้อมูลจริงย้อนหลังระหว่างกรอก จะได้รู้ก่อนสร้างว่าเกณฑ์นี้เตือนบ่อยแค่ไหน */
-function Preview({ input }: { input: unknown }) {
+function Preview({ form }: { form: Form }) {
   const { project } = useScope()
-  const condition = AlertConditionSchema.safeParse(input).data
-  const { data } = useQuery({
-    ...queries.alertPreview(project, condition ?? { ...INITIAL, threshold: METRICS.p95.suggested }),
-    enabled: !!condition,
+  const settled = useDebounced(form)
+  const condition = AlertConditionSchema.safeParse(toInput(settled)).data
+  const { data, isPlaceholderData } = useQuery({
+    ...queries.alertPreview(project, condition),
+    throwOnError: false,
   })
   const count = data?.incidents.length ?? 0
   return (
@@ -159,7 +164,11 @@ function Preview({ input }: { input: unknown }) {
             : 'ถ้ามีกฎนี้ จะไม่แจ้งเตือนเลยใน 24 ชั่วโมงที่ผ่านมา'}
       </p>
       <div className="mt-2 h-[116px]">
-        {condition && data && <RuleChart rule={condition} series={data.series} />}
+        {condition && data && (
+          <Stale active={isPlaceholderData}>
+            <RuleChart rule={data.condition} series={data.series} />
+          </Stale>
+        )}
       </div>
     </div>
   )
@@ -172,7 +181,7 @@ function FormField({ label, htmlFor, error, children }: FormFieldProps) {
     <Field data-invalid={!!error} className="gap-1.5">
       <FieldLabel htmlFor={htmlFor}>{label}</FieldLabel>
       {children}
-      {error && <FieldError>{error}</FieldError>}
+      {error && <FieldError id={`${htmlFor}-error`}>{error}</FieldError>}
     </Field>
   )
 }

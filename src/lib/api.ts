@@ -21,6 +21,7 @@ import {
   ProjectSchema,
   ProjectSummarySchema,
   type Range,
+  type RequestFilter,
   RequestsPageSchema,
   type RequestsSearch,
   RouteDetailSchema,
@@ -47,7 +48,7 @@ async function respond<S extends z.ZodType>(schema: S, read: () => unknown): Pro
   return schema.parse(data)
 }
 
-/** ทรัพยากรที่อยู่ในโปรเจค ไม่พบโปรเจคถือว่าไม่พบข้อมูล */
+/** ทรัพยากรที่อยู่ในโปรเจกต์ ไม่พบโปรเจกต์ถือว่าไม่พบข้อมูล */
 const within = <S extends z.ZodType>(schema: S, projectId: string, read: (project: ProjectDef) => unknown) =>
   respond(schema, () => {
     const project = findProject(projectId)
@@ -62,10 +63,10 @@ export const api = {
     respond(z.array(ProjectSummarySchema), () => db.summarizeProjects(range)),
 
   overview: (scope: Scope) => within(OverviewSchema, scope.project, (p) => db.getOverview(p, scope)),
-  points: (scope: Scope, routeId?: string) =>
-    within(PointsSchema, scope.project, (p) => db.getPoints(p, scope, routeId)),
-  timeline: (scope: Scope, routeId?: string) =>
-    within(TimelineSchema, scope.project, (p) => db.getTimeline(p, scope, routeId)),
+  points: (scope: Scope, filter: RequestFilter) =>
+    within(PointsSchema, scope.project, (p) => db.getPoints(p, scope, filter)),
+  timeline: (scope: Scope, filter: RequestFilter) =>
+    within(TimelineSchema, scope.project, (p) => db.getTimeline(p, scope, filter)),
   routes: (scope: Scope) => within(z.array(RouteStatsSchema), scope.project, (p) => db.listRoutes(p, scope)),
   route: (project: string, id: string, range: Range) =>
     within(RouteDetailSchema, project, (p) => db.getRoute(p, id, range)),
@@ -77,8 +78,8 @@ export const api = {
     within(z.array(ErrorGroupSchema), project, (p) => errors.listErrors(p, service)),
   error: (project: string, fingerprint: string) =>
     within(ErrorDetailSchema, project, (p) => errors.getError(p, fingerprint)),
-  setErrorStatus: (fingerprint: string, status: ErrorStatus) =>
-    respond(Done, () => errors.setErrorStatus(fingerprint, status)),
+  setErrorStatus: (project: string, fingerprint: string, status: ErrorStatus) =>
+    within(Done, project, (p) => errors.setErrorStatus(p, fingerprint, status)),
 
   deploys: (project: string, service: string) =>
     within(z.array(DeployDetailSchema), project, (p) => deploys.listDeploys(p, service)),

@@ -22,10 +22,10 @@ export function TraceList({ traces, hideRoute }: TraceListProps) {
           <Link
             to="/traces/$traceId"
             params={{ traceId: t.id }}
-            aria-label={`${t.method} ${t.path} สถานะ ${t.status} ใช้เวลา ${ms(t.duration)}`}
+            aria-label={`${t.method} ${t.path} สถานะ ${t.status} ใช้เวลา ${ms(t.duration)} เมื่อ ${day(t.ts)} ${timeSec(t.ts)}`}
             className="row-link flex min-w-0 items-center gap-3"
           >
-            <span className="w-16 shrink-0">
+            <span className="w-20 shrink-0">
               <StatusCode method={t.method} status={t.status} />
             </span>
             {!hideRoute && <RouteName method={t.method} path={t.path} className="truncate" />}

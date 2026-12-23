@@ -1,6 +1,9 @@
+import { useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
 import { cn } from 'cn'
-import type { LucideIcon } from 'lucide-react'
+import { type LucideIcon, Unplug } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Button } from '~/components/ui/button'
 import {
   Empty,
   EmptyContent,
@@ -11,7 +14,7 @@ import {
 } from '~/components/ui/empty'
 import { Skeleton } from '~/components/ui/skeleton'
 
-type EmptyStateProps = { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }
+type EmptyStateProps = { icon: LucideIcon; title: ReactNode; children?: ReactNode; action?: ReactNode }
 
 export function EmptyState({ icon: Icon, title, children, action }: EmptyStateProps) {
   return (
@@ -28,10 +31,37 @@ export function EmptyState({ icon: Icon, title, children, action }: EmptyStatePr
   )
 }
 
-/** โครงหน้าระหว่างรอข้อมูล ใช้เป็น pendingComponent ของทุก route */
+/** โหลดหน้าไม่สำเร็จ เมนูยังอยู่ จึงลองใหม่หรือไปหน้าอื่นได้ */
+export function PageError() {
+  const router = useRouter()
+  const { reset } = useQueryErrorResetBoundary()
+  const retry = () => {
+    reset()
+    void router.invalidate()
+  }
+  return (
+    <EmptyState
+      icon={Unplug}
+      title={<h1>แสดงหน้านี้ไม่ได้</h1>}
+      action={
+        <Button size="lg" onClick={retry}>
+          ลองอีกครั้ง
+        </Button>
+      }
+    >
+      โหลดข้อมูลไม่สำเร็จ
+    </EmptyState>
+  )
+}
+
+/** โครงหน้าระหว่างรอข้อมูล ปรากฏช้าเล็กน้อย ข้อมูลที่มาเร็วจะได้ไม่กระพริบ */
 export function PageSkeleton() {
   return (
-    <div role="status" aria-label="กำลังโหลด" className="space-y-6">
+    <div
+      role="status"
+      aria-label="กำลังโหลด"
+      className="animate-in space-y-6 fade-in delay-150 fill-mode-both"
+    >
       <div className="space-y-2">
         <Skeleton className="h-8 w-80 max-w-full" />
         <Skeleton className="h-5 w-120 max-w-full" />

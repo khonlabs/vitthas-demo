@@ -1,6 +1,6 @@
-import { fingerprintInput, hashParts } from '~/lib/fingerprint'
 import { NATIVE, type Stage } from '~/lib/frameworks'
 import type { Framework, Layer, ServiceId, SpanError } from '~/schemas'
+import { fingerprintInput, hashParts } from './fingerprint'
 import type { ErrorDef, Node } from './projects/types'
 import type { Rng } from './random'
 

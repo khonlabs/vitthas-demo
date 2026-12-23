@@ -19,7 +19,7 @@
   --muted-foreground: #566967;
   --accent: #e0f0ed;
   --border: #e0e8e6;
-  --input: #cfdad7;
+  --input: #84938f;
   --primary: #00706a;
   --primary-foreground: #ffffff;
 
@@ -34,6 +34,7 @@
   --critical: #dc3c3d;
   --critical-ink: #b3262b;
   --critical-soft: #fdeceb;
+  --critical-strong: #b3262b;
   --good-ink: #00701d;
   --good-soft: #e3f5e6;
   --warn-ink: #7a5000;
@@ -41,16 +42,16 @@
 
   /* กราฟ */
   --axis: #b5c3c0;
-  --dot: #8fa8a4;
-  --bar: #b3c6c2;
+  --dot: #7b9590;
+  --bar: #87a09b;
 
   /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
-  --l-request: #93a19e;
+  --l-request: #86938f;
   --l-middleware: #257de0;
-  --l-guard: #f47230;
-  --l-pipe: #00b894;
-  --l-handler: #f2a600;
-  --l-provider: #ee7fac;
+  --l-guard: #e8621d;
+  --l-pipe: #00a283;
+  --l-handler: #c08400;
+  --l-provider: #e0639a;
   --l-db: #008a17;
   --l-external: #6a4ce2;
 }
@@ -65,7 +66,7 @@
   --muted-foreground: #97aaa7;
   --accent: #16332f;
   --border: #22302e;
-  --input: #33443f;
+  --input: #5f726d;
   --primary: #5cc9bd;
   --primary-foreground: #04211e;
 
@@ -83,8 +84,8 @@
   --warn-soft: #372b10;
 
   --axis: #465753;
-  --dot: #5d7672;
-  --bar: #4a5f5b;
+  --dot: #6f8a85;
+  --bar: #5d7570;
 
   --l-request: #6f7f7c;
   --l-middleware: #338ced;
@@ -119,7 +120,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--foreground);
-  --color-destructive: var(--critical);
+  --color-destructive: var(--critical-ink);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--primary);
@@ -137,6 +138,7 @@
   --color-critical: var(--critical);
   --color-critical-ink: var(--critical-ink);
   --color-critical-soft: var(--critical-soft);
+  --color-critical-strong: var(--critical-strong);
   --color-good-ink: var(--good-ink);
   --color-good-soft: var(--good-soft);
   --color-warn-ink: var(--warn-ink);

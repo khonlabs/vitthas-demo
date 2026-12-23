@@ -33,8 +33,8 @@ const Mark = () => (
 
 function useAttentionCounts() {
   const { project } = useScope()
-  const errors = useQuery(queries.errors(project))
-  const alerts = useQuery(queries.alerts(project))
+  const errors = useQuery({ ...queries.errors(project), throwOnError: false })
+  const alerts = useQuery({ ...queries.alerts(project), throwOnError: false })
   return {
     '/errors': errors.data?.filter((e) => e.status === 'open').length,
     '/alerts': alerts.data?.filter((a) => a.firing).length,
@@ -87,7 +87,7 @@ export function AppSidebar() {
                       <Icon aria-hidden />
                       <span className="flex-1">{label}</span>
                       {!!count && (
-                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-critical px-1.5 text-xs font-medium text-white tabular-nums group-data-[collapsible=icon]:hidden">
+                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-critical-strong px-1.5 text-xs font-medium text-white tabular-nums group-data-[collapsible=icon]:hidden">
                           {count}
                         </span>
                       )}

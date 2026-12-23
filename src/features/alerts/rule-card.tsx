@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { Mail, Trash2, Webhook } from 'lucide-react'
+import { useRef, useState } from 'react'
 import { RouteName, ToneBadge } from '~/components/badges'
 import { Button } from '~/components/ui/button'
 import {
@@ -13,6 +14,7 @@ import {
   DialogTrigger,
 } from '~/components/ui/dialog'
 import { Switch } from '~/components/ui/switch'
+import { pageHeading } from '~/lib/focus'
 import { dateTime, time } from '~/lib/format'
 import { useProject } from '~/lib/scope'
 import type { AlertRule } from '~/schemas'
@@ -53,8 +55,10 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           </span>
         </div>
       </div>
-      <div className={cn('min-w-0 transition-opacity', !rule.enabled && 'opacity-45')}>
-        <RuleChart rule={rule} series={rule.series} />
+      <div className="min-w-0">
+        <div className={cn('transition-opacity', !rule.enabled && 'opacity-45')}>
+          <RuleChart rule={rule} series={rule.series} />
+        </div>
         <Incidents rule={rule} />
       </div>
     </article>
@@ -78,7 +82,7 @@ function Incidents({ rule: { incidents, metric } }: { rule: AlertRule }) {
     <ul className="mt-1 flex flex-wrap gap-x-5 text-[13px] tabular-nums">
       {incidents.slice(0, INCIDENTS_SHOWN).map((i) => (
         <li key={i.start}>
-          {dateTime(i.start)} ถึง {i.end ? time(i.end) : 'ตอนนี้'}{' '}
+          {i.end ? `${dateTime(i.start)} ถึง ${time(i.end)} น.` : `ตั้งแต่ ${dateTime(i.start)} น. จนถึงตอนนี้`}{' '}
           <span className="text-muted-foreground">สูงสุด {METRICS[metric].show(i.peak)}</span>
         </li>
       ))}
@@ -89,19 +93,32 @@ function Incidents({ rule: { incidents, metric } }: { rule: AlertRule }) {
 
 function DeleteRule({ rule }: { rule: AlertRule }) {
   const remove = useDeleteAlert()
+  const [open, setOpen] = useState(false)
+  const confirmed = useRef(false)
+  const confirm = () => {
+    confirmed.current = true
+    setOpen(false)
+  }
   return (
-    <Dialog>
+    <Dialog
+      open={open}
+      onOpenChange={setOpen}
+      // ลบหลังหน้าต่างปิดสนิท การ์ดจึงเลื่อนออกให้เห็นและโฟกัสไม่หายไปกับปุ่ม
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen && confirmed.current) remove.mutate(rule.id)
+      }}
+    >
       <DialogTrigger render={<Button variant="ghost" size="icon-lg" aria-label={`ลบกฎ ${rule.name}`} />}>
         <Trash2 className="text-muted-foreground" aria-hidden />
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent finalFocus={() => (confirmed.current ? pageHeading() : true)}>
         <DialogHeader>
           <DialogTitle>ลบกฎ {rule.name}</DialogTitle>
           <DialogDescription>จะไม่มีการแจ้งเตือนจากกฎนี้อีก และย้อนกลับไม่ได้</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" size="lg" />}>ยกเลิก</DialogClose>
-          <Button variant="destructive" size="lg" onClick={() => remove.mutate(rule.id)}>
+          <Button variant="destructive" size="lg" onClick={confirm}>
             ลบกฎ
           </Button>
         </DialogFooter>

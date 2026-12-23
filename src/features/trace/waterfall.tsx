@@ -1,35 +1,40 @@
+import { cn } from 'cn'
 import { Minus, Plus, ScanSearch } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { Domain } from '~/components/charts/scale'
-import { niceStep } from '~/components/charts/scale'
 import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
 import { useWidth } from '~/hooks/use-width'
 import { ms } from '~/lib/format'
-import { isOpen, type Row, toRows } from '~/lib/span-tree'
+import type { Domain } from '~/lib/scale'
+import { niceStep } from '~/lib/scale'
+import { allRows, closestRow, isOpen, type Row, toRows } from '~/lib/span-tree'
 import type { Layer, Span } from '~/schemas'
 import { Minimap } from './minimap'
 import { isZoomed, panWindow, windowOf, zoomWindow } from './time-window'
 import { ROW_GRID, spanOf, WaterfallRow } from './waterfall-row'
 
+/** ลึกเกินกี่ระดับจึงลดระยะย่อหน้าลง ให้ชื่อขั้นตอนเหลือที่พออ่าน */
+const DEEP = 6
+
 type WaterfallProps = {
   spans: Span[]
   plain: boolean
-  selectedId: string
+  /** key ของแถวใน span-tree */
+  selectedKey: string
   focusLayer: Layer | null
   actions: ReactNode
   /** เลื่อนไปที่ขั้นตอนด้วยคีย์บอร์ด */
-  onSelect: (id: string) => void
+  onSelect: (key: string) => void
   /** กดเลือกเพื่อดูรายละเอียด */
-  onInspect: (id: string) => void
+  onInspect: (key: string) => void
 }
 
 export function Waterfall({
   spans,
   plain,
-  selectedId,
+  selectedKey,
   focusLayer,
   actions,
   onSelect,
@@ -43,18 +48,18 @@ export function Waterfall({
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const rows = useMemo(() => toRows(spans, toggled), [spans, toggled])
 
-  const isSelected = (row: Row) =>
-    row.kind === 'span'
-      ? row.span.id === selectedId
-      : !isOpen(row, toggled) && row.spans.some((s) => s.id === selectedId)
-  const current = rows.findIndex(isSelected)
+  const all = useMemo(() => allRows(spans), [spans])
+  const deep = all.some((row) => row.depth > DEEP)
+  const selected = closestRow(selectedKey, all, rows)
+  const current = rows.indexOf(selected)
 
-  const toggle = (key: string) =>
-    setToggled((prev) => {
-      const next = new Set(prev)
-      if (!next.delete(key)) next.add(key)
-      return next
-    })
+  const toggle = (key: string) => {
+    const next = new Set(toggled)
+    if (!next.delete(key)) next.add(key)
+    setToggled(next)
+    // แถวที่เลือกอาจเพิ่งถูกพับไป รายละเอียดจึงต้องย้ายตามแถวที่ยังเห็น
+    onSelect(closestRow(selectedKey, all, toRows(spans, next)).key)
+  }
   const zoomTo = (row: Row) => {
     const span = spanOf(row)
     const end = row.kind === 'repeat' ? row.end : span.start + span.duration
@@ -64,31 +69,25 @@ export function Waterfall({
   const moveTo = (index: number) => {
     const row = rows[index]
     if (!row) return
-    onSelect(spanOf(row).id)
+    onSelect(row.key)
     document.getElementById(rowId(row))?.scrollIntoView({ block: 'nearest' })
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
-    const row = rows[current]
-    if (!row || e.metaKey || e.ctrlKey || e.altKey) return
+    const row = selected
+    if (e.metaKey || e.ctrlKey || e.altKey) return
     const expandable = row.kind === 'repeat' || row.hasChildren
     const open = isOpen(row, toggled)
-    const isOpenGroup = (r?: Row) => r?.kind === 'repeat' && isOpen(r, toggled)
-    const toParent = () => {
-      const index = rows.findLastIndex((r, i) => i < current && r.depth < row.depth)
-      if (isOpenGroup(rows[index])) toggle(rows[index].key)
-      else moveTo(index)
-    }
+    const toParent = () => moveTo(rows.findIndex((r) => r.key === row.parent))
     const actionsByKey: Record<string, () => void> = {
       ArrowDown: () => moveTo(current + 1),
-      // แถวกลุ่มที่กางอยู่ใช้ตัวแทนเดียวกับลูกคนแรก จึงข้ามไปแถวเหนือกลุ่ม
-      ArrowUp: () => moveTo(isOpenGroup(rows[current - 1]) ? current - 2 : current - 1),
+      ArrowUp: () => moveTo(current - 1),
       Home: () => moveTo(0),
       End: () => moveTo(rows.length - 1),
       ArrowRight: () => (expandable && !open ? toggle(row.key) : expandable && moveTo(current + 1)),
       ArrowLeft: () => (expandable && open ? toggle(row.key) : toParent()),
       Enter: () => zoomTo(row),
-      ' ': () => onInspect(spanOf(row).id),
+      ' ': () => onInspect(row.key),
       Escape: () => setView([0, total]),
     }
     const action = actionsByKey[e.key]
@@ -137,6 +136,7 @@ export function Waterfall({
             variant="ghost"
             size="icon-lg"
             aria-label="ซูมออก"
+            focusableWhenDisabled
             disabled={!zoomed}
             onClick={() => setView(zoomWindow(view, 2, total))}
           >
@@ -154,6 +154,7 @@ export function Waterfall({
             variant="ghost"
             size="icon-lg"
             aria-label="ดูทั้งคำขอ"
+            focusableWhenDisabled
             disabled={!zoomed}
             onClick={() => setView([0, total])}
           >
@@ -165,15 +166,18 @@ export function Waterfall({
         ref={treeRef}
         role="tree"
         aria-label="ขั้นตอนของคำขอ"
-        aria-activedescendant={rows[current] && rowId(rows[current])}
+        aria-activedescendant={rowId(selected)}
         tabIndex={0}
         onKeyDown={onKeyDown}
-        className="mt-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+        className={cn(
+          'mt-3 rounded-md outline-none [--indent:0.5rem] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
+          !deep && 'sm:[--indent:0.875rem]',
+        )}
       >
         <Ruler domain={domain} />
         <AnimatePresence initial={false}>
           {rows.map((row, i) => {
-            const { service, layer, id } = spanOf(row)
+            const { service, layer } = spanOf(row)
             return (
               <WaterfallRow
                 key={row.key}
@@ -186,7 +190,7 @@ export function Waterfall({
                 dimmed={focusLayer !== null && layer !== focusLayer}
                 service={i === 0 || spanOf(rows[i - 1]).service !== service ? service : undefined}
                 onToggle={() => toggle(row.key)}
-                onSelect={() => onInspect(id)}
+                onSelect={() => onInspect(row.key)}
                 onZoom={() => zoomTo(row)}
               />
             )
@@ -221,8 +225,8 @@ function Ruler({ domain: [from, to] }: { domain: Domain }) {
   for (let t = Math.ceil(from / step) * step; t < to - step * 0.3; t += step) ticks.push(t)
   return (
     <div aria-hidden className={`${ROW_GRID} h-7 text-xs text-muted-foreground tabular-nums`}>
-      <span className="self-center pl-2">ขั้นตอน</span>
-      <div ref={ref} data-track className="relative overflow-hidden">
+      <span className="self-center pl-2 max-sm:hidden">ขั้นตอน</span>
+      <div ref={ref} data-track className="relative overflow-hidden max-sm:col-span-2">
         {ticks.map((t) => (
           <span
             key={t}
@@ -233,7 +237,7 @@ function Ruler({ domain: [from, to] }: { domain: Domain }) {
           </span>
         ))}
       </div>
-      <span className="self-center pr-2 text-right">เวลา</span>
+      <span className="self-center pr-2 text-right max-sm:hidden">เวลา</span>
     </div>
   )
 }

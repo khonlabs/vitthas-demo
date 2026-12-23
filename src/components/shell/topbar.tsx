@@ -29,11 +29,11 @@ export function Topbar() {
   const scope = useScope()
   const setScope = useSetScope()
   return (
-    <div className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md sm:px-5">
+    <div className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-2 py-2 border-b bg-background/85 px-3 backdrop-blur-md sm:px-5">
       <SidebarTrigger aria-label="ย่อหรือขยายเมนู" className="size-9 shrink-0" />
       <Button
         variant="outline"
-        aria-label="ค้นหา"
+        aria-label="ค้นหาหรือไปที่"
         onClick={() => setCommandOpen(true)}
         className="h-9 justify-start text-muted-foreground max-md:w-9 max-md:px-0 md:w-64"
       >
@@ -41,7 +41,7 @@ export function Topbar() {
         <span className="flex-1 text-left font-normal max-md:hidden">ค้นหาหรือไปที่…</span>
         <Kbd className="max-md:hidden">⌘K</Kbd>
       </Button>
-      <div className="ml-auto flex min-w-0 items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         {controls?.service && (
           <ServiceSelect value={scope.service} onChange={(service) => setScope({ service })} />
         )}
@@ -69,7 +69,7 @@ function ServiceSelect({
   const { services } = useProject()
   return (
     <Select value={value} onValueChange={(v) => onChange(v as Scope['service'])}>
-      <SelectTrigger aria-label="บริการ" className="h-9! min-w-0 shrink bg-background">
+      <SelectTrigger aria-label="บริการ" className="h-9! min-w-24 bg-background">
         <SelectValue className="truncate">
           {(v: Scope['service']) => (v === 'all' ? 'ทุกบริการ' : v)}
         </SelectValue>

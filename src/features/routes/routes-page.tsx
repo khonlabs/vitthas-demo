@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { Route as RouteIcon, Search } from 'lucide-react'
+import { Route as RouteIcon } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { SparkLine } from '~/components/charts/spark'
 import { LayerBar, LayerLegend } from '~/components/layers'
 import { PageHeader } from '~/components/page'
+import { SearchInput } from '~/components/search-input'
 import { SortHeader } from '~/components/sort-header'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { InputGroup, InputGroupAddon, InputGroupInput } from '~/components/ui/input-group'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -47,20 +47,18 @@ export function RoutesPage() {
         title="Routes"
         note="ชื่อ route เป็นรูปแบบเดียวกับที่เขียนในโค้ด ไม่แตกตามค่าใน URL"
         actions={
-          <InputGroup className="h-9 w-64">
-            <InputGroupAddon>
-              <Search aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              aria-label="กรอง route"
-              placeholder="กรองตามชื่อหรือบริการ"
-              value={q}
-              onChange={(e) => update({ q: e.target.value || undefined })}
-            />
-          </InputGroup>
+          <SearchInput
+            label="กรอง route"
+            placeholder="กรองตามชื่อหรือบริการ"
+            className="w-64"
+            value={q}
+            onChange={(next) => update({ q: next || undefined })}
+          />
         }
       />
+      <p aria-live="polite" className="mb-2 text-[13px] text-muted-foreground tabular-nums">
+        {int(rows.length)} route
+      </p>
       {rows.length === 0 ? (
         <EmptyState icon={RouteIcon} title="ไม่พบ route ที่ตรงกับตัวกรอง" />
       ) : (

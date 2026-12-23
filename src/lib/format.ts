@@ -45,5 +45,5 @@ export function ms(n: number) {
 
 export const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio > 0 && ratio < 0.1 ? 1 : 0)}%`
 export const times = (ratio: number) => `${ratio.toFixed(1)} เท่า`
-export const minutes = (m: number) => (m >= 60 ? `${m / 60} ชั่วโมง` : `${m} นาที`)
+export const minutes = (m: number) => (m % 60 === 0 ? `${m / 60} ชั่วโมง` : `${Math.round(m)} นาที`)
 export const signedMs = (n: number) => `${n > 0 ? '+' : '−'}${ms(Math.abs(n))}`

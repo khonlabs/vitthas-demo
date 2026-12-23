@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { useCommandState } from 'cmdk'
 import { Boxes, Bug, CornerDownLeft, Hash, Rocket, Route as RouteIcon } from 'lucide-react'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { RouteName } from '~/components/badges'
 import {
   Command,
@@ -11,6 +12,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
+  CommandShortcut,
 } from '~/components/ui/command'
 import { Kbd } from '~/components/ui/kbd'
 import { time } from '~/lib/format'
@@ -22,6 +24,17 @@ import { NAV } from './nav'
 import { THEMES } from './theme-menu'
 
 const TRACE_ID = /^[0-9a-f]{32}$/i
+
+/** ทุกคำที่พิมพ์ต้องปรากฏจริง การเดาแบบ fuzzy ทำให้ path ที่คล้ายกันปนกันมา */
+const matches = (value: string, search: string) => {
+  const text = value.toLowerCase()
+  return search
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => text.includes(word))
+    ? 1
+    : 0
+}
 
 type CommandPaletteProps = { open: boolean; onOpenChange: (open: boolean) => void }
 
@@ -39,14 +52,27 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
   )
 }
 
+const Aside = ({ children }: { children: ReactNode }) => (
+  <CommandShortcut className="truncate text-[13px] tracking-normal tabular-nums">{children}</CommandShortcut>
+)
+
+function MatchCount() {
+  const count = useCommandState((state) => state.filtered.count)
+  return (
+    <p role="status" className="sr-only">
+      พบ {count} รายการ
+    </p>
+  )
+}
+
 function Palette({ close }: { close: () => void }) {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
   const project = useProject()
   const projects = useProjects()
   const switchProject = useSwitchProject()
-  const errors = useQuery(queries.errors(project.id))
-  const deploys = useQuery(queries.deploys(project.id))
+  const errors = useQuery({ ...queries.errors(project.id), throwOnError: false })
+  const deploys = useQuery({ ...queries.deploys(project.id), throwOnError: false })
   const setTheme = useUi((s) => s.setTheme)
   const run = (action: () => void) => () => {
     close()
@@ -54,11 +80,10 @@ function Palette({ close }: { close: () => void }) {
   }
   const id = query.trim()
   return (
-    <Command loop>
+    <Command loop filter={matches}>
       <CommandInput value={query} onValueChange={setQuery} placeholder="ค้นหา หรือวาง trace ID" />
       <CommandList className="max-h-[min(26rem,55vh)]">
-        <CommandEmpty>ไม่พบสิ่งที่ตรงกับ “{query}”</CommandEmpty>
-        {id.length > 1 && (
+        {id.length > 1 ? (
           <CommandGroup heading="คำขอ" forceMount>
             {TRACE_ID.test(id) ? (
               <CommandItem
@@ -80,6 +105,8 @@ function Palette({ close }: { close: () => void }) {
               </CommandItem>
             )}
           </CommandGroup>
+        ) : (
+          <CommandEmpty>ไม่พบสิ่งที่ตรงกับ “{query}”</CommandEmpty>
         )}
         <CommandGroup heading="ไปที่หน้า">
           {NAV.map(({ to, label, Icon }) => (
@@ -96,7 +123,7 @@ function Palette({ close }: { close: () => void }) {
               onSelect={run(() => navigate({ to: '/routes/$routeId', params: { routeId: r.id } }))}
             >
               <RouteIcon aria-hidden /> <RouteName method={r.method} path={r.path} />
-              <span className="ml-auto text-[13px] text-muted-foreground">{r.service}</span>
+              <Aside>{r.service}</Aside>
             </CommandItem>
           ))}
         </CommandGroup>
@@ -122,17 +149,17 @@ function Palette({ close }: { close: () => void }) {
               onSelect={run(() => navigate({ to: '/deploys/$deployId', params: { deployId: d.id } }))}
             >
               <Rocket aria-hidden /> {d.service} {d.version}
-              <span className="ml-auto text-[13px] text-muted-foreground tabular-nums">{time(d.ts)} น.</span>
+              <Aside>{time(d.ts)} น.</Aside>
             </CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="สลับโปรเจค">
+        <CommandGroup heading="สลับโปรเจกต์">
           {projects
             .filter((p) => p.id !== project.id)
             .map((p) => (
               <CommandItem key={p.id} value={`${p.name} ${p.id}`} onSelect={run(() => switchProject(p.id))}>
                 <Boxes aria-hidden /> {p.name}
-                <span className="ml-auto truncate text-[13px] text-muted-foreground">{frameworksOf(p)}</span>
+                <Aside>{frameworksOf(p)}</Aside>
               </CommandItem>
             ))}
         </CommandGroup>
@@ -148,6 +175,7 @@ function Palette({ close }: { close: () => void }) {
           ))}
         </CommandGroup>
       </CommandList>
+      {id && <MatchCount />}
       <div className="flex items-center gap-4 border-t px-3 py-2 text-[13px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <Kbd>↑</Kbd>

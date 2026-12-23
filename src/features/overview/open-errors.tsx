@@ -12,7 +12,11 @@ export function OpenErrors({ scope }: { scope: Scope }) {
   const { data } = useQuery(queries.errors(scope.project, scope.service))
   const open = data?.filter((e) => e.status === 'open') ?? []
   return (
-    <Section title="ข้อผิดพลาดที่ยังไม่แก้" actions={<TextLink to="/errors">ดูทั้งหมด</TextLink>}>
+    <Section
+      title="ข้อผิดพลาดที่ยังไม่แก้"
+      note="นับย้อนหลัง 24 ชั่วโมง"
+      actions={<TextLink to="/errors">ดูทั้งหมด</TextLink>}
+    >
       {open.length === 0 ? (
         <EmptyState icon={CircleCheck} title="ไม่มีข้อผิดพลาดค้างอยู่" />
       ) : (

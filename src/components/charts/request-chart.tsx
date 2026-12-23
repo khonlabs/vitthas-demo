@@ -7,14 +7,14 @@ import { Skeleton } from '~/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { int, ms, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import type { Bucket, Scope } from '~/schemas'
+import { scopeSearch } from '~/lib/scope'
+import type { Bucket, RequestFilter, Scope } from '~/schemas'
 import { type Region, RequestCloud } from './request-cloud'
 
 type RequestChartProps = {
   scope: Scope
   title: ReactNode
-  /** จำกัดเฉพาะ route เดียว */
-  routeId?: string
+  filter?: RequestFilter
   focusRoute?: string
   region?: Region
   /** ค่าเริ่มต้นคือไปที่หน้าคำขอพร้อมพื้นที่ที่เลือก */
@@ -25,7 +25,7 @@ type RequestChartProps = {
 /** กราฟคำขอพร้อมหัวเรื่องและมุมมองตาราง */
 export function RequestChart({
   scope,
-  routeId,
+  filter,
   title,
   height = 330,
   onSelectRegion,
@@ -33,10 +33,12 @@ export function RequestChart({
 }: RequestChartProps) {
   const [asTable, setAsTable] = useState(false)
   const navigate = useNavigate()
-  const timeline = useQuery(queries.timeline(scope, routeId))
-  // จุดมีหลายพันรายการ จึงโหลดใน browser ไม่ฝังไว้ใน HTML
-  const points = useQuery({ ...queries.points(scope, routeId), enabled: typeof window !== 'undefined' })
-  const openRegion = (region: Region) => navigate({ to: '/requests', search: { ...region, route: routeId } })
+  const timeline = useQuery(queries.timeline(scope, filter))
+  // จุดมีหลายพันรายการ จึงไม่อยู่ใน loader เพื่อไม่ให้ถูกฝังไว้ใน HTML
+  const points = useQuery(queries.points(scope, filter))
+  const openRegion = (region: Region) =>
+    navigate({ to: '/requests', search: { ...region, ...filter, service: scopeSearch(scope).service } })
+  const selectRegion = onSelectRegion ?? openRegion
   return (
     <section className="min-w-0">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -63,14 +65,19 @@ export function RequestChart({
       {!timeline.data ? (
         <Skeleton className="w-full rounded-xl" style={{ height }} />
       ) : asTable ? (
-        <BucketTable buckets={timeline.data.buckets} bucketMs={timeline.data.bucketMs} height={height} />
+        <BucketTable
+          buckets={timeline.data.buckets}
+          bucketMs={timeline.data.bucketMs}
+          height={height}
+          onSelect={selectRegion}
+        />
       ) : (
         <RequestCloud
           {...timeline.data}
           {...cloud}
           points={points.data}
           height={height}
-          onSelectRegion={onSelectRegion ?? openRegion}
+          onSelectRegion={selectRegion}
         />
       )}
     </section>
@@ -84,7 +91,15 @@ const Key = ({ color, children }: { color: string; children: ReactNode }) => (
   </span>
 )
 
-function BucketTable({ buckets, bucketMs, height }: { buckets: Bucket[]; bucketMs: number; height: number }) {
+type BucketTableProps = {
+  buckets: Bucket[]
+  bucketMs: number
+  height: number
+  onSelect: (region: Region) => void
+}
+
+/** ข้อมูลเดียวกับกราฟ เลือกช่วงเวลาได้โดยไม่ต้องลาก */
+function BucketTable({ buckets, bucketMs, height, onSelect }: BucketTableProps) {
   const value = (v: number | null) => (v === null ? 'ไม่มีข้อมูล' : ms(v))
   return (
     <div className="overflow-auto rounded-xl border" style={{ height }}>
@@ -102,7 +117,13 @@ function BucketTable({ buckets, bucketMs, height }: { buckets: Bucket[]; bucketM
           {buckets.toReversed().map((b) => (
             <TableRow key={b.ts}>
               <TableCell>
-                {time(b.ts)}–{time(b.ts + bucketMs)}
+                <Button
+                  variant="link"
+                  className="h-auto p-0"
+                  onClick={() => onSelect({ from: b.ts, to: b.ts + bucketMs })}
+                >
+                  {time(b.ts)}–{time(b.ts + bucketMs)}
+                </Button>
               </TableCell>
               <TableCell className="text-right">{int(b.count)}</TableCell>
               <TableCell className="text-right">{int(b.errors)}</TableCell>

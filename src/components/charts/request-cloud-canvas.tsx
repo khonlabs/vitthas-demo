@@ -40,7 +40,7 @@ export function RequestCloudCanvas({ points, x, y, width, height, focusRoute }: 
     const focus = focusRoute ? points.routes.indexOf(focusRoute) : -1
     const dimmed = focus >= 0
 
-    const normal = stamp(color('--dot'), 1.6, dimmed ? 0.42 : 0.6, dpr)
+    const normal = stamp(color('--dot'), 1.6, dimmed ? 0.55 : 0.75, dpr)
     const focused = stamp(color('--primary'), 2.1, 0.75, dpr)
     const failed = stamp(color('--critical'), 2.6, 0.95, dpr)
     const failedDim = stamp(color('--critical'), 2.2, 0.6, dpr)
@@ -62,7 +62,7 @@ export function RequestCloudCanvas({ points, x, y, width, height, focusRoute }: 
     <canvas
       ref={ref}
       aria-hidden
-      className="pointer-events-none absolute inset-0 animate-in duration-500 fade-in"
+      className="pointer-events-none absolute inset-0 animate-in duration-200 fade-in"
       style={{ width, height }}
     />
   )

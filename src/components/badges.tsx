@@ -40,7 +40,7 @@ export function StatusCode({ method, status }: StatusCodeProps) {
   const tone = status >= 500 ? 'critical' : status >= 400 ? 'warn' : 'neutral'
   return (
     <ToneBadge tone={tone} className="font-mono">
-      {method === 'JOB' ? (status >= 500 ? 'พัง' : 'สำเร็จ') : status}
+      {method === 'JOB' ? (status >= 500 ? 'ล้มเหลว' : 'สำเร็จ') : status}
     </ToneBadge>
   )
 }

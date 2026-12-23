@@ -1,16 +1,17 @@
 import type { z } from 'zod'
 import { HOUR, MIN, NOW } from '~/lib/clock'
-import { fingerprintInput } from '~/lib/fingerprint'
 import type { ErrorDetailSchema, ErrorGroup, ErrorStatus, Scope } from '~/schemas'
 import { slotsOf } from './aggregate'
+import { fingerprintInput } from './fingerprint'
 import type { ProjectDef } from './projects/types'
 import { dataset, SPAN_MS } from './traces'
 
-/** สถานะที่ผู้ใช้เปลี่ยนเอง */
+/** สถานะที่ผู้ใช้เปลี่ยนเอง แยกตามโปรเจกต์ */
 const overrides = new Map<string, ErrorStatus>()
+const overrideKey = (project: ProjectDef, fingerprint: string) => `${project.id} ${fingerprint}`
 
-export function setErrorStatus(fingerprint: string, status: ErrorStatus) {
-  overrides.set(fingerprint, status)
+export function setErrorStatus(project: ProjectDef, fingerprint: string, status: ErrorStatus) {
+  overrides.set(overrideKey(project, fingerprint), status)
 }
 
 export const firstSeen = (project: ProjectDef, fingerprint: string) =>
@@ -43,7 +44,9 @@ export function errorGroups(project: ProjectDef): ErrorGroup[] {
         lastSeen: latest.ts,
         trend: slotsOf(own, SPAN_MS, HOUR).map((s) => s.items.length),
         // ไม่เกิดซ้ำเกิน 12 ชั่วโมงถือว่าแก้แล้ว จนกว่าผู้ใช้จะเปลี่ยนเอง
-        status: overrides.get(fingerprint) ?? (NOW - latest.ts > 12 * HOUR ? 'resolved' : 'open'),
+        status:
+          overrides.get(overrideKey(project, fingerprint)) ??
+          (NOW - latest.ts > 12 * HOUR ? 'resolved' : 'open'),
         // พบครั้งแรกภายใน 1 ชั่วโมงหลัง deploy ของบริการเดียวกัน
         suspectDeploy:
           project.deploys.find((d) => d.service === span.service && first >= d.ts && first - d.ts < HOUR) ??

@@ -2,12 +2,11 @@ import { Link } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { ArrowRight } from 'lucide-react'
 import { m } from 'motion/react'
-import { RouteName, ToneBadge } from '~/components/badges'
-import { LATENCY_TICKS, log } from '~/components/charts/scale'
+import { RouteName } from '~/components/badges'
+import { ChangeBadge } from '~/components/route-change'
 import { int, ms, percent } from '~/lib/format'
-import { VERDICT } from '~/lib/verdict'
+import { LATENCY_TICKS, log } from '~/lib/scale'
 import type { RouteCompare } from '~/schemas'
-import { changeText } from './impact'
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_9rem]'
 
@@ -44,7 +43,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
                 {int(r.before.count)} และ {int(r.after.count)} คำขอ
               </p>
             </div>
-            <div className="relative h-9 max-lg:col-span-2 max-lg:row-start-2">
+            <div className="relative h-9 max-lg:col-span-2 max-lg:row-start-2 max-lg:mx-14">
               {ticks.map((t) => (
                 <span
                   key={t}
@@ -56,7 +55,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
               {r.verdict !== 'unsure' && <Dumbbell route={r} at={at} />}
             </div>
             <div className="flex flex-col items-end text-right">
-              <ToneBadge tone={VERDICT[r.verdict].tone}>{changeText(r)}</ToneBadge>
+              <ChangeBadge route={r} />
               <span className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
                 ล้มเหลว {percent(r.before.errorRate)} <ArrowRight className="inline size-3" aria-label="เป็น" />{' '}
                 {percent(r.after.errorRate)}

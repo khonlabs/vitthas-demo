@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { useWidth } from '~/hooks/use-width'
 import { dateTime, time } from '~/lib/format'
-import { linear, linePath, timeTicks } from './scale'
+import { linear, linePath, timeTicks } from '~/lib/scale'
 import { Tip } from './tip'
 
 const PAD = { left: 4, right: 4, top: 18, bottom: 22 }

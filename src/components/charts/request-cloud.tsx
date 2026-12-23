@@ -3,20 +3,30 @@ import { type PointerEvent, useCallback, useMemo, useRef, useState } from 'react
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
 import { useWidth } from '~/hooks/use-width'
 import { int, ms, time, timeSec } from '~/lib/format'
+import {
+  barPath,
+  LATENCY_DOMAIN,
+  LATENCY_TICKS,
+  linear,
+  linePath,
+  log,
+  niceMax,
+  timeTicks,
+} from '~/lib/scale'
 import { useProject } from '~/lib/scope'
 import type { Bucket, Deploy, Points } from '~/schemas'
 import { DeployMarkers } from './deploy-markers'
 import { RequestCloudCanvas } from './request-cloud-canvas'
-import { barPath, LATENCY_DOMAIN, LATENCY_TICKS, linear, linePath, log, niceMax, timeTicks } from './scale'
 import { Tip } from './tip'
 
-const PAD = { left: 52, right: 16, top: 32 }
+const PAD = { left: 52, right: 40, top: 32 }
 const AXIS = 24
 const VOLUME = 44
 const GAP = 12
 const DRAG_MIN = 5
 
-export type Region = { from: number; to: number; min: number; max: number }
+/** ไม่มี min หรือ max คือไม่จำกัดด้านนั้น */
+export type Region = { from: number; to: number; min?: number; max?: number }
 type Rect = { x0: number; x1: number; y0: number; y1: number }
 
 type RequestCloudProps = {
@@ -110,8 +120,9 @@ export function RequestCloud({
       onSelectRegion({
         from: Math.round(x.invert(draft.x0)),
         to: Math.round(x.invert(draft.x1)),
-        min: Math.floor(y.invert(draft.y1)),
-        max: Math.ceil(y.invert(draft.y0)),
+        // จุดที่เกินแกนถูกวาดไว้ที่ขอบ ลากถึงขอบจึงหมายถึงไม่จำกัด
+        min: draft.y1 >= plotBottom ? undefined : Math.floor(y.invert(draft.y1)),
+        max: draft.y0 <= PAD.top ? undefined : Math.ceil(y.invert(draft.y0)),
       })
       return
     }
@@ -214,8 +225,8 @@ type Scale = (v: number) => number
 const toRect = (r: Region, x: Scale, y: Scale): Rect => ({
   x0: x(r.from),
   x1: x(r.to),
-  y0: y(r.max),
-  y1: y(r.min),
+  y0: y(r.max ?? Number.POSITIVE_INFINITY),
+  y1: y(r.min ?? 0),
 })
 
 function countIn(points: Points, r: Rect, x: Scale, y: Scale) {
@@ -273,9 +284,8 @@ function P95Line({ buckets, bucketMs, x, y, width, height }: P95LineProps) {
       </g>
       {last && (
         <text
-          x={x(last.ts + bucketMs / 2)}
-          y={y(last.p95!) - 9}
-          textAnchor="end"
+          x={x(last.ts + bucketMs / 2) + 7}
+          y={y(last.p95!) + 4}
           fill="var(--foreground)"
           fontWeight={600}
           stroke="var(--background)"

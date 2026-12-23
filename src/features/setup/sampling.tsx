@@ -4,6 +4,7 @@ import { type ReactNode, useId, useState } from 'react'
 import { Section } from '~/components/page'
 import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
+import { useDebounced } from '~/hooks/use-debounced'
 import { int, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
@@ -24,13 +25,13 @@ const PARTS = [
 export function Sampling() {
   const { project } = useScope()
   const [policy, setPolicy] = useState(DEFAULT_POLICY)
-  const { data } = useQuery(queries.sampling(project, policy))
+  const { data } = useQuery(queries.sampling(project, useDebounced(policy)))
   const set = (patch: Partial<SamplingPolicy>) => setPolicy((p) => ({ ...p, ...patch }))
   const id = useId()
   return (
     <Section
       title="เลือกว่าจะเก็บ trace ไหน"
-      note="Tail-based sampling รอให้ trace จบก่อนจึงตัดสินใจ ลองปรับแล้วดูผลกับ trace 24 ชั่วโมงของโปรเจคนี้"
+      note="Tail-based sampling รอให้ trace จบก่อนจึงตัดสินใจ ลองปรับแล้วดูผลกับ trace 24 ชั่วโมงของโปรเจกต์นี้"
     >
       <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-7">
@@ -44,7 +45,8 @@ export function Sampling() {
           </div>
           <Control label="เก็บทุก trace ที่ช้ากว่า" value={`${int(policy.slowMs)} ms`}>
             <Slider
-              aria-label="เก็บทุก trace ที่ช้ากว่า (ms)"
+              aria-label="เก็บทุก trace ที่ช้ากว่า"
+              valueText={(v) => `${int(v)} มิลลิวินาที`}
               min={50}
               max={2000}
               step={50}
@@ -54,7 +56,8 @@ export function Sampling() {
           </Control>
           <Control label="สุ่มเก็บที่เหลือ" value={`${policy.baselinePercent}%`}>
             <Slider
-              aria-label="สุ่มเก็บที่เหลือ (%)"
+              aria-label="สุ่มเก็บที่เหลือ"
+              valueText={(v) => `${v} เปอร์เซ็นต์`}
               min={0}
               max={100}
               value={[policy.baselinePercent]}

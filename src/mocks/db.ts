@@ -6,6 +6,7 @@ import type {
   Project,
   ProjectSummary,
   Range,
+  RequestFilter,
   RequestsPageSchema,
   RequestsSearch,
   RouteDetailSchema,
@@ -40,7 +41,7 @@ const deploysIn = (project: ProjectDef, range: Range, services: string[] | 'all'
     (d) => d.ts > NOW - RANGE[range].ms && (services === 'all' || services.includes(d.service)),
   )
 
-/* ---------- โปรเจค ---------- */
+/* ---------- โปรเจกต์ ---------- */
 
 export const listProjects = (): Project[] =>
   PROJECTS.map(({ id, name, description, services, routes }) => ({
@@ -63,7 +64,7 @@ export const summarizeProjects = (range: Range): ProjectSummary[] =>
       stats: statsOf(http),
       trend: trendOf(http, range, 24),
       openErrors: errorGroups(project).filter((g) => g.status === 'open').length,
-      insights: insightsOf(project, deploysIn(project, range, 'all')),
+      insights: insightsOf(project, 'all'),
     }
   })
 
@@ -77,7 +78,7 @@ export function getOverview(project: ProjectDef, { range, service }: Scope): z.i
   return {
     stats: statsOf(http),
     previous: 2 * ms <= SPAN_MS ? statsOf(before) : null,
-    insights: insightsOf(project, deploysIn(project, range, service === 'all' ? 'all' : [service])),
+    insights: insightsOf(project, service),
     services: Object.entries(project.services)
       .filter(([id]) => service === 'all' || id === service)
       .map(([id, { framework }]) => {
@@ -93,28 +94,40 @@ export function getOverview(project: ProjectDef, { range, service }: Scope): z.i
   }
 }
 
-/** คำขอที่แสดงบนกราฟ ทั้งจุดและแท่งต้องมาจากชุดเดียวกัน */
-function charted(project: ProjectDef, { range, service }: Scope, routeId?: string) {
+const STATUS_FILTER: Record<NonNullable<RequestFilter['status']>, (t: TraceRecord) => boolean> = {
+  ok: (t) => t.status < 400,
+  '4xx': (t) => t.status >= 400 && t.status < 500,
+  error: (t) => t.failed,
+}
+
+/** คำขอที่ตรงกับตัวกรอง ทั้งจุด แท่ง และรายการต้องมาจากชุดเดียวกัน */
+function matching(project: ProjectDef, { range, service }: Scope, filter: RequestFilter) {
   const traces = inRange(project, { range, service })
-  return routeId ? traces.filter((t) => t.routeId === routeId) : forCharts(project, service, traces)
+  const q = filter.q?.trim().toLowerCase()
+  return (filter.route ? traces : forCharts(project, service, traces)).filter(
+    (t) =>
+      (!filter.route || t.routeId === filter.route) &&
+      (!filter.status || STATUS_FILTER[filter.status](t)) &&
+      (!q || t.id.startsWith(q) || `${t.method} ${t.path}`.toLowerCase().includes(q)),
+  )
 }
 
 export function getTimeline(
   project: ProjectDef,
   scope: Scope,
-  routeId?: string,
+  filter: RequestFilter,
 ): z.input<typeof TimelineSchema> {
   const { range, service } = scope
-  const route = project.routes.find((r) => r.id === routeId)
+  const route = project.routes.find((r) => r.id === filter.route)
   return {
-    buckets: bucketsOf(charted(project, scope, routeId), range),
+    buckets: bucketsOf(matching(project, scope, filter), range),
     bucketMs: RANGE[range].bucketMs,
     deploys: deploysIn(project, range, route?.via ?? (service === 'all' ? 'all' : [service])),
   }
 }
 
-export function getPoints(project: ProjectDef, scope: Scope, routeId?: string): Points {
-  const shown = charted(project, scope, routeId)
+export function getPoints(project: ProjectDef, scope: Scope, filter: RequestFilter): Points {
+  const shown = matching(project, scope, filter)
   const routes = project.routes.map((r) => r.id)
   return {
     routes,
@@ -165,29 +178,14 @@ export function getRoute(
 
 const PAGE_SIZE = 25
 
-const STATUS_FILTER: Record<NonNullable<RequestsSearch['status']>, (t: TraceRecord) => boolean> = {
-  ok: (t) => t.status < 400,
-  '4xx': (t) => t.status >= 400 && t.status < 500,
-  error: (t) => t.failed,
-}
-
 export function listRequests(
   project: ProjectDef,
-  { range, service }: Scope,
+  scope: Scope,
   search: RequestsSearch,
 ): z.input<typeof RequestsPageSchema> {
-  const q = search.q?.trim().toLowerCase()
-  const { min = 0, max = Number.POSITIVE_INFINITY, from = NOW - RANGE[range].ms, to = NOW } = search
-  const all = between(project, from, to, service)
-  // พื้นที่ที่ลากเลือกต้องได้คำขอชุดเดียวกับจุดบนกราฟ
-  const pool = search.min === undefined || search.route ? all : forCharts(project, service, all)
-  const found = pool.filter(
-    (t) =>
-      t.duration >= min &&
-      t.duration <= max &&
-      (!search.route || t.routeId === search.route) &&
-      (!search.status || STATUS_FILTER[search.status](t)) &&
-      (!q || t.id.startsWith(q) || `${t.method} ${t.path}`.toLowerCase().includes(q)),
+  const { from = 0, to = NOW, min = 0, max = Number.POSITIVE_INFINITY } = search
+  const found = matching(project, scope, search).filter(
+    (t) => t.ts >= from && t.ts <= to && t.duration >= min && t.duration <= max,
   )
   if (search.sort === 'slow') found.sort((a, b) => b.duration - a.duration)
   const pages = Math.max(1, Math.ceil(found.length / PAGE_SIZE))

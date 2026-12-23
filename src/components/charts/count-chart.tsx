@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { useWidth } from '~/hooks/use-width'
 import { day, int, time } from '~/lib/format'
+import { barPath, linear, niceMax, timeTicks } from '~/lib/scale'
 import type { Deploy } from '~/schemas'
 import { DeployMarkers } from './deploy-markers'
-import { barPath, linear, niceMax, timeTicks } from './scale'
 import { Tip } from './tip'
 
 const PAD = { left: 36, right: 12, top: 32, bottom: 24 }
@@ -25,6 +25,8 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
   const max = Math.max(2, niceMax(Math.max(...buckets.map((b) => b.count))))
   const x = linear([from, to], PAD.left, width - PAD.right)
   const y = linear([0, max], height - PAD.bottom, PAD.top)
+  // ข้อมูลอาจเปลี่ยนขณะชี้อยู่ ช่องเดิมจึงอาจไม่มีแล้ว
+  const hovered = hover === null ? undefined : buckets[hover]
   const total = buckets.reduce((s, b) => s + b.count, 0)
   return (
     <div
@@ -67,9 +69,9 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
             {time(t)}
           </text>
         ))}
-        {hover !== null && (
+        {hovered && (
           <rect
-            x={x.at(buckets[hover].ts)}
+            x={x.at(hovered.ts)}
             y={PAD.top}
             width={x.at(from + bucketMs) - x.at(from)}
             height={height - PAD.top - PAD.bottom}
@@ -90,13 +92,13 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
         })}
       </svg>
       <DeployMarkers deploys={deploys} x={x.at} width={width} height={height - PAD.bottom} />
-      {hover !== null && (
-        <Tip x={x.at(buckets[hover].ts + bucketMs)} y={PAD.top + 24} width={width}>
+      {hovered && (
+        <Tip x={x.at(hovered.ts + bucketMs)} y={PAD.top + 24} width={width}>
           <p className="text-muted-foreground">
-            {day(buckets[hover].ts)} {time(buckets[hover].ts)}–{time(buckets[hover].ts + bucketMs)} น.
+            {day(hovered.ts)} {time(hovered.ts)}–{time(hovered.ts + bucketMs)} น.
           </p>
           <p>
-            <span className="font-medium">{int(buckets[hover].count)}</span> ครั้ง
+            <span className="font-medium">{int(hovered.count)}</span> ครั้ง
           </p>
         </Tip>
       )}

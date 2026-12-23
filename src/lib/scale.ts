@@ -1,4 +1,4 @@
-import { HOUR, MIN } from '~/lib/clock'
+import { HOUR, MIN } from './clock'
 
 export type Domain = readonly [from: number, to: number]
 

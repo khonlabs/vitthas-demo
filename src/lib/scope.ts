@@ -23,6 +23,10 @@ export const useScope = () => scopeOf(useSearch({ from: rootRouteId }))
 /** เปลี่ยนตัวกรองโดยอยู่หน้าเดิม พื้นที่ที่ลากเลือกและเลขหน้าเป็นของช่วงเดิม จึงล้างไปด้วย */
 const RESET = { page: undefined, from: undefined, to: undefined, min: undefined, max: undefined }
 
+/** route ที่กรองอยู่อาจไม่ผ่านบริการที่เพิ่งเลือก */
+const resetFor = (patch: Partial<Scope>) =>
+  patch.service && patch.service !== DEFAULT.service ? { ...RESET, route: undefined } : RESET
+
 export function useSetScope() {
   const navigate = useNavigate()
   return (patch: Partial<Omit<Scope, 'project'>>) =>
@@ -30,11 +34,11 @@ export function useSetScope() {
       to: '.',
       replace: true,
       resetScroll: false,
-      search: (prev) => ({ ...prev, ...RESET, ...scopeSearch({ ...scopeOf(prev), ...patch }) }),
+      search: (prev) => ({ ...prev, ...resetFor(patch), ...scopeSearch({ ...scopeOf(prev), ...patch }) }),
     })
 }
 
-/** ไปที่ภาพรวมของโปรเจคอื่น คงช่วงเวลาไว้แต่ล้างบริการซึ่งเป็นของโปรเจคเดิม */
+/** ไปที่ภาพรวมของโปรเจกต์อื่น คงช่วงเวลาไว้แต่ล้างบริการซึ่งเป็นของโปรเจกต์เดิม */
 export function useSwitchProject() {
   const navigate = useNavigate()
   const { range } = useScope()
@@ -43,7 +47,7 @@ export function useSwitchProject() {
 
 export const useProjects = () => useSuspenseQuery(queries.projects()).data
 
-/** โปรเจคที่กำลังดู root loader รับรองแล้วว่ามีอยู่จริง */
+/** โปรเจกต์ที่กำลังดู root loader รับรองแล้วว่ามีอยู่จริง */
 export function useProject() {
   const { project } = useScope()
   return useProjects().find((p) => p.id === project)!

@@ -14,7 +14,7 @@ export const FRAMEWORKS: Record<Framework, { label: string; language: Language }
   spring: { label: 'Spring Boot', language: 'Java' },
 }
 
-/** เฟรมเวิร์กที่โปรเจคใช้ ไม่ซ้ำกัน */
+/** เฟรมเวิร์กที่โปรเจกต์ใช้ ไม่ซ้ำกัน */
 export const frameworksOf = (project: Project) =>
   [...new Set(project.services.map((s) => FRAMEWORKS[s.framework].label))].join(', ')
 

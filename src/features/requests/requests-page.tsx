@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi } from '@tanstack/react-router'
 import { SearchX, X } from 'lucide-react'
+import { useRef } from 'react'
 import { RequestChart } from '~/components/charts/request-chart'
 import type { Region } from '~/components/charts/request-cloud'
 import { PageHeader } from '~/components/page'
@@ -17,9 +18,15 @@ const pageRoute = getRouteApi('/requests')
 
 const NO_REGION = { from: undefined, to: undefined, min: undefined, max: undefined }
 
-function regionOf({ from, to, min, max }: RequestsSearch): Region | undefined {
-  if (from === undefined || to === undefined || min === undefined || max === undefined) return undefined
-  return { from, to, min, max }
+const regionOf = ({ from, to, min, max }: RequestsSearch): Region | undefined =>
+  from === undefined || to === undefined ? undefined : { from, to, min, max }
+
+function describeRegion({ from, to, min, max }: Region) {
+  const span = `${time(from)}–${time(to)} น.`
+  if (min !== undefined && max !== undefined) return `${span} ช่วง ${ms(min)} ถึง ${ms(max)}`
+  if (min !== undefined) return `${span} ช้ากว่า ${ms(min)}`
+  if (max !== undefined) return `${span} เร็วกว่า ${ms(max)}`
+  return span
 }
 
 export function RequestsPage() {
@@ -27,6 +34,7 @@ export function RequestsPage() {
   const search = pageRoute.useSearch()
   const navigate = pageRoute.useNavigate()
   const { data, isPlaceholderData } = useQuery(queries.requests(scope, search))
+  const countRef = useRef<HTMLParagraphElement>(null)
   if (!data) return <PageSkeleton />
 
   // เปลี่ยนตัวกรองแล้วเริ่มที่หน้าแรกเสมอ
@@ -37,26 +45,30 @@ export function RequestsPage() {
       resetScroll: false,
     })
   const region = regionOf(search)
+  const clearRegion = () => {
+    countRef.current?.focus()
+    void update(NO_REGION)
+  }
   const { total, page, pageSize, items } = data
   return (
     <>
-      <PageHeader title="คำขอ" note="ลากบนกราฟเพื่อเลือกเฉพาะช่วงเวลาและความช้าที่สนใจ" />
+      <PageHeader title="คำขอ" note="ลากบนกราฟเพื่อเลือกช่วงเวลาและความช้าที่สนใจ หรือกดช่วงเวลาในมุมมองตาราง" />
       <RequestChart
         title="เวลาตอบสนอง"
         scope={scope}
-        routeId={search.route}
+        filter={search}
         height={300}
         region={region}
         onSelectRegion={update}
       />
       <Filters search={search} onChange={update} />
       <div className="mb-2 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1">
-        <p aria-live="polite" className="font-medium tabular-nums">
+        <p ref={countRef} tabIndex={-1} aria-live="polite" className="font-medium tabular-nums outline-none">
           {int(total)} คำขอ
         </p>
         {region && (
-          <Button variant="secondary" size="sm" className="tabular-nums" onClick={() => update(NO_REGION)}>
-            {time(region.from)}–{time(region.to)} น. ช่วง {ms(region.min)} ถึง {ms(region.max)}
+          <Button variant="secondary" size="sm" className="tabular-nums" onClick={clearRegion}>
+            {describeRegion(region)}
             <X aria-hidden />
             <span className="sr-only">ล้างพื้นที่ที่เลือก</span>
           </Button>
@@ -91,6 +103,7 @@ export function RequestsPage() {
             <Button
               variant="outline"
               size="lg"
+              focusableWhenDisabled
               disabled={page === 1}
               onClick={() => update({ page: page - 1 })}
             >
@@ -99,6 +112,7 @@ export function RequestsPage() {
             <Button
               variant="outline"
               size="lg"
+              focusableWhenDisabled
               disabled={page * pageSize >= total}
               onClick={() => update({ page: page + 1 })}
             >

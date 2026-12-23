@@ -1,4 +1,4 @@
-import type { Domain } from '~/components/charts/scale'
+import type { Domain } from '~/lib/scale'
 
 const MIN_SHARE = 0.02
 

@@ -33,7 +33,7 @@ export function RoutePage() {
         <RequestChart
           title="คำขอของ route นี้"
           scope={{ ...scope, service: 'all' }}
-          routeId={route.id}
+          filter={{ route: route.id }}
           focusRoute={route.id}
           height={360}
         />
@@ -52,7 +52,7 @@ export function RoutePage() {
         <Section
           title="ช้าที่สุด"
           actions={
-            <TextLink to="/requests" search={{ route: route.id, sort: 'slow' }}>
+            <TextLink to="/requests" search={{ route: route.id, sort: 'slow', service: undefined }}>
               ดูทั้งหมด
             </TextLink>
           }
@@ -63,7 +63,7 @@ export function RoutePage() {
           title="ล้มเหลวล่าสุด"
           actions={
             failed.length > 0 && (
-              <TextLink to="/requests" search={{ route: route.id, status: 'error' }}>
+              <TextLink to="/requests" search={{ route: route.id, status: 'error', service: undefined }}>
                 ดูทั้งหมด
               </TextLink>
             )

@@ -1,6 +1,14 @@
 import { expect, test } from 'bun:test'
 import type { Layer, Span } from '~/schemas'
-import { findBottleneck, findNPlusOne, REPEAT_MIN, toRows, withoutAdapter } from './span-tree'
+import {
+  allRows,
+  closestRow,
+  findBottleneck,
+  findNPlusOne,
+  REPEAT_MIN,
+  toRows,
+  withoutAdapter,
+} from './span-tree'
 
 const span = (id: string, parentId: string | null, layer: Layer, self = 1, sql?: string): Span => ({
   id,
@@ -46,4 +54,14 @@ test('คอขวดต้องกินเวลาส่วนใหญ่�
   const root = { ...span('root', null, 'request'), duration: 100 }
   expect(findBottleneck([root, span('slow', 'root', 'external', 80)])?.id).toBe('slow')
   expect(findBottleneck([root, span('ok', 'root', 'external', 20)])).toBeNull()
+})
+
+test('แถวที่เลือกถูกพับ: ไปที่แถวแม่ที่ยังเห็น', () => {
+  const all = allRows(repeated)
+  const closest = (key: string, toggled: string[]) =>
+    closestRow(key, all, toRows(repeated, new Set(toggled))).key
+  expect(closest('q3', [])).toBe('repeat-q0')
+  expect(closest('q3', ['repeat-q0'])).toBe('q3')
+  expect(closest('q3', ['repo'])).toBe('repo')
+  expect(closestRow('repo', all, allRows(withoutAdapter(repeated))).key).toBe('root')
 })

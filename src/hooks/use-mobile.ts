@@ -1,16 +1,4 @@
-import { useSyncExternalStore } from 'react'
+import { useMediaQuery } from './use-media-query'
 
-const MOBILE_QUERY = '(max-width: 767px)'
-
-const subscribe = (onChange: () => void) => {
-  const query = window.matchMedia(MOBILE_QUERY)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-export const useIsMobile = () =>
-  useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(MOBILE_QUERY).matches,
-    () => false,
-  )
+/** จอที่แคบกว่านี้เมนูจะเป็นแผงที่เลื่อนออกมา ต้องตรงกับ breakpoint lg ใน ui/sidebar */
+export const useIsMobile = () => useMediaQuery('(max-width: 1023px)')

@@ -5,18 +5,19 @@ import { RouteName, StatusCode } from '~/components/badges'
 import { CopyButton } from '~/components/copy-button'
 import { BackLink, PageHeader } from '~/components/page'
 import { Segmented } from '~/components/segmented'
-import { Drawer, DrawerContent, DrawerTitle } from '~/components/ui/drawer'
+import { Button } from '~/components/ui/button'
+import { Drawer, DrawerClose, DrawerContent, DrawerTitle } from '~/components/ui/drawer'
 import { useMediaQuery } from '~/hooks/use-media-query'
 import { dateTime, ms, times } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import { findBottleneck, findNPlusOne, withoutAdapter } from '~/lib/span-tree'
-import type { Layer, Span } from '~/schemas'
+import { allRows, closestRow, findBottleneck, findNPlusOne, withoutAdapter } from '~/lib/span-tree'
+import type { Layer } from '~/schemas'
 import { useUi } from '~/stores/ui'
 
 import { Findings } from './findings'
 import { LayerBreakdown } from './layer-breakdown'
-import { SpanDetail } from './span-detail'
+import { StepDetail } from './span-detail'
 import { Waterfall } from './waterfall'
 
 /** ช้ากว่าค่ากลางเกินเท่านี้จึงควรพูดถึง */
@@ -37,14 +38,16 @@ export function TracePage() {
   const ratio = trace.duration / routeP50
   // N+1 และข้อผิดพลาดอธิบายได้ชัดกว่า จึงหาคอขวดเมื่อไม่มีทั้งสองอย่าง
   const bottleneck = thrower || nPlusOne || ratio < SLOW_RATIO ? null : findBottleneck(spans)
-  const [selectedId, setSelectedId] = useState((thrower ?? nPlusOne?.spans[0] ?? bottleneck ?? spans[0]).id)
-  const selected = visibleAncestor(selectedId, spans, shown)
+  const [selectedKey, setSelectedKey] = useState(
+    thrower?.id ?? nPlusOne?.key ?? bottleneck?.id ?? spans[0].id,
+  )
+  const selected = closestRow(selectedKey, allRows(spans), allRows(shown))
   const [focusLayer, setFocusLayer] = useState<Layer | null>(null)
 
   const wide = useMediaQuery('(min-width: 80rem)', true)
   const [drawerOpen, setDrawerOpen] = useState(false)
-  const inspect = (id: string) => {
-    setSelectedId(id)
+  const inspect = (key: string) => {
+    setSelectedKey(key)
     if (!wide) setDrawerOpen(true)
   }
 
@@ -61,7 +64,8 @@ export function TracePage() {
         note={
           <>
             ใช้เวลา <strong className="font-semibold text-foreground">{ms(trace.duration)}</strong>
-            {ratio >= SLOW_RATIO && <> ช้ากว่าค่ากลางของ route นี้ {times(ratio)}</>} เมื่อ {dateTime(trace.ts)} น.
+            {ratio >= SLOW_RATIO && ` ช้ากว่าค่ากลาง ${ms(routeP50)} ของ route นี้ ${times(ratio)}`} เมื่อ{' '}
+            {dateTime(trace.ts)} น.
           </>
         }
         actions={
@@ -76,6 +80,7 @@ export function TracePage() {
         nPlusOne={nPlusOne}
         bottleneck={bottleneck}
         deploy={deploy}
+        plain={plain}
         onInspect={inspect}
       />
       <LayerBreakdown
@@ -88,9 +93,9 @@ export function TracePage() {
         <Waterfall
           spans={shown}
           plain={plain}
-          selectedId={selected.id}
+          selectedKey={selected.key}
           focusLayer={plain ? null : focusLayer}
-          onSelect={setSelectedId}
+          onSelect={setSelectedKey}
           onInspect={inspect}
           actions={
             <Segmented
@@ -108,7 +113,7 @@ export function TracePage() {
           aria-label="รายละเอียดขั้นตอนที่เลือก"
           className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border bg-card max-xl:hidden"
         >
-          <SpanDetail span={selected} total={trace.duration} plain={plain} />
+          <StepDetail row={selected} total={trace.duration} plain={plain} />
         </aside>
       </div>
       {!wide && (
@@ -116,20 +121,14 @@ export function TracePage() {
           <DrawerContent>
             <DrawerTitle className="sr-only">รายละเอียดขั้นตอน</DrawerTitle>
             <div className="overflow-y-auto">
-              <SpanDetail span={selected} total={trace.duration} plain={plain} />
+              <StepDetail row={selected} total={trace.duration} plain={plain} />
+            </div>
+            <div className="border-t p-3">
+              <DrawerClose render={<Button variant="outline" size="lg" className="w-full" />}>ปิด</DrawerClose>
             </div>
           </DrawerContent>
         </Drawer>
       )}
     </>
   )
-}
-
-/** span ที่เลือกอาจถูกซ่อนเมื่อสลับมุมมอง ให้ไปที่บรรพบุรุษที่ยังเห็นอยู่ */
-function visibleAncestor(id: string, all: Span[], shown: Span[]) {
-  const visible = new Map(shown.map((s) => [s.id, s]))
-  const byId = new Map(all.map((s) => [s.id, s]))
-  let span = byId.get(id)
-  while (span && !visible.has(span.id)) span = span.parentId ? byId.get(span.parentId) : undefined
-  return span ?? all[0]
 }

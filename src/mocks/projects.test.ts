@@ -6,11 +6,11 @@ import { listErrors } from './errors'
 import { PROJECTS } from './projects'
 import { dataset, spansOf } from './traces'
 
-/** ปัญหาที่ตั้งใจใส่ไว้ในแต่ละโปรเจค ถ้าปรับข้อมูลจำลองแล้วหายไป demo จะเล่าเรื่องไม่ได้ */
+/** ปัญหาที่ตั้งใจใส่ไว้ในแต่ละโปรเจกต์ ถ้าปรับข้อมูลจำลองแล้วหายไป demo จะเล่าเรื่องไม่ได้ */
 const STORIES: Record<string, string[]> = {
-  'talad-shop': ['GET /orders slower', 'POST /orders errors'],
+  'talad-shop': ['POST /orders errors', 'GET /orders slower'],
   'kapao-wallet': ['POST /v1/transfers slower'],
-  'phak-booking': ['GET /bookings slower', 'PATCH /bookings/{booking} slower', 'GET /search errors'],
+  'phak-booking': ['GET /search errors', 'GET /bookings slower', 'PATCH /bookings/{booking} slower'],
 }
 
 test('ใช้ครบทุกเฟรมเวิร์กที่รองรับ', () => {

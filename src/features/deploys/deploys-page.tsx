@@ -23,7 +23,7 @@ export function DeploysPage() {
     <Stale active={isPlaceholderData}>
       <PageHeader
         title={harmful ? `${harmful} จาก ${data.length} deploy ทำให้บางอย่างแย่ลง` : 'ไม่มี deploy ที่ทำให้แย่ลง'}
-        note={`เทียบ ${minutes(data[0].windowMinutes)} ก่อนและหลังแต่ละ deploy ใน 24 ชั่วโมงล่าสุด`}
+        note={`เทียบไม่เกิน ${minutes(data[0].windowMinutes)}ก่อนและหลังแต่ละ deploy ใน 24 ชั่วโมงล่าสุด`}
       />
       <ol>
         {data.map((detail) => (

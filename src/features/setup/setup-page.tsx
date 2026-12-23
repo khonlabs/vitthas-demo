@@ -8,7 +8,7 @@ import { Sampling } from './sampling'
 export function SetupPage() {
   const { project } = useScope()
   return (
-    // ค่าที่เลือกไว้เป็นของแต่ละโปรเจค
+    // ค่าที่เลือกไว้เป็นของแต่ละโปรเจกต์
     <div key={project}>
       <PageHeader
         title={`เชื่อมต่อได้ ${Object.keys(FRAMEWORKS).length} เฟรมเวิร์ก`}

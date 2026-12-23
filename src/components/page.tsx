@@ -35,7 +35,10 @@ export function PageHeader({ title, note, back, actions }: PageHeaderProps) {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1 className="text-[1.625rem] leading-[1.3] font-semibold tracking-[-0.01em] break-words">
+          <h1
+            tabIndex={-1}
+            className="outline-none text-[1.625rem] leading-[1.3] font-semibold tracking-[-0.01em] break-words"
+          >
             {title}
           </h1>
           {note && <div className="mt-1 max-w-[80ch] text-[15px] text-muted-foreground">{note}</div>}

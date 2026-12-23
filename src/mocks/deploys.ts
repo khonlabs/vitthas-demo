@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { HOUR, MIN } from '~/lib/clock'
+import { HOUR, MIN, NOW } from '~/lib/clock'
 import type { Deploy, DeployDetailSchema, Insight, LayerTimes, RouteCompare, Scope } from '~/schemas'
 import { meanLayers, statsOf } from './aggregate'
 import { errorGroups, firstSeen } from './errors'
@@ -19,13 +19,14 @@ function verdictOf(before: RouteCompare['before'], after: RouteCompare['after'])
   return 'same'
 }
 
+function sideOf(project: ProjectDef, route: RouteDef, from: number, to: number) {
+  const own = dataset(project).traces.filter((t) => t.routeId === route.id && t.ts >= from && t.ts < to)
+  return { ...statsOf(own), layers: meanLayers(own) }
+}
+
 function compareRoute(project: ProjectDef, route: RouteDef, deploy: Deploy): RouteCompare {
-  const side = (from: number, to: number) => {
-    const own = dataset(project).traces.filter((t) => t.routeId === route.id && t.ts >= from && t.ts < to)
-    return { ...statsOf(own), layers: meanLayers(own) }
-  }
-  const before = side(deploy.ts - COMPARE_MS, deploy.ts)
-  const after = side(deploy.ts, deploy.ts + COMPARE_MS)
+  const before = sideOf(project, route, deploy.ts - COMPARE_MS, deploy.ts)
+  const after = sideOf(project, route, deploy.ts, deploy.ts + COMPARE_MS)
   const layers = Object.keys(before.layers) as (keyof LayerTimes)[]
   const [top] = layers
     .map((layer) => ({ layer, delta: after.layers[layer] - before.layers[layer] }))
@@ -51,6 +52,7 @@ export function getDeploy(project: ProjectDef, id: string): z.input<typeof Deplo
   return {
     deploy,
     windowMinutes: COMPARE_MS / MIN,
+    afterMinutes: Math.min(COMPARE_MS, NOW - deploy.ts) / MIN,
     routes: compareRoutes(project, deploy),
     newErrors: errorGroups(project)
       .filter((g) => g.suspectDeploy?.id === id)
@@ -64,15 +66,31 @@ export const listDeploys = (project: ProjectDef, service: Scope['service']) =>
     .map((d) => getDeploy(project, d.id)!)
     .reverse()
 
-/** route ที่แย่ลงหลัง deploy เรียงจาก deploy ล่าสุด */
-export const insightsOf = (project: ProjectDef, deploys: Deploy[]): Insight[] =>
-  deploys.toReversed().flatMap((deploy) =>
-    compareRoutes(project, deploy)
-      .filter((r) => r.verdict === 'slower' || r.verdict === 'errors')
-      .map((route) => ({ deploy, route, sampleTraceId: sampleOf(project, route, deploy).id })),
-  )
+const isWorse = ({ verdict }: Pick<RouteCompare, 'verdict'>) => verdict === 'slower' || verdict === 'errors'
 
-/** trace ตัวอย่างหลัง deploy: ถ้าปัญหาคือ error เอาอันที่พังด้วยสาเหตุใหม่ ถ้าช้าเอาอันที่ใกล้ p95 */
+/** ชั่วโมงล่าสุดยังแย่เหมือนตอนเพิ่ง deploy หรือยังมีคำขอไม่พอจะบอกว่าหายแล้ว */
+function isOngoing(project: ProjectDef, { routeId, before }: RouteCompare) {
+  const route = project.routes.find((r) => r.id === routeId)!
+  const verdict = verdictOf(before, sideOf(project, route, NOW - HOUR, NOW))
+  return isWorse({ verdict }) || verdict === 'unsure'
+}
+
+/**
+ * route ที่ยังแย่อยู่ตั้งแต่ deploy ไม่ขึ้นกับช่วงเวลาที่เลือกดู ปัญหาที่ยังไม่หายจึงไม่หลุดจากหน้าจอ
+ * ที่ล้มเหลวอยู่ก่อนที่ช้า แล้วเรียงจาก deploy ล่าสุด
+ */
+export const insightsOf = (project: ProjectDef, service: Scope['service']): Insight[] =>
+  project.deploys
+    .filter((d) => service === 'all' || d.service === service)
+    .toReversed()
+    .flatMap((deploy) =>
+      compareRoutes(project, deploy)
+        .filter((route) => isWorse(route) && isOngoing(project, route))
+        .map((route) => ({ deploy, route, sampleTraceId: sampleOf(project, route, deploy).id })),
+    )
+    .sort((a, b) => Number(b.route.verdict === 'errors') - Number(a.route.verdict === 'errors'))
+
+/** trace ตัวอย่างหลัง deploy: ถ้าปัญหาคือ error เอาอันที่ล้มเหลวด้วยสาเหตุใหม่ ถ้าช้าเอาอันที่ใกล้ p95 */
 function sampleOf(project: ProjectDef, route: RouteCompare, deploy: Deploy): TraceRecord {
   const after = dataset(project).traces.filter((t) => t.routeId === route.routeId && t.ts >= deploy.ts)
   if (route.verdict === 'errors') {

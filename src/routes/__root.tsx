@@ -6,20 +6,21 @@ import {
   redirect,
   retainSearchParams,
   Scripts,
+  useRouter,
 } from '@tanstack/react-router'
-import { Compass, Unplug } from 'lucide-react'
+import { Compass } from 'lucide-react'
 import { LazyMotion, MotionConfig } from 'motion/react'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { TextLink } from '~/components/page'
 import { AppSidebar } from '~/components/shell/app-sidebar'
 import { CommandMenu } from '~/components/shell/command-menu'
 import { Topbar } from '~/components/shell/topbar'
-import { EmptyState } from '~/components/states'
-import { Button } from '~/components/ui/button'
+import { EmptyState, PageError } from '~/components/states'
 import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar'
 import { Toaster } from '~/components/ui/sonner'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { themeScript, useThemeSync } from '~/hooks/use-theme-sync'
+import { focusHeading } from '~/lib/focus'
 import { queries } from '~/lib/queries'
 import { scopeOf } from '~/lib/scope'
 import { ScopeSearchSchema } from '~/schemas'
@@ -33,12 +34,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   validateSearch: ScopeSearchSchema,
   // ตัวกรองติดไปทุกหน้าโดยลิงก์ไม่ต้องส่งเอง
   search: { middlewares: [retainSearchParams(['project', 'range', 'service'])] },
-  loaderDeps: ({ search }) => ({ project: scopeOf(search).project }),
+  loaderDeps: ({ search }) => {
+    const { project, service } = scopeOf(search)
+    return { project, service }
+  },
   loader: async ({ context, deps }) => {
     const projects = await context.queryClient.ensureQueryData(queries.projects())
-    // ลิงก์เก่าที่โปรเจคไม่มีแล้ว พาไปโปรเจคเริ่มต้นแทนหน้าที่ใช้อะไรไม่ได้
-    if (!projects.some((p) => p.id === deps.project))
-      throw redirect({ to: '/', search: { project: undefined } })
+    const project = projects.find((p) => p.id === deps.project)
+    const known = project && (deps.service === 'all' || project.services.some((s) => s.id === deps.service))
+    // ลิงก์เก่าที่โปรเจกต์หรือบริการไม่มีแล้ว พาไปภาพรวมแทนหน้าที่ใช้อะไรไม่ได้
+    if (!known) throw redirect({ to: '/', search: { project: project?.id, service: undefined } })
   },
   head: () => ({
     meta: [
@@ -55,20 +60,41 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
   shellComponent: Document,
   component: App,
-  notFoundComponent: () => (
-    <EmptyState icon={Compass} title="ไม่พบสิ่งที่คุณเปิด" action={<TextLink to="/">กลับไปหน้าภาพรวม</TextLink>}>
+  notFoundComponent: NotFound,
+  // shell เองแสดงไม่ได้ ส่วนข้อผิดพลาดของแต่ละหน้าใช้ defaultErrorComponent ใน router
+  errorComponent: PageError,
+})
+
+function NotFound() {
+  useEffect(() => {
+    document.title = 'ไม่พบหน้า | Vitthas'
+  }, [])
+  return (
+    <EmptyState
+      icon={Compass}
+      title={<h1>ไม่พบสิ่งที่คุณเปิด</h1>}
+      action={<TextLink to="/">กลับไปหน้าภาพรวม</TextLink>}
+    >
       ลิงก์อาจพิมพ์ผิดหรือข้อมูลถูกลบไปแล้ว
     </EmptyState>
-  ),
-  errorComponent: ({ reset }) => (
-    <EmptyState icon={Unplug} title="แสดงหน้านี้ไม่ได้" action={<Button onClick={reset}>ลองอีกครั้ง</Button>}>
-      โหลดข้อมูลไม่สำเร็จ
-    </EmptyState>
-  ),
-})
+  )
+}
+
+/** ย้ายโฟกัสไปที่หัวเรื่องเมื่อเปลี่ยนหน้า โปรแกรมอ่านหน้าจอจึงอ่านชื่อหน้าใหม่และ Tab เริ่มที่เนื้อหา */
+function useFocusHeading() {
+  const router = useRouter()
+  useEffect(
+    () =>
+      router.subscribe('onRendered', ({ pathChanged, fromLocation }) => {
+        if (fromLocation && pathChanged) focusHeading()
+      }),
+    [router],
+  )
+}
 
 function App() {
   useThemeSync()
+  useFocusHeading()
   const sidebarOpen = useUi((s) => s.sidebarOpen)
   const setSidebarOpen = useUi((s) => s.setSidebarOpen)
   return (
@@ -94,7 +120,7 @@ function App() {
             </SidebarInset>
             <CommandMenu />
           </SidebarProvider>
-          <Toaster position="bottom-right" />
+          <Toaster position="bottom-right" containerAriaLabel="การแจ้งเตือน" />
         </TooltipProvider>
       </MotionConfig>
     </LazyMotion>

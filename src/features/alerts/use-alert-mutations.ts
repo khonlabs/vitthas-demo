@@ -23,6 +23,7 @@ export function useCreateAlert(onCreated: () => void) {
 function useOptimisticRules<T>(
   save: (project: string, value: T) => Promise<unknown>,
   apply: (rules: AlertRule[], value: T) => AlertRule[],
+  done?: string,
 ) {
   const { project } = useScope()
   const client = useQueryClient()
@@ -35,6 +36,7 @@ function useOptimisticRules<T>(
       client.setQueryData(queryKey, (rules) => rules && apply(rules, value))
       return { previous }
     },
+    onSuccess: () => done && toast.success(done),
     onError: (_error, _value, context) => {
       client.setQueryData(queryKey, context?.previous)
       toast.error('บันทึกไม่สำเร็จ')
@@ -51,4 +53,4 @@ export const useToggleAlert = () =>
   )
 
 export const useDeleteAlert = () =>
-  useOptimisticRules<string>(api.deleteAlert, (rules, id) => rules.filter((r) => r.id !== id))
+  useOptimisticRules<string>(api.deleteAlert, (rules, id) => rules.filter((r) => r.id !== id), 'ลบกฎแล้ว')

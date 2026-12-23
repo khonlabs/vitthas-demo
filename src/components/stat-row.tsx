@@ -45,11 +45,12 @@ type ChangeProps = { now: number; before?: number; upIsBad: boolean; format: (n:
 function Change({ now, before, upIsBad, format }: ChangeProps) {
   if (before === undefined)
     return <span className="text-[13px] text-muted-foreground">ไม่มีช่วงก่อนหน้าให้เทียบ</span>
-  const delta = before ? (now - before) / before : 0
+  // จากศูนย์ขึ้นมาเทียบเป็นสัดส่วนไม่ได้ แต่ถือว่าเพิ่มเสมอ
+  const delta = before ? (now - before) / before : now > 0 ? 1 : 0
   const notable = Math.abs(delta) > NOTABLE
   const Icon = delta >= 0 ? ArrowUp : ArrowDown
   return (
-    <span className="mt-0.5 flex items-center gap-1 text-[13px] text-muted-foreground tabular-nums">
+    <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px] text-muted-foreground tabular-nums">
       {notable ? (
         <span
           className={cn(
@@ -63,7 +64,7 @@ function Change({ now, before, upIsBad, format }: ChangeProps) {
       ) : (
         'ใกล้เคียงเดิม'
       )}{' '}
-      จาก {format(before)}
+      จาก {format(before)} ช่วงก่อนหน้า
     </span>
   )
 }

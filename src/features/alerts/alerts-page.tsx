@@ -30,7 +30,7 @@ export function AlertsPage() {
       />
       {data.length === 0 ? (
         <EmptyState icon={BellRing} title="ยังไม่มีกฎการแจ้งเตือน">
-          สร้างกฎแรกเพื่อให้รู้ก่อนผู้ใช้เมื่อระบบช้าหรือพัง
+          สร้างกฎแรกเพื่อให้รู้ก่อนผู้ใช้เมื่อระบบช้าหรือล้มเหลว
         </EmptyState>
       ) : (
         <ul className="grid gap-4">

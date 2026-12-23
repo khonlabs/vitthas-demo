@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { ChevronsUpDown, LayoutGrid } from 'lucide-react'
+import { useState } from 'react'
+import { ProjectMark } from '~/components/project-mark'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,24 +17,26 @@ import { frameworksOf } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
 import { useProject, useProjects, useScope, useSwitchProject } from '~/lib/scope'
 
-/** สลับโปรเจค บอกจำนวนข้อผิดพลาดที่ค้างไว้ให้รู้ว่าโปรเจคไหนต้องดู */
+/** สลับโปรเจกต์ บอกจำนวนข้อผิดพลาดที่ค้างไว้ให้รู้ว่าโปรเจกต์ไหนต้องดู */
 export function ProjectMenu() {
   const project = useProject()
   const projects = useProjects()
   const { range } = useScope()
-  const summaries = useQuery(queries.projectSummaries(range))
+  const [opened, setOpened] = useState(false)
+  // ต้องคำนวณข้อมูลของทุกโปรเจกต์ จึงรอจนกว่าจะเปิดเมนู
+  const summaries = useQuery({ ...queries.projectSummaries(range), enabled: opened, throwOnError: false })
   const switchProject = useSwitchProject()
   const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenu>
       <SidebarMenuItem>
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={(open) => open && setOpened(true)}>
           <DropdownMenuTrigger
             render={
               <SidebarMenuButton
                 size="lg"
                 tooltip={project.name}
-                className="ring-1 ring-sidebar-border ring-inset group-data-[collapsible=icon]:ring-0"
+                className="border border-sidebar-border group-data-[collapsible=icon]:border-0"
               />
             }
           >
@@ -59,7 +63,9 @@ export function ProjectMenu() {
                     <span className="grid min-w-0 flex-1 leading-snug">
                       <span className="font-medium">{p.name}</span>
                       <span className="truncate text-[13px] text-muted-foreground">{frameworksOf(p)}</span>
-                      {!!open && <span className="text-[13px] text-critical-ink">ค้างแก้ {open} ข้อผิดพลาด</span>}
+                      {!!open && (
+                        <span className="text-[13px] text-critical-ink">ยังไม่แก้ {open} ข้อผิดพลาด</span>
+                      )}
                     </span>
                   </DropdownMenuRadioItem>
                 )
@@ -70,7 +76,7 @@ export function ProjectMenu() {
               className="h-9"
               render={<Link to="/projects" onClick={() => setOpenMobile(false)} />}
             >
-              <LayoutGrid aria-hidden /> ดูทุกโปรเจค
+              <LayoutGrid aria-hidden /> ดูทุกโปรเจกต์
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -78,12 +84,3 @@ export function ProjectMenu() {
     </SidebarMenu>
   )
 }
-
-export const ProjectMark = ({ name, className }: { name: string; className: string }) => (
-  <span
-    aria-hidden
-    className={`grid size-8 shrink-0 place-items-center rounded-md text-[15px] font-semibold ${className}`}
-  >
-    {name[0]}
-  </span>
-)

@@ -157,7 +157,7 @@ function generate(project: ProjectDef): Dataset {
 
 const cache = new Map<string, Dataset>()
 
-/** สร้างครั้งเดียวต่อโปรเจคเมื่อถูกเรียกใช้ เรียงจากใหม่ไปเก่า */
+/** สร้างครั้งเดียวต่อโปรเจกต์เมื่อถูกเรียกใช้ เรียงจากใหม่ไปเก่า */
 export function dataset(project: ProjectDef): Dataset {
   const cached = cache.get(project.id)
   if (cached) return cached

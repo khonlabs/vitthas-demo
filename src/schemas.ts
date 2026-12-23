@@ -37,7 +37,7 @@ export type Range = z.infer<typeof RangeSchema>
 export const ScopeSchema = z.object({
   project: z.string(),
   range: RangeSchema,
-  /** 'all' หรือรหัสบริการในโปรเจค */
+  /** 'all' หรือรหัสบริการในโปรเจกต์ */
   service: ServiceIdSchema,
 })
 export type Scope = z.infer<typeof ScopeSchema>
@@ -156,6 +156,8 @@ export type RouteCompare = z.infer<typeof RouteCompareSchema>
 export const DeployDetailSchema = z.object({
   deploy: DeploySchema,
   windowMinutes: z.number(),
+  /** สั้นกว่า windowMinutes เมื่อเพิ่ง deploy ไปไม่นาน */
+  afterMinutes: z.number(),
   routes: z.array(RouteCompareSchema),
   newErrors: z.array(
     z.object({ fingerprint: z.string(), type: z.string(), message: z.string(), count: z.number() }),
@@ -270,6 +272,8 @@ export const RequestsSearchSchema = z.object({
   max: z.number().optional().catch(undefined),
 })
 export type RequestsSearch = z.infer<typeof RequestsSearchSchema>
+/** ตัวกรองที่กราฟและรายการใช้ร่วมกัน จึงเป็นคำขอชุดเดียวกันเสมอ */
+export type RequestFilter = Pick<RequestsSearch, 'q' | 'status' | 'route'>
 
 export const RequestsPageSchema = z.object({
   total: z.number(),
@@ -293,8 +297,6 @@ export type ErrorStatus = z.infer<typeof ErrorStatusSchema>
 export const ErrorsSearchSchema = z.object({
   status: ErrorStatusSchema.optional().catch(undefined),
 })
-
-export type ErrorsSearch = z.infer<typeof ErrorsSearchSchema>
 
 export const ErrorGroupSchema = z.object({
   fingerprint: z.string(),
@@ -360,6 +362,7 @@ export const AlertInputSchema = z
 export type AlertInput = z.infer<typeof AlertInputSchema>
 
 export const AlertIncidentSchema = z.object({
+  /** เวลาที่กฎเริ่มแจ้งเตือน */
   start: z.number(),
   end: z.number().nullable(),
   peak: z.number(),
@@ -395,6 +398,9 @@ export const AlertPreviewSchema = AlertRuleSchema.pick({
   firing: true,
   incidents: true,
   series: true,
+}).extend({
+  /** เงื่อนไขที่ใช้ประเมินชุดนี้ */
+  condition: AlertConditionSchema,
 })
 export type AlertPreview = z.infer<typeof AlertPreviewSchema>
 
