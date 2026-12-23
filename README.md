@@ -11,6 +11,15 @@ pnpm typecheck
 pnpm build
 ```
 
+## Deploy ด้วย Docker
+
+```sh
+docker build -t vitthas-demo .
+docker run --rm -p 3000:3000 vitthas-demo   # http://localhost:3000
+```
+
+เปลี่ยนพอร์ตภายใน container ได้ด้วยตัวแปร `PORT` ค่าอื่นไม่ต้องตั้ง ถ้าจะรันโดยไม่ใช้ Docker ให้ใช้ `pnpm build` แล้ว `pnpm start`
+
 ## ลำดับที่แนะนำเวลาสาธิต
 
 1. หน้า **ภาพรวม** บอกว่า 2 route แย่ลงหลัง deploy `orders-api v2.14.0`
