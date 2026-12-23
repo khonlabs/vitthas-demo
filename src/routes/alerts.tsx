@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { Mail, Plus, Trash2, Webhook } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { Badge, Button, Card, CardHead, cx, Empty, Loading, PageHead, Segmented } from '~/components/ui'
+import { Badge, Button, Card, CardHead, cx, Empty, Loading, PageHead, Segmented } from '~/components/common'
 import { api } from '~/lib/api'
 import { dateTime, ms } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -72,27 +72,27 @@ function RuleCard({ rule: r }: { rule: AlertRule }) {
           <p>
             {r.metric === 'newError' ? 'พบข้อผิดพลาดใหม่' : `${m.label} เกิน ${m.show(r.threshold)}`} ใน {windowText(r.windowMinutes)} ที่ <span className="font-mono text-[13px]">{routeName(r.routeId)}</span>
           </p>
-          <p className="text-muted flex items-center gap-1.5 text-[13px] break-all"><Icon size={14} className="shrink-0" aria-hidden />{r.target}</p>
+          <p className="text-muted-foreground flex items-center gap-1.5 text-[13px] break-all"><Icon size={14} className="shrink-0" aria-hidden />{r.target}</p>
         </div>
         <div className="flex items-center gap-1">
           <button
             type="button" role="switch" aria-checked={r.enabled} aria-label={`เปิดใช้กฎ ${r.name}`} disabled={toggle.isPending} onClick={() => toggle.mutate(!r.enabled)}
-            className={cx('relative h-6 w-10 rounded-full transition-colors', r.enabled ? 'bg-brand' : 'bg-axis')}
+            className={cx('relative h-6 w-10 rounded-full transition-colors', r.enabled ? 'bg-primary' : 'bg-axis')}
           >
-            <span className={cx('bg-surface absolute top-1 left-1 size-4 rounded-full transition-transform', r.enabled && 'translate-x-4')} />
+            <span className={cx('bg-card absolute top-1 left-1 size-4 rounded-full transition-transform', r.enabled && 'translate-x-4')} />
           </button>
-          <button type="button" aria-label={`ลบกฎ ${r.name}`} disabled={remove.isPending} onClick={() => remove.mutate(undefined)} className="text-muted hover:text-critical-ink grid size-9 place-items-center rounded-md"><Trash2 size={16} /></button>
+          <button type="button" aria-label={`ลบกฎ ${r.name}`} disabled={remove.isPending} onClick={() => remove.mutate(undefined)} className="text-muted-foreground hover:text-critical-ink grid size-9 place-items-center rounded-md"><Trash2 size={16} /></button>
         </div>
       </div>
-      <dl className="border-line mt-3 flex flex-wrap gap-x-8 gap-y-2 border-t pt-3 text-[13px]">
-        <div><dt className="text-muted">ค่าล่าสุด</dt><dd className="font-medium tabular-nums">{r.current === null ? 'ข้อมูลไม่พอ' : m.show(r.current)}</dd></div>
+      <dl className="border-border mt-3 flex flex-wrap gap-x-8 gap-y-2 border-t pt-3 text-[13px]">
+        <div><dt className="text-muted-foreground">ค่าล่าสุด</dt><dd className="font-medium tabular-nums">{r.current === null ? 'ข้อมูลไม่พอ' : m.show(r.current)}</dd></div>
         <div className="min-w-0 flex-1">
-          <dt className="text-muted">เกินเกณฑ์ใน 24 ชั่วโมงล่าสุด</dt>
+          <dt className="text-muted-foreground">เกินเกณฑ์ใน 24 ชั่วโมงล่าสุด</dt>
           <dd>
             {r.incidents.length === 0 ? 'ไม่มี' : (
               <ul className="flex flex-wrap gap-x-5 tabular-nums">
-                {r.incidents.slice(0, 4).map((i) => <li key={i.start}>{dateTime(i.start)} {i.end ? `ถึง ${dateTime(i.end)}` : 'ถึงตอนนี้'} <span className="text-muted">สูงสุด {m.show(i.peak)}</span></li>)}
-                {r.incidents.length > 4 && <li className="text-muted">และอีก {r.incidents.length - 4} ครั้ง</li>}
+                {r.incidents.slice(0, 4).map((i) => <li key={i.start}>{dateTime(i.start)} {i.end ? `ถึง ${dateTime(i.end)}` : 'ถึงตอนนี้'} <span className="text-muted-foreground">สูงสุด {m.show(i.peak)}</span></li>)}
+                {r.incidents.length > 4 && <li className="text-muted-foreground">และอีก {r.incidents.length - 4} ครั้ง</li>}
               </ul>
             )}
           </dd>

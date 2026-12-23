@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { LayerLegend, LayerStrip, LAYERS } from '~/components/layers'
-import { Badge, Card, CardHead, PageHead, RouteName, ROW, TableWrap } from '~/components/ui'
+import { Badge, Card, CardHead, PageHead, RouteName, ROW, TableWrap } from '~/components/common'
 import { dateTime, int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import type { RouteCompare } from '~/schemas'
@@ -42,12 +42,12 @@ function DeployPage() {
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <Card>
             <CardHead title="ข้อผิดพลาดที่เพิ่งพบหลัง deploy" />
-            {data.newErrors.length === 0 ? <p className="text-muted px-4 pb-4">ไม่พบข้อผิดพลาดชนิดใหม่</p> : (
+            {data.newErrors.length === 0 ? <p className="text-muted-foreground px-4 pb-4">ไม่พบข้อผิดพลาดชนิดใหม่</p> : (
               <ul>
                 {data.newErrors.map((e) => (
-                  <li key={e.fingerprint} className={`${ROW} border-line border-t px-4 py-3`}>
-                    <Link to="/errors/$fingerprint" params={{ fingerprint: e.fingerprint }} className="row-link font-medium">{e.type}</Link> <span className="text-muted">{int(e.count)} ครั้ง</span>
-                    <p className="text-muted font-mono text-xs break-words">{e.message}</p>
+                  <li key={e.fingerprint} className={`${ROW} border-border border-t px-4 py-3`}>
+                    <Link to="/errors/$fingerprint" params={{ fingerprint: e.fingerprint }} className="row-link font-medium">{e.type}</Link> <span className="text-muted-foreground">{int(e.count)} ครั้ง</span>
+                    <p className="text-muted-foreground font-mono text-xs break-words">{e.message}</p>
                   </li>
                 ))}
               </ul>
@@ -73,13 +73,13 @@ function CompareRow({ r }: { r: RouteCompare }) {
       <td>
         <Badge tone={v.tone}>{v.label}</Badge>
         {(r.verdict === 'slower' || r.verdict === 'faster') && (
-          <p className="text-muted mt-0.5 text-xs whitespace-nowrap">{LAYERS[r.topLayer].label} {r.topLayerDelta > 0 ? '+' : '−'}{ms(Math.abs(r.topLayerDelta))}</p>
+          <p className="text-muted-foreground mt-0.5 text-xs whitespace-nowrap">{LAYERS[r.topLayer].label} {r.topLayerDelta > 0 ? '+' : '−'}{ms(Math.abs(r.topLayerDelta))}</p>
         )}
       </td>
       <td className="min-w-64">
         {(['before', 'after'] as const).map((k) => (
           <div key={k} className="flex items-center gap-3 py-0.5">
-            <span className="text-muted w-8 text-xs">{k === 'before' ? 'ก่อน' : 'หลัง'}</span>
+            <span className="text-muted-foreground w-8 text-xs">{k === 'before' ? 'ก่อน' : 'หลัง'}</span>
             <LayerStrip layers={r[k].layers} max={max} />
           </div>
         ))}
@@ -93,7 +93,7 @@ function CompareRow({ r }: { r: RouteCompare }) {
 
 const Pair = ({ a, b, strong }: { a: string; b: string; strong?: boolean }) => (
   <td className="text-right whitespace-nowrap tabular-nums">
-    <span className="text-muted block">{a}</span>
+    <span className="text-muted-foreground block">{a}</span>
     <span className={strong ? 'block font-semibold' : 'block'}>{b}</span>
   </td>
 )

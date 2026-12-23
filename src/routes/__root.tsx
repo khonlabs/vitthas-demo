@@ -2,7 +2,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from '@tanstack/react-router'
 import { useEffect, type ReactNode } from 'react'
 import { Shell } from '~/components/shell'
-import { Empty, TextLink } from '~/components/ui'
+import { Empty, TextLink } from '~/components/common'
 import { useUi } from '~/stores/ui'
 import css from '~/styles.css?url'
 

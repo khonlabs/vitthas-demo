@@ -72,7 +72,7 @@ export function LayerStrip({ layers, max, tall }: { layers: LayerTimes; max?: nu
       </div>
       {tip && (
         // fixed เพื่อไม่ให้ถูกตัดโดยตารางที่เลื่อนแนวนอนได้
-        <div className="border-line bg-surface pointer-events-none fixed z-50 w-52 rounded-md border p-2.5 shadow-lg" style={tip}>
+        <div className="border-border bg-card pointer-events-none fixed z-50 w-52 rounded-md border p-2.5 shadow-lg" style={tip}>
           {parts.map((l) => (
             <div key={l} className="flex h-5 items-center justify-between gap-3 text-xs">
               <LayerTag layer={l} />

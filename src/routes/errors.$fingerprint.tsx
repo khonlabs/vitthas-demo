@@ -4,7 +4,7 @@ import { CountChart } from '~/components/charts'
 import { LayerTag } from '~/components/layers'
 import { Stack } from '~/components/stack'
 import { TraceTable } from '~/components/trace-table'
-import { Badge, Button, Card, CardHead, PageHead, RouteName, ServiceTag, TextLink } from '~/components/ui'
+import { Badge, Button, Card, CardHead, PageHead, RouteName, ServiceTag, TextLink } from '~/components/common'
 import { api } from '~/lib/api'
 import { ago, dateTime, int, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -56,7 +56,7 @@ function ErrorPage() {
           <CountChart buckets={data.buckets} bucketMs={data.bucketMs} deploys={deploy ? [deploy] : []} />
           <Card className="overflow-hidden">
             <CardHead title="Stack trace" note="ตัวหนาคือโค้ดของแอป" />
-            <div className="border-line border-t px-1"><Stack frames={data.stack} /></div>
+            <div className="border-border border-t px-1"><Stack frames={data.stack} /></div>
           </Card>
           <Card>
             <CardHead title="Trace ที่เกิดเหตุล่าสุด" />
@@ -65,7 +65,7 @@ function ErrorPage() {
         </div>
         <div className="space-y-4">
           <Card className="px-4 py-3.5">
-            <dl className="space-y-2.5 [&_dt]:text-muted [&_dt]:text-[13px]">
+            <dl className="space-y-2.5 [&_dt]:text-muted-foreground [&_dt]:text-[13px]">
               <div><dt>เกิดขึ้น</dt><dd>{int(g.count)} ครั้ง</dd></div>
               <div><dt>พบครั้งแรก</dt><dd>{dateTime(g.firstSeen)} น.</dd></div>
               <div><dt>ล่าสุด</dt><dd>{ago(g.lastSeen)}</dd></div>
@@ -76,15 +76,15 @@ function ErrorPage() {
           </Card>
           <Card className="px-4 py-3.5">
             <h2 className="text-[15px] font-semibold">รวมกลุ่มอย่างไร</h2>
-            <p className="text-muted mb-3 text-[13px]">ตัดค่าที่เปลี่ยนทุกครั้งออกจากข้อความ แล้วนำไป hash รวมกับชนิดและเฟรมของแอป 3 อันบน</p>
+            <p className="text-muted-foreground mb-3 text-[13px]">ตัดค่าที่เปลี่ยนทุกครั้งออกจากข้อความ แล้วนำไป hash รวมกับชนิดและเฟรมของแอป 3 อันบน</p>
             {data.rawMessages.length > 1 && (
               <>
                 <h3 className="text-[13px] font-medium">ข้อความจริงที่ต่างกัน</h3>
-                <ul className="text-muted mt-1 mb-3 space-y-1 font-mono text-xs">{data.rawMessages.map((m) => <li key={m} className="break-words">{m}</li>)}</ul>
+                <ul className="text-muted-foreground mt-1 mb-3 space-y-1 font-mono text-xs">{data.rawMessages.map((m) => <li key={m} className="break-words">{m}</li>)}</ul>
               </>
             )}
             <h3 className="text-[13px] font-medium">สิ่งที่นำไป hash</h3>
-            <pre className="bg-sunken mt-1 rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap">{data.fingerprintInput.join('\n')}</pre>
+            <pre className="bg-muted mt-1 rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap">{data.fingerprintInput.join('\n')}</pre>
             <h3 className="mt-3 text-[13px] font-medium">Fingerprint</h3>
             <code className="font-mono text-[13px]">{g.fingerprint}</code>
           </Card>

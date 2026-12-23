@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Bucket, Deploy } from '~/schemas'
 import { day, int, ms, time } from '~/lib/format'
-import { Card, CardHead, cx } from './ui'
+import { Card, CardHead, cx } from './common'
 
 const H = 190
 const PAD = { top: 24, right: 12, bottom: 24, left: 52 }
@@ -82,26 +82,26 @@ function Frame({ points, bucketMs, max, format, deploys = [], threshold, tooltip
       >
         {[0, 0.5, 1].map((f) => (
           <g key={f}>
-            <line x1={PAD.left} x2={width - PAD.right} y1={y(max * f)} y2={y(max * f)} stroke={f ? 'var(--c-line)' : 'var(--c-axis)'} />
-            <text x={PAD.left - 8} y={y(max * f) + 4} textAnchor="end" fontSize={11} fill="var(--c-muted)" className="tabular-nums">{format(max * f)}</text>
+            <line x1={PAD.left} x2={width - PAD.right} y1={y(max * f)} y2={y(max * f)} stroke={f ? 'var(--border)' : 'var(--axis)'} />
+            <text x={PAD.left - 8} y={y(max * f) + 4} textAnchor="end" fontSize={11} fill="var(--muted-foreground)" className="tabular-nums">{format(max * f)}</text>
           </g>
         ))}
         {tickIndexes(points.length, inner).map((i) => (
-          <text key={i} x={x(i)} y={H - 7} fontSize={11} fill="var(--c-muted)" className="tabular-nums">{time(points[i].ts)}</text>
+          <text key={i} x={x(i)} y={H - 7} fontSize={11} fill="var(--muted-foreground)" className="tabular-nums">{time(points[i].ts)}</text>
         ))}
-        {hover !== null && <rect x={x(hover)} y={PAD.top} width={step} height={H - PAD.top - PAD.bottom} fill="var(--c-sunken)" />}
+        {hover !== null && <rect x={x(hover)} y={PAD.top} width={step} height={H - PAD.top - PAD.bottom} fill="var(--muted)" />}
         {threshold && (
           <g>
-            <line x1={PAD.left} x2={width - PAD.right} y1={y(threshold.value)} y2={y(threshold.value)} stroke="var(--c-muted)" strokeWidth={1.5} strokeDasharray="6 4" />
-            <text x={PAD.left + 4} y={y(threshold.value) - 5} fontSize={11} fill="var(--c-muted)">{threshold.label}</text>
+            <line x1={PAD.left} x2={width - PAD.right} y1={y(threshold.value)} y2={y(threshold.value)} stroke="var(--muted-foreground)" strokeWidth={1.5} strokeDasharray="6 4" />
+            <text x={PAD.left + 4} y={y(threshold.value) - 5} fontSize={11} fill="var(--muted-foreground)">{threshold.label}</text>
           </g>
         )}
         {children({ x, y, step, hover })}
-        {marks.map((m) => <line key={m.x} x1={m.x} x2={m.x} y1={PAD.top - 4} y2={H - PAD.bottom} stroke="var(--c-ink)" strokeWidth={1} />)}
+        {marks.map((m) => <line key={m.x} x1={m.x} x2={m.x} y1={PAD.top - 4} y2={H - PAD.bottom} stroke="var(--foreground)" strokeWidth={1} />)}
       </svg>
       {marks.map((m) => {
         const flip = m.x > width - 110
-        const cls = cx('bg-ink text-page absolute top-0 rounded-[3px] px-1.5 text-[11px] leading-5 whitespace-nowrap hover:opacity-80', flip && '-translate-x-full')
+        const cls = cx('bg-foreground text-background absolute top-0 rounded-[3px] px-1.5 text-[11px] leading-5 whitespace-nowrap hover:opacity-80', flip && '-translate-x-full')
         const title = m.items.map((d) => `${d.service} ${d.version} เวลา ${time(d.ts)}`).join('\n')
         const text = `deploy ${m.items[0].version}${m.items.length > 1 ? ` +${m.items.length - 1}` : ''}`
         return (
@@ -110,10 +110,10 @@ function Frame({ points, bucketMs, max, format, deploys = [], threshold, tooltip
       })}
       {hover !== null && (
         <div
-          className="border-line bg-surface pointer-events-none absolute top-7 z-20 min-w-36 rounded-md border px-2.5 py-2 text-xs shadow-lg"
+          className="border-border bg-card pointer-events-none absolute top-7 z-20 min-w-36 rounded-md border px-2.5 py-2 text-xs shadow-lg"
           style={tipLeft > width / 2 ? { right: width - tipLeft + step } : { left: tipLeft + step }}
         >
-          <p className="text-muted mb-1 whitespace-nowrap">{day(points[hover].ts)} {time(points[hover].ts)}–{time(points[hover].ts + bucketMs)}</p>
+          <p className="text-muted-foreground mb-1 whitespace-nowrap">{day(points[hover].ts)} {time(points[hover].ts)}–{time(points[hover].ts + bucketMs)}</p>
           {tooltip(hover)}
         </div>
       )}
@@ -125,7 +125,7 @@ const TipRow = ({ series: { color, label }, value }: { series: Pick<Series, 'col
   <div className="flex items-center gap-2 whitespace-nowrap">
     <span className="h-0.5 w-3 rounded" style={{ background: color }} />
     <span className="font-semibold tabular-nums">{value}</span>
-    <span className="text-muted">{label}</span>
+    <span className="text-muted-foreground">{label}</span>
   </div>
 )
 
@@ -149,7 +149,7 @@ function ChartCard({ title, note, legend, head, rows, children }: {
       <CardHead title={title} note={note}>
         <div className="flex items-center gap-4">
           {legend.length > 1 && <Legend items={legend} />}
-          <button type="button" onClick={() => setTable(!table)} className="text-muted hover:text-ink text-[13px] underline underline-offset-2">
+          <button type="button" onClick={() => setTable(!table)} className="text-muted-foreground hover:text-foreground text-[13px] underline underline-offset-2">
             {table ? 'ดูกราฟ' : 'ดูตาราง'}
           </button>
         </div>
@@ -158,8 +158,8 @@ function ChartCard({ title, note, legend, head, rows, children }: {
         {table ? (
           <div className="max-h-[190px] overflow-auto px-2">
             <table className="w-full text-left text-[13px] tabular-nums">
-              <thead className="bg-surface sticky top-0"><tr>{head.map((h) => <th key={h} className="py-1">{h}</th>)}</tr></thead>
-              <tbody>{rows.map((r) => <tr key={r[0]} className="border-line border-t">{r.map((c, i) => <td key={i} className="py-1">{c}</td>)}</tr>)}</tbody>
+              <thead className="bg-card sticky top-0"><tr>{head.map((h) => <th key={h} className="py-1">{h}</th>)}</tr></thead>
+              <tbody>{rows.map((r) => <tr key={r[0]} className="border-border border-t">{r.map((c, i) => <td key={i} className="py-1">{c}</td>)}</tr>)}</tbody>
             </table>
           </div>
         ) : children}
@@ -168,10 +168,10 @@ function ChartCard({ title, note, legend, head, rows, children }: {
   )
 }
 
-const OK = { key: 'ok', label: 'สำเร็จ', color: 'var(--c-bar)' }
-const FAIL = { key: 'fail', label: 'ล้มเหลว', color: 'var(--c-critical)' }
-const P95 = { key: 'p95', label: 'p95', color: 'var(--c-brand)' }
-const P50 = { key: 'p50', label: 'p50', color: 'var(--c-axis)' }
+const OK = { key: 'ok', label: 'สำเร็จ', color: 'var(--bar)' }
+const FAIL = { key: 'fail', label: 'ล้มเหลว', color: 'var(--critical)' }
+const P95 = { key: 'p95', label: 'p95', color: 'var(--primary)' }
+const P50 = { key: 'p50', label: 'p50', color: 'var(--axis)' }
 
 type TimeProps = { buckets: Bucket[]; bucketMs: number; deploys?: Deploy[] }
 
@@ -240,7 +240,7 @@ export function LatencyChart({ buckets, bucketMs, deploys }: TimeProps) {
             <path d={line('p50', x, y, step)} stroke={P50.color} />
             <path d={line('p95', x, y, step)} stroke={P95.color} />
             {hover !== null && buckets[hover].p95 !== null && (
-              <circle cx={x(hover) + step / 2} cy={y(buckets[hover].p95!)} r={4.5} fill={P95.color} stroke="var(--c-surface)" />
+              <circle cx={x(hover) + step / 2} cy={y(buckets[hover].p95!)} r={4.5} fill={P95.color} stroke="var(--card)" />
             )}
           </g>
         )}
@@ -274,8 +274,8 @@ export function Spark({ values, label }: { values: (number | null)[]; label: str
   const last = pts.at(-1)
   return (
     <svg width={82} height={24} role="img" aria-label={label} className="overflow-visible">
-      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--c-axis)" strokeWidth={1.5} strokeLinejoin="round" />
-      {last && <circle cx={last[0]} cy={last[1]} r={2.5} fill="var(--c-brand)" />}
+      <polyline points={pts.map((p) => p.join(',')).join(' ')} fill="none" stroke="var(--axis)" strokeWidth={1.5} strokeLinejoin="round" />
+      {last && <circle cx={last[0]} cy={last[1]} r={2.5} fill="var(--primary)" />}
     </svg>
   )
 }

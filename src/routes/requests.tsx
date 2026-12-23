@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { TraceTable } from '~/components/trace-table'
-import { Button, Card, Empty, Loading, PageHead, ScopeBar, Segmented } from '~/components/ui'
+import { Button, Card, Empty, Loading, PageHead, ScopeBar, Segmented } from '~/components/common'
 import { int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { ROUTES } from '~/mocks/fixtures'
@@ -45,8 +45,8 @@ function Requests() {
         ) : (
           <>
             <TraceTable items={data.items} stale={isPlaceholderData} />
-            <div className="border-line flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
-              <p className="text-muted tabular-nums">{int(data.total)} คำขอ หน้า {data.page} จาก {int(pages)}</p>
+            <div className="border-border flex flex-wrap items-center justify-between gap-3 border-t px-4 py-3">
+              <p className="text-muted-foreground tabular-nums">{int(data.total)} คำขอ หน้า {data.page} จาก {int(pages)}</p>
               <div className="flex gap-2">
                 <Button disabled={data.page <= 1} onClick={() => set({ page: data.page - 1 })}>ก่อนหน้า</Button>
                 <Button disabled={data.page >= pages} onClick={() => set({ page: data.page + 1 })}>ถัดไป</Button>

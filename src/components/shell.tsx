@@ -19,7 +19,7 @@ const NAV = [
 
 /** ช่วงเวลาสี่แถบซ้อนกันแบบ waterfall */
 const Mark = () => (
-  <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden className="text-brand">
+  <svg width={22} height={22} viewBox="0 0 22 22" aria-hidden className="text-primary">
     <g fill="currentColor">
       <rect x={1} y={2} width={20} height={4} rx={1.5} />
       <rect x={4} y={9} width={9} height={4} rx={1.5} opacity={0.65} />
@@ -38,14 +38,14 @@ export function Shell({ children }: { children: ReactNode }) {
   }
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[212px_minmax(0,1fr)]">
-      <a href="#main" className="bg-brand text-on-brand sr-only z-50 rounded px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">ข้ามไปเนื้อหา</a>
-      <aside className="border-line bg-surface border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0">
+      <a href="#main" className="bg-primary text-primary-foreground sr-only z-50 rounded px-3 py-2 focus:not-sr-only focus:absolute focus:top-2 focus:left-2">ข้ามไปเนื้อหา</a>
+      <aside className="border-border bg-card border-b lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:border-r lg:border-b-0">
         <div className="flex items-center justify-between px-4 pt-3 lg:pt-5 lg:pb-4">
           <Link to="/" className="flex items-center gap-2 text-[17px] font-semibold"><Mark />Vitthas</Link>
           <button
             type="button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
             aria-label={theme === 'dark' ? 'ใช้ธีมสว่าง' : 'ใช้ธีมมืด'}
-            className="text-muted hover:bg-sunken hover:text-ink grid size-9 place-items-center rounded-md"
+            className="text-muted-foreground hover:bg-muted hover:text-foreground grid size-9 place-items-center rounded-md"
           >
             {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
           </button>
@@ -54,7 +54,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {NAV.map(({ to, label, Icon }) => (
             <Link
               key={to} to={to} activeOptions={{ exact: to === '/', includeSearch: false }}
-              className="text-muted hover:text-ink data-[status=active]:bg-brand-soft data-[status=active]:text-ink flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 whitespace-nowrap data-[status=active]:font-medium"
+              className="text-muted-foreground hover:text-foreground data-[status=active]:bg-accent data-[status=active]:text-foreground flex h-9 shrink-0 items-center gap-2.5 rounded-md px-2.5 whitespace-nowrap data-[status=active]:font-medium"
             >
               <Icon size={16} aria-hidden />
               {label}
@@ -62,7 +62,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           ))}
         </nav>
-        <p className="text-muted mt-auto hidden px-4 py-4 text-xs lg:block">
+        <p className="text-muted-foreground mt-auto hidden px-4 py-4 text-xs lg:block">
           ข้อมูลจำลอง ณ {dateTime(NOW)} น.<br />ยังไม่ได้ต่อ backend
         </p>
       </aside>

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { Spark } from '~/components/charts'
 import { LayerTag } from '~/components/layers'
-import { Badge, Card, Empty, Loading, PageHead, RouteName, ROW, ScopeBar, Segmented, TableWrap } from '~/components/ui'
+import { Badge, Card, Empty, Loading, PageHead, RouteName, ROW, ScopeBar, Segmented, TableWrap } from '~/components/common'
 import { ago, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { ErrorsSearchSchema, type ErrorStatus } from '~/schemas'
@@ -39,9 +39,9 @@ function Errors() {
                   <td>
                     <Link to="/errors/$fingerprint" params={{ fingerprint: e.fingerprint }} className="row-link font-medium">{e.type}</Link>{' '}
                     {e.suspectDeploy && <Badge tone="critical">ใหม่หลัง {e.suspectDeploy.version}</Badge>}
-                    <p className="text-muted max-w-[52ch] truncate font-mono text-xs">{e.message}</p>
+                    <p className="text-muted-foreground max-w-[52ch] truncate font-mono text-xs">{e.message}</p>
                   </td>
-                  <td><LayerTag layer={e.layer} /><p className="text-muted max-w-56 truncate font-mono text-xs">{e.thrownIn}</p></td>
+                  <td><LayerTag layer={e.layer} /><p className="text-muted-foreground max-w-56 truncate font-mono text-xs">{e.thrownIn}</p></td>
                   <td className="whitespace-nowrap"><RouteName method={e.method} path={e.path} /></td>
                   <td><Spark values={e.trend} label={`แนวโน้มของ ${e.type}`} /></td>
                   <td className="text-right tabular-nums">{int(e.count)}</td>

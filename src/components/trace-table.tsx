@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import type { TraceSummary } from '~/schemas'
 import { dateTime, ms, timeSec } from '~/lib/format'
 import { LayerStrip } from './layers'
-import { RouteName, ROW, ServiceTag, StatusBadge, TableWrap } from './ui'
+import { RouteName, ROW, ServiceTag, StatusBadge, TableWrap } from './common'
 
 export function TraceTable({ items, showRoute = true, withDate, stale }: { items: TraceSummary[]; showRoute?: boolean; withDate?: boolean; stale?: boolean }) {
   const max = Math.max(...items.map((t) => t.duration))
@@ -19,7 +19,7 @@ export function TraceTable({ items, showRoute = true, withDate, stale }: { items
             <td><StatusBadge status={t.status} /></td>
             <td className="text-right font-medium whitespace-nowrap tabular-nums">{ms(t.duration)}</td>
             <td className="min-w-40"><LayerStrip layers={t.layers} max={max} /></td>
-            <td><Link to="/traces/$traceId" params={{ traceId: t.id }} className="row-link text-muted font-mono text-xs">{t.id.slice(0, 8)}</Link></td>
+            <td><Link to="/traces/$traceId" params={{ traceId: t.id }} className="row-link text-muted-foreground font-mono text-xs">{t.id.slice(0, 8)}</Link></td>
           </tr>
         ))}
       </tbody>

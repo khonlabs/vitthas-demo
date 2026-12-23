@@ -1,4 +1,6 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 @import '@fontsource-variable/ibm-plex-sans';
 @import '@fontsource/ibm-plex-sans-thai/400.css';
 @import '@fontsource/ibm-plex-sans-thai/500.css';
@@ -9,25 +11,26 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 :root {
+  /* ชื่อ token หลักตามแบบ shadcn/ui เพื่อให้ component ที่ติดตั้งใช้ธีมเดียวกัน */
   color-scheme: light;
-  --c-page: #f3f6f5;
-  --c-surface: #ffffff;
-  --c-sunken: #eaefed;
-  --c-ink: #13201e;
-  --c-muted: #566562;
-  --c-line: #dce3e1;
-  --c-axis: #b9c4c1;
-  --c-brand: #006664;
-  --c-brand-soft: #dcecea;
-  --c-on-brand: #ffffff;
-  --c-bar: #a9bab7;
-  --c-critical: #dc3c3d;
-  --c-critical-ink: #b3262b;
-  --c-critical-soft: #fbe9e8;
-  --c-good-ink: #006c10;
-  --c-good-soft: #e2f3e4;
-  --c-warn-ink: #7a5000;
-  --c-warn-soft: #fdf0d2;
+  --background: #f3f6f5;
+  --card: #ffffff;
+  --muted: #eaefed;
+  --foreground: #13201e;
+  --muted-foreground: #566562;
+  --border: #dce3e1;
+  --axis: #b9c4c1;
+  --primary: #006664;
+  --accent: #dcecea;
+  --primary-foreground: #ffffff;
+  --bar: #a9bab7;
+  --critical: #dc3c3d;
+  --critical-ink: #b3262b;
+  --critical-soft: #fbe9e8;
+  --good-ink: #006c10;
+  --good-soft: #e2f3e4;
+  --warn-ink: #7a5000;
+  --warn-soft: #fdf0d2;
 
   /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
   --l-request: #93a19e;
@@ -41,24 +44,24 @@
 }
 [data-theme='dark'] {
   color-scheme: dark;
-  --c-page: #0c1211;
-  --c-surface: #141c1b;
-  --c-sunken: #1d2826;
-  --c-ink: #e7eeec;
-  --c-muted: #9aaaa7;
-  --c-line: #273331;
-  --c-axis: #445451;
-  --c-brand: #55bdb7;
-  --c-brand-soft: #17322f;
-  --c-on-brand: #06201e;
-  --c-bar: #566865;
-  --c-critical: #e25152;
-  --c-critical-ink: #ff9a96;
-  --c-critical-soft: #381b1c;
-  --c-good-ink: #6fd07a;
-  --c-good-soft: #15301a;
-  --c-warn-ink: #f5c65c;
-  --c-warn-soft: #35290f;
+  --background: #0c1211;
+  --card: #141c1b;
+  --muted: #1d2826;
+  --foreground: #e7eeec;
+  --muted-foreground: #9aaaa7;
+  --border: #273331;
+  --axis: #445451;
+  --primary: #55bdb7;
+  --accent: #17322f;
+  --primary-foreground: #06201e;
+  --bar: #566865;
+  --critical: #e25152;
+  --critical-ink: #ff9a96;
+  --critical-soft: #381b1c;
+  --good-ink: #6fd07a;
+  --good-soft: #15301a;
+  --warn-ink: #f5c65c;
+  --warn-soft: #35290f;
 
   --l-request: #6f7f7c;
   --l-middleware: #338ced;
@@ -71,30 +74,42 @@
 }
 
 @theme inline {
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
   --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Thai', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Thai', ui-monospace, monospace;
-  --color-page: var(--c-page);
-  --color-surface: var(--c-surface);
-  --color-sunken: var(--c-sunken);
-  --color-ink: var(--c-ink);
-  --color-muted: var(--c-muted);
-  --color-line: var(--c-line);
-  --color-axis: var(--c-axis);
-  --color-brand: var(--c-brand);
-  --color-brand-soft: var(--c-brand-soft);
-  --color-on-brand: var(--c-on-brand);
-  --color-critical: var(--c-critical);
-  --color-critical-ink: var(--c-critical-ink);
-  --color-critical-soft: var(--c-critical-soft);
-  --color-good-ink: var(--c-good-ink);
-  --color-good-soft: var(--c-good-soft);
-  --color-warn-ink: var(--c-warn-ink);
-  --color-warn-soft: var(--c-warn-soft);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--critical);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--primary);
+  --color-axis: var(--axis);
+  --color-critical: var(--critical);
+  --color-critical-ink: var(--critical-ink);
+  --color-critical-soft: var(--critical-soft);
+  --color-good-ink: var(--good-ink);
+  --color-good-soft: var(--good-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
 }
 
 @layer base {
   body {
-    @apply bg-page text-ink font-sans text-sm leading-relaxed antialiased;
+    @apply bg-background text-foreground font-sans text-sm leading-relaxed antialiased;
   }
   h1, h2, h3 {
     text-wrap: balance;
@@ -103,14 +118,14 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--c-brand);
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
   }
   input, select {
-    @apply border-line bg-surface text-ink h-9 rounded-md border px-2.5;
+    @apply border-border bg-card text-foreground h-9 rounded-md border px-2.5;
   }
   th {
-    @apply text-muted font-medium;
+    @apply text-muted-foreground font-medium;
   }
   @media (prefers-reduced-motion: reduce) {
     * { animation: none !important; transition: none !important; }

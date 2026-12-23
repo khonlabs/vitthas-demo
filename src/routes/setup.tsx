@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { FRAMEWORK_LABEL, LayerTag } from '~/components/layers'
-import { Card, CardHead, cx, Loading, PageHead, Segmented, TableWrap } from '~/components/ui'
+import { Card, CardHead, cx, Loading, PageHead, Segmented, TableWrap } from '~/components/common'
 import { int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import type { Framework, Layer, SamplingPolicy } from '~/schemas'
@@ -68,7 +68,7 @@ function Setup() {
           <CardHead title="ชุด attribute กลาง (fw.layer)" note="แต่ละเฟรมเวิร์กเรียกชื่อต่างกัน adapter แปลงให้เป็นชั้นเดียวกันก่อนส่ง หน้าจอจึงไม่ต้องรู้จักเฟรมเวิร์ก" />
           <TableWrap>
             <thead><tr><th>fw.layer</th><th>Express</th><th>Fastify</th><th>NestJS</th></tr></thead>
-            <tbody>{MAPPING.map((m) => <tr key={m.layer}><td><LayerTag layer={m.layer} /></td>{(['express', 'fastify', 'nestjs'] as const).map((f) => <td key={f} className={cx(m[f].startsWith('ไม่มี') && 'text-muted')}>{m[f]}</td>)}</tr>)}</tbody>
+            <tbody>{MAPPING.map((m) => <tr key={m.layer}><td><LayerTag layer={m.layer} /></td>{(['express', 'fastify', 'nestjs'] as const).map((f) => <td key={f} className={cx(m[f].startsWith('ไม่มี') && 'text-muted-foreground')}>{m[f]}</td>)}</tr>)}</tbody>
           </TableWrap>
         </Card>
         <Sampling />
@@ -95,8 +95,8 @@ function Install() {
         <Segmented label="เฟรมเวิร์ก" value={fw} onChange={setFw} options={(['express', 'fastify', 'nestjs'] as const).map((f) => ({ value: f, label: FRAMEWORK_LABEL[f] }))} />
       </CardHead>
       <div className="relative px-4 pb-4">
-        <pre className="bg-sunken overflow-x-auto rounded-md p-4 font-mono text-[13px] leading-relaxed">{SNIPPETS[fw]}</pre>
-        <button type="button" onClick={copy} className="border-line bg-surface absolute top-2 right-6 inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs">
+        <pre className="bg-muted overflow-x-auto rounded-md p-4 font-mono text-[13px] leading-relaxed">{SNIPPETS[fw]}</pre>
+        <button type="button" onClick={copy} className="border-border bg-card absolute top-2 right-6 inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs">
           {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
         </button>
       </div>
@@ -109,19 +109,19 @@ function Sampling() {
   const { data } = useQuery(queries.sampling(p))
   const set = (patch: Partial<SamplingPolicy>) => setP((x) => ({ ...x, ...patch }))
   const parts = data && [
-    { label: 'ล้มเหลว', n: data.errors, color: 'var(--c-critical)' },
-    { label: 'ช้า', n: data.slow, color: 'var(--c-ink)' },
-    { label: 'สุ่มเก็บ', n: data.baseline, color: 'var(--c-brand)' },
-    { label: 'ไม่เก็บ', n: data.dropped, color: 'var(--c-line)' },
+    { label: 'ล้มเหลว', n: data.errors, color: 'var(--critical)' },
+    { label: 'ช้า', n: data.slow, color: 'var(--foreground)' },
+    { label: 'สุ่มเก็บ', n: data.baseline, color: 'var(--primary)' },
+    { label: 'ไม่เก็บ', n: data.dropped, color: 'var(--border)' },
   ]
   const kept = data ? data.total - data.dropped : 0
   return (
     <Card>
       <CardHead title="Tail-based sampling" note="รอให้ trace จบก่อนจึงตัดสินใจว่าจะเก็บหรือไม่ ลองปรับแล้วดูผลกับ trace จำลอง 24 ชั่วโมง" />
       <div className="grid gap-x-10 gap-y-5 px-4 pb-5 lg:grid-cols-2">
-        <div className="space-y-5 [&_input[type=range]]:accent-brand [&_input[type=range]]:w-full [&_input[type=range]]:border-0 [&_input[type=range]]:px-0">
+        <div className="space-y-5 [&_input[type=range]]:accent-primary [&_input[type=range]]:w-full [&_input[type=range]]:border-0 [&_input[type=range]]:px-0">
           <label className="flex items-center gap-2.5">
-            <input type="checkbox" className="accent-brand size-4" checked={p.keepErrors} onChange={(e) => set({ keepErrors: e.target.checked })} />
+            <input type="checkbox" className="accent-primary size-4" checked={p.keepErrors} onChange={(e) => set({ keepErrors: e.target.checked })} />
             <span>เก็บทุก trace ที่ล้มเหลว</span>
           </label>
           <label className="block">
@@ -136,12 +136,12 @@ function Sampling() {
         {!data || !parts ? <Loading rows={3} /> : (
           <div>
             <p className="text-[26px] leading-tight font-semibold">เก็บ {int(kept)} จาก {int(data.total)} trace</p>
-            <p className="text-muted">ลดจำนวน trace ที่ต้องเก็บลง {((data.dropped / data.total) * 100).toFixed(0)}%</p>
+            <p className="text-muted-foreground">ลดจำนวน trace ที่ต้องเก็บลง {((data.dropped / data.total) * 100).toFixed(0)}%</p>
             <div className="mt-3 flex h-5 gap-[2px]" role="img" aria-label={parts.map((x) => `${x.label} ${x.n}`).join(', ')}>
               {parts.filter((x) => x.n > 0).map((x) => <span key={x.label} className="min-w-[3px] rounded-[4px]" style={{ background: x.color, flex: `${x.n} 0 0` }} />)}
             </div>
             <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {parts.map((x) => <div key={x.label}><dt className="text-muted flex items-center gap-1.5 text-[13px]"><span className="size-2.5 rounded-[3px]" style={{ background: x.color }} />{x.label}</dt><dd className="font-medium tabular-nums">{int(x.n)}</dd></div>)}
+              {parts.map((x) => <div key={x.label}><dt className="text-muted-foreground flex items-center gap-1.5 text-[13px]"><span className="size-2.5 rounded-[3px]" style={{ background: x.color }} />{x.label}</dt><dd className="font-medium tabular-nums">{int(x.n)}</dd></div>)}
             </dl>
             <p className={cx('mt-3', data.errorsLost > 0 && 'text-critical-ink font-medium')}>
               {data.errorsLost > 0 ? `trace ที่ล้มเหลวหายไป ${int(data.errorsLost)} จาก ${int(data.errorsTotal)}` : `เก็บ trace ที่ล้มเหลวครบทั้ง ${int(data.errorsTotal)}`}

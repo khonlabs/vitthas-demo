@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowDown } from 'lucide-react'
 import { Spark } from '~/components/charts'
 import { LayerLegend, LayerStrip } from '~/components/layers'
-import { Badge, Card, Empty, Loading, PageHead, RouteName, ROW, ScopeBar, ServiceTag, TableWrap } from '~/components/ui'
+import { Badge, Card, Empty, Loading, PageHead, RouteName, ROW, ScopeBar, ServiceTag, TableWrap } from '~/components/common'
 import { int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { RoutesSearchSchema } from '~/schemas'
@@ -46,7 +46,7 @@ function RoutesPage() {
                 <th>Route</th><th>บริการ</th>
                 {COLS.map((c) => (
                   <th key={c.key} className="text-right" aria-sort={sort === c.key ? 'descending' : undefined}>
-                    <button type="button" className={sort === c.key ? 'text-ink inline-flex items-center gap-1' : 'hover:text-ink'}
+                    <button type="button" className={sort === c.key ? 'text-foreground inline-flex items-center gap-1' : 'hover:text-foreground'}
                       onClick={() => navigate({ search: (s) => ({ ...s, sort: c.key }), replace: true })}>
                       {c.label}{sort === c.key && <ArrowDown size={13} aria-hidden />}
                     </button>

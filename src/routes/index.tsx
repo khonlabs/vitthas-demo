@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight } from 'lucide-react'
 import { LatencyChart, VolumeChart } from '~/components/charts'
 import { LayerLegend, LayerStrip, LAYERS } from '~/components/layers'
-import { Badge, Card, CardHead, cx, Empty, Loading, PageHead, RouteName, ROW, ScopeBar, ServiceTag, TableWrap, TextLink } from '~/components/ui'
+import { Badge, Card, CardHead, cx, Empty, Loading, PageHead, RouteName, ROW, ScopeBar, ServiceTag, TableWrap, TextLink } from '~/components/common'
 import { ago, int, ms, percent, time, times } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import type { Insight, Stats } from '~/schemas'
@@ -64,24 +64,24 @@ function Insights({ items }: { items: Insight[] }) {
       >
         <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>เทียบก่อนและหลัง</TextLink>
       </CardHead>
-      <ul className="border-line mt-1 border-t">
+      <ul className="border-border mt-1 border-t">
         {items.map(({ route: r, sampleTraceId }) => (
-          <li key={r.routeId} className="border-line relative flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 not-first:border-t hover:bg-sunken/60">
+          <li key={r.routeId} className="border-border relative flex flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 not-first:border-t hover:bg-muted/60">
             <span className="w-40"><RouteName method={r.method} path={r.path} /></span>
             <p className="min-w-60 flex-1">
               {r.verdict === 'slower' ? (
                 <>
                   <strong className="font-semibold">p95 ช้าลง {times(r.after.p95 / r.before.p95)}</strong> จาก {ms(r.before.p95)} เป็น {ms(r.after.p95)}
-                  <span className="text-muted"> เวลาที่เพิ่มเกือบทั้งหมดอยู่ในชั้น {LAYERS[r.topLayer].label} (+{ms(r.topLayerDelta)})</span>
+                  <span className="text-muted-foreground"> เวลาที่เพิ่มเกือบทั้งหมดอยู่ในชั้น {LAYERS[r.topLayer].label} (+{ms(r.topLayerDelta)})</span>
                 </>
               ) : (
                 <>
                   <strong className="font-semibold">ล้มเหลว {percent(r.after.errorRate)}</strong> จากเดิม {percent(r.before.errorRate)}
-                  <span className="text-muted"> มีข้อผิดพลาดชนิดใหม่ที่ไม่เคยพบก่อน deploy นี้</span>
+                  <span className="text-muted-foreground"> มีข้อผิดพลาดชนิดใหม่ที่ไม่เคยพบก่อน deploy นี้</span>
                 </>
               )}
             </p>
-            <Link to="/traces/$traceId" params={{ traceId: sampleTraceId }} className="row-link text-brand inline-flex items-center gap-1 font-medium">
+            <Link to="/traces/$traceId" params={{ traceId: sampleTraceId }} className="row-link text-primary inline-flex items-center gap-1 font-medium">
               ดู trace ตัวอย่าง <ArrowRight size={14} aria-hidden />
             </Link>
           </li>
@@ -102,10 +102,10 @@ function StatRow({ now, before }: { now: Stats; before: Stats | null }) {
   return (
     <Card className="grid grid-cols-2 lg:grid-cols-4">
       {items.map((s, i) => (
-        <div key={s.label} className={cx('border-line px-4 py-3.5', i % 2 === 1 && 'border-l', i > 1 && 'border-t lg:border-t-0', i === 2 && 'lg:border-l')}>
-          <p className="text-muted text-[13px]">{s.label}</p>
+        <div key={s.label} className={cx('border-border px-4 py-3.5', i % 2 === 1 && 'border-l', i > 1 && 'border-t lg:border-t-0', i === 2 && 'lg:border-l')}>
+          <p className="text-muted-foreground text-[13px]">{s.label}</p>
           <p className="text-[26px] leading-tight font-semibold">{s.value}</p>
-          <p className="text-muted mt-0.5 text-[13px]">
+          <p className="text-muted-foreground mt-0.5 text-[13px]">
             {s.delta === null ? 'ไม่มีช่วงก่อนหน้าให้เทียบ' : (
               <>
                 <span className={cx('font-medium', s.upIsBad && Math.abs(s.delta) > 0.05 && (s.delta > 0 ? 'text-critical-ink' : 'text-good-ink'))}>
@@ -136,7 +136,7 @@ function RecentErrors() {
                 <td>
                   <Link to="/errors/$fingerprint" params={{ fingerprint: e.fingerprint }} className="row-link font-medium">{e.type}</Link>{' '}
                   {e.suspectDeploy && <Badge tone="critical">ใหม่หลัง {e.suspectDeploy.version}</Badge>}
-                  <p className="text-muted max-w-[60ch] truncate font-mono text-xs">{e.message}</p>
+                  <p className="text-muted-foreground max-w-[60ch] truncate font-mono text-xs">{e.message}</p>
                 </td>
                 <td><RouteName method={e.method} path={e.path} /></td>
                 <td className="text-right tabular-nums">{int(e.count)}</td>

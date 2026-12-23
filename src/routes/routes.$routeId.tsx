@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { LatencyChart, VolumeChart } from '~/components/charts'
 import { LayerStrip, LAYERS, LayerTag } from '~/components/layers'
 import { TraceTable } from '~/components/trace-table'
-import { Card, CardHead, Empty, Loading, PageHead, RouteName, ScopeBar, ServiceTag, TextLink } from '~/components/ui'
+import { Card, CardHead, Empty, Loading, PageHead, RouteName, ScopeBar, ServiceTag, TextLink } from '~/components/common'
 import { int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { LayerSchema } from '~/schemas'
@@ -43,7 +43,7 @@ function RoutePage() {
               {LayerSchema.options.filter((l) => r.layers[l] > 0).map((l) => (
                 <div key={l} title={LAYERS[l].hint}>
                   <dt><LayerTag layer={l} /></dt>
-                  <dd className="tabular-nums"><strong className="font-semibold">{ms(r.layers[l])}</strong> <span className="text-muted">{percent(r.layers[l] / total)}</span></dd>
+                  <dd className="tabular-nums"><strong className="font-semibold">{ms(r.layers[l])}</strong> <span className="text-muted-foreground">{percent(r.layers[l] / total)}</span></dd>
                 </div>
               ))}
             </dl>

@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { LayerDot, LayerLegend, LayerStrip, LAYERS, FRAMEWORK_LABEL } from '~/components/layers'
 import { Stack } from '~/components/stack'
-import { Badge, Card, CardHead, PageHead, RouteName, Segmented, StatusBadge, TextLink } from '~/components/ui'
+import { Badge, Card, CardHead, PageHead, RouteName, Segmented, StatusBadge, TextLink } from '~/components/common'
 import { Waterfall } from '~/components/waterfall'
 import { dateTime, ms, percent, time, times } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -73,7 +73,7 @@ function TracePage() {
               {deploy && (
                 <li className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                   <Badge tone="neutral">รุ่น {trace.version}</Badge>
-                  <span>เกิดหลัง deploy {deploy.service} เมื่อ {time(deploy.ts)} น. <span className="text-muted">({deploy.message})</span></span>
+                  <span>เกิดหลัง deploy {deploy.service} เมื่อ {time(deploy.ts)} น. <span className="text-muted-foreground">({deploy.message})</span></span>
                   <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>เทียบก่อนและหลัง</TextLink>
                 </li>
               )}
@@ -103,30 +103,30 @@ function SpanPanel({ span, total, plain }: { span: Span; total: number; plain: b
       <div className="px-4 pt-3.5 pb-3">
         <h2 className="font-mono text-[14px] font-medium break-words">{span.name}</h2>
         {!plain && (
-          <p className="text-muted flex items-center gap-1.5 text-[13px]">
+          <p className="text-muted-foreground flex items-center gap-1.5 text-[13px]">
             <LayerDot layer={span.layer} />{LAYERS[span.layer].label}
             {span.layer !== 'db' && span.layer !== 'external' && <> · {span.native} ของ {FRAMEWORK_LABEL[span.framework]}</>}
           </p>
         )}
       </div>
-      <dl className="border-line grid grid-cols-3 border-y text-[13px] tabular-nums [&>div]:px-4 [&>div]:py-2.5">
-        <div><dt className="text-muted">เริ่มที่</dt><dd className="font-medium">{ms(span.start)}</dd></div>
-        <div><dt className="text-muted">รวม</dt><dd className="font-medium">{ms(span.duration)}</dd></div>
-        <div><dt className="text-muted">ทำงานเอง</dt><dd className="font-medium">{ms(span.self)} <span className="text-muted font-normal">{percent(span.self / total)}</span></dd></div>
+      <dl className="border-border grid grid-cols-3 border-y text-[13px] tabular-nums [&>div]:px-4 [&>div]:py-2.5">
+        <div><dt className="text-muted-foreground">เริ่มที่</dt><dd className="font-medium">{ms(span.start)}</dd></div>
+        <div><dt className="text-muted-foreground">รวม</dt><dd className="font-medium">{ms(span.duration)}</dd></div>
+        <div><dt className="text-muted-foreground">ทำงานเอง</dt><dd className="font-medium">{ms(span.self)} <span className="text-muted-foreground font-normal">{percent(span.self / total)}</span></dd></div>
       </dl>
       <div className="space-y-4 px-4 py-4">
         {span.error && (
-          <div className="border-line overflow-hidden rounded-md border">
+          <div className="border-border overflow-hidden rounded-md border">
             <p className="bg-critical-soft text-critical-ink px-3 py-2 text-[13px] break-words"><strong className="font-semibold">{span.error.type}</strong>: {span.error.message}</p>
             <Stack frames={span.error.stack} />
           </div>
         )}
-        {sql && <pre className="bg-sunken rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap">{sql}</pre>}
+        {sql && <pre className="bg-muted rounded-md p-3 font-mono text-xs break-words whitespace-pre-wrap">{sql}</pre>}
         <div>
           <h3 className="mb-1 text-[13px] font-semibold">Attributes</h3>
           <dl className="font-mono text-xs">
             {attrs.map(([k, v]) => (
-              <div key={k} className="border-line flex justify-between gap-3 py-1.5 not-first:border-t"><dt className="text-muted">{k}</dt><dd className="text-right break-all">{v}</dd></div>
+              <div key={k} className="border-border flex justify-between gap-3 py-1.5 not-first:border-t"><dt className="text-muted-foreground">{k}</dt><dd className="text-right break-all">{v}</dd></div>
             ))}
           </dl>
         </div>
