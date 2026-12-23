@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/ibm-plex-sans';
+@import '@fontsource/ibm-plex-sans-thai/400.css';
+@import '@fontsource/ibm-plex-sans-thai/500.css';
+@import '@fontsource/ibm-plex-sans-thai/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+:root {
+  color-scheme: light;
+  --c-page: #f3f6f5;
+  --c-surface: #ffffff;
+  --c-sunken: #eaefed;
+  --c-ink: #13201e;
+  --c-muted: #566562;
+  --c-line: #dce3e1;
+  --c-axis: #b9c4c1;
+  --c-brand: #006664;
+  --c-brand-soft: #dcecea;
+  --c-on-brand: #ffffff;
+  --c-bar: #a9bab7;
+  --c-critical: #dc3c3d;
+  --c-critical-ink: #b3262b;
+  --c-critical-soft: #fbe9e8;
+  --c-good-ink: #006c10;
+  --c-good-soft: #e2f3e4;
+  --c-warn-ink: #7a5000;
+  --c-warn-soft: #fdf0d2;
+
+  /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
+  --l-request: #93a19e;
+  --l-middleware: #257de0;
+  --l-guard: #f47230;
+  --l-pipe: #00b894;
+  --l-handler: #f2a600;
+  --l-provider: #ee7fac;
+  --l-db: #008a17;
+  --l-external: #6a4ce2;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --c-page: #0c1211;
+  --c-surface: #141c1b;
+  --c-sunken: #1d2826;
+  --c-ink: #e7eeec;
+  --c-muted: #9aaaa7;
+  --c-line: #273331;
+  --c-axis: #445451;
+  --c-brand: #55bdb7;
+  --c-brand-soft: #17322f;
+  --c-on-brand: #06201e;
+  --c-bar: #566865;
+  --c-critical: #e25152;
+  --c-critical-ink: #ff9a96;
+  --c-critical-soft: #381b1c;
+  --c-good-ink: #6fd07a;
+  --c-good-soft: #15301a;
+  --c-warn-ink: #f5c65c;
+  --c-warn-soft: #35290f;
+
+  --l-request: #6f7f7c;
+  --l-middleware: #338ced;
+  --l-guard: #e76624;
+  --l-pipe: #00a888;
+  --l-handler: #d28e05;
+  --l-provider: #e24d8b;
+  --l-db: #0aac23;
+  --l-external: #9887ef;
+}
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'IBM Plex Sans Thai', ui-monospace, monospace;
+  --color-page: var(--c-page);
+  --color-surface: var(--c-surface);
+  --color-sunken: var(--c-sunken);
+  --color-ink: var(--c-ink);
+  --color-muted: var(--c-muted);
+  --color-line: var(--c-line);
+  --color-axis: var(--c-axis);
+  --color-brand: var(--c-brand);
+  --color-brand-soft: var(--c-brand-soft);
+  --color-on-brand: var(--c-on-brand);
+  --color-critical: var(--c-critical);
+  --color-critical-ink: var(--c-critical-ink);
+  --color-critical-soft: var(--c-critical-soft);
+  --color-good-ink: var(--c-good-ink);
+  --color-good-soft: var(--c-good-soft);
+  --color-warn-ink: var(--c-warn-ink);
+  --color-warn-soft: var(--c-warn-soft);
+}
+
+@layer base {
+  body {
+    @apply bg-page text-ink font-sans text-sm leading-relaxed antialiased;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  button:not(:disabled), select, summary, [role='button'] {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--c-brand);
+    outline-offset: 2px;
+  }
+  input, select {
+    @apply border-line bg-surface text-ink h-9 rounded-md border px-2.5;
+  }
+  th {
+    @apply text-muted font-medium;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+}
+
+/* แถวตารางที่คลิกได้ทั้งแถว: ลิงก์ในแถวขยายพื้นที่คลิกด้วย ::after */
+@utility row-link {
+  &::after { content: ''; position: absolute; inset: 0; }
+}
