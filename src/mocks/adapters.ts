@@ -6,17 +6,8 @@ import type { Rng } from './random'
 
 type Extra = Partial<Pick<Node, 'error' | 'native' | 'attributes'>>
 
-const DB_SYSTEM: Record<Framework, 'postgresql' | 'mysql'> = {
-  express: 'postgresql',
-  fastify: 'postgresql',
-  nestjs: 'postgresql',
-  hono: 'postgresql',
-  elysia: 'postgresql',
-  gin: 'postgresql',
-  spring: 'postgresql',
-  fiber: 'mysql',
-  laravel: 'mysql',
-}
+/** บริการของเฟรมเวิร์กอื่นใน demo ใช้ PostgreSQL */
+const USES_MYSQL = new Set<Framework>(['fiber', 'laravel'])
 
 /** ชื่อสั้นของคำสั่ง SQL เช่น SELECT orders */
 function sqlName(statement: string) {
@@ -55,7 +46,10 @@ export function adapter(
     provider: stage('provider'),
     sql: (statement: string, self: number, extra: Extra = {}) =>
       db(sqlName(statement), self, [], {
-        attributes: { 'db.system': DB_SYSTEM[framework], 'db.statement': statement },
+        attributes: {
+          'db.system': USES_MYSQL.has(framework) ? 'mysql' : 'postgresql',
+          'db.statement': statement,
+        },
         ...extra,
       }),
     redis: (command: string, self: number, extra: Extra = {}) =>

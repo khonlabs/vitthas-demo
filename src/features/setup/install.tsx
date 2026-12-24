@@ -2,55 +2,74 @@ import { AnimatePresence, m } from 'motion/react'
 import { useState } from 'react'
 import { LayerTag } from '~/components/layers'
 import { Section } from '~/components/page'
+import { Segmented } from '~/components/segmented'
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
-import { FRAMEWORKS, type Language } from '~/lib/frameworks'
+import { ALL_FRAMEWORKS, FRAMEWORKS, type Language } from '~/lib/frameworks'
 import { useProject } from '~/lib/scope'
 import type { Framework } from '~/schemas'
 import { CodeBlock } from './code-block'
-import { SNIPPETS } from './snippets'
+import { SNIPPETS, WORKERS_SNIPPETS } from './snippets'
 import { nativeNames, STAGES } from './stages'
 
-const BY_LANGUAGE = Object.groupBy(
-  Object.keys(FRAMEWORKS) as Framework[],
-  (f) => FRAMEWORKS[f].language,
-) as Record<Language, Framework[]>
+const BY_LANGUAGE = Object.groupBy(ALL_FRAMEWORKS, (f) => FRAMEWORKS[f].language) as Record<
+  Language,
+  Framework[]
+>
+const LANGUAGES = (Object.keys(BY_LANGUAGE) as Language[]).map((value) => ({ value, label: value }))
+
+const RUNTIMES: { value: Runtime; label: string }[] = [
+  { value: 'server', label: 'เซิร์ฟเวอร์' },
+  { value: 'workers', label: 'Cloudflare Workers' },
+]
+type Runtime = 'server' | 'workers'
 
 export function Install() {
   const { services } = useProject()
   const [framework, setFramework] = useState<Framework>(services[0].framework)
+  const [runtime, setRuntime] = useState<Runtime>('server')
   const service = services.find((s) => s.framework === framework)?.id ?? 'my-service'
-  const { install, file, code } = SNIPPETS[framework]
-  const { label } = FRAMEWORKS[framework]
+  const workers = WORKERS_SNIPPETS[framework]
+  const { install, file, code } = (runtime === 'workers' && workers) || SNIPPETS[framework]
+  const { label, language } = FRAMEWORKS[framework]
   return (
     <Section title="ติดตั้ง adapter" note="หน้าตา API ที่วางแผนไว้ แพ็กเกจยังไม่ได้เผยแพร่">
-      <div className="mb-5 flex flex-wrap gap-x-8 gap-y-3">
-        {Object.entries(BY_LANGUAGE).map(([language, options]) => (
-          <div key={language}>
-            <p className="mb-1 text-[13px] text-muted-foreground">{language}</p>
-            <ToggleGroup
-              aria-label={`เฟรมเวิร์กของ ${language}`}
-              value={[framework]}
-              onValueChange={([next]) => next && setFramework(next as Framework)}
-              spacing={1}
-              className="flex-wrap"
+      <div className="mb-5 space-y-3">
+        <div className="overflow-x-auto">
+          <Segmented
+            label="ภาษา"
+            value={language}
+            options={LANGUAGES}
+            onChange={(next) => setFramework(BY_LANGUAGE[next][0])}
+          />
+        </div>
+        <ToggleGroup
+          aria-label={`เฟรมเวิร์กของ ${language}`}
+          value={[framework]}
+          onValueChange={([next]) => next && setFramework(next as Framework)}
+          spacing={1}
+          className="flex-wrap"
+        >
+          {BY_LANGUAGE[language].map((f) => (
+            <ToggleGroupItem
+              key={f}
+              value={f}
+              variant="outline"
+              className="h-9 rounded-lg! px-3! aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
             >
-              {options.map((f) => (
-                <ToggleGroupItem
-                  key={f}
-                  value={f}
-                  variant="outline"
-                  className="h-9 rounded-lg! px-3! aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-                >
-                  {FRAMEWORKS[f].label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
+              {FRAMEWORKS[f].label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        {workers && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="text-[13px] text-muted-foreground">รันบน</span>
+            <Segmented label="รันบน" value={runtime} options={RUNTIMES} onChange={setRuntime} />
           </div>
-        ))}
+        )}
       </div>
       <AnimatePresence mode="wait" initial={false}>
         <m.div
-          key={framework}
+          key={workers ? `${framework} ${runtime}` : framework}
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0 }}

@@ -32,7 +32,7 @@ export function Segmented<T extends string>({
         <ToggleGroupItem
           key={o.value}
           value={o.value}
-          className="relative h-8 flex-1 rounded-md! px-3! text-[13px] text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground"
+          className="relative h-8 flex-auto rounded-md! px-3! text-[13px] text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground"
         >
           {o.value === value && (
             <m.span

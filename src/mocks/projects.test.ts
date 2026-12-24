@@ -11,6 +11,10 @@ const STORIES: Record<string, string[]> = {
   'talad-shop': ['POST /orders errors', 'GET /orders slower'],
   'kapao-wallet': ['POST /v1/transfers slower'],
   'phak-booking': ['GET /search errors', 'GET /bookings slower', 'PATCH /bookings/{booking} slower'],
+  'rian-dee': ['POST /quizzes/{quiz_id}/submit errors', 'GET /courses/{id}/ slower'],
+  'song-wai': ['POST /shipments slower'],
+  // เคยช้าหลัง web-edge v5.0.0 แต่แก้แล้วใน v5.0.1
+  'khao-den': [],
 }
 
 test('ใช้ครบทุกเฟรมเวิร์กที่รองรับ', () => {

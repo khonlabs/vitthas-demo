@@ -28,11 +28,14 @@ docker run --rm -p 3000:3000 vitthas-demo   # http://localhost:3000
 
 สลับได้จากมุมบนซ้าย แต่ละโปรเจกต์มีปัญหาคนละแบบ และแสดงชื่อขั้นตอน stack trace และตัวเชื่อมฐานข้อมูลตามเฟรมเวิร์กจริง
 
-| โปรเจกต์      | เฟรมเวิร์ก                       | ปัญหาที่ซ่อนอยู่                                                                                 |
-| ------------ | ------------------------------ | ------------------------------------------------------------------------------------------ |
-| Talad Shop   | Express, Fastify, NestJS       | `GET /orders` query ซ้ำ (N+1) และ `POST /orders` ล้มเหลว หลัง deploy เดียวกัน                   |
-| Kapao Wallet | Hono, Elysia, Gin, Spring Boot | `POST /v1/transfers` ช้าเพราะ Spring Boot เรียกบริการภายนอก เห็นได้ใน trace เดียวที่ผ่านทั้งสี่เฟรมเวิร์ก |
-| Phak Booking | Laravel, Fiber, Elysia         | `GET /bookings` ช้าเพราะ middleware `RecordAuditTrail` ใหม่                                  |
+| โปรเจกต์      | เฟรมเวิร์ก                                                       | ปัญหาที่ซ่อนอยู่                                                                                                      |
+| ------------ | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Talad Shop   | Express, Fastify, NestJS                                       | `GET /orders` query ซ้ำ (N+1) และ `POST /orders` ล้มเหลว หลัง deploy เดียวกัน                                        |
+| Kapao Wallet | Hono, Elysia, Gin, Spring Boot                                 | `POST /v1/transfers` ช้าเพราะ Spring Boot เรียกบริการภายนอก เห็นได้ใน trace เดียวที่ผ่านทั้งสี่เฟรมเวิร์ก                      |
+| Phak Booking | Laravel, Fiber, Elysia                                         | `GET /bookings` ช้าเพราะ middleware `RecordAuditTrail` ใหม่                                                       |
+| Rian Dee     | Django REST Framework, Django Ninja, FastAPI, Starlette, Flask | `POST /quizzes/{quiz_id}/submit` ล้มเหลวเมื่อข้ามข้อ และ `GET /courses/{id}/` ช้าเพราะ `Depends()` โหลดโมเดลใหม่ทุกคำขอ |
+| Song Wai     | Koa, ASP.NET Core, Echo, Chi, hapi                             | `POST /shipments` ช้าในขั้น model validation เพราะ regex ตรวจที่อยู่                                                   |
+| Khao Den     | H3, AdonisJS, Litestar, BlackSheep                             | ตอนนี้ปกติ `GET /news/:slug` เคยช้าหลัง `v5.0.0` เพราะ cache key ใหม่ แล้วแก้ใน `v5.0.1`                                |
 
 ## ลำดับที่แนะนำเวลาสาธิต
 
