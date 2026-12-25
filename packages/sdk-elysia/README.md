@@ -1,6 +1,6 @@
 # @vitthas/elysia
 
-Sends every step of an [Elysia](https://elysiajs.com) v1 app to Vitthas: hooks, guards, schemas, handlers, services, database queries and outgoing requests. Works on Bun and on Node.js 22.15 or later.
+Sends every step of an [Elysia](https://elysiajs.com) v1 app to Vitthas: hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services, database queries and outgoing requests. Works on Bun and on Node.js 22.15 or later.
 
 ```ts
 import { vitthas } from '@vitthas/elysia'
@@ -23,7 +23,13 @@ export const orders = traceService({ find, create }, 'orders') // object
 traceService(OrderService) // classes, including static methods
 ```
 
+## Names of your steps
+
+A step has the name of its function, so `onBeforeHandle(function checkStock() {})` shows as `checkStock`. Without one, it is called after its macro, what it adds to the context, or the `name` of its plugin.
+
 ## Background jobs
+
+Jobs of `@elysiajs/cron` show up by themselves. Wrap others with `traceJob`.
 
 ```ts
 import { traceJob } from '@vitthas/elysia'

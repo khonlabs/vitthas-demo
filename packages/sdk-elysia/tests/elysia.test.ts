@@ -30,8 +30,9 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
   test.concurrent('one request shows every layer in the order it passed them', async () => {
     const { body, outline, spans } = await app.request('/orders/7/pay', post({ amount: 1 }, signedIn))
     expect(JSON.parse(body)).toEqual({ id: 7, paid: true })
-    // Reading the body in under 1 ms is not sent, so it may or may not appear depending on timing
-    expect(outline.filter((line) => line !== '  pipe parse body')).toEqual([
+    // What Elysia does itself in under 1 ms is not sent, so it may or may not appear depending on timing
+    const written = outline.filter((line) => !/(parse body|serialize response)$/.test(line))
+    expect(written).toEqual([
       'request POST /orders/:id/pay',
       ...HOOKS,
       '  middleware locale',

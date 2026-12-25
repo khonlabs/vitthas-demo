@@ -15,6 +15,9 @@ type StepDetailProps = {
   plain: boolean
 }
 
+/** A stream can go on for long after the answer, and then it is not a share of the request. */
+const shareOf = (time: number, within: number) => (time > within ? undefined : percent(time / within))
+
 export const StepDetail = ({ row, ...rest }: StepDetailProps) =>
   row.kind === 'span' ? (
     <SpanDetail span={row.span} {...rest} />
@@ -37,7 +40,7 @@ function RepeatDetail({ spans, total, within, plain }: { spans: Span[] } & Omit<
         <Timeline spans={spans} total={total} />
         <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
           <Figure label="Ran" value={count(spans.length, 'time')} />
-          <Figure label="Total time" value={ms(sum)} note={percent(sum / within)} />
+          <Figure label="Total time" value={ms(sum)} note={shareOf(sum, within)} />
           <Figure label="Average" value={ms(sum / spans.length)} />
         </dl>
       </div>
@@ -110,8 +113,8 @@ const Timing = ({ span, total, within }: { span: Span; total: number; within: nu
     <Timeline spans={[span]} total={total} />
     <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
       <Figure label="Starts at" value={ms(span.start)} />
-      <Figure label="Total time" value={ms(span.duration)} note={percent(span.duration / within)} />
-      <Figure label="Own time" value={ms(span.self)} note={percent(span.self / within)} />
+      <Figure label="Total time" value={ms(span.duration)} note={shareOf(span.duration, within)} />
+      <Figure label="Own time" value={ms(span.self)} note={shareOf(span.self, within)} />
     </dl>
   </>
 )

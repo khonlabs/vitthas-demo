@@ -28,6 +28,8 @@ export type StepOptions = {
   kind?: SpanKind
   /** Ending faster than this, without failing and without other spans inside, is not interesting and is not sent */
   notableMs?: number
+  /** For work that is known only after it was done */
+  startedAt?: number
 }
 
 export const SCOPE = '@vitthas/sdk'
@@ -52,7 +54,7 @@ export class Step {
   /** The job that this step belongs to. A request is not a step, so it has none. */
   readonly job: Step | undefined
   readonly context: Context
-  readonly #startedAt = now()
+  readonly #startedAt: number
   readonly #options: StepOptions
   readonly #parent: Context
   readonly #runtime: Runtime
@@ -68,6 +70,7 @@ export class Step {
     this.job = options.layer === 'job' ? this : around?.job
     this.context = new StepContext(this, this.#parent)
     this.#options = options
+    this.#startedAt = options.startedAt ?? now()
     this.#runtime = runtime
     // Child spans of other instrumentation can reach us only when the SDK set up OpenTelemetry itself
     this.#notableMs = runtime.ownsProvider ? (options.notableMs ?? 0) : 0
@@ -109,10 +112,17 @@ export class Step {
     return context.with(this.#parent, fn)
   }
 
-  end(error?: unknown) {
+  /** Adds what the framework tells only after the step has started */
+  describe({ name, attributes }: Partial<Pick<StepOptions, 'name' | 'attributes'>>) {
+    if (name) this.span.updateName(name)
+    if (attributes) this.span.setAttributes(attributes)
+  }
+
+  /** An answer often comes after the step that failed, so `answeredWith` may only be known once `endedAt` has passed */
+  end(error?: unknown, endedAt = now(), answeredWith?: number) {
     if (this.#endedAt !== undefined) return
-    if (error !== undefined) safely(() => recordFailure(this.span, error))
-    this.#endedAt = now()
+    if (error !== undefined) safely(() => recordFailure(this.span, error, answeredWith))
+    this.#endedAt = endedAt
     if (!this.#notableMs) this.span.end(this.#endedAt)
     else if (error !== undefined || this.#endedAt - this.#startedAt >= this.#notableMs) this.keep()
   }
@@ -136,7 +146,7 @@ export function startStep(options: StepOptions): Step | undefined {
   return safely(() => new Step(options, parent, runtime))
 }
 
-type JobOptions = Pick<StepOptions, 'name' | 'native' | 'attributes' | 'kind'> & {
+export type JobOptions = Omit<StepOptions, 'layer'> & {
   /** The work that asked for this job, read from the message with `receiveContext` */
   parent?: Context
 }
@@ -166,6 +176,9 @@ export const failEntry = (error: unknown) =>
     for (const span of [trace.getActiveSpan(), entrySpan()]) if (span) recordFailure(span, error)
   })
 
+/** What a call can be timed with. Besides a step, a framework may have one function that is made of several steps. */
+export type Timed = { run<T>(fn: () => T): T; end(error?: unknown): void }
+
 /**
  * A plain Promise returns the chained one, so an unhandled error still warns as before.
  * A Promise that a library has extended has to be returned as is, or its extra methods disappear.
@@ -178,29 +191,33 @@ type Then = (
   onError?: ((error: unknown) => unknown) | null,
 ) => unknown
 
+/** Called once with what the work failed with, or with what it returned */
+export type EndStep = (error: unknown, value?: unknown) => void
+
 /**
  * A query of postgres.js or `Bun.sql` starts only when someone waits for it, and a part of a larger query never should.
  * Waiting for it here would run it, so the step waits until the app does.
  */
-function endWhenAwaited(step: Step, query: { then: Then }) {
+function endWhenAwaited(step: Timed, query: { then: Then }, end: EndStep) {
   const { then } = query
   const wait: Then = (onValue, onError) =>
     step.run(() =>
       then.call(
         query,
         (value) => {
-          step.end()
+          end(undefined, value)
           return onValue ? onValue(value) : value
         },
         (error) => {
-          step.end(error)
+          end(error)
           if (onError) return onError(error)
           throw error
         },
       ),
     )
   // eslint-disable-next-line unicorn/no-thenable -- it is one already, and only this copy of its method is replaced
-  if (!Reflect.defineProperty(query, 'then', { value: wait, configurable: true, writable: true })) step.end()
+  if (!Reflect.defineProperty(query, 'then', { value: wait, configurable: true, writable: true }))
+    end(undefined)
 }
 
 type Chain = <T, R>(
@@ -230,22 +247,22 @@ export const chain: Chain = process.versions.bun
       })
 
 /** Ends the step when the Promise settles. Any other value means the work is already done. */
-export function endWhenSettled<T>(step: Step, result: T): T {
+export function endWhenSettled<T>(step: Timed, result: T, end: EndStep = (error) => step.end(error)): T {
   if (!(result instanceof Promise)) {
-    step.end()
+    end(undefined, result)
     return result
   }
   if (result.then !== Promise.prototype.then) {
-    endWhenAwaited(step, result as { then: Then })
+    endWhenAwaited(step, result as { then: Then }, end)
     return result
   }
   const settled = chain(
     result,
     (value) => {
-      step.end()
+      end(undefined, value)
       return value
     },
-    (error) => step.end(error),
+    end,
   )
   if (isPlainPromise(result)) return settled as T
   settled.catch(() => {})
@@ -256,7 +273,11 @@ export function endWhenSettled<T>(step: Step, result: T): T {
  * Times one call. The return value and thrown errors are the same as without timing.
  * `finish` says when the work is done, for frameworks that return something other than a Promise.
  */
-export function traceCall<T>(step: Step | undefined, call: () => T, finish = endWhenSettled<T>): T {
+export function traceCall<T, S extends Timed = Timed>(
+  step: S | undefined,
+  call: () => T,
+  finish: (step: S, result: T) => T = endWhenSettled,
+): T {
   if (!step) return call()
   let result: T
   try {

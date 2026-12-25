@@ -63,8 +63,11 @@ const BOTTLENECK_SHARE = 0.4
 
 export function findBottleneck(spans: Span[]): Span | null {
   const jobOf = queuedJobs(spans)
-  const slowest = spans.filter((s) => !jobOf(s.id)).reduce((a, b) => (b.self > a.self ? b : a))
-  return slowest.self >= spans[0].duration * BOTTLENECK_SHARE ? slowest : null
+  const { duration } = spans[0]
+  // A stream or a hook after the answer can take long too, but nobody waited for it. Rounding may put a step just past the end.
+  const awaited = spans.filter((s) => !jobOf(s.id) && s.start + s.duration <= duration + 1)
+  const slowest = awaited.reduce((a, b) => (b.self > a.self ? b : a))
+  return slowest.self >= duration * BOTTLENECK_SHARE ? slowest : null
 }
 
 /** Rows the user folded or unfolded away from the default: spans start open, groups of repeated queries start folded. */

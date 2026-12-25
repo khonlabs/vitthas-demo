@@ -6,7 +6,7 @@ The goal is to get from `docker compose up -d` to the first trace of your own ap
 
 1. Open `http://localhost:4319` and get a single form: name, email, password and organization name
 2. Name a project, one field, or press **Try the sample data** to see first what you get
-3. Pick a framework (Elysia, NestJS or other). You get an `.env` file with the real API key and the address of this machine already in it, a one-line install command, and the code to add
+3. Pick a framework (Elysia, NestJS, Hono or other). You get an `.env` file with the real API key and the address of this machine already in it, a one-line install command, and the code to add
 4. Call your app's API once. The page changes on its own when the trace arrives, with a button to open it. If it takes long, the page says what to check from what the system knows, such as a key that has never been used
 5. The overview suggests next steps that are not done yet, such as inviting the team and setting up alerts. They can be hidden
 
@@ -26,7 +26,7 @@ Anyone can create another organization from the project menu, and invite people 
 ## Rules that must not get worse
 
 - Nobody has to edit a file or set a variable before the first start
-- The code on the page works when copied. `tests/e2e/first-run.test.ts` reads it from the page and runs it with real Elysia, NestJS and Express apps every time. The same file tests invitations, sample data and password resets
+- The code on the page works when copied. `tests/e2e/first-run.test.ts` reads it from the page and runs it with real Elysia, NestJS, Hono and Express apps every time. The same file tests invitations, sample data and password resets
 - Commands are for Bun, and Node.js is in a note
 - You can leave halfway and come back. A project without data shows the same steps again, but the API key has to be created again from that page, because only its hash is stored
 - An app without an adapter still gets the framework name and the layers that OpenTelemetry reports (`packages/core/src/infer-layer.ts`)

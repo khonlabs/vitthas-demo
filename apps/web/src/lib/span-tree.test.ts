@@ -58,6 +58,12 @@ test('a bottleneck has to take most of the request', () => {
   expect(findBottleneck([root, span('ok', 'root', 'external', 20)])).toBeNull()
 })
 
+test('work after the answer is no bottleneck, because nobody waited for it', () => {
+  const root = { ...span('root', null, 'request'), duration: 100 }
+  const stream = { ...span('stream', 'root', 'handler', 60_000), start: 98 }
+  expect(findBottleneck([root, stream])).toBeNull()
+})
+
 describe('a job that a request put in a queue', () => {
   const sum = REPEATED_QUERY_MIN * 2
   const checkout = { ...span('checkout', null, 'request', 15), duration: 20 }
