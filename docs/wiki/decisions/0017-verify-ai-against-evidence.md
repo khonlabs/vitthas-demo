@@ -1,32 +1,32 @@
-# 0017 ตรวจคำตอบของ AI กับหลักฐานด้วยโค้ด
+# 0017 Check AI answers against the evidence with code
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-โมเดลภาษาแต่งตัวเลข เวอร์ชัน และชื่อไฟล์ได้แนบเนียน นักพัฒนาที่กำลังรีบแก้ระบบจะเชื่อตามนั้น คำอธิบายที่ผิดหนึ่งครั้งทำให้เลิกเชื่อทั้งระบบ การสั่งในข้อความว่า "ห้ามแต่ง" ลดได้แต่ไม่รับประกัน และแต่ละทีมใช้ผู้ให้บริการคนละเจ้า บางทีมส่งข้อมูลออกนอกองค์กรไม่ได้เลย
+Language models invent numbers, versions and file names that look right. A developer in a hurry believes them, and one wrong explanation is enough to stop trusting the whole product. Telling the model not to invent things helps but guarantees nothing. Teams also use different providers, and some cannot send data out at all.
 
-## ตัดสินใจ
+## Decision
 
-- ส่งให้ AI เฉพาะหลักฐานที่ตัวตรวจจับวัดไว้แล้ว ไม่ให้ค้น trace เอง
-- ทุกข้อต้องอ้างรหัสหลักฐาน แล้วโค้ดตรวจว่าตัวเลขและชื่อทุกตัวอยู่ในหลักฐานที่ข้อนั้นอ้างจริง ข้อที่ไม่ผ่านไม่ถึงผู้ใช้
-- เก็บสำเนาหลักฐานไว้กับคำอธิบาย ปัญหาเปลี่ยนไปแล้วคำอธิบายเก่ายังตรวจได้ และบอกได้ว่ามีหลักฐานใหม่หรือยัง
-- อธิบายเมื่อมีคนกดขอเท่านั้น ค่าใช้จ่ายและข้อมูลที่ส่งออกจึงอยู่ในมือผู้ใช้
-- เรียกผ่าน AI SDK ผู้ให้บริการต่างกันแค่การเชื่อมต่อ คำสั่งและตัวตรวจใช้ชุดเดียวกัน
+- The AI only gets the evidence that the detectors measured. It does not search traces itself.
+- Every statement has to cite evidence ids. Code then checks that each number and name is in the evidence that the statement cites. A statement that fails never reaches the user.
+- The evidence is copied and stored with the explanation. When the issue changes, an old explanation can still be checked, and the page can say that there is newer evidence.
+- An explanation is only made when someone asks for it, so the team controls the cost and what leaves the server.
+- Every provider is called through the AI SDK. Only the connection differs. The prompt and the checker are the same for all of them.
 
-กติกาทั้งหมดและผลวัดอยู่ใน [คำอธิบายจาก AI](../explanations.md)
+The rules and the measured results are in [AI explanations](../explanations.md).
 
-## ทางเลือกที่ไม่ใช้
+## Alternatives
 
-| ทางเลือก | เหตุผล |
+| Alternative | Why not |
 | --- | --- |
-| บังคับแค่รูปแบบคำตอบด้วย JSON schema | รับประกันว่ารหัสหลักฐานมีจริง แต่ไม่รู้ว่าข้อความตรงกับหลักฐานนั้นไหม ดูตารางใน [คำอธิบายจาก AI](../explanations.md#ความถูกต้อง) |
-| ใช้ AI อีกตัวตรวจคำตอบ | จับเหตุผลที่ผิดได้บ้าง แต่ผลไม่คงที่ จ่ายสองเท่า และตัวตรวจเองก็แต่งได้ |
-| ให้ AI ค้น trace และ log เองแบบ agent | ตอบได้กว้างกว่า แต่ข้อมูลที่ส่งออกคุมไม่ได้ ช้า แพง และโมเดลเล็กที่รันเองทำไม่ได้ |
-| ใช้ SDK ของผู้ให้บริการเจ้าเดียว | โค้ดน้อยกว่า แต่ทีมที่ใช้เจ้าอื่นหรือรันโมเดลเองใช้ไม่ได้ |
+| Only force the format with a JSON schema | It guarantees that the cited evidence exists, but not that the text agrees with it. See the table in [AI explanations](../explanations.md#accuracy) |
+| Let a second AI check the answer | It catches some wrong reasoning, but the result changes from run to run, costs twice as much, and the checker can invent things too |
+| Let the AI search traces and logs as an agent | It could answer more questions, but nobody controls what leaves the server. It is slow and expensive, and small self-hosted models cannot do it |
+| Use the SDK of one provider | Less code, but teams with another provider or their own model could not use it |
 
-## ผลที่ตามมา
+## Consequences
 
-- ตัวตรวจเทียบตัวอักษร จึงจับเหตุผลที่ผิดโดยไม่มีตัวเลขหรือชื่อไม่ได้ หน้าจอต้องบอกผู้ใช้เสมอ
-- ข้อที่ถูกแต่เขียนชื่อไม่ตรงตัวจะถูกตัดไปด้วย ยอมเสียข้อดีบางข้อดีกว่าแสดงข้อที่แต่ง
-- คุณภาพของคำอธิบายขึ้นกับหลักฐาน อยากให้ตอบดีขึ้นให้เพิ่มหลักฐานที่ตัวตรวจจับ ไม่ใช่เพิ่มคำสั่ง
+- The checker compares text, so it cannot catch wrong reasoning that has no number or name in it. The page always has to say so.
+- A correct statement that spells a name differently is dropped too. Losing some good statements is better than showing an invented one.
+- An explanation is only as good as the evidence. To get better answers, add evidence in the detectors, not instructions in the prompt.

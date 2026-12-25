@@ -9,8 +9,9 @@ export const AiProviderSchema = z.enum([
 ])
 export type AiProvider = z.infer<typeof AiProviderSchema>
 
-/** The AI provider for the whole system, stored through `context.settings`, which encrypts all of it */
+/** The AI provider an organization connected with its own key. Stored through `settings.of(organizationId)`, which encrypts all of it. */
 export const AiSetting = {
+  scope: 'organization',
   key: 'ai',
   schema: z.object({
     provider: AiProviderSchema,
@@ -20,7 +21,7 @@ export const AiSetting = {
     /** Only for `compatible` */
     baseUrl: z.string().nullable(),
   }),
-}
+} as const
 export type AiConnection = z.infer<typeof AiSetting.schema>
 
 /** What the settings page sees. The API key never leaves the server once saved. */

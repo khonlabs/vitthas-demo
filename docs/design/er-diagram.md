@@ -1,6 +1,6 @@
-# ER Diagram
+# ER diagram
 
-PostgreSQL เก็บข้อมูลที่คนแก้ไขและสถานะของงาน ClickHouse เก็บ telemetry ที่เพิ่มอย่างเดียว ทั้งสองฝั่งเชื่อมกันด้วย `project_id`, `route_id` และ `fingerprint` โดยไม่มี foreign key ข้ามฐานข้อมูล
+PostgreSQL holds what people edit and the state of background work. ClickHouse holds telemetry, which is only ever added. `project_id`, `route_id` and `fingerprint` connect the two sides without foreign keys between the databases.
 
 ## PostgreSQL
 
@@ -181,8 +181,9 @@ erDiagram
     timestamptz sent_at
     timestamptz created_at
   }
-  instance_setting {
-    text key PK
+  setting {
+    uuid organization_id FK
+    text key
     text value
     timestamptz updated_at
   }
@@ -200,6 +201,7 @@ erDiagram
   organization ||--o{ organization_member : has
   organization ||--o{ invitation : has
   organization ||--o{ project : owns
+  organization |o--o{ setting : has
   project ||--o{ api_key : has
   project ||--|| sampling_policy : has
   project ||--o{ deployment : has
@@ -211,21 +213,21 @@ erDiagram
   alert_incident ||--o{ notification_delivery : sends
 ```
 
-ข้อกำหนดที่ ER แสดงไม่ได้
+Rules the diagram cannot show
 
-- ทุกองค์กรมี `organization_member` ที่เป็น `owner` อย่างน้อยหนึ่งแถว ตรวจใน transaction ที่ล็อกแถวขององค์กรไว้
-- `invitation` ไม่ซ้ำกันที่ `(organization_id, email)` มีเฉพาะคำเชิญที่ยังไม่มีคนใช้ ลิงก์คำนวณจาก `id` กับ secret ของระบบ จึงไม่อยู่ในฐานข้อมูล
-- `user.is_admin` มีได้คนเดียว คือบัญชีแรกของระบบ
-- `deployment` ไม่ซ้ำกันที่ `(project_id, service, environment, version)` การแจ้งจาก CI จึงเติมรายละเอียดให้แถวที่ระบบตรวจพบเองได้
-- `issue` ไม่ซ้ำกันที่ `(project_id, fingerprint)`
-- `alert_incident` เปิดค้างได้ครั้งละหนึ่งรายการต่อกฎ (partial unique index ที่ `ended_at IS NULL`)
-- `notification_delivery.notice` คือข้อเท็จจริงตอนเกิดเหตุ ลองส่งใหม่กี่ครั้งจึงได้ข้อความเดิม แม้กฎหรือชื่อโปรเจกต์เปลี่ยนไปแล้ว
-- ลบองค์กรแล้วโปรเจกต์ถูกลบตาม ลบโปรเจกต์แล้วข้อมูลใต้โปรเจกต์ถูกลบตาม ส่วน telemetry ใน ClickHouse ลบโดยงานเบื้องหลัง ลบผู้ใช้แล้วช่อง `created_by`, `resolved_by` เป็น `NULL`
-- ค่าลับใน `instance_setting` เช่น API key ของ AI ถูกเข้ารหัสก่อนบันทึก
+- Every organization has at least one `organization_member` who is an `owner`. The check runs in a transaction that locks the organization.
+- `invitation` is unique on `(organization_id, email)` and only has invitations nobody used yet. The link is calculated from `id` and the secret of the instance, so it is not in the database.
+- Only one person has `user.is_admin`: the first account of the instance.
+- `deployment` is unique on `(project_id, service, environment, version)`, so a report from CI fills in the row that Vitthas detected by itself.
+- `issue` is unique on `(project_id, fingerprint)`.
+- An alert rule has at most one open `alert_incident` (a partial unique index where `ended_at IS NULL`).
+- `notification_delivery.notice` has the facts of the moment. Every retry sends the same message, even after the rule or the project was renamed.
+- `setting` is unique on `(organization_id, key)`, where two `NULL`s count as equal. `organization_id` is `NULL` for a setting of the whole instance, such as SMTP, and set for a setting of one organization, such as its AI key. Every value is encrypted before it is saved.
+- Deleting an organization deletes its projects and settings. Deleting a project deletes everything under it. A background job deletes the telemetry in ClickHouse. Deleting a user sets `created_by` and `resolved_by` to `NULL`.
 
 ## ClickHouse
 
-ClickHouse ไม่มี foreign key เส้นในแผนภาพคือความสัมพันธ์เชิงตรรกะ ทุกตารางขึ้นต้น `ORDER BY` ด้วย `project_id` และแบ่ง partition ตามวัน
+ClickHouse has no foreign keys, so the lines are logical relations. The `ORDER BY` of every table starts with `project_id`. `requests`, `spans` and `exceptions` are partitioned by day, and `request_stats_1m` by week.
 
 ```mermaid
 erDiagram
@@ -330,13 +332,13 @@ erDiagram
   requests }o--|| service_versions : rolls_up
 ```
 
-| ตาราง | หนึ่งแถวคือ | เก็บเมื่อไร | เรียงตาม | อายุเริ่มต้น |
+| Table | One row is | Stored | Ordered by | Default retention |
 | --- | --- | --- | --- | --- |
-| `requests` | entry span หนึ่งตัว คือคำขอหรืองานหนึ่งครั้งที่บริการหนึ่งรับ | ทุกคำขอ | `project_id, start_time` | 30 วัน |
-| `spans` | span หนึ่งตัว | เฉพาะ trace ที่ถูกเลือกเก็บ | `project_id, trace_id, start_time` | 30 วัน |
-| `exceptions` | ข้อผิดพลาดหนึ่งครั้ง | ทุกครั้ง | `project_id, fingerprint, time` | 30 วัน |
-| `error_groups` | ข้อผิดพลาดหนึ่งกลุ่ม พร้อมรายละเอียดของครั้งแรกและครั้งล่าสุด | materialized view จาก `exceptions` | `project_id, fingerprint` | 90 วันหลังเกิดครั้งล่าสุด |
-| `request_stats_1m` | สถิติหนึ่งนาทีของ route หนึ่งในเวอร์ชันหนึ่ง | materialized view จาก `requests` | `project_id, route_id, minute` | 90 วัน |
-| `service_versions` | เวอร์ชันหนึ่งของบริการ | materialized view จาก `requests` | `project_id, service, environment, service_version` | ไม่หมดอายุ |
+| `requests` | One entry span: a request or a job that one service received | For every request | `project_id, start_time` | 30 days |
+| `spans` | One span | Only for traces chosen to be kept | `project_id, trace_id, start_time` | 30 days |
+| `exceptions` | One error | Every time | `project_id, fingerprint, time` | 30 days |
+| `error_groups` | One group of errors, with the details of the first and the latest one | Materialized view of `exceptions` | `project_id, fingerprint` | 90 days after the latest one |
+| `request_stats_1m` | One minute of one route in one version | Materialized view of `requests` | `project_id, route_id, minute` | 90 days |
+| `service_versions` | One version of a service | Materialized view of `requests` | `project_id, service, environment, service_version` | Never deleted |
 
-`layers` คือเวลาของทุกอย่างใต้คำขอนั้นรวมบริการปลายทาง ส่วน `service_layers` นับเฉพาะงานในบริการของตัวเอง หน่วยเวลาเป็นมิลลิวินาทีเหมือนกันตั้งแต่ฐานข้อมูลถึงหน้าจอ
+`layers` is the time of everything under the request, including the services it calls. `service_layers` only counts work inside its own service. Time is in milliseconds everywhere, from the database to the screen.

@@ -1,41 +1,41 @@
-# กระบวนการและ use case
+# Process and use cases
 
 ## Business process
 
-เมื่อ backend มีปัญหา ทีมเล็กมักไล่อ่าน log ทีละบริการ ระบบนี้เปลี่ยนขั้นตอนนั้นเป็นการเปิดปัญหาที่ตรวจพบพร้อมหลักฐาน
+When a backend has a problem, a small team usually reads the logs of one service after another. With Vitthas they open an issue that was already detected and has its evidence attached.
 
 ```mermaid
 flowchart TD
-  A([ทีมปล่อยเวอร์ชันใหม่]) --> B[แอปรับคำขอจากผู้ใช้]
-  B --> C[Adapter บันทึกขั้นตอนของเฟรมเวิร์กเป็น span]
-  C --> D[ส่ง trace ผ่าน OTLP]
-  D --> E[ระบบประกอบ trace และนับทุกคำขอ]
-  E --> F{trace นี้ควรเก็บเต็มหรือไม่}
-  F -->|ล้มเหลว ช้า หรือถูกสุ่ม| G[เก็บ span ทั้งหมด]
-  F -->|ปกติ| H[เก็บเฉพาะสรุปของคำขอ]
-  G --> I[ตรวจหาปัญหา]
+  A([The team releases a new version]) --> B[The app receives requests]
+  B --> C[The adapter records framework steps as spans]
+  C --> D[Traces are sent over OTLP]
+  D --> E[Vitthas assembles traces and counts every request]
+  E --> F{Keep the full trace?}
+  F -->|Failed, slow or sampled| G[Store all spans]
+  F -->|Ordinary| H[Store the request summary only]
+  G --> I[Look for issues]
   H --> I
-  I --> J{พบปัญหาหรือไม่}
-  J -->|ไม่พบ| B
-  J -->|พบ| K[รวมเป็นปัญหาเดียวพร้อมหลักฐาน]
-  K --> L[แจ้งเตือนทีม]
-  L --> M[นักพัฒนาเปิดดู trace และ deploy ที่น่าสงสัย]
-  M --> N[ให้ AI อธิบายโดยอ้างหลักฐาน]
-  N --> O[แก้โค้ดและทำเครื่องหมายว่าแก้แล้ว]
+  I --> J{Found an issue?}
+  J -->|No| B
+  J -->|Yes| K[Group into one issue with evidence]
+  K --> L[Alert the team]
+  L --> M[A developer opens the trace and the suspect deploy]
+  M --> N[AI explains it and cites the evidence]
+  N --> O[Fix the code and mark it resolved]
   O --> A
 ```
 
-## ผู้ใช้และระบบภายนอก
+## Actors
 
-| Actor | บทบาท |
+| Actor | Role |
 | --- | --- |
-| ผู้ดูแลระบบ (Admin) | คนที่ติดตั้งและสร้างบัญชีแรก ตั้งค่าที่ทุกองค์กรใช้ร่วมกันและช่วยคนที่ลืมรหัสผ่าน |
-| เจ้าขององค์กร (Owner) | เชิญและนำสมาชิกออก ลบโปรเจกต์และองค์กร คนที่สร้างองค์กรเป็นเจ้าของทันที |
-| สมาชิก (Member) | นักพัฒนาในองค์กร ดูข้อมูล แก้ปัญหา สร้างโปรเจกต์และกฎแจ้งเตือน |
-| ผู้ถูกเชิญ (Invitee) | คนที่ได้ลิงก์เชิญ มีหรือยังไม่มีบัญชีก็ได้ |
-| แอปที่ติดตั้ง adapter | ส่ง trace เข้ามาด้วย API key ของโปรเจกต์ |
-| CI/CD | แจ้งข้อมูล deploy เช่น commit และผู้เขียน |
-| ผู้ให้บริการ AI | รับหลักฐานแล้วตอบคำอธิบาย ใช้เมื่อผู้ดูแลระบบเชื่อมต่อแล้วเท่านั้น อาจเป็นโมเดลที่ทีมรันเอง |
+| Admin | The person who installed Vitthas and created the first account. Manages the settings every organization shares and helps people who forgot their password |
+| Owner | Invites and removes members, connects the organization's AI key, deletes projects and the organization. Whoever creates an organization owns it |
+| Member | A developer in the organization. Reads the data, handles issues, creates projects and alert rules |
+| Invitee | Someone with an invitation link, with or without an account |
+| App with adapter | Sends traces with the API key of a project |
+| CI/CD | Reports deploys with their commit and author |
+| AI provider | Gets evidence and returns an explanation. Used only by organizations whose owner connected one. It can be a model the team runs itself |
 
 ## Use case
 
@@ -48,25 +48,27 @@ flowchart LR
   App[App with adapter]
   CI[CI/CD]
   AI[AI provider]
-  UC1([UC1 ติดตั้งและสร้างบัญชีแรก])
-  UC2([UC2 เชิญสมาชิก])
-  UC3([UC3 สร้างโปรเจกต์และ API key])
-  UC4([UC4 เชื่อมต่อแอป])
-  UC5([UC5 ส่ง trace])
-  UC6([UC6 ดูภาพรวมและคำขอ])
-  UC7([UC7 ดู trace waterfall])
-  UC8([UC8 เทียบก่อนและหลัง deploy])
-  UC9([UC9 จัดการปัญหาที่ตรวจพบ])
-  UC10([UC10 ขอคำอธิบายจาก AI])
-  UC11([UC11 ตั้งกฎแจ้งเตือน])
-  UC12([UC12 ปรับ tail-based sampling])
-  UC13([UC13 แจ้ง deploy])
-  UC14([UC14 สร้างองค์กร])
-  UC15([UC15 เข้าร่วมองค์กรด้วยลิงก์เชิญ])
-  UC16([UC16 ตั้งค่า SMTP และ AI])
+  UC1([UC1 Install and create the first account])
+  UC2([UC2 Invite members])
+  UC3([UC3 Create a project and API keys])
+  UC4([UC4 Connect an app])
+  UC5([UC5 Send traces])
+  UC6([UC6 See the overview and requests])
+  UC7([UC7 Open a trace waterfall])
+  UC8([UC8 Compare before and after a deploy])
+  UC9([UC9 Handle detected issues])
+  UC10([UC10 Ask AI for an explanation])
+  UC11([UC11 Set alert rules])
+  UC12([UC12 Tune tail-based sampling])
+  UC13([UC13 Report a deploy])
+  UC14([UC14 Create an organization])
+  UC15([UC15 Join with an invitation link])
+  UC16([UC16 Set up SMTP])
+  UC17([UC17 Connect an AI key])
   Admin --> UC1
   Admin --> UC16
   Owner --> UC2
+  Owner --> UC17
   Invitee --> UC15
   Member --> UC14
   Member --> UC3
@@ -81,37 +83,39 @@ flowchart LR
   App --> UC5
   CI --> UC13
   UC10 --> AI
+  UC17 --> AI
 ```
 
-Owner ทำทุกอย่างที่ Member ทำได้ในองค์กรนั้น ส่วน Admin เห็นเฉพาะองค์กรที่ตัวเองอยู่เหมือนคนอื่น
+An owner can do everything a member can in their organization. An admin, like everyone else, only sees the organizations they are in.
 
-| รหัส | Use case | เงื่อนไขก่อนเริ่ม | ผลลัพธ์ |
+| Id | Use case | Before | Result |
 | --- | --- | --- | --- |
-| UC1 | ติดตั้งและสร้างบัญชีแรก | รัน `docker compose up -d` แล้ว และยังไม่มีบัญชีในระบบ | มีบัญชี Admin และองค์กรแรกที่บัญชีนี้เป็น Owner แล้วเข้าสู่ระบบทันที |
-| UC2 | เชิญสมาชิก | เป็น Owner ขององค์กร และเพิ่มอีเมลของคนที่จะเชิญแล้ว | ได้ลิงก์ของอีเมลนั้น ใช้ได้ครั้งเดียวใน 7 วัน ไม่ต้องตั้งค่า SMTP ก่อน |
-| UC3 | สร้างโปรเจกต์และ API key | เป็นสมาชิกขององค์กร | มีโปรเจกต์และ key ที่แสดงครั้งเดียว ฐานข้อมูลเก็บเฉพาะ hash |
-| UC4 | เชื่อมต่อแอป | มี API key | หน้าเว็บเปลี่ยนเองเมื่อ trace แรกมาถึง |
-| UC5 | ส่ง trace | มี API key ที่ยังไม่ถูกยกเลิก | trace ถูกจัดเก็บและนับเป็นคำขอ |
-| UC6 | ดูภาพรวมและคำขอ | มีข้อมูลในช่วงเวลาที่เลือก | เห็นปริมาณ latency และอัตราล้มเหลวจากคำขอทั้งหมด ไม่ใช่เฉพาะที่ถูกสุ่มเก็บ |
-| UC7 | ดู trace waterfall | trace ถูกเก็บเต็ม | เห็นเวลาแยกตามชั้นของเฟรมเวิร์กข้ามบริการ |
-| UC8 | เทียบก่อนและหลัง deploy | มีคำขอทั้งสองฝั่งมากพอ | รู้ว่า route ไหนแย่ลงและชั้นไหนเป็นต้นเหตุ |
-| UC9 | จัดการปัญหา | ระบบตรวจพบปัญหา | ทำเครื่องหมายว่าแก้แล้วหรือไม่สนใจ และเปิดใหม่เองเมื่อเกิดซ้ำ |
-| UC10 | ขอคำอธิบายจาก AI | ผู้ดูแลระบบเชื่อมต่อ AI แล้ว | ทุกข้อสรุปอ้างถึงหลักฐานที่กดดูต่อได้ ข้อที่ไม่มีหลักฐานรองรับไม่แสดง |
-| UC11 | ตั้งกฎแจ้งเตือน | มีโปรเจกต์ | ได้รับ webhook หรืออีเมลเมื่อเกินเกณฑ์ |
-| UC12 | ปรับ sampling | มีโปรเจกต์ | เห็นผลย้อนหลังก่อนบันทึก |
-| UC13 | แจ้ง deploy | มี API key | trace ผูกกับ commit ได้ ถ้าไม่แจ้ง ระบบจะตรวจจาก `service.version` เอง |
-| UC14 | สร้างองค์กร | เข้าสู่ระบบแล้ว | มีองค์กรใหม่ที่ผู้สร้างเป็น Owner คนอื่นยังไม่เห็น |
-| UC15 | เข้าร่วมองค์กรด้วยลิงก์เชิญ | มีลิงก์ที่ยังไม่หมดอายุ และใช้อีเมลที่ถูกเชิญ | คนใหม่ได้บัญชีและเข้าองค์กรในขั้นเดียว คนที่มีบัญชีแล้วกดเข้าร่วม |
-| UC16 | ตั้งค่า SMTP และ AI | เป็น Admin | ทุกองค์กรใช้อีเมลและคำอธิบายจาก AI ได้ ค่าลับถูกเข้ารหัส |
+| UC1 | Install and create the first account | `docker compose up -d` has run and there is no account yet | An admin account, signed in, and a first organization that it owns |
+| UC2 | Invite members | Owner of the organization, and the email address of the person has been added | A link for that address. It works once, for 7 days, without SMTP |
+| UC3 | Create a project and API keys | Member of an organization | A project and a key that is shown once. The database only stores its hash |
+| UC4 | Connect an app | An API key | The page changes by itself when the first trace arrives |
+| UC5 | Send traces | An API key that has not been revoked | The trace is stored and counted as a request |
+| UC6 | See the overview and requests | Data in the chosen time range | Traffic, latency and failure rate of all requests, not just the sampled ones |
+| UC7 | Open a trace waterfall | The full trace was kept | Time per framework layer, across services |
+| UC8 | Compare before and after a deploy | Enough requests on both sides | Which routes got worse, and which layer is the cause |
+| UC9 | Handle detected issues | An issue was detected | The issue is resolved or ignored. A resolved one opens again when it comes back |
+| UC10 | Ask AI for an explanation | An owner connected an AI key for the organization | Every statement cites evidence that the user can open. Statements without evidence are not shown |
+| UC11 | Set alert rules | A project | A webhook or an email when a value crosses its limit |
+| UC12 | Tune sampling | A project | The effect on past traffic is shown before saving |
+| UC13 | Report a deploy | An API key | Traces are linked to a commit. Without a report, Vitthas detects the deploy from `service.version` |
+| UC14 | Create an organization | Signed in | A new organization that its creator owns and nobody else sees |
+| UC15 | Join with an invitation link | A link that has not expired, and the invited email address | New people get an account and join in one step. People with an account press join |
+| UC16 | Set up SMTP | Admin | Every organization can send alerts by email. The password is encrypted |
+| UC17 | Connect an AI key | Owner of the organization | A real call was made before saving. Only this organization uses the key, which is encrypted and never shown again |
 
-## สถานะของปัญหา
+## Status of an issue
 
 ```mermaid
 stateDiagram-v2
-  [*] --> open: ตรวจพบครั้งแรก
-  open --> resolved: ผู้ใช้กดว่าแก้แล้ว
-  open --> ignored: ผู้ใช้กดไม่สนใจ
-  resolved --> open: เกิดซ้ำหลังแก้
-  ignored --> open: ผู้ใช้เปิดใหม่
+  [*] --> open: detected for the first time
+  open --> resolved: a user marks it resolved
+  open --> ignored: a user ignores it
+  resolved --> open: happens again
+  ignored --> open: a user opens it again
   resolved --> [*]
 ```
