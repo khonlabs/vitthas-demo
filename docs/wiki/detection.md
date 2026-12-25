@@ -90,6 +90,7 @@ Splitting by version makes no difference in this table because the simulated sys
 
 - A route that gets slower without a deploy and without waiting for an external service, such as a table that grows until a query is slow. Use [alerts](alerts.md) for that
 - That something else is at fault, when it starts before the route had enough good requests on the new version. The first 2 minutes always count as the deploy's. After that it takes about 40 good requests for an outage that hits every request, and 100 for one that fails a sixth of them
+- That something else is behind an error that happened fewer than 5 times. A deploy that came shortly before it stays the suspect, even if the cause was another service that restarted
 - That a deploy is at fault, when its problem starts suddenly after many good requests, such as a connection pool that runs out. The issue is found, but names no deploy
 - An outage of an external service that lasts less than 2 minutes. Errors from it are still found
 - Routes with fewer than 20 requests on each side
