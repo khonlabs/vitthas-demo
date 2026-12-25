@@ -11,7 +11,7 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   volumes: ["data:/data"]
-  # Linux ไม่มีชื่อนี้ให้เอง ปลายทางของ webhook มักอยู่บนเครื่องเดียวกัน
+  # Linux ไม่มีชื่อนี้ให้เอง ปลายทางของ webhook และโมเดล AI ที่รันเองมักอยู่บนเครื่องเดียวกัน
   extra_hosts: ["host.docker.internal:host-gateway"]
   environment: &env
     DATABASE_URL: postgres://vitthas:vitthas@postgres:5432/vitthas
@@ -24,13 +24,9 @@ x-app: &app
     migrate:
       condition: service_completed_successfully
 
-# ให้เรียก AI ที่รันบนเครื่องเดียวกันนอก Docker เช่น Ollama ได้ บน Linux ชื่อนี้ไม่มีให้เอง
-x-reach-host: &reach-host
-  extra_hosts: ["host.docker.internal:host-gateway"]
-
 services:
   web:
-    <<: [*app, *reach-host]
+    <<: *app
     command: ["bun", "apps/web/dist/main.js"]
     ports: ["${WEB_PORT:-3000}:3000"]
     environment:
@@ -58,7 +54,7 @@ services:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4318/health"]
 
   worker:
-    <<: [*app, *reach-host]
+    <<: *app
     command: ["bun", "apps/worker/dist/main.js"]
     environment:
       <<: *env
