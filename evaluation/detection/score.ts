@@ -28,6 +28,8 @@ export type Run = {
 /** Size of one ClickHouse table. */
 export type Storage = { table: string; rows: number; bytes: number }
 
+export type DetectionResults = { runs: Run[]; storage: Storage[] }
+
 const isSameProblem = (expected: Expected, reported: Reported) =>
   reported.kind === expected.kind &&
   reported.service === expected.service &&

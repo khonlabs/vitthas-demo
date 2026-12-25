@@ -1,4 +1,4 @@
-import { type Run, scoreRun, type Storage } from '../detection/score'
+import { type DetectionResults, type Run, scoreRun } from '../detection/score'
 import { INCIDENTS } from '../incidents/incidents'
 import type { Measured } from '../lib/results'
 import { CAUSES } from './causes'
@@ -15,7 +15,7 @@ const KIND_NAMES = {
   slow_dependency: 'บริการภายนอกช้า',
 } as const
 
-export function detectionReport({ data: { runs, storage } }: Measured<{ runs: Run[]; storage: Storage[] }>) {
+export function detectionReport({ data: { runs, storage } }: Measured<DetectionResults>) {
   const percents = [...new Set(runs.map(({ keptPercent }) => keptPercent))]
   const minutesOf = (run: Run, reportedAt: number) => (reportedAt - run.incidentAt!) / MINUTE
   const rows = INCIDENTS.flatMap(({ id, expected }) =>
@@ -53,7 +53,7 @@ export function detectionReport({ data: { runs, storage } }: Measured<{ runs: Ru
     },
     markdown: `## การตรวจจับปัญหากับแอปจริง
 
-เปิดร้านค้าออนไลน์ที่มีบริการ NestJS เรียกบริการ Elysia พร้อม PostgreSQL และผู้ให้บริการภายนอกจำลอง แต่ละร้านมีลูกค้าใช้ราว 4 คำขอต่อวินาทีเป็นเวลา 24 นาที ระหว่างนั้น deploy รุ่นที่ปกติดีก่อนและหลังปัญหา ปัญหาหกแบบมาจากการแก้โค้ด สองแบบมาจากผู้ให้บริการชำระเงิน และมีร้านที่ไม่มีปัญหาเป็นตัวเทียบ ทุกแบบทำซ้ำโดยเก็บ trace ของคำขอปกติไว้ไม่เท่ากัน
+เปิดร้านค้าออนไลน์ที่มีบริการ NestJS เรียกบริการ Elysia พร้อม PostgreSQL และผู้ให้บริการภายนอกจำลอง แต่ละร้านมีลูกค้าใช้ราว 4 คำขอต่อวินาทีเป็นเวลา 24 นาที ระหว่างนั้น deploy รุ่นที่ปกติดีก่อนและหลังปัญหา ปัญหาหกแบบมาจากการแก้โค้ด สองแบบมาจากผู้ให้บริการชำระเงิน และมีร้านที่ไม่มีปัญหาเป็นตัวเทียบ ทำสามรอบ รอบละเก้าร้าน แต่ละรอบเก็บ trace ของคำขอปกติไว้ไม่เท่ากัน
 
 ${runs.length} ร้าน มี deploy รวม ${sum(({ run }) => run.deploys)} ครั้ง เป็น deploy ที่ทำให้พังจริง ${sum(({ run }) => (run.culprit ? 1 : 0))} ครั้ง
 ปัญหาที่ต้องแจ้ง ${sum(({ found }) => found.length)} รายการ พบ ${sum(({ found }) => found.filter(({ reported }) => reported).length)} รายการ บอก deploy ต้นเหตุถูก ${sum(({ found }) => found.filter(({ blameRight }) => blameRight).length)} รายการ แจ้งเกิน ${wrong.length} รายการ

@@ -15,6 +15,8 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - `Bun.serve` cuts requests that take more than 10 seconds to answer. `web` sets `idleTimeout: 60`, because testing an AI connection takes longer
 - Older versions fail in ways that look like our bugs. On 1.4.5 the NestJS test app stops with `undefined is not an object (evaluating 'descriptor.value')`. Check `bun --version` first
 
+- In a Bun shell template, a line break starts a new command. Pass long commands as an array: `` $`docker ${args}` ``
+
 ## Elysia 2 RC
 
 - Schemas and macros come before the handler: `.get('/path', { query }, handler)`. The version 1 docs have it the other way round
@@ -33,6 +35,7 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 
 ## NestJS (adapter only)
 
+- A class that NestJS injects has to be imported as a value. With `import type` the app still compiles, then fails to start because the type is gone at run time
 - Decorators store their data on the function. After wrapping a method, copy its metadata, or its route disappears
 - Function middleware is wrapped in a class with a random name. Read the name at `MiddlewareBuilder.apply`
 

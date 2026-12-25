@@ -61,7 +61,7 @@ The simulated systems in [detection](detection.md) have steadier traffic than re
 
 - Each shop runs for 24 minutes at about 4 requests per second with Poisson arrivals. Harmless deploys happen before and after the incident. The later one follows after only 2 minutes, because that is when blame goes wrong most easily.
 - `evaluation/incidents` has 8 incidents: six code changes that look reasonable, and two faults of the payment provider. A shop without an incident is the control.
-- Everything runs three times, keeping 100%, 25% and 5% of normal traces, 27 shops in total.
+- There are three rounds, keeping 100%, 25% and 5% of normal traces. A round opens nine shops at once, 27 in total. More shops at once would slow each other down in the database, and that would look like an incident.
 - A finding is right when its kind, route, service and blamed deploy all match.
 
 TODO_DETECTION
@@ -84,5 +84,5 @@ Needs Docker, at least 4 CPUs and an idle machine. Run one command at a time.
 | --- | --- | --- |
 | `bun run eval:overhead` | 45 minutes | `packages/sdk*` |
 | `bun run eval:capacity` | 16 minutes | `apps/ingest` or `packages/clickhouse` |
-| `bun run infra`, then `bun run eval:detection` | 28 minutes | `apps/worker/src/detect` or the thresholds in `packages/core/src/compare.ts` |
+| `bun run infra`, then `bun run eval:detection` | 80 minutes | `apps/worker/src/detect` or the thresholds in `packages/core/src/compare.ts` |
 | `bun run eval:report` | a few seconds | any result |

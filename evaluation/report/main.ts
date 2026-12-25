@@ -5,13 +5,17 @@
  *   bun run eval:report
  */
 import { join } from 'node:path'
+import type { Step } from '../capacity/run'
+import type { DetectionResults } from '../detection/score'
 import { readResults, RESULTS } from '../lib/results'
+import type { Sample } from '../overhead/cases'
 import { readSessions } from '../root-cause/session'
 import { capacityReport } from './capacity'
 import { saveChart } from './chart'
 import { detectionReport } from './detection'
 import { overheadReport } from './overhead'
 import { rootCauseReport } from './root-cause'
+import { number, table } from './table'
 
 const sessions = await readSessions()
 const ungraded = sessions
@@ -20,10 +24,15 @@ const ungraded = sessions
 if (ungraded.length > 0)
   throw new Error(`${ungraded.length} answers are not graded yet. Run bun run study:grade first.`)
 
+const [overhead, capacity, detection] = await Promise.all([
+  readResults<Sample[]>('overhead'),
+  readResults<Step[]>('capacity'),
+  readResults<DetectionResults>('detection'),
+])
 const reports: { charts: Record<string, string>; markdown: string }[] = [
-  overheadReport(await readResults('overhead')),
-  capacityReport(await readResults('capacity')),
-  detectionReport(await readResults('detection')),
+  overheadReport(overhead),
+  capacityReport(capacity),
+  detectionReport(detection),
 ]
 // A confidence interval needs at least two participants.
 if (sessions.length > 1) reports.push(rootCauseReport(sessions))
@@ -37,6 +46,17 @@ await Bun.write(
 สร้างจากไฟล์ผลด้วย \`bun run eval:report\` ห้ามแก้ด้วยมือ วิธีวัดและการอ่านผลอยู่ใน [หน้าประเมินผล](../../docs/wiki/evaluation.md)
 
 ${reports.map(({ markdown }) => markdown).join('\n\n')}
+
+## เครื่องที่ใช้วัด
+
+${table(
+  ['การวัด', 'CPU', 'จำนวน CPU', 'หน่วยความจำ (GB)'],
+  Object.entries({
+    'Overhead ของ SDK': overhead,
+    กำลังของตัวรับ: capacity,
+    การตรวจจับปัญหา: detection,
+  }).map(([name, { machine }]) => [name, machine.cpu, number(machine.cpus), number(machine.memoryGb)]),
+)}
 
 ## ข้อจำกัด
 
