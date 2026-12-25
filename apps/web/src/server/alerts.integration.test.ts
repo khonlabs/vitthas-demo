@@ -43,7 +43,7 @@ type Traffic = {
   path?: string
 }
 
-/** คำขอสม่ำเสมอตั้งแต่ `from` นาทีก่อนจนถึง `to` นาทีก่อน */
+/** Steady requests from `from` minutes ago until `to` minutes ago. */
 function traffic({ from, to, durationMs = 50, failed = false, perMinute = 10, path = '/orders' }: Traffic) {
   const startMs = (i: number) => THIS_MINUTE - from * MINUTE + (i * MINUTE) / perMinute
   const attributes = { 'http.route': path }
@@ -57,7 +57,7 @@ function traffic({ from, to, durationMs = 50, failed = false, perMinute = 10, pa
 }
 
 const P95: AlertCondition = { metric: 'p95', routeId: null, threshold: 300, windowMinutes: 15 }
-const INPUT: AlertInput = { ...P95, name: 'ช้าเกินไป', channel: 'webhook', target: receiver.url.href }
+const INPUT: AlertInput = { ...P95, name: 'Too slow', channel: 'webhook', target: receiver.url.href }
 
 beforeAll(async () => {
   db = await createTestDatabases()
@@ -92,7 +92,7 @@ afterAll(async () => {
   await db.drop()
 })
 
-test('ลองกฎย้อนหลังบอกจำนวนครั้งและเวลาที่จะแจ้ง โดยยังไม่ต้องสร้างกฎ', async () => {
+test('trying a rule on past data gives the number and times of its alerts without creating it', async () => {
   await traffic({ from: 200, to: 120 })
   await traffic({ from: 120, to: 110, durationMs: 900 })
   await traffic({ from: 110, to: 60 })
@@ -105,7 +105,7 @@ test('ลองกฎย้อนหลังบอกจำนวนครั�
   expect(others).toEqual([])
   expect(first!.start).toBe(THIS_MINUTE - 120 * MINUTE)
   expect(first!.peak).toBeGreaterThan(800)
-  // คำขอช้านาทีสุดท้ายพ้นช่วง 15 นาทีในอีก 15 นาทีต่อมา
+  // The last slow request leaves the 15 minute window 15 minutes later
   expect(first!.end).toBe(THIS_MINUTE - 96 * MINUTE)
   expect(latest!.start).toBe(THIS_MINUTE - 60 * MINUTE)
 
@@ -114,7 +114,7 @@ test('ลองกฎย้อนหลังบอกจำนวนครั�
   expect((await alerts().get()).data).toEqual([])
 })
 
-test('ค่าของทุก route นับเหมือนหน้าภาพรวม ส่วนค่าของ route เดียวนับเฉพาะตัวนั้น', async () => {
+test('a rule for all routes counts like the overview, and a rule for one route counts only that route', async () => {
   await traffic({ from: 10, to: 0, durationMs: 100 })
   const [slow] = await traffic({ from: 10, to: 0, durationMs: 800, failed: true, path: '/reports' })
   const { id: routeId } = slow!.requests[0]!.route
@@ -125,14 +125,14 @@ test('ค่าของทุก route นับเหมือนหน้า�
   expect(await current({ ...P95, routeId })).toBeCloseTo(800, 0)
 })
 
-test('ช่วงที่คำขอน้อยเกินไปเป็นไม่รู้ ไม่ใช่ปกติ', async () => {
+test('a period with too few requests is unknown, not normal', async () => {
   await traffic({ from: 10, to: 0, perMinute: 1, durationMs: 900 })
   const { data } = await alerts().preview.post(P95)
   expect(data).toMatchObject({ current: null, firing: false, incidents: [] })
   expect(data!.series.every(({ value }) => value === null)).toBe(true)
 })
 
-test('ข้อผิดพลาดใหม่นับเป็นแท่งที่รวมกันได้เท่ากับจำนวนจริง', async () => {
+test('new errors are counted in buckets that add up to the real total', async () => {
   await db.postgres.insert(schema.issue).values(
     [30, 31, 400].map((minutesAgo) => ({
       projectId: project.id,
@@ -152,7 +152,7 @@ test('ข้อผิดพลาดใหม่นับเป็นแท่�
   expect(data!.incidents.map(({ peak }) => peak)).toEqual([2, 1])
 })
 
-test('สร้าง ปิด และลบกฎได้ ปิดแล้วเหตุการณ์จบและข้อความที่ค้างอยู่ไม่ถูกส่งตามมา', async () => {
+test('a rule can be created, turned off and deleted, and turning it off ends its incident and drops unsent messages', async () => {
   expect((await alerts().post(INPUT)).status).toBe(204)
   const [rule] = (await alerts().get()).data!
   expect(rule).toMatchObject({ ...INPUT, enabled: true, firing: false, incidents: [], delivery: null })
@@ -165,16 +165,16 @@ test('สร้าง ปิด และลบกฎได้ ปิดแล�
     incidentId: incident!.id,
     event: 'firing',
     notice: {} as never,
-    lastError: 'ปลายทางตอบ HTTP 500',
+    lastError: 'The destination answered HTTP 500',
   })
   expect((await alerts().firing.get()).data).toEqual({ count: 1 })
   expect((await alerts().get()).data![0]).toMatchObject({
     firing: true,
     incidents: [{ start: THIS_MINUTE - 5 * MINUTE, end: null, peak: 512 }],
-    delivery: { status: 'pending', error: 'ปลายทางตอบ HTTP 500' },
+    delivery: { status: 'pending', error: 'The destination answered HTTP 500' },
   })
 
-  // กฎของโปรเจกต์อื่นแก้ผ่านโปรเจกต์นี้ไม่ได้
+  // A rule of another project can't be changed through this one
   const other = (await createTestProject(db.postgres, 'Other')).project.slug
   expect((await alerts(other)({ alert: rule!.id }).patch({ enabled: false })).status).toBe(404)
   expect((await alerts(other)({ alert: rule!.id }).put(INPUT)).status).toBe(404)
@@ -187,7 +187,7 @@ test('สร้าง ปิด และลบกฎได้ ปิดแล�
   expect((await alerts().get()).data).toEqual([])
 })
 
-/** กฎที่กำลังแจ้งเตือนและข้อความแรกยังส่งไม่ถึง */
+/** A rule that is firing while its first message hasn't been delivered yet. */
 async function firingRule() {
   await alerts().post(INPUT)
   const [rule] = (await alerts().get()).data!
@@ -201,17 +201,17 @@ async function firingRule() {
     notice: {} as never,
     attempts: 8,
     nextAttemptAt: new Date(THIS_MINUTE + 30 * MINUTE),
-    lastError: 'ต่อปลายทางไม่ได้',
+    lastError: "Can't connect to the destination",
   })
   const watchingSince = async () =>
     (await db.postgres.query.alertRule.findFirst({ where: { id: rule!.id } }))!.watchingSince
   return { id: rule!.id, watchingSince }
 }
 
-test('แก้ชื่อและปลายทางแล้วเหตุการณ์ยังเปิดอยู่ ข้อความที่ค้างถูกส่งไปปลายทางใหม่ทันที', async () => {
+test('changing the name and destination keeps the incident open and sends the waiting message to the new place', async () => {
   const { id, watchingSince } = await firingRule()
   const before = await watchingSince()
-  const changed = { ...INPUT, name: 'ชื่อใหม่', target: 'https://example.com/fixed' }
+  const changed = { ...INPUT, name: 'New name', target: 'https://example.com/fixed' }
   expect((await alerts()({ alert: id }).put(changed)).status).toBe(204)
   const [rule] = (await alerts().get()).data!
   expect(rule).toMatchObject({ ...changed, firing: true, delivery: { status: 'pending', error: null } })
@@ -219,7 +219,7 @@ test('แก้ชื่อและปลายทางแล้วเหต�
   expect(await watchingSince()).toEqual(before)
 })
 
-test('เปลี่ยนเกณฑ์แล้วเริ่มเฝ้าใหม่ เหตุการณ์และข้อความของเกณฑ์เดิมจบไป', async () => {
+test('changing the limit starts watching over and ends the old incident and its messages', async () => {
   const { id, watchingSince } = await firingRule()
   const before = await watchingSince()
   expect((await alerts()({ alert: id }).put({ ...INPUT, threshold: 900 })).status).toBe(204)
@@ -227,22 +227,22 @@ test('เปลี่ยนเกณฑ์แล้วเริ่มเฝ้�
   expect((await watchingSince()).getTime()).toBeGreaterThan(before.getTime())
 })
 
-test('ปลายทางต้องเป็น http หรือ https และอีเมลต้องถูกรูปแบบ', async () => {
+test('a destination must be http or https, and an email must be valid', async () => {
   for (const target of ['ftp://example.com', 'javascript:alert(1)', 'example.com'])
     expect((await alerts().post({ ...INPUT, target })).status).toBe(422)
   expect((await alerts().post({ ...INPUT, channel: 'email', target: 'dev' })).status).toBe(422)
 })
 
-test('ส่งทดสอบถึงปลายทางจริง และบอกสาเหตุเมื่อส่งไม่ได้', async () => {
+test('a test message reaches the real destination, or says why it could not be sent', async () => {
   expect((await alerts().test.post({ channel: 'webhook', target: receiver.url.href })).status).toBe(204)
-  expect(received.at(-1)!.text).toStartWith('ทดสอบ: ')
+  expect(received.at(-1)!.text).toStartWith('Test: ')
   const broken = await alerts().test.post({ channel: 'webhook', target: `${receiver.url.href}broken` })
-  expect(broken.error).toMatchObject({ status: 422, value: { detail: 'ปลายทางตอบ HTTP 500' } })
+  expect(broken.error).toMatchObject({ status: 422, value: { detail: 'The destination answered HTTP 500' } })
   const mail = await alerts().test.post({ channel: 'email', target: 'dev@example.com' })
-  expect(mail.error?.value).toMatchObject({ detail: expect.stringContaining('ตั้งค่าอีเมล') })
+  expect(mail.error?.value).toMatchObject({ detail: expect.stringContaining('email') })
 })
 
-test('ค่าอีเมลเห็นและแก้ได้เฉพาะเจ้าของ รหัสผ่านไม่ถูกส่งกลับและไม่ถูกใช้กับเซิร์ฟเวอร์อื่น', async () => {
+test('only the admin sees and changes email settings, and the password is never returned or used with another server', async () => {
   const email = () => api().settings.email
   const input = {
     host: '127.0.0.1',
@@ -262,9 +262,9 @@ test('ค่าอีเมลเห็นและแก้ได้เฉพ�
   expect((await email().put({ ...visible, port: 2, password: '' })).status).toBe(204)
   expect(await db.settings.read(SmtpSetting)).toMatchObject({ port: 2, password })
   const moved = await email().test.post({ ...visible, host: 'evil.example.com', password: '' })
-  expect(moved.error?.value).toMatchObject({ detail: expect.stringContaining('ใส่รหัสผ่าน') })
+  expect(moved.error?.value).toMatchObject({ detail: expect.stringContaining('password') })
   const unreachable = await email().test.post({ ...visible, password: '' })
-  expect(unreachable.error?.value).toMatchObject({ detail: expect.stringContaining('ต่อเซิร์ฟเวอร์อีเมลไม่ได้') })
+  expect(unreachable.error?.value).toMatchObject({ detail: expect.stringContaining("Can't connect") })
 
   await db.postgres.update(schema.user).set({ isAdmin: false })
   expect((await email().get()).status).toBe(403)

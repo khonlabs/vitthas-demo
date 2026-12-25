@@ -18,7 +18,7 @@ import type { RoutesSearch } from '~/lib/search'
 
 const pageRoute = getRouteApi('/_app/routes/')
 
-/** เกิน 4% ถือว่าผู้ใช้เริ่มรู้สึก */
+/** Above 4%, users start to notice. */
 const ERROR_NOTABLE = 0.04
 
 export function RoutesPage() {
@@ -46,11 +46,11 @@ export function RoutesPage() {
     <>
       <PageHeader
         title="Routes"
-        note="ชื่อ route เป็นรูปแบบเดียวกับที่เขียนในโค้ด ไม่แตกตามค่าใน URL"
+        note="Routes are named as in your code, not by the values in the URL."
         actions={
           <SearchInput
-            label="กรอง route"
-            placeholder="กรองตามชื่อหรือบริการ"
+            label="Filter routes"
+            placeholder="Filter by name or service"
             className="w-64"
             value={q}
             onChange={(next) => update({ q: next || undefined })}
@@ -61,19 +61,22 @@ export function RoutesPage() {
         {int(rows.length)} route
       </p>
       {rows.length === 0 ? (
-        <EmptyState icon={RouteIcon} title={needle ? 'ไม่พบ route ที่ตรงกับตัวกรอง' : 'ไม่มีคำขอในช่วงเวลานี้'} />
+        <EmptyState
+          icon={RouteIcon}
+          title={needle ? 'No routes match this filter' : 'No requests in this period'}
+        />
       ) : (
         <Stale active={isPlaceholderData}>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead>Route</TableHead>
-                <TableHead className="max-lg:hidden">แนวโน้ม p95</TableHead>
-                {header('count', 'คำขอ', 'max-md:hidden')}
+                <TableHead className="max-lg:hidden">p95 trend</TableHead>
+                {header('count', 'Requests', 'max-md:hidden')}
                 {header('p50', 'p50', 'max-md:hidden')}
                 {header('p95', 'p95')}
-                {header('errorRate', 'ล้มเหลว')}
-                <TableHead className="w-[28%] pl-6 max-lg:hidden">เวลาเฉลี่ยแยกตามชั้น</TableHead>
+                {header('errorRate', 'Failed')}
+                <TableHead className="w-[28%] pl-6 max-lg:hidden">Average time by layer</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -103,7 +106,7 @@ function Row({ route: r }: { route: RouteStats }) {
         </p>
       </TableCell>
       <TableCell className="max-lg:hidden">
-        <SparkLine values={r.trend} label={`แนวโน้ม p95 ของ ${r.path}`} />
+        <SparkLine values={r.trend} label={`p95 trend for ${r.path}`} />
       </TableCell>
       <TableCell className="text-right max-md:hidden">{int(r.count)}</TableCell>
       <TableCell className="text-right max-md:hidden">{ms(r.p50)}</TableCell>
@@ -112,7 +115,7 @@ function Row({ route: r }: { route: RouteStats }) {
         {percent(r.errorRate)}
       </TableCell>
       <TableCell className="pl-6 max-lg:hidden">
-        {/* อยู่เหนือพื้นที่คลิกของแถว จึงชี้ดูตัวเลขได้และกดแล้วยังไปหน้าเดียวกัน */}
+        {/* Above the row's click area, so the numbers can be hovered and a click still goes to the same page */}
         <Link to="/routes/$routeId" params={{ routeId: r.id }} tabIndex={-1} className="relative block">
           <LayerBar layers={r.layers} />
         </Link>

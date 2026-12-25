@@ -11,7 +11,7 @@ import { TrySample } from './try-sample'
 
 export function NewProjectPage() {
   const { organization: chosen } = useSearch({ from: '/_focus/projects/new' })
-  // loader ของหน้านี้รับรองแล้วว่าเป็นองค์กรที่มีอยู่จริง
+  // This page's loader made sure the organization exists
   const organization = useOrganizations().find(({ id }) => id === chosen)!
   const queryClient = useQueryClient()
   const create = useMutation({
@@ -53,21 +53,21 @@ function NameForm({ organization, error, onSubmit }: NameFormProps) {
         back={
           projects.length > 0 && (
             <BackLink to="/projects" search={{ organization: organization.id }}>
-              โปรเจกต์ใน {organization.name}
+              New project in {organization.name}
             </BackLink>
           )
         }
-        title={isFirst ? 'สร้างโปรเจกต์แรก' : 'สร้างโปรเจกต์'}
-        note="หนึ่งโปรเจกต์รวมทุกบริการที่ทำงานด้วยกัน trace จึงต่อกันข้ามบริการได้"
+        title={isFirst ? 'Create your first project' : 'Create project'}
+        note="Put all services that work together in one project, so traces can follow a request across them."
       />
       <form.AppForm>
         <form.FormBody error={error} className="space-y-5">
           <form.AppField name="name">
             {(field) => (
-              <field.TextField label="ชื่อโปรเจกต์" placeholder="เช่น ร้านค้าออนไลน์" autoComplete="off" autoFocus />
+              <field.TextField label="Project name" placeholder="Online store" autoComplete="off" autoFocus />
             )}
           </form.AppField>
-          <form.SubmitButton>สร้างโปรเจกต์</form.SubmitButton>
+          <form.SubmitButton>Create project</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
       <TrySample organizationId={organization.id} />
@@ -82,12 +82,12 @@ function Connect({ organization, project }: ConnectProps) {
   return (
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader
-        title={`เชื่อมแอปกับ ${project.name}`}
+        title={`Connect your app to ${project.name}`}
         note={
           <>
-            เลือกเฟรมเวิร์กของแอป แล้วทำตามทีละขั้น หรือ{' '}
+            Pick your app's framework and follow the steps, or{' '}
             <TextLink to="/" search={{ project: project.slug }}>
-              กลับมาทำภายหลัง
+              do this later
             </TextLink>
           </>
         }

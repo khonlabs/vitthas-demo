@@ -3,7 +3,7 @@ import { useUi } from '~/stores/ui'
 
 const darkQuery = '(prefers-color-scheme: dark)'
 
-/** อ่านค่าที่บันทึกไว้ แล้วให้ data-theme บน <html> ตรงกับธีมที่เลือกและธีมของเครื่อง */
+/** Loads the saved choice, then keeps data-theme on <html> in line with it and with the system theme. */
 export function useThemeSync() {
   useEffect(() => {
     const system = window.matchMedia(darkQuery)
@@ -12,7 +12,7 @@ export function useThemeSync() {
       document.documentElement.dataset.theme =
         theme === 'system' ? (system.matches ? 'dark' : 'light') : theme
     }
-    // persist จะไม่มีค่าเมื่อเบราว์เซอร์ปิด localStorage
+    // persist is missing when the browser blocks localStorage
     void useUi.persist?.rehydrate()
     apply()
     system.addEventListener('change', apply)
@@ -24,5 +24,5 @@ export function useThemeSync() {
   }, [])
 }
 
-/** ตั้งธีมก่อนวาดหน้าแรก กันหน้าจอกระพริบ */
+/** Sets the theme before the first paint, so the page doesn't flash. */
 export const themeScript = `try{var t=JSON.parse(localStorage.getItem('vitthas-ui')).state.theme;document.documentElement.dataset.theme=t==='system'?(matchMedia('${darkQuery}').matches?'dark':'light'):t}catch{}`

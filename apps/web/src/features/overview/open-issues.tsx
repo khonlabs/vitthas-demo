@@ -4,7 +4,7 @@ import { Section, TextLink } from '~/components/page'
 import { EmptyState, SectionError } from '~/components/states'
 import { Skeleton } from '~/components/ui/skeleton'
 import { IssueLink, KindIcon } from '~/features/issues/issue-link'
-import { ago } from '~/lib/format'
+import { ago, count } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import type { Scope } from '~/lib/search'
@@ -16,15 +16,15 @@ export function OpenIssues({ scope }: { scope: Scope }) {
   const open = issues.data?.filter((issue) => issue.status === 'open')
   return (
     <Section
-      title={open?.length ? `ยังไม่แก้ ${open.length} ปัญหา` : 'ปัญหาที่ยังไม่แก้'}
-      actions={<TextLink to="/issues">ดูทั้งหมด</TextLink>}
+      title={open?.length ? count(open.length, 'open issue') : 'Open issues'}
+      actions={<TextLink to="/issues">View all</TextLink>}
     >
       {issues.isError ? (
         <SectionError query={issues} />
       ) : !open ? (
         <Skeleton className="h-40 rounded-xl" />
       ) : open.length === 0 ? (
-        <EmptyState icon={CircleCheck} title="ไม่มีปัญหาค้างอยู่" />
+        <EmptyState icon={CircleCheck} title="No open issues" />
       ) : (
         <ul className="divide-y border-y">
           {open.slice(0, SHOWN).map((issue) => (
@@ -36,7 +36,7 @@ export function OpenIssues({ scope }: { scope: Scope }) {
               <div className="min-w-0 flex-1">
                 <IssueLink issue={issue} className="line-clamp-2 font-medium break-words" />
                 <p className="text-[13px] text-muted-foreground">
-                  {KINDS[issue.kind].label} ใน {issue.service} พบล่าสุด {ago(issue.lastSeen)}
+                  {KINDS[issue.kind].label} in {issue.service}, last seen {ago(issue.lastSeen)}
                 </p>
               </div>
             </li>

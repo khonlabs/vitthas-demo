@@ -2,7 +2,7 @@ import { createSerializationAdapter } from '@tanstack/react-router'
 import { createStart } from '@tanstack/react-start'
 import { ApiError } from './lib/api-error'
 
-/** error ที่เกิดตอน render บน server ต้องถึง browser พร้อม status หน้าจอจึงแยกได้ว่าควรให้ลองใหม่หรือไม่ */
+/** An error while rendering on the server must reach the browser with its status, so the page knows whether trying again makes sense. */
 const apiErrorAdapter = createSerializationAdapter({
   key: 'api-error',
   test: (value): value is ApiError => value instanceof ApiError,

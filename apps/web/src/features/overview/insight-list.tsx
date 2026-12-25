@@ -9,17 +9,17 @@ import { ms, percent, signedMs, time } from '~/lib/format'
 
 type InsightListProps = { items: Insight[]; focused: Insight; onFocus: (item: Insight) => void }
 
-/** รายการแรก ๆ แสดงรายละเอียด ที่เหลือย่อไว้ให้เห็นครบโดยไม่ต้องเลื่อนไกล */
+/** The first items show details. The rest are compact, so everything is visible without much scrolling. */
 const DETAILED = 2
 
-/** route เดียวกันอาจแย่ลงจากหลาย deploy */
+/** The same route can get worse because of several deploys. */
 export const insightKey = ({ deploy, route }: Insight) => `${deploy.id} ${route.routeId}`
 
-/** สิ่งที่แย่ลงหลัง deploy ชี้ที่รายการเพื่อเน้นจุดของ route นั้นบนกราฟ */
+/** What got worse after a deploy. Hover an item to highlight that route's dots on the chart. */
 export function InsightList({ items, focused, onFocus }: InsightListProps) {
   return (
-    <section aria-label="Route ที่แย่ลงหลัง deploy">
-      <h2 className="mb-3 text-[17px] leading-snug font-semibold">แย่ลงหลัง deploy</h2>
+    <section aria-label="Routes that got worse after a deploy">
+      <h2 className="mb-3 text-[17px] leading-snug font-semibold">Worse after a deploy</h2>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
         {items.map((item, index) => {
           const { route: r, deploy, sampleTraceId } = item
@@ -47,7 +47,7 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
               </p>
               {!compact && <Finding route={r} />}
               <p className="mt-1 text-[13px] text-muted-foreground">
-                หลัง {deploy.service} {deploy.version} เวลา {time(deploy.ts)} น.
+                After {deploy.service} {deploy.version} at {time(deploy.ts)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {sampleTraceId && (
@@ -62,7 +62,7 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                       }),
                     )}
                   >
-                    ดู trace ตัวอย่าง <ArrowRight aria-hidden />
+                    Open an example trace <ArrowRight aria-hidden />
                   </Link>
                 )}
                 <Link
@@ -70,7 +70,7 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                   params={{ deployId: deploy.id }}
                   className={cn(buttonVariants({ size: compact ? 'default' : 'lg', variant: 'ghost' }))}
                 >
-                  เทียบก่อนและหลัง
+                  Compare before and after
                 </Link>
               </div>
             </li>
@@ -83,15 +83,15 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
 
 function Finding({ route: r }: { route: RouteCompare }) {
   if (r.verdict === 'errors')
-    return <p className="text-[13px] text-muted-foreground">จากเดิม {percent(r.before.errorRate)}</p>
+    return <p className="text-[13px] text-muted-foreground">Up from {percent(r.before.errorRate)}</p>
   return (
     <>
       <p className="text-[13px] text-muted-foreground tabular-nums">
-        p95 จาก {ms(r.before.p95)} เป็น {ms(r.after.p95)}
+        p95 went from {ms(r.before.p95)} to {ms(r.after.p95)}
       </p>
       <LayerCompare route={r} />
       <p className="mt-1 text-[13px] text-muted-foreground">
-        เวลาเฉลี่ย ส่วนที่เพิ่มมากที่สุดคือชั้น {r.topLayer} {signedMs(r.topLayerDelta)}
+        Average time. The {r.topLayer} layer grew the most, {signedMs(r.topLayerDelta)}.
       </p>
     </>
   )

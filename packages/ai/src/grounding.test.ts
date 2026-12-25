@@ -48,6 +48,14 @@ describe('numbers', () => {
     expect(wrongIn('It is over 7 times slower')).toEqual(['over 7 times'])
   })
 
+  test('may round down to a round number after "over"', () => {
+    const wrongIn = (text: string) => inventedIn(text, 'took 166 ms', { names: 'all' })
+    expect(wrongIn('It takes over 160 ms')).toEqual([])
+    expect(wrongIn('It takes over 100 ms')).toEqual([])
+    expect(wrongIn('It takes over 50 ms')).toEqual(['over 50 ms'])
+    expect(wrongIn('It takes over 200 ms')).toEqual(['over 200 ms'])
+  })
+
   test('a count is not a comparison, though both say "times"', () => {
     const wrongIn = (text: string) =>
       inventedIn(text, 'one request ran the same query 23 times', { names: 'all' })
@@ -60,6 +68,7 @@ describe('names in code', () => {
   test.each([
     'It got slower after deploying `v2.14.0`, which changed `orders.repository.ts`',
     'It fails in `PricingService.applyCoupon()` at src/pricing/pricing.service.ts:48.',
+    'It fails in PricingService.applyCoupon(), which reads the coupon',
     'It repeats `select * from order_items where order_id = ?`',
     "The applyCoupon function reads a value that isn't there",
   ])('pass when they are in the evidence: %s', (text) => {

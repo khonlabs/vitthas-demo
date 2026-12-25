@@ -13,20 +13,20 @@ import { useUi } from '~/stores/ui'
 
 declare module '@tanstack/react-router' {
   interface StaticDataRouteOption {
-    /** หน้าที่เปิดได้แม้โปรเจกต์ยังไม่เคยได้รับ trace */
+    /** Pages that open even before the project has received a trace. */
     worksWithoutData?: boolean
   }
 }
 
-/** หน้าขององค์กร เปิดได้ตั้งแต่ยังไม่มีโปรเจกต์ จึงชวนคนเข้ามาก่อนได้ */
+/** Organization pages open even without a project, so people can be invited first. */
 const OPENS_WITHOUT_PROJECT = /^\/(projects|settings(?!\/project))(\/|$)/
 
-/** ทุกหน้าที่ต้องเข้าสู่ระบบ ดูข้อมูลของโปรเจกต์ใดโปรเจกต์หนึ่ง หรือจัดการองค์กรที่โปรเจกต์อยู่ */
+/** Every page that needs a sign-in, whether it shows one project's data or manages its organization. */
 export const Route = createFileRoute('/_app')({
   validateSearch: ScopeSearchSchema,
-  // ตัวกรองติดไปทุกหน้าโดยลิงก์ไม่ต้องส่งเอง
+  // Filters follow along to every page without links having to pass them
   search: { middlewares: [retainSearchParams(['project', 'organization', 'range', 'service'])] },
-  // ทำใน beforeLoad เพราะ loader ของหน้าย่อยจะยังไม่เริ่มดึงข้อมูลจนกว่าจะรู้ว่าเป็นโปรเจกต์ไหน
+  // Done in beforeLoad, because child loaders must not fetch before the project is known
   beforeLoad: async ({ context, search, location }) => {
     await requireUser({ context, location })
     const { queryClient } = context
@@ -44,7 +44,7 @@ export const Route = createFileRoute('/_app')({
       return
     }
 
-    // เปิดมาแล้วเจองานจริงก่อน ข้อมูลตัวอย่างเป็นแค่ของลอง
+    // Open on real work first. The sample data is only for trying things out.
     const firstIn = (organizationId?: string) => {
       const candidates = projects.filter((p) => !organizationId || p.organizationId === organizationId)
       return candidates.find((p) => !p.sample) ?? candidates[0]
@@ -52,7 +52,7 @@ export const Route = createFileRoute('/_app')({
     const chosen = organizations.find((o) => o.id === search.organization)
     const first = firstIn(chosen?.id)
     if (first)
-      // ลิงก์ที่ไม่ระบุโปรเจกต์อยู่หน้าเดิม ส่วนลิงก์เก่าที่ไม่มีโปรเจกต์นั้นแล้วพาไปภาพรวม
+      // A link without a project stays on its page. An old link to a deleted project goes to the overview.
       throw wanted.project
         ? redirect({ to: '/', search: { project: first.slug, service: undefined, organization: undefined } })
         : redirect({
@@ -88,7 +88,7 @@ function AppShell() {
         href="#main"
         className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
-        ข้ามไปเนื้อหา
+        Skip to content
       </a>
       <AppSidebar />
       <SidebarInset className="min-w-0">

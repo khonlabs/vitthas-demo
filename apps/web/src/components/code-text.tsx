@@ -1,12 +1,12 @@
 import { cn } from 'cn'
 import type { ReactNode } from 'react'
 
-/** ชื่อในโค้ดที่แทรกอยู่ในประโยค */
+/** A name from the code inside a sentence. */
 export const Code = ({ children }: { children: ReactNode }) => (
   <code className="font-mono text-[13px] break-words text-foreground">{children}</code>
 )
 
-/** query หรือข้อความยาวจากระบบของผู้ใช้ ตัดบรรทัดให้อ่านได้ครบ */
+/** A query or a long message from the user's system, wrapped so all of it can be read. */
 export const CodeText = ({ children, className }: { children: string; className?: string }) => (
   <pre
     className={cn(

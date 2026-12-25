@@ -53,7 +53,7 @@ export function AppSidebar() {
       </div>
       <SidebarContent>
         <SidebarGroup>
-          <nav aria-label="เมนูหลัก">
+          <nav aria-label="Main">
             <SidebarMenu className="gap-1">
               {nav.map(({ to, label, Icon }) => {
                 const active =

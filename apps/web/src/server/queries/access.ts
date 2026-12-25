@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 const { organizationMember, project } = schema
 
-/* จุดเดียวที่ตัดสินว่าใครเห็นอะไร สมาชิกขององค์กรเห็นทุกโปรเจกต์ในองค์กรนั้น */
+/* The one place that decides who sees what. Members of an organization see all of its projects. */
 
 const isUuid = (value: string) => z.uuid().safeParse(value).success
 
@@ -13,7 +13,7 @@ export const memberOf = async (db: Database, userId: string, organizationId: str
     ? db.query.organizationMember.findFirst({ where: { userId, organizationId } })
     : undefined
 
-/** โปรเจกต์พร้อมบทบาทของผู้ใช้ในองค์กรที่เป็นเจ้าของโปรเจกต์ */
+/** A project with the user's role in the organization that owns it. */
 export async function projectFor(db: Database, userId: string, slug: string) {
   const [found] = await db
     .select({ project, role: organizationMember.role })

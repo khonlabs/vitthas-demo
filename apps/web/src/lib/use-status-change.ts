@@ -5,22 +5,22 @@ import { STATUS_LABEL } from '~/components/status-actions'
 import { isStillSaving } from '~/lib/api-error'
 import { useScope } from '~/lib/scope'
 
-/** นานพอให้อ่านแล้วกดเลิกทำทัน */
+/** Long enough to read and still undo. */
 const UNDO_MS = 10_000
 
-/** ข้อมูลที่นับหรือแสดงสถานะของปัญหา */
+/** Data that counts issues or shows their status. */
 const AFFECTED = ['issues', 'errors', 'insights', 'overview']
 
 type Options<T> = {
-  /** ชนิดของ query ที่แสดงรายการนี้ */
+  /** The query that shows these items. */
   kind: 'issues' | 'errors'
   send: (project: string, item: T, status: IssueStatus) => Promise<unknown>
-  /** ข้อมูลใน cache หลังเปลี่ยนสถานะของรายการนี้ */
+  /** The cached data after this item changes status. */
   patch: (data: unknown, item: T, status: IssueStatus) => unknown
   nameOf: (item: T) => string
 }
 
-/** เปลี่ยนสถานะโดยแสดงผลทันที แล้วให้ย้อนกลับได้จาก toast */
+/** Changes the status on screen right away, with an undo in the toast. */
 export function useStatusChange<T extends { status: IssueStatus }>({
   kind,
   send,
@@ -32,7 +32,7 @@ export function useStatusChange<T extends { status: IssueStatus }>({
   const queryKey = [kind, project]
   const { mutate } = useMutation({
     mutationFn: ({ item, status }: { item: T; status: IssueStatus }) => send(project, item, status),
-    // หน้าจอเปลี่ยนให้เห็นแล้ว ผู้ใช้จึงไม่ต้องรู้ว่าข้อผิดพลาดที่เพิ่งเกิดต้องรอ worker อีกหนึ่งรอบ
+    // The page already shows the change, so users don't need to know that a brand new error waits for the next worker run
     retry: (failures, error) => isStillSaving(error) && failures < 8,
     retryDelay: 2000,
     onMutate: async ({ item, status }) => {
@@ -44,7 +44,7 @@ export function useStatusChange<T extends { status: IssueStatus }>({
     onSuccess: (_data, { item, status }) => {
       toast.success(`${nameOf(item)}: ${STATUS_LABEL[status]}`, {
         duration: UNDO_MS,
-        action: { label: 'เลิกทำ', onClick: () => setStatus({ ...item, status }, item.status) },
+        action: { label: 'Undo', onClick: () => setStatus({ ...item, status }, item.status) },
       })
     },
     onError: (error, _change, context) => {

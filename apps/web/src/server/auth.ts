@@ -13,7 +13,7 @@ export const createAuth = (db: Database, { secret, publicUrl }: AuthOptions) =>
     basePath: '/api/auth',
     trustedOrigins: (request) => (request ? trustedOrigins(request.headers, publicUrl) : []),
     database: drizzleAdapter(db, { provider: 'pg', schema }),
-    // บัญชีเกิดได้สองทางคือตอนติดตั้ง และลิงก์เชิญ
+    // Accounts are created in two ways only: during setup and from an invite link
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -21,18 +21,18 @@ export const createAuth = (db: Database, { secret, publicUrl }: AuthOptions) =>
       maxPasswordLength: PASSWORD_LENGTH.max,
       revokeSessionsOnPasswordReset: true,
     },
-    // ลิงก์ตั้งรหัสผ่านใหม่เก็บเฉพาะ hash เหมือน API key
+    // Only the hash of a reset link is stored, like an API key
     verification: { storeIdentifier: 'hashed' },
     user: { additionalFields: { isAdmin: { type: 'boolean', input: false, defaultValue: false } } },
     advanced: {
       database: { generateId: false },
-      // browser ไม่ส่ง cookie แบบ Secure ผ่าน HTTP ซึ่งเป็นวิธีเปิดใช้ครั้งแรกในวงแลน
+      // Browsers don't send Secure cookies over HTTP, which is how a local network first opens this
       useSecureCookies: publicUrl?.startsWith('https://') ?? false,
     },
-    // คำเตือนเรื่อง base URL และ IP เป็นค่าที่ตั้งใจไว้ข้างบน
+    // The warnings about base URL and IP are about choices made on purpose above
     logger: { level: 'error' },
     rateLimit: {
-      // ไม่มี proxy ข้างหน้าก็ไม่รู้ IP จริง ทุกคนจึงใช้โควตาเดียวกัน ค่านี้พอสำหรับทีมแต่ช้าเกินไปสำหรับการไล่เดา
+      // Without a proxy in front the real IP is unknown, so everyone shares one quota. It is enough for a team but too slow for guessing.
       customRules: { '/sign-in/email': { window: 60, max: 20 } },
     },
     telemetry: { enabled: false },

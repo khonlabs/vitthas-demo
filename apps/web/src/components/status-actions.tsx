@@ -6,9 +6,9 @@ import { Button } from '~/components/ui/button'
 import { focusHeading, focusNeighbour } from '~/lib/focus'
 
 export const STATUS_LABEL: Record<IssueStatus, string> = {
-  open: 'ยังไม่แก้',
-  resolved: 'แก้แล้ว',
-  ignored: 'เลิกติดตาม',
+  open: 'Open',
+  resolved: 'Resolved',
+  ignored: 'Ignored',
 }
 
 const STATUS_TONE: Record<IssueStatus, Tone> = { open: 'critical', resolved: 'good', ignored: 'neutral' }
@@ -19,32 +19,32 @@ export const StatusBadge = ({ status }: { status: IssueStatus }) => (
 
 type StatusProps = { status: IssueStatus; onChange: (status: IssueStatus) => void }
 
-/** ปุ่มเปลี่ยนสถานะในหน้ารายละเอียด */
+/** The status buttons on a detail page. */
 export function StatusActions({ status, onChange }: StatusProps) {
   const change = (next: IssueStatus) => {
-    // ปุ่มชุดนี้จะถูกแทนที่ทันที
+    // These buttons are about to be replaced
     focusHeading()
     onChange(next)
   }
   if (status !== 'open')
     return (
       <Button variant="outline" size="lg" onClick={() => change('open')}>
-        <RotateCcw aria-hidden /> เปิดใหม่
+        <RotateCcw aria-hidden /> Reopen
       </Button>
     )
   return (
     <>
       <Button variant="ghost" size="lg" onClick={() => change('ignored')}>
-        <EyeOff aria-hidden /> เลิกติดตาม
+        <EyeOff aria-hidden /> Ignore
       </Button>
       <Button size="lg" onClick={() => change('resolved')}>
-        <Check aria-hidden /> ทำเครื่องหมายว่าแก้แล้ว
+        <Check aria-hidden /> Mark as resolved
       </Button>
     </>
   )
 }
 
-/** ปุ่มท้ายแถวในรายการ `name` คือชื่อเรื่องที่คนใช้โปรแกรมอ่านหน้าจอได้ยิน */
+/** The button at the end of a list row. `name` is the title that screen reader users hear. */
 export function StatusToggle({ status, name, onChange }: StatusProps & { name: string }) {
   const isOpen = status === 'open'
   const change = (event: MouseEvent<HTMLElement>) => {
@@ -52,13 +52,9 @@ export function StatusToggle({ status, name, onChange }: StatusProps & { name: s
     onChange(isOpen ? 'resolved' : 'open')
   }
   return (
-    <Button
-      variant="outline"
-      aria-label={isOpen ? `ปิดเรื่อง ${name} ทำเครื่องหมายว่าแก้แล้ว` : `เปิดใหม่ ${name}`}
-      onClick={change}
-    >
+    <Button variant="outline" aria-label={isOpen ? `Resolve ${name}` : `Reopen ${name}`} onClick={change}>
       {isOpen ? <Check aria-hidden /> : <RotateCcw aria-hidden />}
-      {isOpen ? 'ปิดเรื่อง' : 'เปิดใหม่'}
+      {isOpen ? 'Resolve' : 'Reopen'}
     </Button>
   )
 }

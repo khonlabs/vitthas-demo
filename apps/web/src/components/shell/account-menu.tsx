@@ -18,7 +18,9 @@ export function AccountMenu() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton className="h-9" aria-label={`บัญชี ${user.name}`} />}>
+          <DropdownMenuTrigger
+            render={<SidebarMenuButton className="h-9" aria-label={`Account: ${user.name}`} />}
+          >
             <CircleUser aria-hidden />
             <span className="truncate">{user.name}</span>
           </DropdownMenuTrigger>
@@ -28,10 +30,10 @@ export function AccountMenu() {
               className="h-9"
               render={<Link to="/settings/account" onClick={() => setOpenMobile(false)} />}
             >
-              <UserCog aria-hidden /> บัญชีของฉัน
+              <UserCog aria-hidden /> My account
             </DropdownMenuItem>
             <DropdownMenuItem className="h-9" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-              <LogOut aria-hidden /> ออกจากระบบ
+              <LogOut aria-hidden /> Sign out
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

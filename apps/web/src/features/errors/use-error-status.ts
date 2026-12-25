@@ -2,7 +2,7 @@ import type { ErrorDetail, ErrorGroup } from '@vitthas/contracts'
 import { api } from '~/lib/api'
 import { useStatusChange } from '~/lib/use-status-change'
 
-/** หน้ารายการและหน้ารายละเอียดเก็บข้อมูลคนละรูปแบบ แต่ใช้สถานะเดียวกัน */
+/** The list and the detail page store different shapes but share one status. */
 export const useErrorStatus = () =>
   useStatusChange<ErrorGroup>({
     kind: 'errors',

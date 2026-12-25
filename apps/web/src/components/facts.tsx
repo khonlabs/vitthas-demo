@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** ข้อเท็จจริงสำคัญไม่กี่ข้อที่ต้องเห็นก่อนรายละเอียด */
+/** The few key facts to see before the details. */
 export const Facts = ({ children }: { children: ReactNode }) => (
   <dl className="grid grid-cols-2 gap-x-8 gap-y-5 lg:grid-cols-4">{children}</dl>
 )

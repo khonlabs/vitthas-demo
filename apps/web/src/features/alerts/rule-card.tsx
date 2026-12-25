@@ -37,13 +37,13 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           <div className="flex items-center gap-1">
             <Switch
               checked={rule.enabled}
-              aria-label={`เปิดใช้กฎ ${rule.name}`}
+              aria-label={`Turn on ${rule.name}`}
               onCheckedChange={(enabled) => toggle.mutate({ id: rule.id, enabled })}
             />
             <RuleSheet
               rule={rule}
               trigger={
-                <Button variant="ghost" size="icon-lg" aria-label={`แก้กฎ ${rule.name}`}>
+                <Button variant="ghost" size="icon-lg" aria-label={`Edit ${rule.name}`}>
                   <Pencil className="text-muted-foreground" aria-hidden />
                 </Button>
               }
@@ -56,9 +56,9 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           {route ? (
             <RouteName method={route.method} path={route.path} />
           ) : rule.routeId ? (
-            'ไม่มีคำขอของ route นี้แล้ว'
+            'This route has no requests anymore'
           ) : (
-            'ทุก route'
+            'All routes'
           )}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] break-all text-muted-foreground">
@@ -70,8 +70,8 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           <RuleStatus rule={rule} />
           <span className="text-[13px] text-muted-foreground tabular-nums">
             {rule.current === null
-              ? 'คำขอในช่วงนี้น้อยเกินไป'
-              : `ล่าสุด ${formatAlertValue(rule.metric, rule.current)}`}
+              ? 'Too few requests in this window'
+              : `Now ${formatAlertValue(rule.metric, rule.current)}`}
           </span>
         </div>
       </div>
@@ -86,16 +86,16 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
 }
 
 function RuleStatus({ rule }: { rule: AlertRule }) {
-  if (!rule.enabled) return <ToneBadge tone="neutral">ปิดอยู่</ToneBadge>
-  if (rule.firing) return <ToneBadge tone="critical">กำลังแจ้งเตือน</ToneBadge>
-  // ไม่มีข้อมูลไม่ได้แปลว่าปกติ แอปอาจหยุดส่งข้อมูลไปแล้ว
-  if (rule.current === null) return <ToneBadge tone="neutral">ยังประเมินไม่ได้</ToneBadge>
-  return <ToneBadge tone="good">ปกติ</ToneBadge>
+  if (!rule.enabled) return <ToneBadge tone="neutral">Off</ToneBadge>
+  if (rule.firing) return <ToneBadge tone="critical">Firing</ToneBadge>
+  // No data doesn't mean all is well. The app may have stopped sending.
+  if (rule.current === null) return <ToneBadge tone="neutral">Not enough data</ToneBadge>
+  return <ToneBadge tone="good">OK</ToneBadge>
 }
 
-const EVENTS = { firing: 'แจ้งเตือน', recovered: 'แจ้งว่าหายแล้ว' }
+const EVENTS = { firing: 'alert', recovered: 'recovery message' }
 
-/** บอกเมื่อข้อความไปไม่ถึง ไม่อย่างนั้นทีมจะเข้าใจว่าระบบปกติ */
+/** Says when a message didn't arrive. Otherwise the team would think all is well. */
 function Delivery({
   delivery: { event, status, sentAt, nextAttemptAt, error },
 }: {
@@ -104,7 +104,7 @@ function Delivery({
   if (sentAt)
     return (
       <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
-        {EVENTS[event]}ล่าสุด {dateTime(sentAt)} น.
+        Last {EVENTS[event]} sent on {dateTime(sentAt)}
       </p>
     )
   if (!error) return null
@@ -115,25 +115,25 @@ function Delivery({
         status === 'failed' ? 'bg-critical-soft text-critical-ink' : 'bg-warn-soft text-warn-ink',
       )}
     >
-      ส่งข้อความ{EVENTS[event]}ไม่สำเร็จ {error}{' '}
-      {nextAttemptAt ? `จะลองใหม่เวลา ${time(nextAttemptAt)} น.` : 'ลองครบทุกครั้งแล้ว'}
+      The {EVENTS[event]} could not be sent. {error}{' '}
+      {nextAttemptAt ? `Trying again at ${time(nextAttemptAt)}.` : 'No more tries left.'}
     </p>
   )
 }
 
 function Incidents({ rule: { incidents, metric } }: { rule: AlertRule }) {
   if (!incidents.length)
-    return <p className="mt-1 text-[13px] text-muted-foreground">ไม่ได้แจ้งเตือนเลยใน 24 ชั่วโมง</p>
+    return <p className="mt-1 text-[13px] text-muted-foreground">No alerts in the last 24 hours</p>
   const rest = incidents.length - INCIDENTS_SHOWN
   return (
     <ul className="mt-1 flex flex-wrap gap-x-5 text-[13px] tabular-nums">
       {incidents.slice(0, INCIDENTS_SHOWN).map((i) => (
         <li key={i.start}>
-          {i.end ? `${dateTime(i.start)} ถึง ${time(i.end)} น.` : `ตั้งแต่ ${dateTime(i.start)} น. จนถึงตอนนี้`}{' '}
-          <span className="text-muted-foreground">สูงสุด {formatAlertValue(metric, i.peak)}</span>
+          {i.end ? `${dateTime(i.start)} to ${time(i.end)}` : `Since ${dateTime(i.start)}`}{' '}
+          <span className="text-muted-foreground">highest {formatAlertValue(metric, i.peak)}</span>
         </li>
       ))}
-      {rest > 0 && <li className="text-muted-foreground">และอีก {rest} ครั้ง</li>}
+      {rest > 0 && <li className="text-muted-foreground">and {rest} more</li>}
     </ul>
   )
 }
@@ -150,23 +150,23 @@ function DeleteRule({ rule }: { rule: AlertRule }) {
     <Dialog
       open={open}
       onOpenChange={setOpen}
-      // ลบหลังหน้าต่างปิดสนิท การ์ดจึงเลื่อนออกให้เห็นและโฟกัสไม่หายไปกับปุ่ม
+      // Delete once the dialog has closed, so the card is seen leaving and focus isn't lost with the button
       onOpenChangeComplete={(isOpen) => {
         if (!isOpen && confirmed.current) remove.mutate(rule.id)
       }}
     >
-      <DialogTrigger render={<Button variant="ghost" size="icon-lg" aria-label={`ลบกฎ ${rule.name}`} />}>
+      <DialogTrigger render={<Button variant="ghost" size="icon-lg" aria-label={`Delete ${rule.name}`} />}>
         <Trash2 className="text-muted-foreground" aria-hidden />
       </DialogTrigger>
       <DialogContent finalFocus={() => (confirmed.current ? pageHeading() : true)}>
         <DialogHeader>
-          <DialogTitle>ลบกฎ {rule.name}</DialogTitle>
-          <DialogDescription>จะไม่มีการแจ้งเตือนจากกฎนี้อีก และย้อนกลับไม่ได้</DialogDescription>
+          <DialogTitle>Delete {rule.name}?</DialogTitle>
+          <DialogDescription>This rule will stop alerting. This can't be undone.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" size="lg" />}>ยกเลิก</DialogClose>
+          <DialogClose render={<Button variant="outline" size="lg" />}>Cancel</DialogClose>
           <Button variant="destructive" size="lg" onClick={confirm}>
-            ลบกฎ
+            Delete rule
           </Button>
         </DialogFooter>
       </DialogContent>

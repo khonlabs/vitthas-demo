@@ -26,7 +26,7 @@ import { confirmDelivery, sampleNotice } from '../test-message'
 
 const AlertParamsSchema = z.object({ project: z.string(), alert: z.uuid() })
 
-/** กฎแจ้งเตือน worker เป็นคนประเมินและส่ง ที่นี่จัดการกฎและแสดงผล */
+/** Alert rules. The worker evaluates and sends them. This manages the rules and shows the results. */
 export const alerts = (context: Context) => {
   const { postgres, settings, publicUrl } = context
   return new Elysia({ name: 'alerts', prefix: '/projects/:project/alerts' })

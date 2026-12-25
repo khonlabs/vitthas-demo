@@ -31,11 +31,11 @@ import { useCurrentUser } from '~/lib/session'
 import { RuleChart } from './rule-chart'
 import { useSaveAlert } from './use-alert-mutations'
 
-/** ช่องกรอกเกณฑ์ของแต่ละค่า */
+/** The limit field for each metric. */
 const THRESHOLDS: Record<AlertMetric, { label: string; unit: string; suggested: number }> = {
-  p95: { label: 'ช้าเกิน', unit: 'ms', suggested: 300 },
-  errorRate: { label: 'ล้มเหลวเกิน', unit: '%', suggested: 5 },
-  newError: { label: 'พบอย่างน้อย', unit: 'ชนิด', suggested: 1 },
+  p95: { label: 'Slower than', unit: 'ms', suggested: 300 },
+  errorRate: { label: 'Failing more than', unit: '%', suggested: 5 },
+  newError: { label: 'At least', unit: 'errors', suggested: 1 },
 }
 
 const TARGETS: Record<AlertChannel, { label: string; type: string; placeholder: string; hint?: string }> = {
@@ -43,9 +43,9 @@ const TARGETS: Record<AlertChannel, { label: string; type: string; placeholder: 
     label: 'Webhook URL',
     type: 'url',
     placeholder: 'https://example.com/hook',
-    hint: 'วาง URL ของ Slack, Discord หรือ Google Chat ได้เลย ที่อื่นได้รับเป็น JSON',
+    hint: 'Paste a Slack, Discord or Google Chat URL. Other services receive JSON.',
   },
-  email: { label: 'อีเมลผู้รับ', type: 'email', placeholder: 'dev@example.com' },
+  email: { label: 'Send to', type: 'email', placeholder: 'dev@example.com' },
 }
 
 const INITIAL: AlertCondition & { name: string; channel: AlertChannel; target: string } = {
@@ -68,7 +68,7 @@ const valuesOf = ({ name, metric, routeId, threshold, windowMinutes, channel, ta
   target,
 })
 
-/** ฟอร์มสร้างกฎ หรือแก้กฎเดิมเมื่อมี `rule` */
+/** The form for a new rule, or for an existing one when `rule` is given. */
 export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => void }) {
   const routeSelect = useId()
   const { project } = useScope()
@@ -91,7 +91,9 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
         <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-5">
           <Preview values={values} />
           <form.AppField name="name">
-            {(field) => <field.TextField label="ชื่อกฎ" autoComplete="off" placeholder="เช่น หน้าสินค้าช้า" />}
+            {(field) => (
+              <field.TextField label="Rule name" autoComplete="off" placeholder="Slow product page" />
+            )}
           </form.AppField>
           <form.AppField
             name="metric"
@@ -100,9 +102,9 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
             }}
           >
             {(field) => (
-              <Choice label="เฝ้าดู">
+              <Choice label="Watch">
                 <Segmented
-                  label="ค่าที่เฝ้าดู"
+                  label="What to watch"
                   value={field.state.value}
                   onChange={field.handleChange}
                   options={AlertMetricSchema.options.map((value) => ({
@@ -133,9 +135,9 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
             </form.AppField>
             <form.AppField name="windowMinutes">
               {(field) => (
-                <Choice label="ในช่วง">
+                <Choice label="Over">
                   <Segmented
-                    label="ความยาวช่วง"
+                    label="Window length"
                     value={String(field.state.value)}
                     onChange={(value) => field.handleChange(ALERT_WINDOWS.find((m) => String(m) === value)!)}
                     options={ALERT_WINDOWS.map((m) => ({ value: String(m), label: minutes(m) }))}
@@ -150,14 +152,14 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
             listeners={{ onChange: () => form.setFieldValue('target', '', { dontUpdateMeta: true }) }}
           >
             {(field) => (
-              <Choice label="ส่งผ่าน">
+              <Choice label="Send by">
                 <Segmented
-                  label="ช่องทาง"
+                  label="Channel"
                   value={field.state.value}
                   onChange={field.handleChange}
                   options={[
                     { value: 'webhook', label: 'Webhook' },
-                    { value: 'email', label: 'อีเมล' },
+                    { value: 'email', label: 'Email' },
                   ]}
                 />
               </Choice>
@@ -173,17 +175,17 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
               <SendTest
                 key={values.target}
                 send={target && (() => api.testAlert(project, target))}
-                sent="ส่งแล้ว ไปดูที่ปลายทางว่าได้รับหรือไม่"
+                sent="Sent. Check that it arrived."
               />
             </>
           )}
         </div>
         <SheetFooter className="flex-row justify-end border-t px-5">
           <Button type="button" variant="ghost" size="lg" onClick={onDone}>
-            ยกเลิก
+            Cancel
           </Button>
           <Button type="submit" size="lg" focusableWhenDisabled disabled={save.isPending || emailMissing}>
-            {rule ? 'บันทึก' : 'สร้างกฎ'}
+            {rule ? 'Save' : 'Create rule'}
           </Button>
         </SheetFooter>
       </form.FormBody>
@@ -191,7 +193,7 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
   )
 }
 
-/** ลองกฎกับข้อมูลจริงย้อนหลังระหว่างกรอก จะได้รู้ก่อนบันทึกว่าเกณฑ์นี้เตือนบ่อยแค่ไหน */
+/** Runs the rule on real past data while it is being edited, so people see how often it would alert before saving. */
 function Preview({ values }: { values: AlertCondition }) {
   const { project } = useScope()
   const condition = AlertConditionSchema.safeParse(useDebounced(values)).data
@@ -199,19 +201,19 @@ function Preview({ values }: { values: AlertCondition }) {
     ...queries.alertPreview(project, condition),
     throwOnError: false,
   })
-  const count = data?.incidents.length ?? 0
+  const times = data?.incidents.length ?? 0
   return (
     <div className="rounded-xl bg-muted p-4 [--card:var(--muted)]">
       <p aria-live="polite" className="font-semibold">
         {!condition
-          ? 'กรอกเกณฑ์เพื่อดูผลย้อนหลัง'
+          ? 'Enter a limit to see how it would have done'
           : error
-            ? 'ดูผลย้อนหลังไม่ได้ในตอนนี้ แต่ยังบันทึกกฎได้'
+            ? "Can't check past data right now, but you can still save the rule"
             : !data
-              ? 'กำลังลองกับข้อมูล 24 ชั่วโมงที่ผ่านมา'
-              : count
-                ? `ถ้าใช้เกณฑ์นี้ จะแจ้งเตือน ${count} ครั้งใน 24 ชั่วโมงที่ผ่านมา`
-                : 'ถ้าใช้เกณฑ์นี้ จะไม่แจ้งเตือนเลยใน 24 ชั่วโมงที่ผ่านมา'}
+              ? 'Checking the last 24 hours'
+              : times
+                ? `This rule would have alerted ${times === 1 ? 'once' : `${times} times`} in the last 24 hours`
+                : 'This rule would not have alerted in the last 24 hours'}
       </p>
       <div className="mt-2 h-[116px]">
         {condition && data && (
@@ -228,13 +230,17 @@ function EmailMissing() {
   const { isAdmin } = useCurrentUser()
   return (
     <p className="rounded-lg bg-muted px-4 py-3 text-sm">
-      ระบบนี้ยังส่งอีเมลไม่ได้{' '}
-      {isAdmin ? <TextLink to="/settings/email">ตั้งค่าอีเมล</TextLink> : 'ให้ผู้ดูแลระบบตั้งค่าอีเมลก่อน'}
+      Vitthas can't send email yet.{' '}
+      {isAdmin ? (
+        <TextLink to="/settings/email">Set up email</TextLink>
+      ) : (
+        'Ask your admin to set up email first.'
+      )}
     </p>
   )
 }
 
-/** ช่องที่เลือกจากปุ่ม ชื่อของกลุ่มปุ่มอยู่ใน Segmented แล้ว */
+/** A field picked with buttons. The group's name is already in Segmented. */
 function Choice({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Field className="gap-1.5">

@@ -2,14 +2,14 @@ import type { Domain } from '~/lib/scale'
 
 const MIN_SHARE = 0.02
 
-/** เลื่อนหน้าต่างให้อยู่ในช่วงของคำขอเสมอ และไม่ซูมลึกเกินกว่าที่อ่านได้ */
+/** Keeps the window inside the request and never zooms in further than can be read. */
 export function clampWindow([from, to]: Domain, total: number): Domain {
   const size = Math.min(total, Math.max(total * MIN_SHARE, to - from))
   const start = Math.min(total - size, Math.max(0, from))
   return [start, start + size]
 }
 
-/** ซูมโดยให้เวลาตรง anchor (0 ถึง 1 ของหน้าต่าง) อยู่ที่เดิม */
+/** Zooms while the time at the anchor (0 to 1 of the window) stays in place. */
 export function zoomWindow([from, to]: Domain, factor: number, total: number, anchor = 0.5): Domain {
   const at = from + (to - from) * anchor
   const size = (to - from) * factor
@@ -21,7 +21,7 @@ export function panWindow([from, to]: Domain, share: number, total: number): Dom
   return clampWindow([from + shift, to + shift], total)
 }
 
-/** หน้าต่างที่พอดีกับขั้นตอนหนึ่ง เว้นขอบเล็กน้อย */
+/** A window that fits one step, with a small margin. */
 export function windowOf(start: number, duration: number, total: number): Domain {
   const margin = duration * 0.06
   return clampWindow([start - margin, start + duration + margin], total)

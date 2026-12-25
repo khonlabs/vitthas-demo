@@ -8,14 +8,14 @@ import { Section } from '~/components/page'
 import { CopyLink, LocalLinkWarning } from '~/components/share-link'
 import { Button } from '~/components/ui/button'
 import { api } from '~/lib/api'
-import { dateTime } from '~/lib/format'
+import { count, dateTime } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { ROLES } from '~/lib/roles'
 import { RoleSelect } from './role-select'
 
 const NEW_INVITE: InviteInput = { email: '', role: 'member' }
 
-/** เพิ่มอีเมลก่อนแล้วจึงได้ลิงก์ไปส่งเอง ใช้ได้ทันทีโดยไม่ต้องตั้งค่า SMTP */
+/** Add an email first, then send the link yourself. Works right away, without SMTP. */
 export function Invitations({ organization }: { organization: Organization }) {
   const queryClient = useQueryClient()
   const { data: pending } = useSuspenseQuery(queries.invitations(organization.id))
@@ -31,7 +31,7 @@ export function Invitations({ organization }: { organization: Organization }) {
     mutationFn: (invitation: Invitation) => api.revokeInvitation(organization.id, invitation.id),
     onSuccess: async (_, { email }) => {
       await refresh()
-      toast.success(`ยกเลิกคำเชิญของ ${email} แล้ว ลิงก์ที่ส่งไปใช้ไม่ได้อีก`)
+      toast.success(`Invitation for ${email} revoked. Its link no longer works.`)
     },
     onError: (error) => toast.error(error.message),
   })
@@ -43,8 +43,8 @@ export function Invitations({ organization }: { organization: Organization }) {
   })
   return (
     <Section
-      title={`เชิญคนเข้า ${organization.name}`}
-      note="เพิ่มอีเมลก่อน แล้วคัดลอกลิงก์ของคนนั้นไปส่งทางแชต เปิดลิงก์แล้วสร้างบัญชีได้เลย"
+      title={`Invite people to ${organization.name}`}
+      note="Add an email, then copy that person's link and send it in chat. They open it and create an account."
     >
       <form.AppForm>
         <form.FormBody error={create.error} className="flex flex-wrap items-start gap-3">
@@ -52,7 +52,7 @@ export function Invitations({ organization }: { organization: Organization }) {
             <form.AppField name="email">
               {(field) => (
                 <field.TextField
-                  label="อีเมลของคนที่จะเชิญ"
+                  label="Email of the person to invite"
                   type="email"
                   placeholder="friend@example.com"
                   autoComplete="off"
@@ -60,25 +60,27 @@ export function Invitations({ organization }: { organization: Organization }) {
               )}
             </form.AppField>
           </div>
-          {/* ช่องอีเมลมีป้ายอยู่ข้างบน ส่วนที่เหลือเลื่อนลงมาให้อยู่แนวเดียวกับช่องกรอก */}
+          {/* The email field has a label above it, so the rest moves down to line up with the input */}
           <div className="flex items-center gap-3 sm:mt-[1.625rem]">
             <form.Field name="role">
               {(field) => (
                 <RoleSelect
-                  label="บทบาท"
+                  label="Role"
                   value={field.state.value}
                   onChange={field.handleChange}
                   className="h-10!"
                 />
               )}
             </form.Field>
-            <form.SubmitButton className="w-auto px-5">เพิ่มอีเมล</form.SubmitButton>
+            <form.SubmitButton className="w-auto px-5">Add email</form.SubmitButton>
           </div>
         </form.FormBody>
       </form.AppForm>
       {pending.length > 0 && (
         <>
-          <h3 className="mt-6 mb-1 text-[13px] text-muted-foreground">รอเข้าร่วม {pending.length} คน</h3>
+          <h3 className="mt-6 mb-1 text-[13px] text-muted-foreground">
+            {count(pending.length, 'pending invitation')}
+          </h3>
           <ul className="divide-y border-y">
             {pending.map((invitation) => (
               <PendingInvitation
@@ -99,7 +101,7 @@ export function Invitations({ organization }: { organization: Organization }) {
 
 type PendingInvitationProps = {
   invitation: Invitation
-  /** เพิ่งเพิ่ม ขั้นต่อไปคือคัดลอกลิงก์ของคนนี้ */
+  /** Just added. The next step is to copy this person's link. */
   isNew: boolean
   onRevoke: () => void
   revoking: boolean
@@ -112,22 +114,22 @@ function PendingInvitation({ invitation, isNew, onRevoke, revoking }: PendingInv
       <div className="min-w-40 flex-1">
         <p className="truncate font-medium">{email}</p>
         <p className="text-[13px] text-muted-foreground">
-          {ROLES[role].label} ลิงก์ใช้ได้ถึง {dateTime(expiresAt)} น.
+          {ROLES[role].label}, link works until {dateTime(expiresAt)}
         </p>
       </div>
       <div className="flex items-center gap-1">
         <CopyLink
           path={`/invite/${token}`}
-          label="คัดลอกลิงก์เชิญ"
-          aria-label={`คัดลอกลิงก์เชิญของ ${email}`}
+          label="Copy invite link"
+          aria-label={`Copy invite link for ${email}`}
           size="lg"
           variant={isNew ? 'default' : 'outline'}
         />
         <Button
           variant="ghost"
           size="icon-lg"
-          title="ยกเลิกคำเชิญ"
-          aria-label={`ยกเลิกคำเชิญของ ${email}`}
+          title="Revoke invitation"
+          aria-label={`Revoke invitation for ${email}`}
           disabled={revoking}
           onClick={onRevoke}
         >

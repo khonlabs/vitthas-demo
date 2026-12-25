@@ -17,6 +17,6 @@ export const Route = createFileRoute('/_app/settings/members')({
       isOwner && queryClient.ensureQueryData(queries.invitations(id)),
     ])
   },
-  head: () => ({ meta: [{ title: 'สมาชิก | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Members | Vitthas' }] }),
   component: MembersPage,
 })

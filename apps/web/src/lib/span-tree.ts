@@ -1,13 +1,13 @@
 import { REPEATED_QUERY_MIN, type Span } from '@vitthas/contracts'
 
-type Place = { key: string; depth: number /** key ของแถวแม่ */; parent: string | null }
+type Place = { key: string; depth: number /** The key of the parent row */; parent: string | null }
 
 export type SpanRow = Place & { kind: 'span'; span: Span; hasChildren: boolean }
-/** query เดียวกันที่ถูกเรียกติดกัน ยุบเป็นแถวเดียว */
+/** The same query run one after another, folded into one row. */
 export type RepeatRow = Place & { kind: 'repeat'; spans: Span[]; start: number; end: number }
 export type Row = SpanRow | RepeatRow
 
-/** มุมมองแบบไม่มี adapter: เหลือเฉพาะ HTTP, DB แล้วต่อ span ลูกเข้ากับบรรพบุรุษที่ยังอยู่ */
+/** The view without an adapter: keep only HTTP and DB, and attach children to the nearest ancestor that is left. */
 export function withoutAdapter(spans: Span[]): Span[] {
   const byId = new Map(spans.map((s) => [s.id, s]))
   const keep = (s: Span) => s.layer === 'request' || s.layer === 'db' || s.layer === 'external'
@@ -22,7 +22,7 @@ export type NPlusOne = { key: string; spans: Span[]; statement: string; caller: 
 
 export const sumDuration = (spans: Span[]) => spans.reduce((sum, s) => sum + s.duration, 0)
 
-/** กลุ่ม query ซ้ำที่ยาวที่สุดในคำขอ */
+/** The longest group of repeated queries in the request. */
 export function findNPlusOne(spans: Span[]): NPlusOne | null {
   const groups = allRows(spans).filter((row) => row.kind === 'repeat')
   if (groups.length === 0) return null
@@ -36,7 +36,7 @@ export function findNPlusOne(spans: Span[]): NPlusOne | null {
   }
 }
 
-/** ขั้นตอนเดียวที่กินเวลาเกินเท่านี้ของคำขอถือว่าเป็นคอขวด */
+/** A single step that takes more than this share of the request is a bottleneck. */
 const BOTTLENECK_SHARE = 0.4
 
 export function findBottleneck(spans: Span[]): Span | null {
@@ -44,19 +44,19 @@ export function findBottleneck(spans: Span[]): Span | null {
   return slowest.self >= spans[0].duration * BOTTLENECK_SHARE ? slowest : null
 }
 
-/** แถวที่ผู้ใช้พับหรือกางต่างจากค่าเริ่มต้น: span กางอยู่ ส่วนกลุ่ม query ซ้ำพับอยู่ */
+/** Rows the user folded or unfolded away from the default: spans start open, groups of repeated queries start folded. */
 export type Toggled = ReadonlySet<string>
 
 export const isOpen = (row: Row, toggled: Toggled) =>
   row.kind === 'span' ? !toggled.has(row.key) : toggled.has(row.key)
 
-/** แถวที่เห็นอยู่ตามที่ผู้ใช้พับและกางไว้ */
+/** The visible rows, given what the user folded and unfolded. */
 export const toRows = (spans: Span[], toggled: Toggled) => layout(spans, (row) => isOpen(row, toggled))
 
-/** ทุกแถวที่มีได้ รวมแถวที่อยู่ในกลุ่ม */
+/** Every possible row, including the ones inside groups. */
 export const allRows = (spans: Span[]) => layout(spans, () => true)
 
-/** แถวที่ใกล้ที่สุดซึ่งยังเห็นอยู่ เมื่อแถวที่เลือกถูกพับหรือไม่มีในมุมมองนั้น จะไล่ขึ้นไปหาแถวแม่ */
+/** The nearest visible row. If the selected row is folded away or missing in this view, it walks up to a parent. */
 export function closestRow(key: string, all: Row[], visible: Row[]): Row {
   const shown = new Map(visible.map((row) => [row.key, row]))
   const byKey = new Map(all.map((row) => [row.key, row]))
@@ -98,7 +98,7 @@ function layout(spans: Span[], open: (row: Row) => boolean): Row[] {
   return rows
 }
 
-/** แบ่งลูกที่อยู่ติดกันและเป็น query เดียวกันออกเป็นช่วง */
+/** Splits children into runs of the same query. */
 function runsOf(spans: Span[]) {
   const runs: Span[][] = []
   for (const span of spans) {

@@ -1,12 +1,12 @@
 import { type ClickHouse, compiled, param } from '@vitthas/clickhouse'
 import type { SamplingPolicy, SamplingResult } from '@vitthas/contracts'
 
-/** นานพอให้ครบรอบวันของระบบที่คนใช้ไม่เท่ากันในแต่ละช่วง */
+/** Long enough for a full day, because traffic changes through the day. */
 const PREVIEW_MS = 24 * 60 * 60_000
 
 /**
- * ผลของนโยบายกับ trace ที่เกิดขึ้นจริง ใช้เกณฑ์เดียวกับ `decideSampling` ใน packages/core
- * ทำได้เพราะ `requests` มีทุกคำขอ รวมถึงของ trace ที่นโยบายเดิมไม่ได้เก็บ
+ * What a policy does to the traces that really happened, with the same logic as `decideSampling` in packages/core.
+ * This works because `requests` has every request, including those whose trace the old policy did not keep.
  */
 export async function previewSampling(
   { query }: ClickHouse,

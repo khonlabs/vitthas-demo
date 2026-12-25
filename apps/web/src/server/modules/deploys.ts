@@ -8,7 +8,7 @@ import { deployDetailOf, listDeployDetails } from '../queries/deploys'
 import { insightsOf } from '../queries/insights'
 import { windowOf } from '../queries/window'
 
-/** ผลของ deploy ต่อคำขอที่ผ่านบริการนั้น */
+/** What a deploy did to the requests that pass through its service. */
 export const deploys = (context: Context) =>
   new Elysia({ name: 'deploys', prefix: '/projects/:project' })
     .use(guards(context))

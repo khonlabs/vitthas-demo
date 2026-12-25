@@ -7,17 +7,17 @@ import { day, ms, timeSec } from '~/lib/format'
 
 type TraceListProps = {
   traces: TraceSummary[]
-  /** ซ่อนชื่อ route เมื่อทั้งรายการเป็น route เดียวกัน */
+  /** Hides the route when the whole list is about one route. */
   hideRoute?: boolean
 }
 
-/** รายการคำขอ กดแถวเพื่อเปิด trace แถบสีบอกว่าเวลาหมดไปกับชั้นไหน */
+/** A list of requests. Click a row to open its trace. The colored bar shows which layer took the time. */
 export function TraceList({ traces, hideRoute }: TraceListProps) {
   return (
     <ul className="divide-y border-y">
       {traces.map((t) => (
         <li
-          // route ที่ถูกเรียกหลายครั้งใน trace เดียวมีหลายแถว
+          // A route called several times in one trace has several rows
           key={`${t.id} ${t.ts} ${t.duration}`}
           className={cn(
             'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-2 transition-colors hover:bg-muted/60',
@@ -29,7 +29,7 @@ export function TraceList({ traces, hideRoute }: TraceListProps) {
           <Link
             to="/traces/$traceId"
             params={{ traceId: t.id }}
-            aria-label={`${t.method} ${t.path} สถานะ ${statusLabel(t)} ใช้เวลา ${ms(t.duration)} เมื่อ ${day(t.ts)} ${timeSec(t.ts)}`}
+            aria-label={`${t.method} ${t.path}, status ${statusLabel(t)}, took ${ms(t.duration)}, ${day(t.ts)} ${timeSec(t.ts)}`}
             className="row-link flex min-w-0 items-center gap-3"
           >
             <span className="w-20 shrink-0">

@@ -9,7 +9,7 @@ export const Route = createFileRoute('/_focus/invite/$token')({
       queryClient.ensureQueryData(queries.session()),
       queryClient.ensureQueryData(queries.invitation(params.token)).catch(notFoundWhenExpired),
     ]),
-  head: () => ({ meta: [{ title: 'เข้าร่วมทีม | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Join a team | Vitthas' }] }),
   component: InvitePage,
   notFoundComponent: LinkExpired,
 })

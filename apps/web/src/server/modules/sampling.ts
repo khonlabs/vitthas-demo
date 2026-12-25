@@ -9,7 +9,7 @@ import { previewSampling } from '../queries/sampling'
 
 const { samplingPolicy } = schema
 
-/** นโยบายที่ ingest ใช้ตัดสินว่าจะเก็บ trace ไหน ingest อ่านค่าใหม่เองภายใน 30 วินาที */
+/** The policy ingest uses to decide which traces to keep. It picks up changes within 30 seconds. */
 export const sampling = (context: Context) => {
   const { postgres, clickhouse } = context
   return new Elysia({ name: 'sampling', prefix: '/projects/:project/sampling' })

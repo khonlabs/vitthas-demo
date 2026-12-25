@@ -75,12 +75,19 @@ function quantitiesIn(text: string): Quantity[] {
   })
 }
 
+/** "Over 100 ms" is a fair way to say 166 ms, and "over 160 ms" too, but "over 50 ms" is not */
+function roundedDown(actual: number, { value, decimals }: Quantity) {
+  let step = 10 ** -decimals
+  while (value > 0 && value % (step * 10) === 0) step *= 10
+  return Math.floor(actual / step) * step
+}
+
 function matches(claimed: Quantity, known: Quantity) {
   if (claimed.unit !== null && claimed.unit !== known.unit) return false
   // In "from 2.1 to 4.8 s" the first number has no unit, so it is compared as written
   const actual = claimed.unit === null ? known.value : (known.value * known.scale) / claimed.scale
   if (claimed.unit === null && claimed.decimals === 0) return claimed.value === actual
-  if (claimed.atLeast && Math.floor(actual) === claimed.value) return true
+  if (claimed.atLeast && Math.abs(roundedDown(actual, claimed) - claimed.value) < 1e-9) return true
   const off = Math.abs(actual - claimed.value)
   return off <= 0.5 * 10 ** -claimed.decimals + 1e-9 && off <= actual * MAX_ROUNDING + 1e-9
 }
@@ -100,7 +107,8 @@ function mentions(facts: string, name: string) {
 function namesIn(text: string) {
   const names: string[] = []
   const take = (name: string) => {
-    names.push(name.replace(/\(\)$/, ''))
+    // Edges are already trimmed, so a call before a comma ends with only its opening bracket
+    names.push(name.replace(/\(\)?$/, ''))
     return ' '
   }
   const isQuantity = (word: string) => word.replace(QUANTITY, '').trim() === ''

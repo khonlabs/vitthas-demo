@@ -1,18 +1,18 @@
 import type { Issue } from '@vitthas/contracts'
 import { percent, signedMs } from '~/lib/format'
 
-/** ต้นเหตุแบบสั้นจากหลักฐานชิ้นที่บอกได้ตรงที่สุด ใช้ในรายการ */
+/** The cause in a few words, from the piece of evidence that says it best. For lists. */
 export function causeOf({ kind, evidence }: Issue) {
   for (const item of evidence)
     switch (item.type) {
       case 'exception':
-        // ชื่อของข้อผิดพลาดมีชนิดอยู่แล้ว
-        return kind === 'error' ? `เกิดที่ ${item.thrownIn}` : `${item.exceptionType} ที่ ${item.thrownIn}`
+        // The title of an error already has its type
+        return kind === 'error' ? `Thrown in ${item.thrownIn}` : `${item.exceptionType} in ${item.thrownIn}`
       case 'repeated_query':
         return item.statement
       case 'dependency':
-        return `การรอใช้เวลา ${percent(item.share)} ของคำขอ`
+        return `Waiting takes ${percent(item.share)} of the request`
       case 'metric':
-        if (item.metric === 'layer_time') return `ชั้น ${item.label} ${signedMs(item.after - item.before)}`
+        if (item.metric === 'layer_time') return `${item.label} layer ${signedMs(item.after - item.before)}`
     }
 }

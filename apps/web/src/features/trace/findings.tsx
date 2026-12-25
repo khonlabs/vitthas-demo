@@ -14,12 +14,12 @@ type FindingsProps = {
   nPlusOne: NPlusOne | null
   bottleneck: Span | null
   deploy: Deploy | null
-  /** มุมมองที่ไม่มี adapter บอกได้แค่อาการ ไม่รู้ชั้นหรือชื่อขั้นตอนในโค้ด */
+  /** Without the adapter only the symptom is known, not the layer or the name of the step in the code. */
   plain: boolean
   onInspect: (id: string) => void
 }
 
-/** สิ่งที่ผิดปกติในคำขอนี้ บอกก่อนให้ผู้ใช้ไล่ดูเอง */
+/** What is wrong with this request, said up front so people don't have to hunt for it. */
 export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, onInspect }: FindingsProps) {
   const hidden = plain && bottleneck !== null && !withoutAdapter([bottleneck]).length
   if (!thrower && !nPlusOne && !bottleneck && !deploy) return null
@@ -29,21 +29,21 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
         <Finding icon={CircleAlert} tone="text-critical-ink bg-critical-soft" title={thrower.error.type}>
           <p>
             {plain ? (
-              'ถ้าไม่มี adapter จะไม่รู้ว่าเกิดที่ขั้นตอนไหน'
+              "Without the adapter you can't tell which step it came from."
             ) : (
               <>
-                เกิดที่ <Code>{thrower.name}</Code> ในชั้น {thrower.layer}
+                Thrown in <Code>{thrower.name}</Code>, in the {thrower.layer} layer
               </>
             )}
           </p>
           <Actions>
             {!plain && (
               <Button variant="outline" size="sm" onClick={() => onInspect(thrower.id)}>
-                ดูจุดที่เกิดข้อผิดพลาด
+                Show where it was thrown
               </Button>
             )}
             <TextLink to="/errors/$fingerprint" params={{ fingerprint: thrower.error.fingerprint }}>
-              ดูกลุ่มข้อผิดพลาด
+              Open the error
             </TextLink>
           </Actions>
         </Finding>
@@ -52,19 +52,19 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
         <Finding
           icon={Repeat2}
           tone="text-warn-ink bg-warn-soft"
-          title={`N+1: query เดิมซ้ำ ${nPlusOne.spans.length} ครั้ง`}
+          title={`N+1: the same query ran ${nPlusOne.spans.length} times`}
         >
           <p>
-            {plain ? 'คำขอนี้' : <Code>{nPlusOne.caller.name}</Code>} ใช้เวลาไปกับ query นี้ {ms(nPlusOne.total)}{' '}
-            หรือ {percent(nPlusOne.total / trace.duration)} ของคำขอ{' '}
-            {plain ? 'แต่ถ้าไม่มี adapter จะไม่รู้ว่าโค้ดส่วนไหนเรียก' : 'ลองดึงครั้งเดียวด้วย'}
+            {plain ? 'This request' : <Code>{nPlusOne.caller.name}</Code>} spent {ms(nPlusOne.total)} on this
+            query, {percent(nPlusOne.total / trace.duration)} of the request.{' '}
+            {plain ? "Without the adapter you can't tell which code ran it." : 'Try fetching it all at once:'}
           </p>
           <CodeText className="mt-2">
             {plain ? nPlusOne.statement : batchedQuery(nPlusOne.statement)}
           </CodeText>
           <Actions>
             <Button variant="outline" size="sm" onClick={() => onInspect(nPlusOne.key)}>
-              ดู query ที่ซ้ำ
+              Show the repeated query
             </Button>
           </Actions>
         </Finding>
@@ -73,19 +73,19 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
         <Finding
           icon={Timer}
           tone="text-warn-ink bg-warn-soft"
-          title={`${percent(bottleneck.self / trace.duration)} ของเวลาอยู่ที่ขั้นตอนเดียว`}
+          title={`One step takes ${percent(bottleneck.self / trace.duration)} of the time`}
         >
           {hidden ? (
-            <p>ถ้าไม่มี adapter จะไม่เห็นว่าเป็นขั้นตอนไหน</p>
+            <p>Without the adapter you can't see which step.</p>
           ) : (
             <>
               <p>
-                <Code>{bottleneck.name}</Code> ใน {bottleneck.service}
-                {!plain && ` ชั้น ${bottleneck.layer}`} ใช้ {ms(bottleneck.self)}
+                <Code>{bottleneck.name}</Code> in {bottleneck.service}
+                {!plain && `, in the ${bottleneck.layer} layer,`} took {ms(bottleneck.self)}
               </p>
               <Actions>
                 <Button variant="outline" size="sm" onClick={() => onInspect(bottleneck.id)}>
-                  ดูขั้นตอนนี้
+                  Show this step
                 </Button>
               </Actions>
             </>
@@ -96,15 +96,15 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
         <Finding
           icon={Rocket}
           tone="bg-muted text-foreground"
-          title={`รันบน ${deploy.service} ${deploy.version}`}
+          title={`Ran on ${deploy.service} ${deploy.version}`}
         >
           <p>
-            Deploy เมื่อ {dateTime(deploy.ts)} น.
-            {deploy.author && ` โดย ${deploy.author}`} {deploy.message && <Code>{deploy.message}</Code>}
+            Deployed on {dateTime(deploy.ts)}
+            {deploy.author && ` by ${deploy.author}`} {deploy.message && <Code>{deploy.message}</Code>}
           </p>
           <Actions>
             <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>
-              เทียบก่อนและหลัง
+              Compare before and after
             </TextLink>
           </Actions>
         </Finding>

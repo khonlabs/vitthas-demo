@@ -1,5 +1,5 @@
 import { createApp } from './app'
 import { connectContext } from './context'
 
-/** แอปที่ต่อฐานข้อมูลจริง ห้าม import จากโค้ดที่รันใน browser */
+/** The app connected to real databases. Never import it from code that runs in the browser. */
 export const app = createApp(await connectContext())

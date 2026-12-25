@@ -1,14 +1,14 @@
 import { IssueStatusSchema, type Range, RangeSchema, RequestStatusSchema } from '@vitthas/contracts'
 import { z } from 'zod'
 
-/* สิ่งที่อยู่ใน URL ค่าที่อ่านไม่ออกถูกตัดทิ้งแทนที่จะทำให้หน้าพัง เพราะผู้ใช้แก้และแชร์ลิงก์เองได้ */
+/* What lives in the URL. Values that can't be read are dropped, because people edit and share links and that must not break a page. */
 
-/** ตัวกรองที่ทุกหน้าใช้ร่วมกัน `service` เป็น 'all' หรือชื่อบริการ */
+/** The filters every page shares. `service` is 'all' or a service name. */
 export type Scope = { project: string; range: Range; service: string }
 
 export const ScopeSearchSchema = z.object({
   project: z.string().optional().catch(undefined),
-  /** มีเฉพาะเมื่อองค์กรนั้นยังไม่มีโปรเจกต์ ปกติรู้ได้จากโปรเจกต์ */
+  /** Only set while the organization has no projects. Otherwise the project tells which one it is. */
   organization: z.string().optional().catch(undefined),
   range: RangeSchema.optional().catch(undefined),
   service: z.string().optional().catch(undefined),
@@ -27,7 +27,7 @@ export const RequestsSearchSchema = z.object({
   route: z.string().optional().catch(undefined),
   sort: z.enum(['recent', 'slow']).optional().catch(undefined),
   page: z.number().int().min(1).optional().catch(undefined),
-  /** พื้นที่ที่ลากเลือกบนกราฟ: ช่วงเวลาและช่วง latency */
+  /** The area dragged on the chart: a time range and a latency range. */
   from: z.number().optional().catch(undefined),
   to: z.number().optional().catch(undefined),
   min: z.number().optional().catch(undefined),
@@ -35,7 +35,7 @@ export const RequestsSearchSchema = z.object({
 })
 export type RequestsSearch = z.infer<typeof RequestsSearchSchema>
 
-/** หน้าปัญหาและหน้าข้อผิดพลาด */
+/** The issues and errors pages. */
 export const StatusSearchSchema = z.object({
   status: IssueStatusSchema.optional().catch(undefined),
 })

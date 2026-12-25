@@ -4,7 +4,7 @@ import { useUi } from '~/stores/ui'
 const load = () => import('./command-palette')
 const CommandPalette = lazy(load)
 
-/** ปุ่มลัด ⌘K ส่วนหน้าต่างค้นหาโหลดแยก และเตรียมไว้หลังหน้าแรกพร้อมใช้แล้ว */
+/** The ⌘K shortcut. The search window loads separately, once the first page is ready. */
 export function CommandMenu() {
   const open = useUi((s) => s.commandOpen)
   const setOpen = useUi((s) => s.setCommandOpen)

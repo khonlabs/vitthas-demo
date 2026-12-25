@@ -7,7 +7,7 @@ import { LayerLegend } from '~/components/layers'
 import { BackLink, PageHeader, Section } from '~/components/page'
 import { byImpact, describeChange, LayerCompare } from '~/components/route-change'
 import { EmptyState } from '~/components/states'
-import { dateTime, int, minutes, percent, signedMs } from '~/lib/format'
+import { count, dateTime, minutes, percent, signedMs } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { CompareChart } from './compare-chart'
@@ -22,31 +22,31 @@ export function DeployPage() {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/deploys">Deploy</BackLink>}
+        back={<BackLink to="/deploys">Deploys</BackLink>}
         title={headline(data)}
         note={
           <>
             <ServiceTag service={d.service} /> {d.version}
-            {d.previousVersion && ` แทน ${d.previousVersion}`} เมื่อ {dateTime(d.ts)} น.
-            {d.author && ` โดย ${d.author}`}
+            {d.previousVersion && ` replaced ${d.previousVersion}`} on {dateTime(d.ts)}
+            {d.author && ` by ${d.author}`}
           </>
         }
       />
       <Change deploy={d} />
       <Section
-        title="p95 ก่อนและหลัง"
-        note={`เทียบ ${minutes(windowMinutes)}ก่อน deploy กับ ${minutes(afterMinutes)}หลัง deploy ของทุก route ที่ผ่าน ${d.service} ถ้าคำขอน้อยจะดูไกลขึ้นถึง 24 ชั่วโมง วงโปร่งคือก่อน วงทึบคือหลัง`}
+        title="p95 before and after"
+        note={`Compares the ${minutes(windowMinutes)} before the deploy with the ${minutes(afterMinutes)} after it, for every route that passes through ${d.service}. With few requests it looks further, up to 24 hours. An open circle is before, a filled one is after.`}
       >
         {routes.length > 0 ? (
           <CompareChart routes={routes.toSorted(byImpact)} />
         ) : (
-          <EmptyState icon={Hourglass} title="ยังไม่มีคำขอที่ใช้เวอร์ชันนี้">
-            ผลจะขึ้นเองเมื่อมีคำขอเข้ามา
+          <EmptyState icon={Hourglass} title="No requests on this version yet">
+            The result shows up here when requests come in.
           </EmptyState>
         )}
       </Section>
       {retimed.length > 0 && (
-        <Section className="mt-12" title="เวลาที่เปลี่ยนอยู่ในชั้นไหน" note="เวลาเฉลี่ยต่อคำขอ">
+        <Section className="mt-12" title="Which layers changed" note="Average time per request">
           <ul className="grid gap-4 lg:grid-cols-2">
             {retimed.map((r) => (
               <LayerChange key={r.routeId} route={r} />
@@ -58,7 +58,7 @@ export function DeployPage() {
         </Section>
       )}
       {newErrors.length > 0 && (
-        <Section className="mt-12" title="ข้อผิดพลาดที่เริ่มเกิดหลัง deploy นี้">
+        <Section className="mt-12" title="Errors that started after this deploy">
           <ul className="divide-y border-y">
             {newErrors.map((e) => (
               <li
@@ -75,7 +75,7 @@ export function DeployPage() {
                   </Link>
                   <p className="font-mono text-[13px] break-words text-muted-foreground">{e.message}</p>
                 </div>
-                <span className="shrink-0 font-medium tabular-nums">{int(e.count)} ครั้ง</span>
+                <span className="shrink-0 font-medium tabular-nums">{count(e.count, 'time')}</span>
               </li>
             ))}
           </ul>
@@ -85,12 +85,13 @@ export function DeployPage() {
   )
 }
 
-/** สิ่งที่เปลี่ยนใน deploy นี้ มีเฉพาะที่ CI แจ้งมา */
+/** What changed in this deploy. Only known when CI reports it. */
 function Change({ deploy: d }: { deploy: Deploy }) {
   if (d.source === 'detected')
     return (
       <p className="mb-10 rounded-xl bg-muted px-4 py-3 text-muted-foreground">
-        ระบบเห็นเวอร์ชันนี้จาก trace เอง ให้ CI แจ้งตอน deploy แล้วจะเห็น commit และไฟล์ที่แก้ด้วย
+        Vitthas found this version in your traces. Report deploys from CI to also see the commit and the
+        changed files.
       </p>
     )
   return (
@@ -114,20 +115,20 @@ function Change({ deploy: d }: { deploy: Deploy }) {
 function headline(detail: DeployDetail) {
   const [first, ...rest] = changedRoutes(detail)
   if (!first) {
-    if (detail.newErrors.length > 0) return 'มีข้อผิดพลาดใหม่หลัง deploy นี้'
-    if (isInconclusive(detail)) return 'คำขอหลัง deploy ยังน้อยเกินสรุป'
-    return 'ไม่พบผลกระทบจาก deploy นี้'
+    if (detail.newErrors.length > 0) return 'New errors after this deploy'
+    if (isInconclusive(detail)) return 'Too few requests after this deploy to compare'
+    return 'Nothing got worse after this deploy'
   }
   const { method, path, verdict, before } = first
-  const from = verdict === 'errors' ? ` จากเดิม ${percent(before.errorRate)}` : ''
-  return `${method} ${path} ${describeChange(first)}${from}${rest.length ? ` และอีก ${rest.length} route เปลี่ยนไป` : ''}`
+  const from = verdict === 'errors' ? `, up from ${percent(before.errorRate)}` : ''
+  return `${method} ${path} is ${describeChange(first)}${from}${rest.length ? `, and ${count(rest.length, 'more route')} changed` : ''}`
 }
 
 const LayerChange = ({ route: r }: { route: RouteCompare }) => (
   <li className="rounded-xl border p-4">
     <RouteName method={r.method} path={r.path} />
     <p className="mt-1 text-[15px]">
-      ชั้น <strong className="font-semibold">{r.topLayer}</strong> {signedMs(r.topLayerDelta)}
+      <strong className="font-semibold">{r.topLayer}</strong> layer {signedMs(r.topLayerDelta)}
     </p>
     <LayerCompare route={r} className="h-4 rounded-md" />
   </li>

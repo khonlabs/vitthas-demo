@@ -15,6 +15,6 @@ export const Route = createFileRoute('/_app/requests')({
       queryClient.ensureQueryData(queries.requests(scope, search)),
       queryClient.ensureQueryData(queries.timeline(scope, search)),
     ),
-  head: () => ({ meta: [{ title: 'คำขอ | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Requests | Vitthas' }] }),
   component: RequestsPage,
 })

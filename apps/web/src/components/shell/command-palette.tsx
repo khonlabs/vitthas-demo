@@ -25,7 +25,7 @@ import { THEMES } from './theme-menu'
 
 const TRACE_ID = /^[0-9a-f]{32}$/i
 
-/** ทุกคำที่พิมพ์ต้องปรากฏจริง การเดาแบบ fuzzy ทำให้ path ที่คล้ายกันปนกันมา */
+/** Every typed word must really appear. Fuzzy matching mixes up similar paths. */
 const matches = (value: string, search: string) => {
   const text = value.toLowerCase()
   return search
@@ -43,8 +43,8 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
     <CommandDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="ค้นหา"
-      description="ค้นหาหน้า route ปัญหา ข้อผิดพลาด deploy หรือวาง trace ID"
+      title="Search"
+      description="Search pages, routes, issues, errors and deploys, or paste a trace ID"
       className="top-[18%] sm:max-w-xl"
     >
       <Palette close={() => onOpenChange(false)} />
@@ -60,7 +60,7 @@ function MatchCount() {
   const count = useCommandState((state) => state.filtered.count)
   return (
     <p role="status" className="sr-only">
-      พบ {count} รายการ
+      {count === 1 ? '1 result' : `${count} results`}
     </p>
   )
 }
@@ -85,10 +85,10 @@ function Palette({ close }: { close: () => void }) {
   const id = query.trim()
   return (
     <Command loop filter={matches}>
-      <CommandInput value={query} onValueChange={setQuery} placeholder="ค้นหา หรือวาง trace ID" />
+      <CommandInput value={query} onValueChange={setQuery} placeholder="Search or paste a trace ID" />
       <CommandList className="max-h-[min(26rem,55vh)]">
         {id.length > 1 ? (
-          <CommandGroup heading="คำขอ" forceMount>
+          <CommandGroup heading="Requests" forceMount>
             {TRACE_ID.test(id) ? (
               <CommandItem
                 forceMount
@@ -97,7 +97,7 @@ function Palette({ close }: { close: () => void }) {
                   navigate({ to: '/traces/$traceId', params: { traceId: id.toLowerCase() } }),
                 )}
               >
-                <Hash aria-hidden /> เปิด trace <span className="truncate font-mono text-[13px]">{id}</span>
+                <Hash aria-hidden /> Open trace <span className="truncate font-mono text-[13px]">{id}</span>
               </CommandItem>
             ) : (
               <CommandItem
@@ -105,14 +105,14 @@ function Palette({ close }: { close: () => void }) {
                 value={`search ${id}`}
                 onSelect={run(() => navigate({ to: '/requests', search: { q: id } }))}
               >
-                <CornerDownLeft aria-hidden /> ค้นคำขอที่มี “{id}”
+                <CornerDownLeft aria-hidden /> Find requests with “{id}”
               </CommandItem>
             )}
           </CommandGroup>
         ) : (
-          <CommandEmpty>ไม่พบสิ่งที่ตรงกับ “{query}”</CommandEmpty>
+          <CommandEmpty>Nothing matches “{query}”</CommandEmpty>
         )}
-        <CommandGroup heading="ไปที่หน้า">
+        <CommandGroup heading="Go to">
           {navFor(project).map(({ to, label, Icon }) => (
             <CommandItem key={to} value={`${label} ${to}`} onSelect={run(() => navigate({ to }))}>
               <Icon aria-hidden /> {label}
@@ -131,9 +131,9 @@ function Palette({ close }: { close: () => void }) {
             </CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="ปัญหาที่ยังไม่แก้">
+        <CommandGroup heading="Open issues">
           {issues.data
-            // ข้อผิดพลาดอยู่ในกลุ่มถัดไปแล้ว
+            // Errors have their own group below
             ?.filter(({ kind, status }) => kind !== 'error' && status === 'open')
             .map(({ id, kind, title }) => {
               const { label, Icon } = KINDS[kind]
@@ -148,7 +148,7 @@ function Palette({ close }: { close: () => void }) {
               )
             })}
         </CommandGroup>
-        <CommandGroup heading="ข้อผิดพลาด">
+        <CommandGroup heading="Errors">
           {errors.data?.map((e) => (
             <CommandItem
               key={e.fingerprint}
@@ -162,7 +162,7 @@ function Palette({ close }: { close: () => void }) {
             </CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="Deploy">
+        <CommandGroup heading="Deploys">
           {deploys.data?.map(({ deploy: d }) => (
             <CommandItem
               key={d.id}
@@ -170,11 +170,11 @@ function Palette({ close }: { close: () => void }) {
               onSelect={run(() => navigate({ to: '/deploys/$deployId', params: { deployId: d.id } }))}
             >
               <Rocket aria-hidden /> {d.service} {d.version}
-              <Aside>{time(d.ts)} น.</Aside>
+              <Aside>{time(d.ts)}</Aside>
             </CommandItem>
           ))}
         </CommandGroup>
-        <CommandGroup heading="สลับโปรเจกต์">
+        <CommandGroup heading="Switch project">
           {projects
             .filter((p) => p.slug !== slug)
             .map((p) => (
@@ -188,14 +188,10 @@ function Palette({ close }: { close: () => void }) {
               </CommandItem>
             ))}
         </CommandGroup>
-        <CommandGroup heading="ธีม">
+        <CommandGroup heading="Theme">
           {THEMES.map(({ value, label, Icon }) => (
-            <CommandItem
-              key={value}
-              value={`ธีม ${label} theme ${value}`}
-              onSelect={run(() => setTheme(value))}
-            >
-              <Icon aria-hidden /> ใช้ธีม{label}
+            <CommandItem key={value} value={`theme ${label} ${value}`} onSelect={run(() => setTheme(value))}>
+              <Icon aria-hidden /> {label} theme
             </CommandItem>
           ))}
         </CommandGroup>
@@ -204,13 +200,13 @@ function Palette({ close }: { close: () => void }) {
       <div className="flex items-center gap-4 border-t px-3 py-2 text-[13px] text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <Kbd>↑</Kbd>
-          <Kbd>↓</Kbd> เลื่อน
+          <Kbd>↓</Kbd> Move
         </span>
         <span className="flex items-center gap-1.5">
-          <Kbd>↵</Kbd> เปิด
+          <Kbd>↵</Kbd> Open
         </span>
         <span className="flex items-center gap-1.5">
-          <Kbd>esc</Kbd> ปิด
+          <Kbd>esc</Kbd> Close
         </span>
       </div>
     </Command>

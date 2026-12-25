@@ -31,7 +31,7 @@ export function RoutePage() {
       <StatRow now={route} />
       <div className="mt-8">
         <RequestChart
-          title="คำขอของ route นี้"
+          title="Requests to this route"
           scope={{ ...scope, service: 'all' }}
           filter={{ route: route.id }}
           focusRoute={route.id}
@@ -40,8 +40,8 @@ export function RoutePage() {
       </div>
       <Section
         className="mt-10"
-        title="เวลาหมดไปกับชั้นไหน"
-        note={`เฉลี่ย ${ms(totalOf(route.layers))} ต่อคำขอ รวมทุกบริการที่คำขอผ่าน`}
+        title="Where the time goes"
+        note={`${ms(totalOf(route.layers))} per request on average, across every service it passes through.`}
       >
         <LayerBar layers={route.layers} className="h-6 rounded-lg" />
         <div className="mt-2">
@@ -50,21 +50,21 @@ export function RoutePage() {
       </Section>
       <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-2">
         <Section
-          title="ช้าที่สุด"
+          title="Slowest"
           actions={
             <TextLink to="/requests" search={{ route: route.id, sort: 'slow', service: undefined }}>
-              ดูทั้งหมด
+              View all
             </TextLink>
           }
         >
           <TraceList traces={slowest} hideRoute />
         </Section>
         <Section
-          title="ล้มเหลวล่าสุด"
+          title="Latest failures"
           actions={
             failed.length > 0 && (
               <TextLink to="/requests" search={{ route: route.id, status: 'error', service: undefined }}>
-                ดูทั้งหมด
+                View all
               </TextLink>
             )
           }
@@ -72,7 +72,7 @@ export function RoutePage() {
           {failed.length ? (
             <TraceList traces={failed} hideRoute />
           ) : (
-            <EmptyState icon={CircleCheck} title="ไม่มีคำขอที่ล้มเหลวในช่วงนี้" />
+            <EmptyState icon={CircleCheck} title="No failed requests in this period" />
           )}
         </Section>
       </div>

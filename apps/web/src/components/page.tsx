@@ -3,7 +3,7 @@ import { cn } from 'cn'
 import { ChevronLeft } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 
-/** ลิงก์ในเนื้อหา ตรวจ type ของ to, params, search เหมือน Link ปกติ */
+/** A link inside text. It checks the types of to, params and search like a normal Link. */
 export const TextLink = createLink(({ className, ...props }: ComponentProps<'a'>) => (
   <a
     {...props}
@@ -72,7 +72,7 @@ export function Section({ title, note, actions, className, children, ...props }:
   )
 }
 
-/** พื้นผิวของเนื้อหาที่เป็นชิ้นเดียว เช่น ตาราง กราฟ หรือแผงรายละเอียด */
+/** The surface of a single piece of content, such as a table, a chart or a detail panel. */
 export function Panel({ className, ...props }: ComponentProps<'div'>) {
   return <div className={cn('overflow-hidden rounded-xl border bg-card', className)} {...props} />
 }

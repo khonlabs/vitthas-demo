@@ -18,10 +18,10 @@ import { isSetUp, setUp, updateProfile } from '../queries/accounts'
 import { acceptAs, acceptWithNewAccount, previewInvitation } from '../queries/invitations'
 import { createPasswordReset, passwordResetOf } from '../queries/password-reset'
 
-/** เข้าสู่ระบบ สร้างบัญชี และแก้บัญชีของตัวเอง */
+/** Signing in, creating accounts and editing your own account. */
 export const account = (context: Context) => {
   const { postgres, auth } = context
-  /** เข้าสู่ระบบให้เลย ผู้ใช้ไม่ต้องพิมพ์รหัสผ่านที่เพิ่งตั้งซ้ำ */
+  /** Signs the user in directly, so they don't retype the password they just chose. */
   const signIn = ({ headers }: Request, body: { email: string; password: string }) =>
     auth.api.signInEmail({ body, headers, asResponse: true })
 
@@ -52,7 +52,7 @@ export const account = (context: Context) => {
         await acceptAs(context, params.token, user)
         return status(204)
       })
-      // รหัสผ่านเปิดได้ทุกองค์กรที่คนนั้นอยู่ เจ้าขององค์กรหนึ่งจึงตั้งใหม่ให้ไม่ได้
+      // A password opens every organization that person is in, so the owner of one organization can't reset it
       .post(
         '/users/:user/password-reset',
         { admin: true, params: z.object({ user: z.uuid() }), response: PasswordResetLinkSchema },
@@ -70,7 +70,7 @@ export const account = (context: Context) => {
             body: { token, newPassword: password },
             asResponse: true,
           })
-          // คนอื่นใช้ลิงก์เดียวกันไปก่อนในเสี้ยววินาทีที่แล้ว
+          // Someone else used the same link a split second earlier
           if (!reset.ok) throw new LinkExpiredError()
           return signIn(request, { email, password })
         },
@@ -83,7 +83,7 @@ export const account = (context: Context) => {
         '/account/password',
         { user: true, body: ChangePasswordInputSchema },
         async ({ request, body }) => {
-          // เครื่องอื่นที่เข้าสู่ระบบค้างไว้ต้องใช้รหัสผ่านใหม่ เครื่องนี้ได้ session ใหม่ในคำตอบ
+          // Other signed-in devices need the new password. This one gets a new session in the response.
           const response = await auth.api.changePassword({
             body: { ...body, revokeOtherSessions: true },
             headers: request.headers,

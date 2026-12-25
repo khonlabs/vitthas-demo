@@ -11,7 +11,7 @@ import { ROLES } from '~/lib/roles'
 import { useSignOut } from '~/lib/use-sign-out'
 import { useSignedIn } from './use-signed-in'
 
-/** คนที่ได้รับเชิญตั้งแค่ชื่อกับรหัสผ่าน หรือกดเข้าร่วมเมื่อมีบัญชีอยู่แล้ว */
+/** People who were invited only choose a name and password, or just join if they already have an account. */
 export function InvitePage() {
   const { token } = useParams({ from: '/_focus/invite/$token' })
   const { user } = useSuspenseQuery(queries.session()).data
@@ -29,8 +29,8 @@ function Frame({ invitation, children }: { invitation: InvitationPreview; childr
   return (
     <div className="mx-auto w-full max-w-sm">
       <PageHeader
-        title={`${invitedBy ? `${invitedBy} ชวนคุณ` : 'คุณได้รับเชิญ'}เข้า ${organization.name}`}
-        note={`Vitthas บอกว่า backend พังเพราะอะไร คุณเข้าร่วมในฐานะ${label} ${can}`}
+        title={`${invitedBy ? `${invitedBy} invited you` : 'You are invited'} to ${organization.name}`}
+        note={`Vitthas shows why your backend broke. You will join as ${label.toLowerCase()} and can ${can}.`}
       />
       {children}
     </div>
@@ -56,24 +56,24 @@ function NewAccount({ token, invitation }: InviteProps) {
       <form.AppForm>
         <form.FormBody error={accept.error} className="space-y-5">
           <p>
-            <span className="block text-sm font-medium">อีเมลสำหรับเข้าสู่ระบบ</span>
+            <span className="block text-sm font-medium">Email you will sign in with</span>
             <span className="text-muted-foreground">{invitation.email}</span>
           </p>
           <input hidden type="email" autoComplete="username" value={invitation.email} readOnly />
           <form.AppField name="name">
-            {(field) => <field.TextField label="ชื่อ" autoComplete="name" autoFocus />}
+            {(field) => <field.TextField label="Name" autoComplete="name" autoFocus />}
           </form.AppField>
           <form.AppField name="password">
             {(field) => (
               <field.TextField
-                label="รหัสผ่าน"
+                label="Password"
                 type="password"
                 autoComplete="new-password"
-                hint="อย่างน้อย 10 ตัวอักษร"
+                hint="At least 10 characters"
               />
             )}
           </form.AppField>
-          <form.SubmitButton>สร้างบัญชีและเข้าร่วม</form.SubmitButton>
+          <form.SubmitButton>Create account and join</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </Frame>
@@ -82,13 +82,15 @@ function NewAccount({ token, invitation }: InviteProps) {
 
 const SignInFirst = ({ token, invitation }: InviteProps) => (
   <Frame invitation={invitation}>
-    <p className="mb-5">{invitation.email} มีบัญชีอยู่แล้ว เข้าสู่ระบบก่อน แล้วจะกลับมาหน้านี้เพื่อเข้าร่วม</p>
+    <p className="mb-5">
+      {invitation.email} already has an account. Sign in, and you will come back here to join.
+    </p>
     <Link
       to="/login"
       search={{ next: `/invite/${token}` }}
       className={buttonVariants({ size: 'lg', className: 'w-full' })}
     >
-      เข้าสู่ระบบ
+      Sign in
     </Link>
   </Frame>
 )
@@ -97,7 +99,7 @@ function Join({ token, invitation }: InviteProps) {
   const onJoined = useSignedIn()
   const join = useMutation({
     mutationFn: () => api.joinOrganization(token),
-    // มองเห็นโปรเจกต์เพิ่มขึ้น จึงเริ่มใหม่เหมือนเพิ่งเข้าสู่ระบบ
+    // More projects become visible, so start over as if just signed in
     onSuccess: () => onJoined(homeOf(invitation)),
   })
   return (
@@ -108,21 +110,21 @@ function Join({ token, invitation }: InviteProps) {
         </p>
       )}
       <Button size="lg" className="w-full" disabled={join.isPending} onClick={() => join.mutate()}>
-        เข้าร่วม {invitation.organization.name}
+        Join {invitation.organization.name}
       </Button>
     </Frame>
   )
 }
 
-/** เจ้าขององค์กรที่เปิดลองลิงก์ของคนอื่นจะเห็นหน้านี้ ลิงก์ยังไม่ถูกใช้ */
+/** What organization owners see when they open someone else's link. The link stays unused. */
 function OtherAccount({ token, invitation }: InviteProps) {
   const { user } = useSuspenseQuery(queries.session()).data
   const signOut = useSignOut(`/invite/${token}`)
   return (
     <div className="mx-auto w-full max-w-sm">
       <PageHeader
-        title={`ลิงก์นี้สำหรับ ${invitation.email}`}
-        note={`ตอนนี้คุณเข้าสู่ระบบด้วย ${user?.email} ลิงก์ยังไม่ถูกใช้ ถ้าคุณเป็นคนเชิญ ส่งลิงก์ให้คนนั้นได้เลย`}
+        title={`This link is for ${invitation.email}`}
+        note={`You are signed in as ${user?.email}. The link has not been used. If you sent the invitation, pass the link on to them.`}
       />
       <div className="flex flex-wrap items-center gap-4">
         <Button
@@ -132,9 +134,9 @@ function OtherAccount({ token, invitation }: InviteProps) {
           disabled={signOut.isPending}
           onClick={() => signOut.mutate()}
         >
-          ออกจากระบบเพื่อใช้ลิงก์นี้
+          Sign out and use this link
         </Button>
-        <TextLink to="/">กลับไปหน้าภาพรวม</TextLink>
+        <TextLink to="/">Back to overview</TextLink>
       </div>
     </div>
   )

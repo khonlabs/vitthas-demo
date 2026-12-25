@@ -15,6 +15,6 @@ export const Route = createFileRoute('/_app/projects/')({
     const organization = await loadOrganizationId(queryClient, deps)
     await awaitOnEnter(cause, queryClient.ensureQueryData(queries.projectSummaries(organization, deps.range)))
   },
-  head: () => ({ meta: [{ title: 'โปรเจกต์ทั้งหมด | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'All projects | Vitthas' }] }),
   component: ProjectsPage,
 })

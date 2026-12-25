@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-/** ค่าล่าสุดหลังหยุดเปลี่ยนไปครู่หนึ่ง ใช้กับช่องที่เปลี่ยนถี่แต่ไม่ต้องถามข้อมูลทุกครั้ง */
+/** The latest value once it stops changing for a moment. For fields that change often but don't need a request each time. */
 export function useDebounced<T>(value: T, delayMs = 150) {
   const [settled, setSettled] = useState(value)
   useEffect(() => {

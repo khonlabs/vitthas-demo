@@ -30,7 +30,7 @@
   --sidebar-border: #1c4742;
   --sidebar-brand: #6fe0cd;
 
-  /* สถานะ ใช้คู่กับไอคอนและข้อความเสมอ */
+  /* Status colors, always used with an icon and text */
   --critical: #dc3c3d;
   --critical-ink: #b3262b;
   --critical-soft: #fdeceb;
@@ -40,12 +40,12 @@
   --warn-ink: #7a5000;
   --warn-soft: #fdf1d5;
 
-  /* กราฟ */
+  /* Charts */
   --axis: #b5c3c0;
   --dot: #7b9590;
   --bar: #87a09b;
 
-  /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
+  /* One color per layer, with the same meaning on every page. Never use them for anything else. */
   --l-request: #86938f;
   --l-job: #5f7da8;
   --l-middleware: #257de0;
@@ -174,7 +174,7 @@
   }
 }
 
-/* แถวที่คลิกได้ทั้งแถว: ลิงก์หลักของแถวขยายพื้นที่คลิกด้วย ::after */
+/* Rows that are clickable as a whole: the row's main link extends its click area with ::after */
 @utility row-link {
   &::after {
     content: "";
@@ -191,7 +191,7 @@
   }
 }
 
-/* เปลี่ยนหน้า: เฉพาะเนื้อหาจางเข้าและขยับเล็กน้อย เมนูกับแถบบนอยู่นิ่ง */
+/* Page change: only the content fades in and moves slightly. The menu and top bar stay still. */
 @layer utilities {
   .page-surface {
     view-transition-name: page;

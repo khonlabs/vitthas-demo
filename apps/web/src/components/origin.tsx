@@ -3,7 +3,7 @@ import { Rocket, RotateCcw } from 'lucide-react'
 import { TextLink } from '~/components/page'
 import { dateTime, time } from '~/lib/format'
 
-/** ปัญหานี้เริ่มหรือกลับมาเมื่อไร และ deploy ไหนน่าจะเป็นต้นเหตุ */
+/** When this issue started or came back, and which deploy probably caused it. */
 export function Origin({
   issue: { suspectDeploy: deploy, firstSeen, reopenedAt },
 }: {
@@ -16,12 +16,12 @@ export function Origin({
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {reopenedAt
-          ? `เคยแก้แล้วแต่กลับมาเกิดอีกเมื่อ ${dateTime(reopenedAt)} น.`
-          : `พบครั้งแรก ${dateTime(firstSeen)} น.`}
+          ? `Resolved before, but it came back on ${dateTime(reopenedAt)}`
+          : `First seen on ${dateTime(firstSeen)}`}
         {deploy && (
           <>
             {' '}
-            หลัง deploy{' '}
+            after{' '}
             <TextLink
               to="/deploys/$deployId"
               params={{ deployId: deploy.id }}
@@ -29,7 +29,8 @@ export function Origin({
             >
               {deploy.service} {deploy.version}
             </TextLink>{' '}
-            เวลา {time(deploy.ts)} น.{!reopenedAt && ' และไม่เคยพบก่อนหน้านั้น'}
+            was deployed at {time(deploy.ts)}
+            {!reopenedAt && ', and never before that'}.
           </>
         )}
       </span>

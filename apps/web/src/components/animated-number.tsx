@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import { useReducedMotion } from '~/hooks/use-reduced-motion'
 import { tween } from '~/lib/tween'
 
-/** ตัวเลขที่วิ่งจากค่าเดิมไปค่าใหม่เมื่อเปลี่ยนตัวกรอง */
+/** A number that runs from its old value to the new one when a filter changes. */
 export function AnimatedNumber({ value, format }: { value: number; format: (n: number) => string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const shown = useRef(value)
@@ -15,7 +15,7 @@ export function AnimatedNumber({ value, format }: { value: number; format: (n: n
       if (ref.current) ref.current.textContent = format(shown.current)
     }
     if (still) return show(1)
-    // เริ่มจากค่าเดิมตั้งแต่เฟรมแรก ก่อนที่เบราว์เซอร์จะวาดค่าใหม่
+    // Start at the old value from the first frame, before the browser paints the new one
     show(0)
     return tween(500, show)
   }, [value, format, still])

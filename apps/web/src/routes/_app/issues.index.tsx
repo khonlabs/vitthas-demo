@@ -11,6 +11,6 @@ export const Route = createFileRoute('/_app/issues/')({
   loaderDeps: ({ search }) => scopeOf(search),
   loader: ({ context, deps, cause }) =>
     awaitOnEnter(cause, context.queryClient.ensureQueryData(queries.issues(deps.project, deps.service))),
-  head: () => ({ meta: [{ title: 'ปัญหา | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Issues | Vitthas' }] }),
   component: IssuesPage,
 })

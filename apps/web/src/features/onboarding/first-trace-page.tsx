@@ -8,10 +8,10 @@ import { queries } from '~/lib/queries'
 import { useProject } from '~/lib/scope'
 import { FirstConnection } from './first-connection'
 
-/** แสดงแทนทุกหน้าที่ต้องมีข้อมูล จนกว่าโปรเจกต์จะได้รับ trace แรก */
+/** Replaces every page that needs data until the project receives its first trace. */
 export function FirstTracePage() {
   const project = useProject()
-  // key ที่เพิ่งสร้างเป็นของแต่ละโปรเจกต์
+  // The new key belongs to one project
   return <WaitingProject key={project.id} project={project} />
 }
 
@@ -20,12 +20,15 @@ function WaitingProject({ project: { name, slug, organizationId } }: { project: 
   const createKey = useCreateApiKey(slug)
   const create = () =>
     createKey.mutate(
-      { name: `คีย์ที่ ${data.apiKeys.length + 1}` },
+      { name: `Key ${data.apiKeys.length + 1}` },
       { onError: (error) => toast.error(error.message) },
     )
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <PageHeader title={`${name} ยังไม่มีข้อมูล`} note="ต่อแอปตามขั้นตอนนี้ แล้วทุกหน้าจะเริ่มใช้งานได้" />
+      <PageHeader
+        title={`${name} has no data yet`}
+        note="Follow these steps to connect your app. Every page fills up from there."
+      />
       <FirstConnection
         organizationId={organizationId}
         project={slug}
@@ -34,9 +37,9 @@ function WaitingProject({ project: { name, slug, organizationId } }: { project: 
         keyHelp={
           !createKey.data && (
             <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px]">
-              ไม่ได้เก็บ API key ไว้
+              Lost the API key?
               <Button variant="outline" size="sm" disabled={createKey.isPending} onClick={create}>
-                สร้างใหม่แล้วใส่ให้ในไฟล์นี้
+                Create a new one in this file
               </Button>
             </p>
           )

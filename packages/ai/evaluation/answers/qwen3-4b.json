@@ -286,11 +286,310 @@
    "outputTokens": 486,
    "tookMs": 67111
   },
-  null,
-  null,
-  null,
-  null,
-  null,
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E2",
+       "E3",
+       "E4"
+      ],
+      "text": "The GET /orders endpoint slowed significantly after a deploy to version v2.14.0, with the p95 latency jumping from 58ms to 328ms and database time increasing from 26ms to 227ms. A single request ran the same query 22 times, which suggests a loop or repeated database call."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "One request executed the query SELECT * FROM order_items WHERE order_id = $1 twenty-two times, indicating inefficient or repeated database access."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The deploy changed files in src/orders/orders.service.ts and src/orders/orders.repository.ts, which are responsible for order data access and could be introducing a loop or inefficient query."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+     ],
+     "text": "The performance degradation is caused by a new implementation in the orders service that re-executes the order items query 22 times per request, leading to a massive increase in database time."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Open the trace from E4 and find where the query is being called 22 times in the code, especially in src/orders/orders.service.ts."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check the new code in src/orders/orders.repository.ts for any new query calls or loops that might be fetching order items repeatedly."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Compare the query execution plan before and after the deploy to see if the new code is scanning or joining unnecessarily."
+     }
+    ],
+    "unknowns": [
+     "Is the query being called 22 times because of a loop in the order history feature or due to a missing cache?",
+     "Are there any rate limits or client-side code changes that might be causing the same query to be repeated?",
+     "Is the query optimized for performance in the database, or is it just a simple SELECT that could be cached or batched?"
+    ]
+   },
+   "inputTokens": 738,
+   "outputTokens": 668,
+   "tookMs": 140749
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E3",
+       "E4"
+      ],
+      "text": "The new audit middleware added in v5.3.0 is now spending 117 ms per request on average, up from 1.5 ms before, and in a real trace it took 110 ms, which is almost entirely responsible for the 202 ms delay."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The p95 latency for the PATCH route increased from 36 ms to 202 ms — a 455% increase — showing a clear degradation in performance."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The deploy introduced a new middleware `RecordAuditTrail` that was not present before, which is now the only new code in the system."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E3",
+      "E4"
+     ],
+     "text": "The new audit middleware introduced in the deploy is causing the request to slow down by spending most of the time (over 100 ms) in a single step that was previously negligible."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check the `RecordAuditTrail` middleware in `app/Http/Middleware/RecordAuditTrail.php` to see if it's making a network call, querying a database, or doing heavy processing in the request lifecycle."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Look at the trace from E4 to confirm the 110 ms is spent in the audit step and not in other parts of the request flow."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Measure the time taken to execute the audit step in a real request to isolate whether it's the only bottleneck."
+     }
+    ],
+    "unknowns": [
+     "Is the audit middleware making a slow network call or hitting a database to store logs?",
+     "Are there any other performance issues in the route or service layer that could be contributing?",
+     "Is the audit trail being stored in a service that has latency under load?"
+    ]
+   },
+   "inputTokens": 712,
+   "outputTokens": 609,
+   "tookMs": 128102
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E3",
+       "E4"
+      ],
+      "text": "The deploy added a new middleware that logs booking requests, which now takes 120 ms per request in traces, and the average time in the middleware layer jumped from 1.5 ms to 126 ms, an 8,270% increase."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The overall p95 latency for POST /bookings increased from 409 ms to 548 ms, a 34% rise."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E3",
+      "E4"
+     ],
+     "text": "The new audit middleware introduced in the deploy is causing a massive delay in request processing, with each request spending 126 ms in the middleware layer, mostly due to logging that takes 120 ms per request."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1",
+       "E3"
+      ],
+      "text": "Check if the RecordAuditTrail middleware is being called on every booking request, and whether it's blocking or delaying other processing."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Look at the trace data to see if the audit logging is only happening on some requests or if it's consistently taking 120 ms."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Add a small log or performance marker in the middleware to see if it's running in a synchronous way, or if it's blocking the request."
+     }
+    ],
+    "unknowns": []
+   },
+   "inputTokens": 707,
+   "outputTokens": 342,
+   "tookMs": 57024
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E2",
+       "E3",
+       "E4"
+      ],
+      "text": "The deploy introduced a new feature to screen every transfer against a live sanctions list, and the latency spike in the external layer and in a specific sanctions lookup step strongly points to that new code being responsible for the slowdown."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "A single trace shows a 195 ms call to GET sanctions.example/v2/screen, which is now a major contributor to the delay in POST /v1/transfers."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "The time spent in the external layer jumped from 5.4 ms to 215 ms — a 3880% increase — indicating that an external call is now dominating the request duration."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+     ],
+     "text": "The new feature to screen every transfer against a live sanctions list is causing a large delay due to expensive real-time calls to the sanctions API, which now dominate the request time."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check the RiskService.java and SanctionsClient.java files in the v4.6.0 commit to find where the new screening logic is called, especially if it's called for every transfer."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Verify if the GET sanctions.example/v2/screen endpoint is being called in every transfer and whether it's being made without caching or rate limiting."
+     },
+     {
+      "evidence": [
+       "E2",
+       "E3"
+      ],
+      "text": "Add a trace or log to the new screening code to see how often it's called and whether it's only happening on specific transfer types or sizes."
+     }
+    ],
+    "unknowns": [
+     "Is the sanctions lookup being called for every transfer or only under certain conditions?",
+     "Are there any caches or rate limits in place for the sanctions API that are not being used?",
+     "Does the new code handle errors or timeouts gracefully, or does it cause retries or long waits?"
+    ]
+   },
+   "inputTokens": 733,
+   "outputTokens": 742,
+   "tookMs": 143934
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "A deploy to search-api version v1.10.0 introduced a new filter by amenities feature, changing two key files: internal/search/filter.go and internal/handler/search.go. This suggests the change might be related to the search filtering logic."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The failure rate for GET /search requests jumped from 0% to 8.4% after the deploy, which is a significant increase. This points to a regression in the search endpoint behavior after the update."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "The error occurred in the search.Filter.Apply step with a nil pointer dereference, meaning the code tried to access a field on a nil object. This is a clear sign of a bug in the filter logic, likely in the new amenity filter code."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "text": "The new amenity filter feature introduced in version v1.10.0 likely caused a nil pointer dereference in the filter logic, leading to failures in GET /search requests."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check internal/search/filter.go for any nil pointer issues when applying amenity filters, especially around initialization or when the filter input is missing."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Look at the stack trace from the runtime error to find exactly where in search.Filter.Apply the nil pointer occurs. Focus on the function that handles amenity filtering."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "Verify if the error rate is consistently tied to specific query parameters, like amenity= or missing amenities, to confirm the failure correlates with the new filter logic."
+     }
+    ],
+    "unknowns": [
+     "Is the nil pointer occurring only when amenities are not provided in the query?",
+     "Did any tests exist for the amenity filter before the deploy that would have caught this issue?",
+     "Are there any edge cases in the data model where a property might be missing that the filter assumes is present?"
+    ]
+   },
+   "inputTokens": 627,
+   "outputTokens": 529,
+   "tookMs": 168107
+  },
   null,
   null,
   null,

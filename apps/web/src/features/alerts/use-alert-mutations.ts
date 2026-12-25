@@ -5,7 +5,7 @@ import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 
-/** สร้างกฎใหม่ หรือแก้กฎเดิมเมื่อมี `id` */
+/** Creates a rule, or updates one when `id` is given. */
 export function useSaveAlert(id: string | undefined, onSaved: () => void) {
   const { project } = useScope()
   const client = useQueryClient()
@@ -14,14 +14,14 @@ export function useSaveAlert(id: string | undefined, onSaved: () => void) {
       id ? api.updateAlert(project, id, input) : api.createAlert(project, input),
     onSuccess: async (_data, input) => {
       await client.invalidateQueries({ queryKey: ['alerts', project] })
-      toast.success(id ? `บันทึกกฎ ${input.name} แล้ว` : `สร้างกฎ ${input.name} แล้ว`)
+      toast.success(id ? `Saved ${input.name}` : `Created ${input.name}`)
       onSaved()
     },
     onError: (error) => toast.error(error.message),
   })
 }
 
-/** แก้รายการทันที ถ้าบันทึกไม่ได้จึงคืนค่าเดิม */
+/** Updates the list right away and restores it if saving fails. */
 function useOptimisticRules<T>(
   save: (project: string, value: T) => Promise<unknown>,
   apply: (rules: AlertRule[], value: T) => AlertRule[],
@@ -43,7 +43,7 @@ function useOptimisticRules<T>(
       client.setQueryData(queryKey, context?.previous)
       toast.error(error.message)
     },
-    // จำนวนในเมนูเปลี่ยนตามด้วย
+    // The count in the menu changes too
     onSettled: () => client.invalidateQueries({ queryKey: ['alerts', project] }),
   })
 }
@@ -56,4 +56,4 @@ export const useToggleAlert = () =>
   )
 
 export const useDeleteAlert = () =>
-  useOptimisticRules<string>(api.deleteAlert, (rules, id) => rules.filter((r) => r.id !== id), 'ลบกฎแล้ว')
+  useOptimisticRules<string>(api.deleteAlert, (rules, id) => rules.filter((r) => r.id !== id), 'Rule deleted')

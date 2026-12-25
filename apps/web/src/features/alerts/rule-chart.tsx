@@ -6,7 +6,7 @@ import { MIN } from '~/lib/duration'
 
 type RuleChartProps = { rule: AlertCondition; series: AlertPreview['series']; height?: number }
 
-/** ค่า 24 ชั่วโมงเทียบกับเกณฑ์ ส่วนข้อผิดพลาดใหม่เป็นจำนวนนับจึงใช้แท่ง */
+/** The last 24 hours against the limit. New errors are counts, so they use bars. */
 export function RuleChart({
   rule: { metric, threshold, windowMinutes },
   series,
@@ -17,7 +17,7 @@ export function RuleChart({
       <CountChart
         buckets={series.map(({ ts, value }) => ({ ts, count: value ?? 0 }))}
         bucketMs={windowMinutes * MIN}
-        label="ข้อผิดพลาดใหม่ใน 24 ชั่วโมง"
+        label="New errors in the last 24 hours"
         height={height}
       />
     )

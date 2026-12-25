@@ -5,14 +5,14 @@ import type { Scope, ScopeSearch } from './search'
 
 const DEFAULT = { range: '6h', service: 'all' } as const
 
-/** route `_app` รับรองแล้วว่า URL ระบุโปรเจกต์เสมอ ยกเว้นในองค์กรที่ยังไม่มีโปรเจกต์ */
+/** The `_app` route makes sure the URL always names a project, except in an organization without any. */
 export const scopeOf = ({ project = '', range, service }: ScopeSearch): Scope => ({
   project,
   range: range ?? DEFAULT.range,
   service: service ?? DEFAULT.service,
 })
 
-/** ค่าที่ต้องใส่ใน URL ค่าเริ่มต้นละไว้ให้ลิงก์สั้น */
+/** What goes in the URL. Defaults are left out to keep links short. */
 export const scopeSearch = (scope: Scope): ScopeSearch => ({
   project: scope.project,
   range: scope.range === DEFAULT.range ? undefined : scope.range,
@@ -21,10 +21,10 @@ export const scopeSearch = (scope: Scope): ScopeSearch => ({
 
 export const useScope = () => scopeOf(useSearch({ from: '/_app' }))
 
-/** เปลี่ยนตัวกรองโดยอยู่หน้าเดิม พื้นที่ที่ลากเลือกและเลขหน้าเป็นของช่วงเดิม จึงล้างไปด้วย */
+/** Changes a filter on the same page. The selected area and page number belong to the old range, so they are cleared. */
 const RESET = { page: undefined, from: undefined, to: undefined, min: undefined, max: undefined }
 
-/** route ที่กรองอยู่อาจไม่ผ่านบริการที่เพิ่งเลือก */
+/** The filtered route may not pass through the service just selected. */
 const resetFor = (patch: Partial<Scope>) =>
   patch.service && patch.service !== DEFAULT.service ? { ...RESET, route: undefined } : RESET
 
@@ -39,7 +39,7 @@ export function useSetScope() {
     })
 }
 
-/** ไปที่ภาพรวมของโปรเจกต์อื่น คงช่วงเวลาไว้แต่ล้างบริการซึ่งเป็นของโปรเจกต์เดิม */
+/** Goes to another project's overview. Keeps the time range but clears the service, which belongs to the old project. */
 export function useSwitchProject() {
   const navigate = useNavigate()
   const { range } = useScope()
@@ -50,31 +50,31 @@ export function useSwitchProject() {
     })
 }
 
-/** โปรเจกต์ของทุกองค์กรที่ผู้ใช้อยู่ */
+/** The projects of every organization the user is in. */
 export const useProjects = () => useSuspenseQuery(queries.projects()).data
 
 export const useProjectsIn = (organizationId: string) =>
   useProjects().filter((project) => project.organizationId === organizationId)
 
-/** ใช้ในส่วนที่แสดงแม้องค์กรยังไม่มีโปรเจกต์ เช่น เมนู */
+/** For parts that also show in an organization without projects, such as the menu. */
 export function useProjectIfAny() {
   const { project } = useScope()
   return useProjects().find((p) => p.slug === project)
 }
 
-/** โปรเจกต์ที่กำลังดู route `_app` รับรองแล้วว่ามีอยู่จริงในทุกหน้าที่แสดงข้อมูล */
+/** The current project. The `_app` route makes sure it exists on every page that shows data. */
 export const useProject = () => useProjectIfAny()!
 
 export const useOrganizations = () => useSuspenseQuery(queries.organizations()).data
 
-/** องค์กรของโปรเจกต์ที่กำลังดู หรือองค์กรใน URL เมื่อยังไม่มีโปรเจกต์ */
+/** The organization of the current project, or the one in the URL while there is no project. */
 export function useOrganization() {
   const { organization } = useSearch({ from: '/_app' })
   const id = useProjectIfAny()?.organizationId ?? organization
   return useOrganizations().find((o) => o.id === id)!
 }
 
-/** เหมือน `useOrganization` แต่ใช้ใน loader */
+/** Like `useOrganization`, but for loaders. */
 export async function loadOrganizationId(client: QueryClient, { project, organization }: ScopeSearch) {
   const projects = await client.ensureQueryData(queries.projects())
   return projects.find((p) => p.slug === project)?.organizationId ?? organization ?? ''

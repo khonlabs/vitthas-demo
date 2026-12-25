@@ -10,9 +10,9 @@ type DeployMarkersProps = {
   height: number
 }
 
-/** เส้นเวลา deploy พร้อมป้ายที่กดไปดูผลก่อนและหลังได้ วางทับกราฟที่ใช้แกนเวลาเดียวกัน */
+/** Deploy times with labels that open the before and after comparison. Drawn over a chart with the same time axis. */
 export function DeployMarkers({ deploys, x, width, height }: DeployMarkersProps) {
-  // deploy ที่อยู่ใกล้กันจนป้ายจะชนกัน รวมเป็นป้ายเดียว
+  // Deploys so close that their labels would collide share one label
   const marks: { left: number; items: Deploy[] }[] = []
   for (const d of deploys) {
     const left = x(d.ts)
@@ -29,7 +29,7 @@ export function DeployMarkers({ deploys, x, width, height }: DeployMarkersProps)
         <Link
           to="/deploys/$deployId"
           params={{ deployId: first.id }}
-          title={[first, ...rest].map((d) => `${d.service} ${d.version} เวลา ${time(d.ts)} น.`).join('\n')}
+          title={[first, ...rest].map((d) => `${d.service} ${d.version} at ${time(d.ts)}`).join('\n')}
           className={cn(
             'pointer-events-auto absolute top-0 z-10 flex h-6 items-center bg-foreground px-2 text-xs font-medium whitespace-nowrap text-background transition-opacity hover:opacity-85',
             flip ? 'right-0 rounded-l-md' : 'left-0 rounded-r-md',

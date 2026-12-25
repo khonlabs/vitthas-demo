@@ -16,7 +16,7 @@ type CountChartProps = {
   height?: number
 }
 
-/** จำนวนครั้งที่เกิดข้อผิดพลาดตามเวลา */
+/** How many times something happened over time. */
 export function CountChart({ buckets, bucketMs, deploys = [], label, height = 190 }: CountChartProps) {
   const [ref, width] = useWidth<HTMLDivElement>(800)
   const [hover, setHover] = useState<number | null>(null)
@@ -25,7 +25,7 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
   const max = Math.max(2, niceMax(Math.max(...buckets.map((b) => b.count))))
   const x = linear([from, to], PAD.left, width - PAD.right)
   const y = linear([0, max], height - PAD.bottom, PAD.top)
-  // ข้อมูลอาจเปลี่ยนขณะชี้อยู่ ช่องเดิมจึงอาจไม่มีแล้ว
+  // The data can change under the pointer, so the hovered bar may no longer exist
   const hovered = hover === null ? undefined : buckets[hover]
   const total = buckets.reduce((s, b) => s + b.count, 0)
   return (
@@ -45,7 +45,7 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
         width={width}
         height={height}
         role="img"
-        aria-label={`${label} รวม ${int(total)} ครั้ง`}
+        aria-label={`${label}: ${int(total)} in total`}
         className="absolute inset-0 text-[12px] tabular-nums"
       >
         {[0, max / 2, max].map((v) => (
@@ -95,10 +95,10 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
       {hovered && (
         <Tip x={x.at(hovered.ts + bucketMs)} y={PAD.top + 24} width={width}>
           <p className="text-muted-foreground">
-            {day(hovered.ts)} {time(hovered.ts)}–{time(hovered.ts + bucketMs)} น.
+            {day(hovered.ts)} {time(hovered.ts)}–{time(hovered.ts + bucketMs)}
           </p>
           <p>
-            <span className="font-medium">{int(hovered.count)}</span> ครั้ง
+            <span className="font-medium">{int(hovered.count)}</span> {hovered.count === 1 ? 'time' : 'times'}
           </p>
         </Tip>
       )}

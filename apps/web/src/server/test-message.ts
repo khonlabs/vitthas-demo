@@ -3,13 +3,13 @@ import type { AlertNotice } from '@vitthas/contracts'
 import type { Context } from './context'
 import { NotDeliveredError } from './errors'
 
-/** หน้าตาเหมือนข้อความจริง ผู้ใช้จึงรู้ก่อนเกิดเหตุว่าทีมจะเห็นอะไร */
+/** Looks like a real message, so people know beforehand what their team will see. */
 export const sampleNotice = ({ slug, name }: { slug: string; name: string }): AlertNotice => ({
   event: 'firing',
   test: true,
   project: { slug, name },
   rule: {
-    name: 'ตัวอย่างการแจ้งเตือน',
+    name: 'Sample alert',
     metric: 'p95',
     routeId: null,
     route: null,
@@ -21,13 +21,13 @@ export const sampleNotice = ({ slug, name }: { slug: string; name: string }): Al
   errors: [],
 })
 
-/** รอผลการส่งทดสอบ ถ้าไม่สำเร็จให้ผู้ใช้เห็นสาเหตุเดียวกับที่ worker จะเจอ */
+/** Waits for the test to be delivered. If it fails, people see the same reason the worker would run into. */
 export async function confirmDelivery({ log }: Pick<Context, 'log'>, sending: Promise<void>) {
   try {
     await sending
   } catch (error) {
     if (!(error instanceof DeliveryError)) throw error
-    log.warn('ส่งข้อความทดสอบไม่สำเร็จ', { error })
+    log.warn('Could not send the test message', { error })
     throw new NotDeliveredError(error.message)
   }
 }

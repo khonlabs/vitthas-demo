@@ -7,7 +7,7 @@ import { adapterGuide, envFile, isLocal, type Setup, STANDARD_COMMANDS } from '.
 type ConnectGuideProps = {
   endpoint: string
   apiKey?: string
-  /** อยู่ใต้ไฟล์ .env ใช้ช่วยคนที่ไม่มี key แล้ว */
+  /** Shown under the .env file, to help people who no longer have their key. */
   keyHelp?: ReactNode
   children?: ReactNode
 }
@@ -15,22 +15,23 @@ type ConnectGuideProps = {
 const SETUPS: { value: Setup; label: string }[] = [
   { value: 'elysia', label: 'Elysia' },
   { value: 'nestjs', label: 'NestJS' },
-  { value: 'standard', label: 'อื่น ๆ' },
+  { value: 'standard', label: 'Other' },
 ]
 
-/** ขั้นตอนต่อแอปเข้ากับโปรเจกต์ `children` คือขั้นสุดท้ายที่ต่างกันไปตามหน้า */
+/** The steps to connect an app to a project. `children` is the last step, which differs per page. */
 export function ConnectGuide({ endpoint, apiKey, keyHelp, children }: ConnectGuideProps) {
   const [setup, setSetup] = useState<Setup>('elysia')
   return (
     <div className="space-y-8">
-      <Segmented label="เฟรมเวิร์กของแอป" value={setup} options={SETUPS} onChange={setSetup} />
+      <Segmented label="Your app's framework" value={setup} options={SETUPS} onChange={setSetup} />
       <ol className="space-y-8 [counter-reset:step]">
         <Step
-          title="วางค่านี้ในไฟล์ .env ของแอป"
+          title="Add this to your app's .env file"
           note={
             <>
-              {apiKey && 'API key แสดงครั้งนี้ครั้งเดียว '}
-              {isLocal(endpoint) && 'ถ้าแอปรันใน Docker ให้เปลี่ยน localhost เป็น host.docker.internal'}
+              {apiKey && 'The API key is only shown this once. '}
+              {isLocal(endpoint) &&
+                'If your app runs in Docker, use host.docker.internal instead of localhost.'}
             </>
           }
         >
@@ -48,7 +49,10 @@ function AdapterSteps({ adapter, endpoint }: { adapter: Adapter; endpoint: strin
   const { install, title, note, file, code } = adapterGuide(adapter, endpoint)
   return (
     <>
-      <Step title="ติดตั้ง SDK" note="ถ้าใช้ Node.js เปลี่ยนเป็น npm install แล้วเปิดแอปด้วย node --env-file=.env">
+      <Step
+        title="Install the SDK"
+        note="On Node.js, use npm install and start your app with node --env-file=.env."
+      >
         <CodeBlock title="Terminal" code={install} />
       </Step>
       <Step title={title} note={note}>
@@ -61,8 +65,8 @@ function AdapterSteps({ adapter, endpoint }: { adapter: Adapter; endpoint: strin
 function StandardSteps() {
   return (
     <Step
-      title="ติดตั้ง OpenTelemetry แล้วเปิดแอป"
-      note="ใช้ได้กับ Express, Koa และ hapi โดยไม่ต้องแก้โค้ด ภาษาอื่นใช้ค่าใน .env ชุดเดียวกันกับ SDK ของภาษานั้น"
+      title="Install OpenTelemetry and start your app"
+      note="Works with Express, Koa and hapi without code changes. For other languages, use the same .env values with that language's SDK."
     >
       <CodeBlock title="Terminal" code={STANDARD_COMMANDS} />
     </Step>

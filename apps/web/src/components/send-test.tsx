@@ -4,15 +4,15 @@ import { Send } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 
 type SendTestProps = {
-  /** ไม่มีเมื่อค่าที่กรอกยังใช้ส่งไม่ได้ */
+  /** Missing while the entered values can't be used to send. */
   send: (() => Promise<unknown>) | undefined
-  /** สิ่งที่ควรทำต่อเมื่อส่งแล้ว เช่น ไปดูที่ปลายทาง */
+  /** What to do next once it is sent, such as checking the destination. */
   sent: string
 }
 
 /**
- * ส่งข้อความตัวอย่างให้รู้ว่าถึงจริงก่อนเกิดเหตุ
- * ใส่ `key` ตามค่าที่ใช้ส่ง ผลของค่าเดิมจะได้ไม่ค้างหลังแก้
+ * Sends a sample message, so people know it arrives before something breaks.
+ * Set `key` from the values used to send, so an old result does not stay after an edit.
  */
 export function SendTest({ send, sent }: SendTestProps) {
   const test = useMutation({ mutationFn: send })
@@ -26,7 +26,7 @@ export function SendTest({ send, sent }: SendTestProps) {
         disabled={!send || test.isPending}
         onClick={() => test.mutate()}
       >
-        <Send aria-hidden /> {test.isPending ? 'กำลังส่ง' : 'ส่งทดสอบ'}
+        <Send aria-hidden /> {test.isPending ? 'Sending' : 'Send a test'}
       </Button>
       <p role="status" className={cn('min-w-0 text-[13px]', test.isError && 'text-destructive')}>
         {test.error?.message ?? (test.isSuccess && sent)}

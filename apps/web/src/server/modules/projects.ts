@@ -11,7 +11,7 @@ import { activityOf, listCatalog } from '../queries/catalog'
 export const projects = (context: Context) =>
   new Elysia({ name: 'projects', prefix: '/projects' })
     .use(guards(context))
-    /** โปรเจกต์ของทุกองค์กรที่ผู้ใช้อยู่ */
+    /** The projects of every organization the user is in. */
     .get('/', { user: true, response: z.array(ProjectSchema) }, async ({ user }) => {
       const [rows, catalog] = await Promise.all([
         context.postgres.query.project.findMany({
@@ -41,7 +41,7 @@ export const projects = (context: Context) =>
       },
     )
     .delete('/:project', { project: true }, async ({ project, role, status }) => {
-      // ข้อมูลของทุกคนหายไปด้วย จึงให้เจ้าของเท่านั้น ยกเว้นข้อมูลตัวอย่างที่สร้างใหม่ได้เสมอ
+      // Everyone loses the data, so only owners can do this, except for sample data, which can always be created again
       if (!project.sample && role !== 'owner') throw new OwnerOnlyError()
       await context.postgres.delete(schema.project).where(eq(schema.project.id, project.id))
       return status(204)

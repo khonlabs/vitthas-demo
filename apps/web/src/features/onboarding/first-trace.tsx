@@ -8,7 +8,7 @@ import { queries } from '~/lib/queries'
 
 const POLL_MS = 2_000
 
-/** รอ trace แรกแล้วพาไปดูทันที ผู้ใช้ไม่ต้องกดตรวจหรือโหลดหน้าใหม่เอง */
+/** Waits for the first trace and shows it right away, with nothing to click or reload. */
 export function FirstTrace({ project }: { project: string }) {
   const queryClient = useQueryClient()
   const { data, isError } = useQuery({
@@ -17,7 +17,7 @@ export function FirstTrace({ project }: { project: string }) {
     throwOnError: false,
   })
   const trace = data?.firstTrace
-  // บริการแรกของโปรเจกต์มาพร้อม trace แรก หน้าอื่นจึงต้องโหลดรายชื่อใหม่ก่อนเปิดได้
+  // A project's first service arrives with its first trace, so other pages need a fresh list before they open
   useEffect(() => {
     if (trace) void queryClient.invalidateQueries(queries.projects())
   }, [trace, queryClient])
@@ -28,10 +28,10 @@ export function FirstTrace({ project }: { project: string }) {
         <div className="flex animate-in flex-wrap items-center justify-between gap-4 fade-in slide-in-from-bottom-1">
           <div className="min-w-0">
             <p className="flex items-center gap-2 font-semibold">
-              <CircleCheck className="size-5 text-good-ink" aria-hidden /> ได้รับ trace แรกแล้ว
+              <CircleCheck className="size-5 text-good-ink" aria-hidden /> Your first trace is here
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-2 text-muted-foreground">
-              <RouteName method={trace.method} path={trace.path} /> จาก {trace.service}
+              <RouteName method={trace.method} path={trace.path} /> from {trace.service}
             </p>
           </div>
           <Link
@@ -40,13 +40,15 @@ export function FirstTrace({ project }: { project: string }) {
             search={{ project }}
             className={buttonVariants({ size: 'lg', className: 'px-4' })}
           >
-            เปิดดู trace นี้ <ArrowRight aria-hidden />
+            Open this trace <ArrowRight aria-hidden />
           </Link>
         </div>
       ) : (
         <p className="flex items-center gap-3">
           <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
-          {isError ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่' : 'กำลังรอ trace แรก หน้านี้เปลี่ยนเองเมื่อข้อมูลมาถึง'}
+          {isError
+            ? "Can't reach the server. Trying again."
+            : 'Waiting for the first trace. This page updates on its own.'}
         </p>
       )}
     </div>

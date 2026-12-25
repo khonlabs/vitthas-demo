@@ -13,9 +13,9 @@ export function ProjectSettingsPage() {
   const project = useProject()
   const { role } = useOrganization()
   return (
-    // ชื่อที่พิมพ์ค้างไว้เป็นของโปรเจกต์เดิม
+    // A half-typed name belongs to the previous project
     <div key={project.id}>
-      <PageHeader title="โปรเจกต์นี้" note="ชื่อที่ทีมเห็น และการลบโปรเจกต์" />
+      <PageHeader title="This project" note="Its name, and how to delete it." />
       <div className="space-y-14">
         <RenameProject project={project} />
         {(role === 'owner' || project.sample) && <DeleteProject project={project} />}
@@ -30,7 +30,7 @@ function RenameProject({ project }: { project: Project }) {
     mutationFn: (input: { name: string }) => api.renameProject(project.slug, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries(queries.projects())
-      toast.success('บันทึกชื่อแล้ว')
+      toast.success('Name saved')
     },
   })
   const form = useAppForm({
@@ -40,19 +40,19 @@ function RenameProject({ project }: { project: Project }) {
     onSubmit: ({ value }) => rename.mutateAsync(value).catch(() => {}),
   })
   return (
-    <Section title="ชื่อโปรเจกต์">
+    <Section title="Project name">
       <form.AppForm>
         <form.FormBody error={rename.error} className="space-y-5">
           <form.AppField name="name">
             {(field) => (
               <field.TextField
-                label="ชื่อ"
+                label="Name"
                 autoComplete="off"
-                hint={`ที่อยู่ในลิงก์ยังเป็น ${project.slug} ลิงก์ที่แชร์ไปแล้วจึงใช้ได้เหมือนเดิม`}
+                hint={`Links keep using ${project.slug}, so the ones you have shared still work.`}
               />
             )}
           </form.AppField>
-          <form.SubmitButton className="w-auto px-5">บันทึก</form.SubmitButton>
+          <form.SubmitButton className="w-auto px-5">Save</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </Section>
@@ -63,20 +63,20 @@ function DeleteProject({ project }: { project: Project }) {
   const remove = useDeleteProject(project)
   return (
     <Section
-      title="ลบโปรเจกต์"
-      note="API key กฎแจ้งเตือน ปัญหา และ trace ทั้งหมดของโปรเจกต์นี้หายไปถาวร แอปที่ยังส่งข้อมูลอยู่จะถูกปฏิเสธ"
+      title="Delete project"
+      note="All of its API keys, alert rules, issues and traces are gone for good. Apps that still send data will be rejected."
     >
       <ConfirmButton
         variant="destructive"
         size="lg"
         disabled={remove.isPending}
-        title={`ลบ ${project.name} หรือไม่`}
-        description="ข้อมูลทั้งหมดของโปรเจกต์นี้จะหายไปและกู้คืนไม่ได้"
-        action="ลบโปรเจกต์"
+        title={`Delete ${project.name}?`}
+        description="All data in this project will be deleted. This can't be undone."
+        action="Delete project"
         typeToConfirm={project.sample ? undefined : project.name}
         onConfirm={() => remove.mutate()}
       >
-        ลบโปรเจกต์
+        Delete project
       </ConfirmButton>
     </Section>
   )

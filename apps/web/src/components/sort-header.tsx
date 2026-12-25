@@ -4,7 +4,7 @@ import { TableHead } from '~/components/ui/table'
 
 type SortHeaderProps = { label: string; active: boolean; onSort: () => void; className?: string }
 
-/** หัวตารางที่กดเรียงจากมากไปน้อย */
+/** A table heading that sorts from high to low. */
 export function SortHeader({ label, active, onSort, className }: SortHeaderProps) {
   return (
     <TableHead aria-sort={active ? 'descending' : undefined} className={cn('text-right', className)}>

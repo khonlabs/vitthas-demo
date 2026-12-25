@@ -14,7 +14,7 @@ import { useCreateApiKey } from './use-create-api-key'
 type ApiKeysProps = {
   project: string
   keys: ApiKey[]
-  /** key ที่เพิ่งสร้าง ยังเห็นค่าเต็มได้จนกว่าจะออกจากหน้านี้ */
+  /** The key just created. Its full value stays visible until the user leaves this page. */
   created?: CreatedApiKey
   onCreated: (key: CreatedApiKey) => void
 }
@@ -26,7 +26,7 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
     mutationFn: (key: ApiKey) => api.revokeApiKey(project, key.id),
     onSuccess: async (_, key) => {
       await queryClient.invalidateQueries(queries.connection(project))
-      toast.success(`ยกเลิก ${key.name} แล้ว`)
+      toast.success(`Revoked ${key.name}`)
     },
     onError: (error) => toast.error(error.message),
   })
@@ -44,10 +44,13 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
       ),
   })
   return (
-    <Section title="API key" note="แยก key ตามที่ใช้งาน จะได้ยกเลิกทีละที่โดยไม่กระทบที่อื่น">
+    <Section
+      title="API keys"
+      note="Use a separate key for each place, so you can revoke one without touching the others."
+    >
       {created && (
         <div role="status" className="mb-4 rounded-xl border border-primary bg-accent/40 p-4">
-          <p className="font-medium">คัดลอก {created.name} ไว้ตอนนี้ ระบบแสดงให้เห็นครั้งเดียว</p>
+          <p className="font-medium">Copy {created.name} now. It is only shown once.</p>
           <div className="mt-2 flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{created.secret}</code>
             <CopyButton text={created.secret} />
@@ -62,16 +65,18 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
                 <p className="truncate font-medium">{key.name}</p>
                 <p className="text-[13px] text-muted-foreground">
                   <span className="font-mono">{key.prefix}…</span>{' '}
-                  {key.lastUsedAt ? `ใช้ล่าสุด ${ago(key.lastUsedAt)}` : `สร้าง ${day(key.createdAt)} ยังไม่เคยใช้`}
+                  {key.lastUsedAt
+                    ? `Last used ${ago(key.lastUsedAt)}`
+                    : `Created on ${day(key.createdAt)}, never used`}
                 </p>
               </div>
               <ConfirmButton
                 variant="ghost"
                 size="icon-lg"
-                aria-label={`ยกเลิก ${key.name}`}
-                title={`ยกเลิก ${key.name} หรือไม่`}
-                description="แอปที่ใช้ key นี้จะส่ง trace ไม่ได้ภายใน 30 วินาที และนำ key นี้กลับมาใช้อีกไม่ได้"
-                action="ยกเลิก key"
+                aria-label={`Revoke ${key.name}`}
+                title={`Revoke ${key.name}?`}
+                description="Apps with this key will stop being able to send traces within 30 seconds. A revoked key can't be used again."
+                action="Revoke key"
                 onConfirm={() => revoke.mutate(key)}
               >
                 <Trash2 aria-hidden />
@@ -84,12 +89,10 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
         <form.FormBody error={create.error} className="flex flex-wrap items-end gap-3">
           <div className="min-w-48 flex-1">
             <form.AppField name="name">
-              {(field) => (
-                <field.TextField label="สร้าง key ใหม่" placeholder="เช่น production" autoComplete="off" />
-              )}
+              {(field) => <field.TextField label="New key" placeholder="production" autoComplete="off" />}
             </form.AppField>
           </div>
-          <form.SubmitButton className="w-auto px-5">สร้าง</form.SubmitButton>
+          <form.SubmitButton className="w-auto px-5">Create</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </Section>

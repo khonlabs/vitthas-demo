@@ -24,16 +24,16 @@ export function LoginPage() {
   })
   return (
     <div className="mx-auto w-full max-w-sm">
-      <PageHeader title="เข้าสู่ระบบ" />
+      <PageHeader title="Sign in" />
       <form.AppForm>
         <form.FormBody error={signIn.error} className="space-y-5">
           <form.AppField name="email">
-            {(field) => <field.TextField label="อีเมล" type="email" autoComplete="email" autoFocus />}
+            {(field) => <field.TextField label="Email" type="email" autoComplete="email" autoFocus />}
           </form.AppField>
           <form.AppField name="password">
-            {(field) => <field.TextField label="รหัสผ่าน" type="password" autoComplete="current-password" />}
+            {(field) => <field.TextField label="Password" type="password" autoComplete="current-password" />}
           </form.AppField>
-          <form.SubmitButton>เข้าสู่ระบบ</form.SubmitButton>
+          <form.SubmitButton>Sign in</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
       <ForgotPassword />
@@ -41,15 +41,18 @@ export function LoginPage() {
   )
 }
 
-/** ไม่ต้องพึ่ง SMTP คนที่เข้าถึงเครื่องที่ติดตั้งได้คือผู้ดูแลระบบตัวจริง */
+/** Works without SMTP. Whoever can reach the server is the real admin. */
 const ForgotPassword = () => (
   <details className="mt-8 text-[15px] text-muted-foreground">
     <summary className="cursor-pointer rounded-md font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
-      ลืมรหัสผ่าน
+      Forgot your password?
     </summary>
     <div className="mt-3 space-y-3">
-      <p>ขอลิงก์ตั้งรหัสผ่านใหม่จากผู้ดูแลระบบ คือคนที่ติดตั้ง Vitthas</p>
-      <p>ถ้าคุณเป็นผู้ดูแล รันคำสั่งนี้ในโฟลเดอร์ที่ติดตั้ง แล้วเปิดหรือส่งต่อลิงก์ที่ได้</p>
+      <p>Ask your admin, the person who installed Vitthas, for a link to set a new password.</p>
+      <p>
+        If that is you, run this command in the folder where Vitthas is installed. Then open the link it
+        prints, or send it on.
+      </p>
       <CodeBlock title="Terminal" code={RESET_COMMAND} />
     </div>
   </details>

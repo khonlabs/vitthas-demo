@@ -14,7 +14,7 @@ type MinimapProps = {
   onChange: (view: Domain) => void
 }
 
-/** ภาพย่อของทั้งคำขอ ลากเพื่อซูมไปช่วงนั้น หรือลากกรอบที่ซูมอยู่เพื่อเลื่อน */
+/** A small picture of the whole request. Drag to zoom into a part, or drag the zoomed frame to move it. */
 export function Minimap({ spans, total, plain, view, onChange }: MinimapProps) {
   const [draft, setDraft] = useState<Domain | null>(null)
   const drag = useRef<{ at: number; pan: Domain | null } | null>(null)

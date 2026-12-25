@@ -8,7 +8,7 @@ import { eq } from 'drizzle-orm'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 
-/* สร้างองค์กร เชิญคน เข้าร่วม แล้วจัดการกันจนครบวงจร และคนนอกมองไม่เห็นอะไรเลย */
+/* Creates an organization, invites people, lets them join and manage each other, while outsiders see nothing. */
 
 const PASSWORD = 'correct-horse-battery'
 const OWNER = { name: 'Tak', email: 'tak@example.com', password: PASSWORD, organization: 'Backend' }
@@ -16,7 +16,7 @@ const OWNER = { name: 'Tak', email: 'tak@example.com', password: PASSWORD, organ
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let app: App
 
-/** คนหนึ่งคนที่เปิดเว็บอยู่ จำ cookie ของตัวเอง */
+/** One person with the web app open, remembering their own cookies. */
 function visitor() {
   let cookie = ''
   const send = async (method: string, path: string, body?: unknown) => {
@@ -42,9 +42,9 @@ function visitor() {
 
 const owner = visitor()
 const mali = visitor()
-/** อยู่คนละองค์กรกับสองคนแรก */
+/** In a different organization than the first two. */
 const stranger = visitor()
-/** องค์กรแรกของระบบ */
+/** The installation's first organization. */
 let backend: string
 
 const at = (who: ReturnType<typeof visitor>, organization = backend) =>
@@ -69,8 +69,8 @@ beforeAll(async () => {
 })
 afterAll(() => db.drop())
 
-describe('คำเชิญ', () => {
-  test('เพิ่มอีเมลแล้วได้ลิงก์ เพื่อนเปิดลิงก์ ตั้งชื่อกับรหัสผ่าน แล้วเข้าองค์กรได้ทันที', async () => {
+describe('invitations', () => {
+  test('adding an email gives a link, and a friend who opens it and picks a name and password is in', async () => {
     const { token } = await add('Mali@Example.com')
     expect((await mali.api().invitations({ token }).get()).data).toEqual({
       email: 'mali@example.com',
@@ -87,13 +87,13 @@ describe('คำเชิญ', () => {
     expect((await at(owner).invitations.get()).data).toEqual([])
   })
 
-  test('คัดลอกลิงก์เดิมซ้ำได้จากรายการที่รออยู่ โดยฐานข้อมูลไม่มีลิงก์', async () => {
+  test('the same link can be copied again from the pending list, although the database has no link', async () => {
     const { token } = await add('nok@example.com')
     expect((await at(owner).invitations.get()).data).toMatchObject([{ email: 'nok@example.com', token }])
     expect(JSON.stringify(await db.postgres.select().from(schema.invitation))).not.toContain(token)
   })
 
-  test('ลิงก์หนึ่งสร้างได้บัญชีเดียวแม้กดพร้อมกัน และแก้ลิงก์เองใช้ไม่ได้', async () => {
+  test('one link creates one account even when clicked twice at once, and an edited link does not work', async () => {
     const { token } = await add('nok@example.com')
     const forged = `${token.slice(0, -4)}AAAA`
     for (const invalid of [forged, 'nope'])
@@ -103,7 +103,7 @@ describe('คำเชิญ', () => {
     expect((await mali.api().invitations({ token }).get()).status).toBe(410)
   })
 
-  test('เพิ่มอีเมลเดิมซ้ำยังเป็นลิงก์เดิมที่เปลี่ยนบทบาทแล้ว และยกเลิกแล้วลิงก์ใช้ไม่ได้', async () => {
+  test('inviting the same email again keeps the link and changes the role, and a revoked link stops working', async () => {
     const [first, second] = [await add('ploy@example.com'), await add('ploy@example.com', 'owner')]
     expect(second.token).toBe(first.token)
     const { data: pending } = await at(owner).invitations.get()
@@ -112,7 +112,7 @@ describe('คำเชิญ', () => {
     expect((await mali.api().invitations({ token: first.token }).get()).status).toBe(410)
   })
 
-  test('หมดอายุแล้วใช้ไม่ได้ และเชิญคนที่อยู่ในองค์กรแล้วไม่ได้', async () => {
+  test('an expired invitation does not work, and someone already in the organization cannot be invited', async () => {
     const { token } = await add('late@example.com')
     await db.postgres
       .update(schema.invitation)
@@ -123,7 +123,7 @@ describe('คำเชิญ', () => {
     expect((await at(owner).invitations.post({ email: 'MALI@example.com', role: 'member' })).status).toBe(409)
   })
 
-  test('คนที่มีบัญชีแล้วเข้าร่วมองค์กรที่สองด้วยบัญชีเดิม และใช้ลิงก์ของคนอื่นไม่ได้', async () => {
+  test('someone with an account joins a second organization with it, and cannot use a link made for someone else', async () => {
     const { data: created } = await owner.api().organizations.post({ name: 'Side project' })
     const side = at(owner, created!.id)
     const { data: invited } = await side.invitations.post({ email: 'mali@example.com', role: 'member' })
@@ -142,8 +142,8 @@ describe('คำเชิญ', () => {
   })
 })
 
-describe('คนนอกองค์กร', () => {
-  test('มองไม่เห็นและแตะต้องอะไรในองค์กรอื่นไม่ได้ แม้รู้ชื่อโปรเจกต์', async () => {
+describe('outsiders', () => {
+  test('cannot see or touch anything in another organization, even if they know the project name', async () => {
     const { token } = await add('stranger@example.com')
     await accept(stranger, token, 'Stranger')
     const { data: own } = await stranger.api().organizations.post({ name: 'Elsewhere' })
@@ -184,13 +184,13 @@ describe('คนนอกองค์กร', () => {
     expect((await owner.api().projects({ project: 'secret' }).delete()).status).toBe(204)
   })
 
-  test('ผู้ดูแลระบบก็ไม่เห็นองค์กรที่ไม่ได้เป็นสมาชิก', async () => {
+  test('the admin cannot see an organization they are not in either', async () => {
     expect(await owner.user()).toMatchObject({ isAdmin: true })
     expect((await owner.api().projects({ project: 'mine' }).connection.get()).status).toBe(404)
     expect((await owner.api().projects.get()).data).toEqual([])
   })
 
-  test('เจ้าขององค์กรตั้งรหัสผ่านใหม่ให้สมาชิกไม่ได้ เพราะรหัสผ่านนั้นเปิดองค์กรอื่นได้ด้วย', async () => {
+  test("an owner cannot reset a member's password, because it also opens other organizations", async () => {
     const { data: own } = await stranger.api().organizations.get()
     expect(own).toMatchObject([{ name: 'Elsewhere', role: 'owner' }])
     const reset = await stranger
@@ -201,8 +201,8 @@ describe('คนนอกองค์กร', () => {
   })
 })
 
-describe('บทบาท', () => {
-  test('สมาชิกเห็นรายชื่อและสร้างโปรเจกต์ได้ แต่เชิญ เปลี่ยนบทบาท นำคนออก หรือแก้องค์กรไม่ได้', async () => {
+describe('roles', () => {
+  test('a member sees the member list and creates projects, but cannot invite, change roles, remove people or edit the organization', async () => {
     const member = await memberId(OWNER.email)
     expect((await at(mali).members.get()).data?.map(({ name }) => name)).toEqual(['Tak', 'Mali', 'Nok'])
     const refused = await Promise.all([
@@ -217,15 +217,15 @@ describe('บทบาท', () => {
     expect((await at(visitor()).members.get()).status).toBe(401)
   })
 
-  test('สมาชิกลบโปรเจกต์ขององค์กรไม่ได้ แต่ลบข้อมูลตัวอย่างและเปลี่ยนชื่อได้', async () => {
+  test('a member cannot delete a project, but can delete sample data and rename projects', async () => {
     const { data: project } = await at(mali).projects.post({ name: 'Shop' })
     const shop = mali.api().projects({ project: project!.slug })
     expect((await shop.delete()).status).toBe(403)
-    expect((await shop.patch({ name: 'ร้านใหม่' })).status).toBe(204)
-    expect((await owner.api().projects.get()).data).toMatchObject([{ slug: 'shop', name: 'ร้านใหม่' }])
+    expect((await shop.patch({ name: 'New shop' })).status).toBe(204)
+    expect((await owner.api().projects.get()).data).toMatchObject([{ slug: 'shop', name: 'New shop' }])
     expect((await owner.api().projects({ project: 'shop' }).delete()).status).toBe(204)
 
-    // กดพร้อมกันสองครั้งได้ข้อมูลตัวอย่างชุดเดียว
+    // Two clicks at once create one set of sample data
     const [one, two] = await Promise.all([1, 2].map(() => at(mali)['sample-project'].post()))
     const samples = (await owner.api().projects.get()).data!
     expect(samples).toMatchObject([{ sample: 'preparing' }])
@@ -233,7 +233,7 @@ describe('บทบาท', () => {
     expect((await mali.api().projects({ project: samples[0]!.slug }).delete()).status).toBe(204)
   })
 
-  test('องค์กรเหลือเจ้าของอย่างน้อยหนึ่งคนเสมอ แม้สองคนลดบทบาทของกันพร้อมกัน', async () => {
+  test('an organization always keeps at least one owner, even when two demote each other at once', async () => {
     const [tak, malee] = [await memberId(OWNER.email), await memberId('mali@example.com')]
     const setRole = (who: typeof owner, member: string, role: OrganizationRole) =>
       at(who).members({ member }).patch({ role })
@@ -246,7 +246,7 @@ describe('บทบาท', () => {
     const { data: members } = await at(owner).members.get()
     expect(members?.filter(({ role }) => role === 'owner')).toHaveLength(1)
 
-    // คืนบทบาทเดิมให้เทสต์ถัดไป
+    // Restore the roles for the next test
     const { organizationMember } = schema
     await db.postgres
       .update(organizationMember)
@@ -258,7 +258,7 @@ describe('บทบาท', () => {
       .where(eq(organizationMember.userId, malee))
   })
 
-  test('นำคนออกแล้วคนนั้นไม่เห็นองค์กรทันที แต่บัญชียังอยู่และเชิญกลับมาได้', async () => {
+  test('a removed member loses the organization right away, but keeps the account and can be invited back', async () => {
     const nok = visitor()
     await nok.signIn('nok@example.com')
     expect((await at(nok).members.get()).status).toBe(200)
@@ -272,7 +272,7 @@ describe('บทบาท', () => {
     expect((await at(nok).members.get()).status).toBe(200)
   })
 
-  test('สมาชิกออกจากองค์กรเองได้', async () => {
+  test('a member can leave the organization', async () => {
     const nok = visitor()
     await nok.signIn('nok@example.com')
     const { id } = (await nok.user())!
@@ -281,8 +281,8 @@ describe('บทบาท', () => {
   })
 })
 
-describe('บัญชีของตัวเอง', () => {
-  test('แก้ชื่อและอีเมลได้ แต่ใช้อีเมลของคนอื่นไม่ได้', async () => {
+describe('your own account', () => {
+  test('the name and email can be changed, but not to an email someone else uses', async () => {
     expect((await mali.api().account.patch({ name: 'Mali S.', email: 'Mali.S@example.com' })).status).toBe(
       204,
     )
@@ -290,19 +290,22 @@ describe('บัญชีของตัวเอง', () => {
     expect((await mali.api().account.patch({ name: 'Mali', email: OWNER.email })).status).toBe(409)
   })
 
-  test('เปลี่ยนรหัสผ่านแล้วเครื่องนี้ใช้ต่อได้ เครื่องอื่นต้องเข้าใหม่', async () => {
+  test('after a password change this device stays signed in and other devices have to sign in again', async () => {
     const other = visitor()
     await other.signIn('mali.s@example.com')
     const change = (currentPassword: string) =>
       mali.post('/account/password', { currentPassword, newPassword: 'brand-new-password' })
     const wrong = await change('not-the-password')
-    expect([wrong.status, await wrong.json()]).toMatchObject([400, { detail: 'รหัสผ่านปัจจุบันไม่ถูกต้อง' }])
+    expect([wrong.status, await wrong.json()]).toMatchObject([
+      400,
+      { detail: 'The current password is wrong' },
+    ])
     expect((await change(PASSWORD)).status).toBe(200)
     expect(await mali.user()).toMatchObject({ name: 'Mali S.' })
     expect(await other.user()).toBeNull()
   })
 
-  test('ลิงก์ตั้งรหัสผ่านใหม่ใช้ได้ครั้งเดียว ลิงก์ก่อนหน้าใช้ไม่ได้ และทุกเครื่องต้องเข้าใหม่', async () => {
+  test('a reset link works once, replaces the previous link and signs out every device', async () => {
     const user = await memberId('mali.s@example.com')
     const create = async () => (await owner.api().users({ user })['password-reset'].post()).data!.token
     const [old, token] = [await create(), await create()]

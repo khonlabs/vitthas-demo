@@ -4,6 +4,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { PageHeader } from '~/components/page'
 import { EmptyState } from '~/components/states'
 import { Button } from '~/components/ui/button'
+import { count } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { RuleCard } from './rule-card'
@@ -17,7 +18,7 @@ export function AlertsPage() {
     <RuleSheet
       trigger={
         <Button size="lg" className="px-3.5">
-          <Plus aria-hidden /> สร้างกฎ
+          <Plus aria-hidden /> Create rule
         </Button>
       }
     />
@@ -25,13 +26,13 @@ export function AlertsPage() {
   return (
     <>
       <PageHeader
-        title={firing ? `กำลังแจ้งเตือนอยู่ ${firing} กฎ` : 'ไม่มีกฎที่กำลังแจ้งเตือน'}
-        note="ส่งผ่าน webhook หรืออีเมลเมื่อค่าเกินเกณฑ์"
+        title={firing ? `${count(firing, 'alert')} firing` : 'No alerts firing'}
+        note="Sends a webhook or an email when a value goes above its limit."
         actions={createButton}
       />
       {data.length === 0 ? (
-        <EmptyState icon={BellRing} title="ยังไม่มีกฎการแจ้งเตือน">
-          สร้างกฎแรกเพื่อให้รู้ก่อนผู้ใช้เมื่อระบบช้าหรือล้มเหลว
+        <EmptyState icon={BellRing} title="No alert rules yet">
+          Create a rule to hear about slow or failing requests before your users do.
         </EmptyState>
       ) : (
         <ul className="grid gap-4">

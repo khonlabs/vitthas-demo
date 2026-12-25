@@ -12,12 +12,12 @@ import type {
 import { slotOf, type TimeBuckets, type Window } from './window'
 
 const PAGE_SIZE = 25
-/** มากกว่านี้ browser วาดช้าลงโดยที่ตามองไม่เห็นความต่าง */
+/** With more than this the browser gets slower and nobody can see the difference. */
 const MAX_POINTS = 20_000
 
 type Selection = RequestFilter & { service?: string }
 
-/** บริการที่ทำแต่งานเบื้องหลัง */
+/** Services that only run background jobs. */
 async function isWorker({ query }: ClickHouse, projectId: string, service: string) {
   const [row] = await query
     .table('service_versions')
@@ -29,10 +29,10 @@ async function isWorker({ query }: ClickHouse, projectId: string, service: strin
 }
 
 /**
- * คำขอที่ตรงกับตัวกรอง กราฟ ตัวเลขสรุป และรายการเริ่มจากที่นี่ทั้งหมดจึงเป็นชุดเดียวกันเสมอ
+ * The requests that match the filters. The chart, the totals and the list all start here, so they always agree.
  *
- * ปกตินับตรงจุดที่คำขอเข้าระบบ ถ้าระบุบริการหรือ route จะนับทุกครั้งที่ตัวนั้นถูกเรียก รวมที่บริการอื่นเรียกต่อมา
- * งานเบื้องหลังใช้เวลานานตามปกติและจะบังอาการช้าของ HTTP จึงเห็นเมื่อเจาะจงเลือกเท่านั้น
+ * Normally a request counts where it enters the system. With a service or route selected, every call to it counts, including calls from other services.
+ * Background jobs are slow by nature and would hide slow HTTP requests, so they only show when selected.
  */
 export async function selectRequests(
   clickhouse: ClickHouse,
@@ -95,7 +95,7 @@ export async function statsOf(rows: Rows) {
   return toStats(row)
 }
 
-/** ช่วงที่ไม่มีคำขอต้องมีแท่งด้วย ไม่อย่างนั้นกราฟจะลากเส้นข้ามช่วงที่ระบบเงียบไป */
+/** Periods without requests need a bucket too. Otherwise the chart draws a line across the silence. */
 export async function bucketsOf(rows: Rows, window: TimeBuckets): Promise<Bucket[]> {
   const found = await rows()
     .select([rawAs<number, 'slot'>(slotOf('start_time', window), 'slot'), ...STATS])
@@ -114,11 +114,11 @@ export async function bucketsOf(rows: Rows, window: TimeBuckets): Promise<Bucket
   })
 }
 
-/** เวลาเฉลี่ยต่อคำขอของแต่ละชั้น จากผลรวมของทุกคำขอ */
+/** Average time per request in each layer, from the totals of all requests. */
 export const averageLayers = (sums: Record<string, number>, requests: number): LayerTimes =>
   Object.fromEntries(Object.entries(sums).map(([layer, sum]) => [layer, sum / requests]))
 
-/** คำขอเยอะเกินกว่าจะวาดครบให้สุ่มเก็บ แต่คำขอที่ล้มเหลวและช้าที่สุดต้องอยู่ครบเพราะเป็นสิ่งที่มาหา */
+/** With too many requests to draw, keep a random sample, but always keep the failed and slowest ones, because people come to find those. */
 export async function pointsOf(rows: Rows): Promise<Points> {
   const [size] = await rows()
     .select([count('total'), quantile(0.99, 'duration_ms', 'p99')])
@@ -155,7 +155,7 @@ export async function pointsOf(rows: Rows): Promise<Points> {
   }
 }
 
-/** คอลัมน์ที่พอสำหรับสร้าง TraceSummary */
+/** The columns a TraceSummary needs. */
 export const SUMMARY = [
   'trace_id',
   epochMs('start_time', 'ts'),
@@ -230,7 +230,7 @@ export async function pageOf(
     .select([count('total')])
     .execute()
   const total = size?.total ?? 0
-  // คำขอหมดอายุระหว่างที่เปิดค้างไว้ได้ จึงพากลับมาหน้าสุดท้ายที่ยังมีอยู่
+  // Requests can expire while the page is open, so go back to the last page that still exists
   const page = Math.min(requested, Math.max(1, Math.ceil(total / PAGE_SIZE)))
   const items = await summariesOf(matching, { sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
   return { total, page, pageSize: PAGE_SIZE, items }

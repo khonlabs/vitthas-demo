@@ -6,7 +6,7 @@ import { type Database, listDeployments } from '@vitthas/postgres'
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
 
-/** ทีมมักกลับมาดู deploy ของสัปดาห์นี้ และทุกรายการต้องเทียบใหม่จาก telemetry จึงจำกัดจำนวน */
+/** Teams look back at this week's deploys, and each one is compared again from telemetry, so the number is limited. */
 const LISTED_MS = 7 * DAY
 const LISTED = 20
 
@@ -17,7 +17,7 @@ const toRouteCompare = (impact: RouteImpact): RouteCompare => {
   return { routeId, method, path, before, after, verdict, topLayer, topLayerDelta }
 }
 
-/** ผลของ deploy ต่อทุก route ที่ผ่านบริการนั้น คำนวณสดด้วยเกณฑ์เดียวกับที่ worker ใช้แจ้งปัญหา */
+/** What a deploy did to every route through its service. Computed live, with the same logic the worker uses to raise issues. */
 export async function routesAfter(
   { clickhouse, postgres }: Stores,
   projectId: string,
@@ -31,7 +31,7 @@ export async function routesAfter(
   return impacts.map(toRouteCompare)
 }
 
-/** ข้อผิดพลาดที่เริ่มเกิดหรือกลับมาเกิดหลังแต่ละ deploy */
+/** Errors that started or came back after each deploy. */
 async function newErrorsAfter(postgres: Database, projectId: string, deployIds: string[]) {
   const issues = await postgres.query.issue.findMany({
     columns: { suspectDeploymentId: true, evidence: true },

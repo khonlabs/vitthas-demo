@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { LoginPage } from '~/features/account/login-page'
 import { queries } from '~/lib/queries'
 
-/** รับเฉพาะหน้าในเว็บนี้ ลิงก์ที่ส่งต่อกันมาจึงพาผู้ใช้ไปเว็บอื่นหลังเข้าสู่ระบบไม่ได้ */
+/** Only pages on this site, so a shared link can't send people to another site after they sign in. */
 const InternalPathSchema = z.string().regex(/^\/(?![/\\])/)
 
 export const Route = createFileRoute('/_focus/login')({
@@ -13,6 +13,6 @@ export const Route = createFileRoute('/_focus/login')({
     if (needsSetup) throw redirect({ to: '/setup' })
     if (user) throw redirect({ href: search.next ?? '/' })
   },
-  head: () => ({ meta: [{ title: 'เข้าสู่ระบบ | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Sign in | Vitthas' }] }),
   component: LoginPage,
 })

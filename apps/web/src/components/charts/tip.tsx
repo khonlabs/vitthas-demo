@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 type TipProps = { x: number; y: number; width: number; children: ReactNode }
 
-/** กล่องข้อความข้างตำแหน่งที่ชี้ พลิกด้านเมื่อใกล้ขอบขวา */
+/** A box next to the pointer that flips sides near the right edge. */
 export function Tip({ x, y, width, children }: TipProps) {
   const flip = x > width - 260 && x > width / 2
   return (

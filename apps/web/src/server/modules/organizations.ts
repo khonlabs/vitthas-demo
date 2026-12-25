@@ -30,7 +30,7 @@ const { organization } = schema
 const MemberParamsSchema = z.object({ organization: z.string(), member: z.uuid() })
 const InvitationParamsSchema = z.object({ organization: z.string(), invitation: z.uuid() })
 
-/** องค์กร สมาชิก คำเชิญ และสิ่งที่สร้างใต้องค์กร */
+/** Organizations, members, invitations and what is created under an organization. */
 export const organizations = (context: Context) => {
   const { postgres } = context
   return new Elysia({ name: 'organizations', prefix: '/organizations' })
@@ -76,7 +76,7 @@ export const organizations = (context: Context) => {
       '/:organization/members/:member',
       { organization: 'member', params: MemberParamsSchema },
       async ({ organizationId, role, user, params, status }) => {
-        // ทุกคนออกเองได้ แต่นำคนอื่นออกได้เฉพาะเจ้าของ
+        // Everyone can leave, but only owners can remove others
         if (role !== 'owner' && params.member !== user.id) throw new OwnerOnlyError()
         await removeMember(postgres, { organizationId, userId: params.member })
         return status(204)

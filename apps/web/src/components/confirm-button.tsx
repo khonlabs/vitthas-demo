@@ -15,16 +15,16 @@ import { Input } from '~/components/ui/input'
 
 type ConfirmButtonProps = Omit<ComponentProps<typeof Button>, 'onClick'> & {
   title: string
-  /** ผลที่จะเกิดขึ้น เขียนให้ตัดสินใจได้โดยไม่ต้องเดา */
+  /** What will happen, clear enough to decide without guessing. */
   description: ReactNode
-  /** ข้อความบนปุ่มที่ทำจริง บอกสิ่งที่จะเกิด ไม่ใช่ "ตกลง" */
+  /** The button that does it. Names the action, never "OK". */
   action: string
-  /** ต้องพิมพ์ข้อความนี้ก่อน ใช้กับสิ่งที่ลบแล้วกู้คืนไม่ได้ */
+  /** This must be typed first. For deletions that can't be undone. */
   typeToConfirm?: string
   onConfirm: () => void
 }
 
-/** ปุ่มที่ถามก่อนทำสิ่งที่ย้อนกลับไม่ได้ */
+/** A button that asks before doing something that can't be undone. */
 export function ConfirmButton({
   title,
   description,
@@ -44,7 +44,7 @@ export function ConfirmButton({
         </DialogHeader>
         {typeToConfirm && (
           <Field className="gap-1.5">
-            <FieldLabel htmlFor="type-to-confirm">พิมพ์ {typeToConfirm} เพื่อยืนยัน</FieldLabel>
+            <FieldLabel htmlFor="type-to-confirm">Type {typeToConfirm} to confirm</FieldLabel>
             <Input
               id="type-to-confirm"
               autoComplete="off"
@@ -55,7 +55,7 @@ export function ConfirmButton({
           </Field>
         )}
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>เก็บไว้</DialogClose>
+          <DialogClose render={<Button variant="outline" />}>Keep it</DialogClose>
           <DialogClose
             render={
               <Button
