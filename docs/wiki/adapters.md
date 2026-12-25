@@ -105,7 +105,7 @@ Rules that are on purpose and not obvious from the code:
 
 - Small steps that end within 1 ms, don't fail and call nothing else are not sent. This only covers providers, fields of GraphQL, param decorators, body parsing, what Elysia does itself after the handler, opening and closing a WebSocket, and middleware without a name in NestJS. Their span is only made when something needs it, because an app has far more of these than of all other steps
 - Steps go at most 100 deep. A loop that calls itself, such as polling with `setTimeout`, puts every round inside the one before it, and would fill the memory
-- An error records its deepest cause, but the stack is joined up to the app's own code. A 4xx response the app meant to send is not an error, and neither are `RpcException`, `WsException` and `GraphQLError`
+- An error records its deepest cause, but the stack is joined up to the app's own code. What the caller got decides whether an error is one of the app: behind a 4xx it is not, even if the error itself says nothing. Elysia and Hono hold a failed step back until the answer is known for this, and the receiver [does the same](error-grouping.md) for every framework. `RpcException`, `WsException` and `GraphQLError` are no errors of the app either
 - Outside HTTP there is no status, so a message fails when an error reaches the end and no filter for that kind of error caught it
 - Express and NestJS don't say which middleware checks permissions, so we go by its name. The `layers` option corrects it
 - In an app that already sets up OpenTelemetry, the SDK only adds framework steps, and sends them where the app already sends

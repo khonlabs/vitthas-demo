@@ -103,6 +103,9 @@ export class RequestTrace {
   /** The error that a step already has. Elysia hands the same one to every error hook. */
   #recorded: unknown
   #mismatch: Error | undefined
+  /** Ends the steps that failed. What an error means is decided by `onError`, which may turn any error into a 404. */
+  #failures: ((answeredWith?: number) => void)[] = []
+  #isDone = false
 
   constructor(request: Request, findRoute: (request: Request) => Route | undefined) {
     this.#request = request
@@ -182,8 +185,17 @@ export class RequestTrace {
       if (answers?.(value)) this.#isAnswered = true
     }
     const failure = error ?? rejectionOf(value)
-    if (failure !== undefined) this.#recorded = failure
-    step.end(error !== undefined && rejects ? rejects(error) : failure, this.#idleSince)
+    if (failure === undefined) return step.end(undefined, this.#idleSince)
+    this.#recorded = failure
+    this.#fail(step, error !== undefined && rejects ? rejects(error) : failure)
+  }
+
+  /** Waits for the answer, but keeps the time that the step ended */
+  #fail(step: Step, error: unknown) {
+    const endedAt = now()
+    const end = (answeredWith?: number) => step.end(error, endedAt, answeredWith)
+    if (this.#isDone) end()
+    else this.#failures.push(end)
   }
 
   /** Work that Elysia did since the last function of the app. Only slow work is worth a step. */
@@ -204,7 +216,9 @@ export class RequestTrace {
     const invalid = invalidField(error)
     if (invalid) step?.describe({ attributes: { [FW.invalid]: invalid } })
     this.#mismatch = answerMismatch(error)
-    step?.end(this.#mismatch ?? error)
+    // This one is a mistake of the app, whatever the answer says
+    if (this.#mismatch) step?.end(this.#mismatch)
+    else if (step) this.#fail(step, error)
     this.#idleSince = now()
   }
 
@@ -222,11 +236,11 @@ export class RequestTrace {
     this.#cursor.leave()?.end()
     this.#route ??= this.#findRoute(this.#request)
     if (this.#recorded === undefined && error === undefined) this.#recordAnswer()
-    this.#span.end({
-      route: this.#route?.path,
-      status: this.#statusOf(response),
-      error: error ?? this.#mismatch,
-    })
+    const status = this.#statusOf(response)
+    this.#isDone = true
+    // An answer that says all is well does not tell what the error was, so the error itself has to
+    for (const end of this.#failures) end((status ?? 0) >= 400 ? status : undefined)
+    this.#span.end({ route: this.#route?.path, status, error: error ?? this.#mismatch })
   }
 
   #recordAnswer() {

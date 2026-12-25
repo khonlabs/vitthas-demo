@@ -20,6 +20,12 @@ const orders = traceService(
   'orders',
 )
 
+class OrderMissing extends Error {}
+/** Libraries put the status of another service on their errors */
+class BankError extends Error {
+  status = 404
+}
+
 const tenant = new AsyncLocalStorage<string>()
 
 /** Hooks without names, as most apps write them */
@@ -48,7 +54,23 @@ const app = new Elysia({
   .onAfterResponse(async function audit() {
     await wait(2)
   })
+  .onError(({ error, set }) => {
+    if (error instanceof OrderMissing) {
+      set.status = 404
+      return 'No such order'
+    }
+    if (error instanceof BankError) {
+      set.status = 502
+      return 'The bank is down'
+    }
+  })
   .get('/tenant', () => tenant.getStore())
+  .get('/order/missing', () => {
+    throw new OrderMissing('No order 7')
+  })
+  .get('/order/unpaid', async () => {
+    throw new BankError('No such account')
+  })
   .get('/feed', async function* () {
     yield sse('first')
     yield sse(await orders.next())
