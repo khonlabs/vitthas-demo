@@ -7,7 +7,7 @@ const member: RequestInit = {
   body: '{"amount":1}',
   headers: { 'content-type': 'application/json', role: 'member' },
 }
-// อ่าน body เร็วกว่า 1 ms ไม่ถูกส่ง จึงมีบ้างไม่มีบ้างตามจังหวะของเครื่อง
+// Reading the body in under 1 ms is not sent, so it may or may not appear depending on timing
 const withoutParser = (outline: string[]) => outline.filter((line) => !/^ {2}pipe \w+Parser$/.test(line))
 
 describe.each([
@@ -15,7 +15,7 @@ describe.each([
   ['node', 'Express'],
   ['bun', 'Fastify'],
   ['node', 'Fastify'],
-] as const)('แอป NestJS บน %s ที่ใช้ %s', (runtime, platform) => {
+] as const)('NestJS app on %s with %s', (runtime, platform) => {
   let bank: Bun.Server<undefined>
   let app: TracedApp
 
@@ -31,7 +31,7 @@ describe.each([
     await bank.stop(true)
   })
 
-  test.concurrent('คำขอหนึ่งครั้งเห็นทุกชั้นตามลำดับที่เดินผ่าน', async () => {
+  test.concurrent('one request shows every layer in the order it passed them', async () => {
     const { body, outline, spans } = await app.request('/orders/7/pay', member)
     expect(JSON.parse(body)).toEqual({ data: { id: 7, paid: true } })
     expect(withoutParser(outline)).toEqual([
@@ -55,14 +55,14 @@ describe.each([
     expect(spans.find((span) => span.kind === 'server')!.resource['fw.name']).toBe('nestjs')
   })
 
-  test.concurrent('guard ที่ปฏิเสธเป็นขั้นตอนสุดท้าย และไม่นับเป็นข้อผิดพลาดของแอป', async () => {
+  test.concurrent('a guard that rejects is the last step and is not an app error', async () => {
     const { status, outline, spans } = await app.request('/orders/7/pay', { method: 'POST' })
     expect(status).toBe(403)
     expect(outline.at(-1)).toBe('  guard RolesGuard')
     expect(spans.some((span) => span.failed || span.exceptions.length)).toBe(false)
   })
 
-  test.concurrent('ข้อมูลไม่ผ่านชี้ที่ pipe และบอกว่าเป็นข้อมูลส่วนไหน', async () => {
+  test.concurrent('invalid input points at the pipe and says which part of the input it was', async () => {
     const { status, outline, spans } = await app.request('/orders/x')
     expect(status).toBe(400)
     expect(outline.at(-1)).toBe('    pipe ParseIntPipe param id')
@@ -70,18 +70,18 @@ describe.each([
     expect(spans.some((span) => span.failed)).toBe(false)
   })
 
-  test.concurrent('error ถูกบันทึกครั้งเดียวในชั้นที่เกิด พร้อม stack ของแอป', async () => {
+  test.concurrent('an error is recorded once in the layer where it happened, with the app stack', async () => {
     const [missing, broken] = await Promise.all([app.request('/orders/404'), app.request('/orders/500')])
     expect(missing.status).toBe(404)
     expect(missing.spans.some((span) => span.failed)).toBe(false)
     expect(broken.status).toBe(500)
     const recorded = broken.spans.filter((span) => span.exceptions.length > 0)
     expect(recorded.map((span) => span.name)).toEqual(['OrdersService.find'])
-    expect(recorded[0]!.exceptions[0]!['exception.message']).toBe('ฐานข้อมูลไม่ตอบ')
+    expect(recorded[0]!.exceptions[0]!['exception.message']).toBe('The database did not answer')
     expect(recorded[0]!.exceptions[0]!['exception.stacktrace']).toMatch(/at (OrdersService\.)?find .*tests/)
   })
 
-  test.concurrent('Observable นับเวลาจนส่งค่าครบ และ Subject ยังเป็นตัวเดิม', async () => {
+  test.concurrent('an Observable is timed until its last value, and a Subject stays the same object', async () => {
     const [watched, same] = await Promise.all([
       app.request('/orders/7/watch'),
       app.request('/orders/changes/same'),
@@ -93,13 +93,13 @@ describe.each([
     expect(JSON.parse(same.body)).toEqual({ same: true })
   })
 
-  test.concurrent('provider ที่สร้างใหม่ทุกคำขอถูกวัด และ route ที่ยกเว้นไม่มี middleware', async () => {
+  test.concurrent('a provider created for every request is measured, and excluded routes have no middleware', async () => {
     const { outline } = await app.request('/cart')
     expect(outline).toContain('      provider CartService.load')
     expect(outline.join()).not.toContain('LocaleMiddleware')
   })
 
-  test.concurrent('งานตามเวลาแต่ละรอบเป็น trace ของตัวเอง', async () => {
+  test.concurrent('every run of a scheduled job is its own trace', async () => {
     const [job] = await app.collector.waitFor((spans) => spans.filter((span) => span.layer === 'job'))
     expect(job).toMatchObject({
       name: 'CleanupService.removeExpired',

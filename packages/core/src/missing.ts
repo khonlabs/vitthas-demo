@@ -2,10 +2,10 @@ import { isEntrySpan } from './assemble'
 import type { Span } from './span'
 
 /**
- * สิ่งที่ trace นี้น่าจะยังขาด
+ * What this trace is probably still missing.
  *
- * - `parent` ขั้นตอนที่ครอบอยู่ในบริการเดียวกัน SDK ส่ง span ตอนจบ ลูกจึงมาถึงก่อนแม่เสมอ แปลว่าคำขอยังทำงานอยู่
- * - `service` อีกฝั่งของการเรียกข้ามบริการ แต่ละบริการส่งข้อมูลคนละรอบ หรือฝั่งนั้นอาจไม่ได้ต่อกับระบบนี้เลย
+ * - `parent` The step around it in the same service. The SDK sends spans when they end, so children always arrive before parents. The request is still running.
+ * - `service` The other side of a call between services. Each service sends on its own schedule, or the other side may not be connected here at all.
  */
 export type Missing = 'nothing' | 'service' | 'parent'
 

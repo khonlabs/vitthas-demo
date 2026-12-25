@@ -1,6 +1,6 @@
 /*
- * หนึ่งรายการคือหนึ่งสาเหตุที่ต้องแก้ และทุกทางที่ทำให้มันเกิด นี่คือคำตอบที่ถูกของการจัดกลุ่ม
- * สาเหตุเดียวกันที่เรียกมาจากหลายทางหรือมีค่าต่างกันต้องได้กลุ่มเดียว ต่างสาเหตุต้องไม่ปนกันแม้ข้อความเหมือนกัน
+ * Each entry is one cause to fix, with every way to trigger it. This is the right answer for grouping.
+ * The same cause reached in several ways or with different values has to be one group. Different causes must not mix, even with the same message.
  */
 
 type Call = { method: 'GET' | 'POST'; path: string; body?: unknown; headers?: Record<string, string> }
@@ -9,7 +9,7 @@ type Samples = Record<string, ((random: Random) => Call)[]>
 const get = (path: string, headers?: Call['headers']): Call => ({ method: 'GET', path, headers })
 const post = (path: string, body: unknown = {}): Call => ({ method: 'POST', path, body })
 
-/** seed เดิมได้ค่าเดิม เก็บใหม่แล้วจึงเห็นเฉพาะสิ่งที่เปลี่ยนจริง */
+/** The same seed gives the same values, so capturing again shows only real changes */
 export function createRandom(seed: number) {
   let state = seed
   const next = () => {
@@ -176,7 +176,7 @@ const wallet: Samples = {
   'no-transfers': [() => get('/transfers/latest')],
 }
 
-/** ลงนามด้วย secret ของแอปแต่หมดอายุตั้งแต่ปี 2020 และตัวที่ลงนามด้วย secret อื่น */
+/** Signed with the app's secret but expired since 2020, and one signed with another secret */
 const sign = (payload: object, secret: string) => {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
   const body = `${encode({ alg: 'HS256', typ: 'JWT' })}.${encode(payload)}`

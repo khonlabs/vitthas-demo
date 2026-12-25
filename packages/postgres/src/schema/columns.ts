@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm'
 import { timestamp, uuid } from 'drizzle-orm/pg-core'
 
-/** uuid v7 เรียงตามเวลาที่สร้าง index จึงไม่กระจัดกระจายเหมือน v4 */
+/** uuid v7 sorts by creation time, so the index is not scattered as with v4 */
 export const id = () => uuid().primaryKey().default(sql`uuidv7()`)
 
 export const time = () => timestamp({ withTimezone: true })

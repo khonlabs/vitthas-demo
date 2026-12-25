@@ -57,7 +57,7 @@ const search = adapter('search-api', 'fiber')
 const hook = adapter('payment-hooks', 'elysia')
 const queue = adapter('queue', 'laravel', { request: 'queued job', handler: 'job handle()' })
 
-/** ช่วงที่ระบบของช่องทางขายปลายทางล่ม */
+/** When the system of the sales channel is down */
 const CHANNEL_OUTAGE = [at('2026-12-24T03:10:00'), at('2026-12-24T04:00:00')] as const
 
 type LaravelStages = { form?: string; policy?: string; audit?: boolean }
@@ -69,7 +69,7 @@ const laravel = (r: Rng, name: string, action: Node | null, { form, policy, audi
     api.guard('auth:sanctum', around(r, 1.6), [
       api.sql('SELECT * FROM personal_access_tokens WHERE token = ? LIMIT 1', around(r, 2)),
     ]),
-    // v5.3.0 ส่งบันทึกการใช้งานออกไปแบบรอผลใน middleware
+    // v5.3.0 sends an audit record from middleware and waits for the result
     ...(audit ? [api.middleware('RecordAuditTrail', around(r, 118, 0.22))] : []),
     api.middleware('SubstituteBindings', around(r, 0.9)),
     ...(form ? [api.pipe(form, around(r, 1.8))] : []),
@@ -104,7 +104,7 @@ const routes: RouteDef[] = [
     via: ['search-api'],
     weight: 21,
     build: ({ r, label, after }) => {
-      // v1.10.0 เพิ่มตัวกรองใหม่ แต่ไม่ได้เช็คกรณีที่ผู้ใช้ไม่ส่งตัวกรองมา
+      // v1.10.0 adds a new filter but does not check for users who send no filter
       const crash = after('search-api-1-10-0') && r() < 0.085
       return {
         status: crash ? 500 : 200,
@@ -368,7 +368,7 @@ const routes: RouteDef[] = [
 export const phak: Scenario = {
   id: 'phak-booking',
   name: 'Phak Booking',
-  description: 'จองที่พัก',
+  description: 'Hotel booking',
   seed: 77_301,
   requests: 11_000,
   services: {

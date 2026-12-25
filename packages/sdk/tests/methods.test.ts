@@ -21,7 +21,7 @@ class Orders extends Repository {
     return new Orders()
   }
   get total() {
-    throw new Error('getter ต้องไม่ถูกอ่านตอนครอบ')
+    throw new Error('getters must not be read while wrapping')
   }
   async price() {
     await slow()
@@ -38,7 +38,7 @@ class Untouched extends Repository {}
 traceService(Orders)
 
 describe('traceService', () => {
-  test('เก็บทั้ง static method, method ของตัวเอง และที่ได้จาก class แม่ โดยค่าที่คืนไม่เปลี่ยน', async () => {
+  test('times static methods, own methods and inherited ones without changing return values', async () => {
     const seen = await names(async () => {
       const orders = await Orders.open()
       expect(await orders.price()).toBe(7)
@@ -47,11 +47,11 @@ describe('traceService', () => {
     expect(seen).toEqual(['Orders.open', 'Orders.price', 'Orders.load'])
   })
 
-  test('class อื่นที่สืบทอดจากแม่เดียวกันไม่ถูกวัด', async () => {
+  test('another class with the same parent is not measured', async () => {
     expect(await names(() => new Untouched().load())).toEqual([])
   })
 
-  test('method ที่จบทันทีไม่ถูกส่ง แต่ถ้ามีงานช้าอยู่ข้างในต้องเห็นว่าใครเรียก', async () => {
+  test('a method that ends at once is not sent, unless slow work inside needs to show who called it', async () => {
     const orders = new Orders()
     expect(await names(() => orders.quick())).toEqual([])
     const [inner, outer] = await recorder.inRequest(() => orders.nested())
@@ -59,8 +59,8 @@ describe('traceService', () => {
     expect(inner!.parentSpanContext?.spanId).toBe(outer!.spanContext().spanId)
   })
 
-  test('method ที่จบทันทีแต่ล้มเหลวถูกส่ง และ error ตัวเดิมถึงผู้เรียก', async () => {
-    const error = new Error('ล่ม')
+  test('a method that ends at once but fails is sent, and the caller gets the same error', async () => {
+    const error = new Error('down')
     const stock = traceService(
       {
         check() {
@@ -72,7 +72,7 @@ describe('traceService', () => {
     expect(await names(() => expect(() => stock.check()).toThrow(error))).toEqual(['stock.check'])
   })
 
-  test('Promise ที่ library เพิ่มความสามารถไว้ยังเป็นตัวเดิม', async () => {
+  test('a Promise that a library has extended stays the same object', async () => {
     const query = Object.assign(slow(), { cancel: () => 'cancelled' })
     const db = traceService({ find: () => query }, 'db')
     await recorder.inRequest(async () => {
@@ -81,12 +81,12 @@ describe('traceService', () => {
     })
   })
 
-  test('นอกคำขอ method ทำงานตามปกติโดยไม่วัด', async () => {
+  test('outside a request, methods work normally without being measured', async () => {
     expect(await new Orders().price()).toBe(7)
   })
 })
 
-test('งานเบื้องหลังแต่ละครั้งเป็น trace ของตัวเอง แม้ถูกสั่งจากในคำขอ', async () => {
+test('every background job is its own trace, even when started from a request', async () => {
   const send = traceJob('receipts', async (id: number) => {
     await new Orders().price()
     return id
@@ -98,7 +98,7 @@ test('งานเบื้องหลังแต่ละครั้งเ�
   expect(price.spanContext().traceId).toBe(job.spanContext().traceId)
 })
 
-test('ชั้นของฟังก์ชันดูจากชื่อ และแก้ด้วยตัวเลือก layers ได้', () => {
+test('the layer of a function comes from its name and can be corrected with the layers option', () => {
   const guess = (name: string) => layerOf(name, 'middleware')
   expect(['requireUser', 'jwtAuth', 'isAdmin'].map(guess)).toEqual(['guard', 'guard', 'guard'])
   expect(['validateBody', 'jsonParser'].map(guess)).toEqual(['pipe', 'pipe'])

@@ -5,8 +5,8 @@ type Attributes = Record<string, string>
 type Instrumentation = { attribute: string; framework: string; layers: Record<string, Layer> }
 
 /**
- * instrumentation มาตรฐานของ OpenTelemetry บอกชนิดของขั้นตอนด้วย attribute ของตัวเอง
- * แยกได้หยาบกว่า adapter แต่ทำให้แอปที่เพิ่งต่อเข้ามาเห็น middleware และ handler ทันที
+ * Standard OpenTelemetry instrumentation names the kind of step with its own attributes.
+ * This is coarser than an adapter, but newly connected apps see middleware and handlers right away.
  */
 const INSTRUMENTATIONS: Instrumentation[] = [
   {
@@ -14,7 +14,7 @@ const INSTRUMENTATIONS: Instrumentation[] = [
     framework: 'express',
     layers: { middleware: 'middleware', router: 'middleware', request_handler: 'handler' },
   },
-  // Express 5 ใช้ package `router` แยกออกมา
+  // Express 5 uses the separate `router` package
   {
     attribute: 'router.type',
     framework: 'express',
@@ -37,8 +37,8 @@ const instrumentationOf = (attributes: Attributes) =>
   INSTRUMENTATIONS.find(({ attribute }) => attributes[attribute] !== undefined)
 
 /**
- * ชั้นของ span ใช้ `fw.layer` จาก adapter ก่อน ถ้าไม่มีให้เดาจาก OpenTelemetry semantic conventions
- * แอปที่ติดตั้งแค่ OpenTelemetry ธรรมดาจึงยังเห็นเวลาฐานข้อมูลและบริการภายนอกแยกออกมา
+ * The layer of a span is `fw.layer` from the adapter, or else a guess from the OpenTelemetry semantic conventions.
+ * So an app with plain OpenTelemetry still sees database and external service time separately.
  */
 export function inferLayer(kind: SpanKind, attributes: Attributes): Layer {
   const declared = attributes[FW.layer]
@@ -51,6 +51,6 @@ export function inferLayer(kind: SpanKind, attributes: Attributes): Layer {
   return step?.layers[attributes[step.attribute]!] ?? 'provider'
 }
 
-/** เฟรมเวิร์กที่ adapter หรือ instrumentation บอกไว้ใน span ค่าว่างคือไม่รู้ */
+/** The framework named by the adapter or instrumentation in the span. Empty means unknown. */
 export const inferFramework = (attributes: Attributes) =>
   attributes[FW.name] || instrumentationOf(attributes)?.framework || ''

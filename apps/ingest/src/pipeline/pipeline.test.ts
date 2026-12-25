@@ -31,7 +31,7 @@ function setup(policy: Partial<SamplingPolicy> = {}, maxBytes = 1024 ** 3) {
   const written: TelemetryRows = { requests: [], spans: [], exceptions: [] }
   let online = true
   const insert: ClickHouse['insert'] = async (table, rows) => {
-    if (!online) throw new TypeError('ต่อไม่ได้')
+    if (!online) throw new TypeError('Cannot connect')
     for (const row of rows) written[table].push(row as never)
   }
   const errors: string[] = []
@@ -48,10 +48,10 @@ function setup(policy: Partial<SamplingPolicy> = {}, maxBytes = 1024 ** 3) {
   }
   return { pipeline, written, errors, setOnline }
 }
-/** นานพอให้ trace ที่ครบแล้วถูกตัดสินและเขียน */
+/** Long enough for a complete trace to be decided and written */
 const settle = () => Bun.sleep(1_100)
 
-test('trace ที่ใหญ่หรือลึกผิดปกติไม่ทำให้ trace อื่นหาย', async () => {
+test('an unusually large or deep trace does not lose other traces', async () => {
   const { pipeline, written, errors } = setup()
   const SIZE = 150_000
   pipeline.accept(
@@ -70,7 +70,7 @@ test('trace ที่ใหญ่หรือลึกผิดปกติไ�
   expect(written.spans).toHaveLength(SIZE + 1)
 })
 
-test('บริการปลายทางที่ส่งมาช้าไม่ถูกนับเป็นคำขอใหม่ และถูกเก็บตามส่วนแรก', async () => {
+test('a downstream service that sends late is not counted as a new request, and is kept along with the first part', async () => {
   const { pipeline, written } = setup({ baselinePercent: 0 })
   pipeline.accept('p', [span('a', 1, null, { durationMs: 900 }), span('b', 1, null)])
   await settle()
@@ -88,7 +88,7 @@ test('บริการปลายทางที่ส่งมาช้า�
   expect(written.spans).toHaveLength(2)
 })
 
-test('ฐานข้อมูลหยุดจนค้างเต็มแล้วหยุดรับ พอกลับมาข้อมูลที่รับไว้อยู่ครบและรับต่อได้', async () => {
+test('when the database stops until the backlog is full it stops accepting, and after it comes back everything accepted is there and it accepts again', async () => {
   const { pipeline, written, setOnline } = setup({}, 20_000)
   setOnline(false)
   let accepted = 0

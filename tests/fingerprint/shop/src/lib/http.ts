@@ -5,7 +5,7 @@ export class HttpError extends Error {
   }
 }
 
-/** ตัวเรียก HTTP กลางที่ทุก client ใช้ร่วมกัน */
+/** The HTTP client shared by every client */
 export async function request<T>(url: string): Promise<T> {
   const response = await fetch(url)
   if (!response.ok) throw new HttpError(response.status)

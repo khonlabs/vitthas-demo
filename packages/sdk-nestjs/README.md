@@ -1,6 +1,6 @@
 # @vitthas/nestjs
 
-ส่งทุกขั้นตอนของแอป [NestJS](https://nestjs.com) 11 และ 12 ไปที่ Vitthas: middleware, guard, interceptor, pipe, controller, provider, งานตามเวลา คำสั่งฐานข้อมูล และคำขอขาออก ใช้ได้ทั้ง Express และ Fastify บน Bun และ Node.js 22.15 ขึ้นไป
+Sends every step of a [NestJS](https://nestjs.com) 11 or 12 app to Vitthas: middleware, guards, interceptors, pipes, controllers, providers, scheduled jobs, database queries and outgoing requests. Works with Express and Fastify, on Bun and on Node.js 22.15 or later.
 
 ```ts
 import { Module } from '@nestjs/common'
@@ -12,14 +12,14 @@ import { VitthasModule } from '@vitthas/nestjs'
 export class AppModule {}
 ```
 
-`forRoot()` อ่านที่อยู่และ API key จาก `.env` ที่คัดลอกจากหน้าเชื่อมต่อ ไม่ต้องใส่อะไรเพิ่ม ถ้าใช้ `ConfigModule` อ่าน `.env` ให้ใส่ `ConfigModule` ไว้ก่อน
+`forRoot()` reads the address and API key from the `.env` you copied from the Connect page, so there is nothing else to fill in. If `ConfigModule` loads your `.env`, put `ConfigModule` first.
 
-ไม่ต้องแก้ controller หรือ provider `@Cron`, `@Interval`, `@MessagePattern` และ `@Processor` ของ BullMQ ได้ trace ของตัวเองต่อหนึ่งงาน
+Controllers and providers need no changes. `@Cron`, `@Interval`, `@MessagePattern` and BullMQ's `@Processor` get their own trace for every job.
 
-## ฐานข้อมูลที่เห็นเอง
+## Databases it sees by itself
 
-`Bun.sql`, `Bun.redis`, `pg`, `postgres` 4, `mysql2` 3.20, `ioredis` 5.11 และ `redis` 5.12 ขึ้นไป รวมถึง ORM ที่ใช้ตัวเหล่านี้ เช่น Drizzle และ TypeORM ฐานข้อมูลอื่นเห็นเวลารวมอยู่ใน provider ที่เรียกมัน
+`Bun.sql`, `Bun.redis`, `pg`, `postgres` 4, `mysql2` 3.20, `ioredis` 5.11 and `redis` 5.12 or later, plus ORMs built on them such as Drizzle and TypeORM. Time in other databases shows up in the provider that calls them.
 
-## ข้อมูลที่ไม่เก็บ
+## Data it never collects
 
-body, header, query string, ค่าใน SQL และ key ของ Redis ไม่ถูกส่งออกจากแอป
+Bodies, headers, query strings, values in SQL and Redis keys never leave the app.

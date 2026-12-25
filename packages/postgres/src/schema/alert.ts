@@ -35,14 +35,14 @@ export const alertRule = snakeCase.table(
       .references(() => project.id, { onDelete: 'cascade' }),
     name: text().notNull(),
     metric: alertMetric().notNull(),
-    /** null คือทุก route */
+    /** Null means every route */
     routeId: text(),
     threshold: doublePrecision().notNull(),
     windowMinutes: integer().$type<AlertCondition['windowMinutes']>().notNull(),
     channel: alertChannel().notNull(),
     target: text().notNull(),
     enabled: boolean().notNull().default(true),
-    /** ประเมินเฉพาะสิ่งที่เกิดหลังเวลานี้ เริ่มใหม่เมื่อเปิดกฎหรือเปลี่ยนเงื่อนไข */
+    /** Only what happens after this time is evaluated. Restarts when the rule is turned on or its condition changes. */
     watchingSince: time().notNull().defaultNow(),
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -64,7 +64,7 @@ export const alertIncident = snakeCase.table(
   },
   (table) => [
     index().on(table.ruleId, table.startedAt),
-    // กฎหนึ่งแจ้งเตือนค้างอยู่ได้ครั้งละหนึ่งเหตุการณ์
+    // A rule can have only one open incident at a time
     uniqueIndex('alert_incident_open').on(table.ruleId).where(sql`${table.endedAt} is null`),
   ],
 )
@@ -72,7 +72,7 @@ export const alertIncident = snakeCase.table(
 export const notificationEvent = pgEnum('notification_event', AlertEventSchema.enum)
 export const deliveryStatus = pgEnum('delivery_status', DeliveryStatusSchema.enum)
 
-/** คิวส่งการแจ้งเตือน บันทึกพร้อมเหตุการณ์ใน transaction เดียว process หยุดกลางคันก็ไม่ตกหล่น */
+/** The delivery queue. Saved with the incident in one transaction, so nothing is lost when the process stops halfway. */
 export const notificationDelivery = snakeCase.table(
   'notification_delivery',
   {
@@ -81,11 +81,11 @@ export const notificationDelivery = snakeCase.table(
       .notNull()
       .references(() => alertIncident.id, { onDelete: 'cascade' }),
     event: notificationEvent().notNull(),
-    /** เก็บเนื้อหาตอนเกิดเหตุ รหัสเดิมจึงหมายถึงข้อความเดิมเสมอ */
+    /** The content is stored when it happens, so the same id always means the same message */
     notice: jsonb().$type<AlertNotice>().notNull(),
     status: deliveryStatus().notNull().default('pending'),
     attempts: integer().notNull().default(0),
-    /** ระหว่างกำลังส่งเป็นเวลาที่ถือว่าผู้ส่งเดิมหายไปแล้ว */
+    /** While sending, this is when the current sender counts as gone */
     nextAttemptAt: time().notNull().defaultNow(),
     lastError: text(),
     sentAt: time(),

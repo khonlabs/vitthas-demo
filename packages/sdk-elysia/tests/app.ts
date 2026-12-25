@@ -4,12 +4,12 @@ import { Elysia, status, t } from 'elysia'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// biome-ignore lint/complexity/noStaticOnlyClass: รูปแบบที่คู่มือของ Elysia แนะนำ
+// biome-ignore lint/complexity/noStaticOnlyClass: the pattern that the Elysia guide recommends
 abstract class OrderService {
   static async find(id: number) {
     await wait(3)
     if (id === 404) throw new OrderMissing()
-    if (id === 500) throw new Error('ฐานข้อมูลไม่ตอบ')
+    if (id === 500) throw new Error('The database did not answer')
     return { id }
   }
 
@@ -64,18 +64,18 @@ new Elysia({ adapter: typeof Bun === 'undefined' ? node() : undefined })
     set.headers['x-request-id'] = '1'
   })
   .onRequest(({ request }) => {
-    if (new URL(request.url).pathname === '/broken-hook') throw new Error('hook พัง')
+    if (new URL(request.url).pathname === '/broken-hook') throw new Error('hook failed')
   })
   .onAfterHandle(function addTiming() {})
   .onError(function toJson({ error, set }) {
     if (error instanceof OrderMissing) {
       set.status = 404
-      return { error: 'ไม่พบ' }
+      return { error: 'Not found' }
     }
   })
   .use(orders)
-  .get('/hello', 'สวัสดี')
-  .get('/admin', () => 'ความลับ', {
+  .get('/hello', 'Hello')
+  .get('/admin', () => 'secret', {
     beforeHandle: function onlyAdmin() {
       return status(403)
     },
@@ -85,6 +85,6 @@ new Elysia({ adapter: typeof Bun === 'undefined' ? node() : undefined })
       .mapResolve(function loadUser({ headers }) {
         return { user: headers.authorization }
       })
-      .get('/daily', () => 'รายงาน'),
+      .get('/daily', () => 'report'),
   )
   .listen(Number(process.env.PORT), () => console.log('listening'))

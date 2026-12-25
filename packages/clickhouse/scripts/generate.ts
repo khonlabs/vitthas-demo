@@ -1,4 +1,4 @@
-/** สร้าง type จาก schema จริงหลัง migrate ผลลัพธ์อยู่ใน repository จึง build ได้โดยไม่ต้องมีฐานข้อมูล */
+/** Generates types from the real schema after migrate. The result is committed, so builds need no database. */
 import { $ } from 'bun'
 
 const TABLES = ['requests', 'spans', 'exceptions', 'request_stats_1m', 'service_versions', 'error_groups']

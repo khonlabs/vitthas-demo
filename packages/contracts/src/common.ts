@@ -2,23 +2,23 @@ import { LAYERS } from '@vitthas/semantics'
 import { z } from 'zod'
 
 /*
- * เวลาทุกค่าใน API เป็นมิลลิวินาที: จุดเวลาคือ epoch ms ระยะเวลาคือ ms ที่มีทศนิยมได้
+ * Every time in the API is in milliseconds. A moment is epoch ms, a duration is ms and may have decimals.
  */
 
 export const LayerSchema = z.enum(LAYERS)
 export type Layer = z.infer<typeof LayerSchema>
 
-/** รหัสเฟรมเวิร์กที่ adapter ส่งมา ไม่จำกัดชุดเพื่อให้เพิ่ม adapter ใหม่ได้โดยไม่ต้องแก้ระบบ */
+/** Framework id sent by the adapter. Any value is allowed, so new adapters need no change to the system. */
 export const FrameworkSchema = z.string()
 
-/** self time รวมของแต่ละชั้น มีเฉพาะชั้นที่ใช้เวลาจริง */
+/** Total self time of each layer, only for layers that used time */
 export const LayerTimesSchema = z.partialRecord(LayerSchema, z.number())
 export type LayerTimes = z.infer<typeof LayerTimesSchema>
 
 export const RangeSchema = z.enum(['1h', '6h', '24h'])
 export type Range = z.infer<typeof RangeSchema>
 
-/** ช่วงเวลาและบริการที่ทุกหน้าใช้กรองร่วมกัน ไม่ระบุบริการคือทุกบริการ */
+/** The time range and service that every page filters by. No service means every service. */
 export const ScopeQuerySchema = z.object({
   range: RangeSchema.default('6h'),
   service: z.string().optional(),
@@ -29,7 +29,7 @@ export const StatsSchema = z.object({
   count: z.number(),
   p50: z.number(),
   p95: z.number(),
-  /** สัดส่วน 0 ถึง 1 */
+  /** A share from 0 to 1 */
   errorRate: z.number(),
 })
 export type Stats = z.infer<typeof StatsSchema>

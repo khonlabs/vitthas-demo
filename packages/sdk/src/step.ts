@@ -15,10 +15,10 @@ import { getRuntime, type Runtime } from './runtime'
 export type StepOptions = {
   name: string
   layer: Layer
-  /** ชื่อที่เฟรมเวิร์กใช้เรียกขั้นตอนนี้ */
+  /** What the framework calls this step */
   native: string
   attributes?: Attributes
-  /** จบเร็วกว่านี้โดยไม่ล้มเหลวและไม่มี span อื่นอยู่ข้างใน ถือว่าไม่น่าสนใจและไม่ส่ง */
+  /** Ending faster than this, without failing and without other spans inside, is not interesting and is not sent */
   notableMs?: number
 }
 
@@ -26,27 +26,27 @@ export const SCOPE = '@vitthas/sdk'
 
 const KINDS: Partial<Record<Layer, SpanKind>> = { job: SpanKind.CONSUMER, db: SpanKind.CLIENT }
 
-/** งานที่จบเร็วกว่านี้และไม่ได้เรียกอะไรต่อไม่ช่วยอธิบายว่าคำขอช้าเพราะอะไร */
+/** Work that ends faster than this and calls nothing else does not help explain a slow request */
 export const NOTABLE_MS = 1
 
 const STEP = Symbol.for('vitthas.step')
 
-/** span ใหม่ที่ไม่ใช่ของ SDK เรียกตอนเริ่ม ขั้นตอนที่ครอบอยู่จึงต้องถูกส่งด้วย */
+/** A new span from outside the SDK calls this when it starts, so the step around it has to be sent too */
 export const keepEnclosing = (parent: Context) => (parent.getValue(STEP) as Step | undefined)?.keep()
 
-/** หนึ่งขั้นตอนของเฟรมเวิร์กที่คำขอเดินผ่าน */
+/** One framework step that a request passes through */
 export class Step {
   readonly #startedAt = now()
   readonly #parent: Context
   readonly #context: Context
   readonly #span: Span
-  /** 0 คือส่งแน่นอนแล้ว */
+  /** 0 means it will certainly be sent */
   #notableMs: number
   #endedAt: number | undefined
 
   constructor(options: StepOptions, parent: Context, runtime: Runtime) {
     const { name, layer, native, attributes, notableMs = 0 } = options
-    // span ลูกจาก instrumentation อื่นบอกเราได้เฉพาะเมื่อ SDK เป็นผู้ตั้ง OpenTelemetry
+    // Child spans of other instrumentation can reach us only when the SDK set up OpenTelemetry itself
     this.#notableMs = runtime.ownsProvider ? notableMs : 0
     this.#parent = parent
     this.#span = trace.getTracer(SCOPE, SDK_VERSION).startSpan(
@@ -66,12 +66,12 @@ export class Step {
     return this.#context
   }
 
-  /** span ที่เกิดใน `fn` รวมถึงงาน async ที่ตามมา อยู่ใต้ขั้นตอนนี้ */
+  /** Spans created in `fn`, including async work that follows, go under this step */
   run<T>(fn: () => T): T {
     return context.with(this.#context, fn)
   }
 
-  /** ออกจากขั้นตอนนี้ก่อนเรียก `fn` ขั้นตอนถัดไปจึงเป็นพี่น้อง ไม่ใช่ลูก */
+  /** Leaves this step before calling `fn`, so the next step is a sibling and not a child */
   exit<T>(fn: () => T): T {
     return context.with(this.#parent, fn)
   }
@@ -84,7 +84,7 @@ export class Step {
     else if (error !== undefined || this.#endedAt - this.#startedAt >= this.#notableMs) this.keep()
   }
 
-  /** ขั้นตอนอาจจบไปแล้วตอนที่งานซึ่งมันสั่งทิ้งไว้เพิ่งเริ่ม จึงปิดด้วยเวลาที่จบจริง */
+  /** The step may already have ended when work it left behind starts, so close it with the real end time */
   keep() {
     if (!this.#notableMs) return
     this.#notableMs = 0
@@ -93,7 +93,7 @@ export class Step {
   }
 }
 
-/** ไม่มี trace อยู่แปลว่าไม่ได้อยู่ในคำขอ ผู้เรียกทำงานต่อโดยไม่วัด */
+/** Without a trace this is not inside a request, so the caller runs unmeasured */
 export function startStep(options: StepOptions): Step | undefined {
   const runtime = getRuntime()
   const parent = context.active()
@@ -101,20 +101,20 @@ export function startStep(options: StepOptions): Step | undefined {
   return new Step(options, parent, runtime)
 }
 
-/** งานเบื้องหลังเริ่ม trace ของตัวเอง ถึงจะถูกสั่งจากในคำขอ */
+/** A background job starts its own trace, even when it is started from a request */
 export function startJob(options: Pick<StepOptions, 'name' | 'native'>): Step | undefined {
   const runtime = getRuntime()
   return runtime && new Step({ ...options, layer: 'job' }, ROOT_CONTEXT, runtime)
 }
 
 /**
- * Promise ธรรมดาส่งตัวที่ต่อแล้วกลับไป error ที่ไม่มีใครรับจึงยังเตือนเหมือนเดิม
- * ส่วน Promise ที่ library เพิ่มความสามารถไว้ต้องส่งตัวเดิมกลับ ไม่อย่างนั้น method เหล่านั้นหายไป
+ * A plain Promise returns the chained one, so an unhandled error still warns as before.
+ * A Promise that a library has extended has to be returned as is, or its extra methods disappear.
  */
 const isPlainPromise = (value: Promise<unknown>) =>
   value.constructor === Promise && Object.keys(value).length === 0
 
-/** จบขั้นตอนเมื่อ Promise เสร็จ ค่าชนิดอื่นแปลว่างานเสร็จแล้ว */
+/** Ends the step when the Promise settles. Any other value means the work is already done. */
 export function endWhenSettled<T>(step: Step, result: T): T {
   if (!(result instanceof Promise)) {
     step.end()
@@ -136,8 +136,8 @@ export function endWhenSettled<T>(step: Step, result: T): T {
 }
 
 /**
- * วัดการเรียกหนึ่งครั้ง ค่าที่คืนและ error ที่โยนเหมือนไม่ได้วัด
- * `finish` บอกว่างานเสร็จเมื่อไร สำหรับเฟรมเวิร์กที่คืนอย่างอื่นนอกจาก Promise
+ * Times one call. The return value and thrown errors are the same as without timing.
+ * `finish` says when the work is done, for frameworks that return something other than a Promise.
  */
 export function traceCall<T>(step: Step | undefined, call: () => T, finish = endWhenSettled<T>): T {
   if (!step) return call()

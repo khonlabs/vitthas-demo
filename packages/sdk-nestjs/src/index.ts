@@ -9,7 +9,7 @@ import { traceHttpAdapter } from './middleware'
 export { flush, traceJob, traceService, type VitthasOptions }
 
 /**
- * ส่งทุกขั้นตอนของแอป NestJS ไปที่ Vitthas ใส่ใน `imports` ของ module หลักครั้งเดียว
+ * Sends every step of a NestJS app to Vitthas. Add it once to the `imports` of the root module.
  *
  * ```ts
  * @Module({ imports: [VitthasModule.forRoot()] })

@@ -1,29 +1,29 @@
 # @vitthas/elysia
 
-ส่งทุกขั้นตอนของแอป [Elysia](https://elysiajs.com) v1 ไปที่ Vitthas: hook, guard, schema, handler, service, คำสั่งฐานข้อมูล และคำขอขาออก ใช้ได้บน Bun และ Node.js 22.15 ขึ้นไป
+Sends every step of an [Elysia](https://elysiajs.com) v1 app to Vitthas: hooks, guards, schemas, handlers, services, database queries and outgoing requests. Works on Bun and on Node.js 22.15 or later.
 
 ```ts
 import { vitthas } from '@vitthas/elysia'
 import { Elysia } from 'elysia'
 
 new Elysia()
-  .use(vitthas()) // บรรทัดแรกก่อน route ทั้งหมด
-  .get('/', () => 'สวัสดี')
+  .use(vitthas()) // first line, before every route
+  .get('/', () => 'Hello')
   .listen(3000)
 ```
 
-`vitthas()` อ่านที่อยู่และ API key จาก `.env` ที่คัดลอกจากหน้าเชื่อมต่อ ไม่ต้องใส่อะไรเพิ่ม
+`vitthas()` reads the address and API key from the `.env` you copied from the Connect page, so there is nothing else to fill in.
 
-## เห็นชั้น service
+## See the service layer
 
 ```ts
 import { traceService } from '@vitthas/elysia'
 
 export const orders = traceService({ find, create }, 'orders') // object
-traceService(OrderService) // class รวมถึง static method
+traceService(OrderService) // classes, including static methods
 ```
 
-## งานเบื้องหลัง
+## Background jobs
 
 ```ts
 import { traceJob } from '@vitthas/elysia'
@@ -31,12 +31,12 @@ import { traceJob } from '@vitthas/elysia'
 new Worker('receipts', traceJob('receipts', async (job) => { /* ... */ }))
 ```
 
-โปรเซสที่ไม่มีเว็บเรียก `startVitthas()` ก่อนหนึ่งครั้ง
+A process without a web server calls `startVitthas()` once first.
 
-## ฐานข้อมูลที่เห็นเอง
+## Databases it sees by itself
 
-`Bun.sql`, `Bun.redis`, `pg`, `postgres` 4, `mysql2` 3.20, `ioredis` 5.11 และ `redis` 5.12 ขึ้นไป รวมถึง ORM ที่ใช้ตัวเหล่านี้ เช่น Drizzle และ TypeORM ฐานข้อมูลอื่นให้ครอบ service ที่เรียกมันด้วย `traceService`
+`Bun.sql`, `Bun.redis`, `pg`, `postgres` 4, `mysql2` 3.20, `ioredis` 5.11 and `redis` 5.12 or later, plus ORMs built on them such as Drizzle and TypeORM. For other databases, wrap the service that calls them with `traceService`.
 
-## ข้อมูลที่ไม่เก็บ
+## Data it never collects
 
-body, header, query string, ค่าใน SQL และ key ของ Redis ไม่ถูกส่งออกจากแอป
+Bodies, headers, query strings, values in SQL and Redis keys never leave the app.

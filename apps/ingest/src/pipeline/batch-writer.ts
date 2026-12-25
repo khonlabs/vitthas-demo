@@ -5,7 +5,7 @@ import { approximateBytes } from './byte-size'
 
 type Entry = { rows: TelemetryRows; bytes: number }
 
-/** ชุดหนึ่งใหญ่พอให้ ClickHouse ทำงานคุ้ม แต่ไม่ใหญ่จนตอนแปลงเป็น JSON กินหน่วยความจำอีกเท่าตัว */
+/** A batch large enough to be worth it for ClickHouse, but not so large that turning it into JSON doubles the memory */
 const MAX_BATCH_BYTES = 16 * 1024 * 1024
 const FIRST_RETRY_MS = 500
 const MAX_RETRY_MS = 5_000
@@ -17,8 +17,8 @@ const merge = (entries: Entry[]): TelemetryRows => ({
 })
 
 /**
- * เขียนเป็นชุดใหญ่ทีละชุด เพราะ ClickHouse ต้องรวมไฟล์ใหม่ทุกครั้งที่ INSERT
- * ฐานข้อมูลไม่ตอบก็ถือชุดเดิมไว้แล้วลองใหม่จนกว่าจะได้ ผู้ที่คุมไม่ให้ค้างเกินหน่วยความจำคือ pipeline
+ * Writes large batches one at a time, because ClickHouse has to merge new files after every INSERT.
+ * When the database does not answer, it holds the same batch and retries until it works. The pipeline limits how much can pile up in memory.
  */
 export class BatchWriter {
   #queue: Entry[] = []
@@ -31,7 +31,7 @@ export class BatchWriter {
     private readonly log: Logger,
   ) {}
 
-  /** รวมชุดที่กำลังเขียนอยู่ด้วย */
+  /** Includes the batch being written */
   get bytes() {
     return this.#bytes
   }
@@ -42,7 +42,7 @@ export class BatchWriter {
     this.#bytes += bytes
   }
 
-  /** เริ่มเขียนทุกอย่างที่ค้าง ถ้ากำลังเขียนอยู่แล้วได้รอบเดิม */
+  /** Starts writing everything that is waiting. When already writing, returns the current round. */
   flush() {
     this.#writing ??= this.#writeAll().finally(() => {
       this.#writing = null
@@ -50,7 +50,7 @@ export class BatchWriter {
     return this.#writing
   }
 
-  /** เขียนส่วนที่เหลือให้หมดภายในเวลาที่กำหนด */
+  /** Writes what is left within the given time */
   async close(graceMs: number) {
     const timer = setTimeout(() => this.#giveUp.abort(), graceMs)
     do await this.flush()
@@ -63,7 +63,9 @@ export class BatchWriter {
       const batch = this.#nextBatch()
       if (!(await this.#write(merge(batch)))) {
         const lost = merge([...batch, ...this.#queue])
-        this.log.error('ปิดก่อนที่ ClickHouse จะกลับมา ข้อมูลที่ค้างอยู่หายไป', { requests: lost.requests.length })
+        this.log.error('Stopped before ClickHouse came back, waiting data was lost', {
+          requests: lost.requests.length,
+        })
         this.#queue = []
         this.#bytes = 0
         return
@@ -81,9 +83,9 @@ export class BatchWriter {
     return this.#queue.splice(0, end === -1 ? this.#queue.length : end + 1)
   }
 
-  /** false เมื่อต้องปิด process ก่อนเขียนสำเร็จ */
+  /** False when the process had to stop before the write worked */
   async #write(rows: TelemetryRows) {
-    // token เดิมทุกครั้งที่ลองใหม่ ชุดที่เขียนสำเร็จแล้วแต่คำตอบหายไปจึงไม่ถูกนับซ้ำ
+    // The same token on every retry, so a batch that was written but whose answer was lost is not counted twice
     const token = crypto.randomUUID()
     const since = Date.now()
     for (let failures = 0; !this.#giveUp.signal.aborted; failures++) {
@@ -92,12 +94,12 @@ export class BatchWriter {
           this.#insert('spans', rows.spans, token),
           this.#insert('exceptions', rows.exceptions, token),
         ])
-        // หน้าจอเริ่มจาก requests เขียนทีหลังสุด คำขอที่เห็นในรายการจึงเปิดดูได้ครบเสมอ
+        // The UI starts from requests. Writing them last means every request in the list can be opened in full.
         await this.#insert('requests', rows.requests, token)
-        if (failures > 0) this.log.info('เขียน ClickHouse ได้แล้ว', { waitedMs: Date.now() - since })
+        if (failures > 0) this.log.info('Writing to ClickHouse works again', { waitedMs: Date.now() - since })
         return true
       } catch (error) {
-        if (failures === 0) this.log.warn('เขียน ClickHouse ไม่ได้ จะลองใหม่จนกว่าจะสำเร็จ', { error })
+        if (failures === 0) this.log.warn('Cannot write to ClickHouse, retrying until it works', { error })
         const delay = Math.min(FIRST_RETRY_MS * 2 ** failures, MAX_RETRY_MS)
         await sleep(delay, undefined, { signal: this.#giveUp.signal }).catch(() => {})
       }
@@ -105,14 +107,14 @@ export class BatchWriter {
     return false
   }
 
-  /** แถวที่ฐานข้อมูลไม่รับถูกแบ่งครึ่งหาจนเจอแล้วข้าม แถวเดียวจึงไม่ทำให้ทั้งชุดหายหรือค้างตลอดไป */
+  /** Rows the database rejects are found by splitting in half and then skipped, so one row never loses or blocks the whole batch */
   async #insert<T extends keyof TelemetryRows>(table: T, rows: TelemetryRows[T], token: string) {
     try {
       await this.clickhouse.insert(table, rows, { token, signal: this.#giveUp.signal })
     } catch (error) {
       if (!isInvalidData(error)) throw error
       if (rows.length === 1) {
-        this.log.error('ClickHouse ไม่รับแถวนี้ ข้ามไป', { table, error })
+        this.log.error('ClickHouse rejected this row, skipping it', { table, error })
         return
       }
       const middle = rows.length >> 1

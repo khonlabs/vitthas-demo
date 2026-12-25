@@ -5,7 +5,7 @@ import { createdAt, id, time, updatedAt } from './columns'
 
 export const organizationRole = pgEnum('organization_role', OrganizationRoleSchema.enum)
 
-/** ขอบเขตของการมองเห็น โปรเจกต์และข้อมูลทั้งหมดของโปรเจกต์เห็นได้เฉพาะสมาชิกขององค์กร */
+/** The boundary of visibility. Only members of an organization can see its projects and their data. */
 export const organization = snakeCase.table('organization', {
   id: id(),
   name: text().notNull(),
@@ -32,8 +32,8 @@ export const organizationMember = snakeCase.table(
 )
 
 /**
- * คำเชิญที่ยังไม่มีคนใช้ ใช้แล้วลบทิ้ง
- * ไม่เก็บลิงก์ เพราะคำนวณได้จาก `id` กับ VITTHAS_SECRET ผู้ที่อ่านฐานข้อมูลได้จึงเข้าองค์กรไม่ได้
+ * Invites nobody has used yet. A used invite is deleted.
+ * The link is not stored, because it is derived from `id` and VITTHAS_SECRET, so reading the database does not let anyone into the organization.
  */
 export const invitation = snakeCase.table(
   'invitation',

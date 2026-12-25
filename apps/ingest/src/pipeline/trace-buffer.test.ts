@@ -15,7 +15,7 @@ const setup = (maxBytes = Number.POSITIVE_INFINITY) => {
   const waits = { idleMs: 100, serviceWaitMs: 300, maxAgeMs: 1000 }
   return { done, buffer: new TraceBuffer({ ...waits, maxBytes }, (trace) => done.push(trace)) }
 }
-/** เวลาที่ trace ถูกส่งต่อ เมื่อไม่มี span ใหม่มาอีกเลย */
+/** When a trace is passed on if no new spans ever arrive */
 const waitOf = (...spans: Span[]) => {
   const { buffer, done } = setup()
   buffer.add('p', spans, 0)
@@ -25,7 +25,7 @@ const waitOf = (...spans: Span[]) => {
   }
 }
 
-test('รอจนไม่มี span ใหม่แล้วจึงส่งต่อทั้ง trace', () => {
+test('waits until no new spans arrive, then passes on the whole trace', () => {
   const { buffer, done } = setup()
   buffer.add('p', [span('a')], 0)
   buffer.add('p', [span('a', 'child', 'root')], 80)
@@ -36,20 +36,20 @@ test('รอจนไม่มี span ใหม่แล้วจึงส่�
   expect(buffer.bytes).toBe(0)
 })
 
-test('รอนานเท่าที่หลักฐานบอกว่ายังขาดอะไร', () => {
+test('waits as long as the evidence says something is missing', () => {
   const server = { kind: 'server', layer: 'request' } as const
   const call = { kind: 'client', layer: 'external' } as const
   expect(waitOf(span('a', 'root', null, server))).toBe(100)
-  // ผู้เรียกหรือบริการปลายทางส่งข้อมูลคนละรอบกัน
+  // The caller or the downstream service sends in a different batch
   expect(waitOf(span('a', 'orders', 'gateway-call', server))).toBe(300)
   expect(waitOf(span('a', 'root', null, server), span('a', 'call', 'root', call))).toBe(300)
   const answered = span('a', 'orders', 'call', server)
   expect(waitOf(span('a', 'root', null, server), span('a', 'call', 'root', call), answered)).toBe(100)
-  // guard จบก่อนคำขอ แปลว่าคำขอยังทำงานอยู่
+  // The guard ended before the request, so the request is still running
   expect(waitOf(span('a', 'guard', 'root'))).toBe(1000)
 })
 
-test('trace id ซ้ำกันคนละโปรเจกต์ไม่ปนกัน', () => {
+test('the same trace id in different projects does not mix', () => {
   const { buffer, done } = setup()
   buffer.add('p', [span('a')])
   buffer.add('q', [span('a')])
@@ -57,7 +57,7 @@ test('trace id ซ้ำกันคนละโปรเจกต์ไม่�
   expect(done.map((t) => t.projectId)).toEqual(['p', 'q'])
 })
 
-test('trace ที่ไม่ยอมจบถูกส่งต่อเมื่อถึงอายุสูงสุด', () => {
+test('a trace that never ends is passed on at the maximum age', () => {
   const { buffer, done } = setup()
   buffer.add('p', [span('a')], 0)
   buffer.add('p', [span('a')], 990)
@@ -65,7 +65,7 @@ test('trace ที่ไม่ยอมจบถูกส่งต่อเม�
   expect(done).toHaveLength(1)
 })
 
-test('ใช้หน่วยความจำเกินแล้วส่งต่อตัวที่เก่าที่สุดก่อนเวลา', () => {
+test('when memory is over the limit, the oldest one is passed on early', () => {
   const { buffer, done } = setup(approximateBytes(span('a')) * 2)
   buffer.add('p', [span('a'), span('b'), span('c')], 0)
   buffer.flush(1)

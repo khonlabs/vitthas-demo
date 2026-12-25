@@ -1,17 +1,17 @@
 import type { Logger } from './log'
 
-/** รอให้งานที่ค้างอยู่เสร็จก่อนปิด Docker ส่ง SIGTERM แล้วรอ 10 วินาทีก่อนบังคับหยุด */
+/** Waits for running work before exiting. Docker sends SIGTERM, then waits 10 seconds before killing the process. */
 export function onShutdown(log: Logger, close: () => Promise<unknown>) {
   let closing = false
   const handle = async (signal: string) => {
     if (closing) return
     closing = true
-    log.info('กำลังปิด', { signal })
+    log.info('Shutting down', { signal })
     try {
       await close()
       process.exit(0)
     } catch (error) {
-      log.error('ปิดไม่สมบูรณ์', { error })
+      log.error('Shutdown did not finish cleanly', { error })
       process.exit(1)
     }
   }

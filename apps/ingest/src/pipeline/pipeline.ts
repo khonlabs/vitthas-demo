@@ -7,11 +7,11 @@ import { BatchWriter } from './batch-writer'
 import { type CompleteTrace, TraceBuffer, type TraceBufferOptions } from './trace-buffer'
 
 const TICK_MS = 500
-/** Docker รอ 30 วินาทีก่อนบังคับหยุด */
+/** Docker waits 30 seconds before killing the process */
 const CLOSE_GRACE_MS = 20_000
-/** จำผลของ trace ที่ตัดสินไปแล้วไว้ใช้กับส่วนที่มาช้า */
+/** Remembers decisions on past traces for parts that arrive late */
 const SETTLED_TRACES = 50_000
-/** ตอนโหลดสูงจะเต็มและว่างสลับกันถี่ เตือนเป็นระยะก็พอ */
+/** Under heavy load it switches between full and free often, so an occasional warning is enough */
 const FULL_WARNING_MS = 60_000
 
 type PipelineOptions = {
@@ -19,13 +19,13 @@ type PipelineOptions = {
   log: Logger
   policyOf: (projectId: string) => SamplingPolicy
   waits: Omit<TraceBufferOptions, 'maxBytes'>
-  /** ข้อมูลทั้งหมดที่ถือไว้ได้ ตั้งแต่รับเข้ามาจนเขียนลงฐานข้อมูลเสร็จ */
+  /** All data that may be held, from receiving it until it is in the database */
   maxBytes: number
 }
 
 type Settled = { sampling: SamplingDecision; rootSeen: boolean }
 
-/** รวม trace ให้ครบ ประกอบเป็นคำขอ ตัดสิน sampling แล้วเขียนเป็นชุด */
+/** Collects complete traces, assembles requests, decides sampling and writes in batches */
 export function startPipeline({ clickhouse, log, policyOf, waits, maxBytes }: PipelineOptions) {
   const writer = new BatchWriter(clickhouse, log)
   const settled = new RecentMap<Settled>(SETTLED_TRACES)
@@ -41,12 +41,12 @@ export function startPipeline({ clickhouse, log, policyOf, waits, maxBytes }: Pi
       settled.set(key, { sampling, rootSeen })
       writer.add(toRows(projectId, trace, sampling))
     } catch (error) {
-      // trace ที่ประมวลผลไม่ได้ตัวเดียวต้องไม่ล้ม process ที่ถือ trace ของทุกโปรเจกต์อยู่
-      log.error('ประกอบ trace ไม่สำเร็จ ข้าม trace นี้', { projectId, traceId, error })
+      // One trace that cannot be processed must not take down a process holding traces of every project
+      log.error('Could not assemble a trace, skipping it', { projectId, traceId, error })
     }
   }
 
-  // อีกครึ่งหนึ่งเหลือไว้ให้ส่วนที่รอเขียน
+  // The other half is left for data waiting to be written
   const buffer = new TraceBuffer({ ...waits, maxBytes: maxBytes / 2 }, settle)
   const timer = setInterval(() => {
     buffer.flush()
@@ -55,13 +55,13 @@ export function startPipeline({ clickhouse, log, policyOf, waits, maxBytes }: Pi
 
   let warnedAt = 0
   return {
-    /** false เมื่อค้างเต็มแล้ว ถามก่อนแปลงข้อมูลที่ส่งมา จะได้ไม่เสีย CPU กับสิ่งที่รับไม่ไหว */
+    /** False when the backlog is full. Ask before decoding the data, to spend no CPU on what cannot be accepted. */
     accepting(now = Date.now()) {
       const heldBytes = buffer.bytes + writer.bytes
       if (heldBytes < maxBytes) return true
       if (now - warnedAt >= FULL_WARNING_MS) {
         warnedAt = now
-        log.warn('ข้อมูลค้างเต็มแล้ว แอปจะถูกขอให้ส่งใหม่ภายหลัง', { heldBytes })
+        log.warn('The backlog is full, apps will be asked to send again later', { heldBytes })
       }
       return false
     },

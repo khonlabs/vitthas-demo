@@ -15,7 +15,7 @@ CREATE TABLE "organization_member" (
 	CONSTRAINT "organization_member_pkey" PRIMARY KEY("organization_id","user_id")
 );
 --> statement-breakpoint
--- ก่อนหน้านี้ยังไม่มีหน้าจอสร้างคำเชิญ แถวที่มีจึงไม่มีใครใช้อยู่
+-- There was no screen for creating invites before this, so nobody is using the existing rows
 DELETE FROM "invitation";--> statement-breakpoint
 ALTER TABLE "invitation" DROP CONSTRAINT "invitation_accepted_by_user_id_fkey";--> statement-breakpoint
 ALTER TABLE "invitation" DROP CONSTRAINT "invitation_token_hash_key";--> statement-breakpoint
@@ -23,14 +23,14 @@ ALTER TABLE "user" ADD COLUMN "is_admin" boolean DEFAULT false NOT NULL;--> stat
 ALTER TABLE "invitation" ADD COLUMN "organization_id" uuid NOT NULL;--> statement-breakpoint
 ALTER TABLE "project" ADD COLUMN "organization_id" uuid;--> statement-breakpoint
 ALTER TABLE "project" ADD COLUMN "sample" "sample_status";--> statement-breakpoint
--- ระบบเดิมมีทีมเดียว ทุกคนและทุกโปรเจกต์จึงย้ายไปอยู่องค์กรเดียวกัน
-INSERT INTO "organization" ("name") SELECT 'องค์กรแรก' WHERE EXISTS (SELECT 1 FROM "user");--> statement-breakpoint
+-- The system used to have a single team, so everyone and every project move to the same organization
+INSERT INTO "organization" ("name") SELECT 'First organization' WHERE EXISTS (SELECT 1 FROM "user");--> statement-breakpoint
 INSERT INTO "organization_member" ("organization_id", "user_id", "role", "created_at")
 SELECT "organization"."id", "user"."id", "user"."role"::text::"organization_role", "user"."created_at"
 FROM "user" CROSS JOIN "organization";--> statement-breakpoint
 UPDATE "user" SET "is_admin" = "role" = 'owner';--> statement-breakpoint
 UPDATE "project" SET "organization_id" = (SELECT "id" FROM "organization");--> statement-breakpoint
--- โปรเจกต์ที่มีก่อนบัญชีแรกเกิดจาก `bun run seed` เท่านั้น ไม่มีใครเปิดดูได้
+-- Projects that existed before the first account came only from `bun run seed`, and nobody could open them
 DELETE FROM "project" WHERE "organization_id" IS NULL;--> statement-breakpoint
 ALTER TABLE "project" ALTER COLUMN "organization_id" SET NOT NULL;--> statement-breakpoint
 UPDATE "project" SET "sample" = 'ready' WHERE "is_sample";--> statement-breakpoint

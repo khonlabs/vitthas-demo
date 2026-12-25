@@ -3,7 +3,7 @@ import pg from 'pg'
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 4 })
 
 const { hostname, port } = new URL(process.env.CLOSED_URL!)
-/** ฐานข้อมูลรายงานที่ล่มอยู่ */
+/** The reporting database, which is down */
 export const reports = new pg.Pool({ host: hostname, port: Number(port) })
 
 export async function query<T extends pg.QueryResultRow>(text: string, values: unknown[] = []) {

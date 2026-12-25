@@ -5,7 +5,7 @@ import type { Span } from './span'
 const entry = (attributes: Record<string, string>) =>
   ({ service: 'api', name: 'GET', layer: 'request', attributes }) as Span
 
-test('ใช้ http.route ที่เฟรมเวิร์กบอกก่อน', () =>
+test('uses http.route from the framework first', () =>
   expect(
     routeOf(entry({ 'http.request.method': 'get', 'http.route': '/users/:id', 'url.path': '/users/7' })),
   ).toMatchObject({
@@ -18,6 +18,6 @@ test.each([
   ['/files/0197b1a0-0000-7000-8000-000000000001?x=1', '/files/:id'],
   ['/products/thai-silk-scarf', '/products/thai-silk-scarf'],
   ['/', '/'],
-])('ไม่มี http.route จึงเดาจาก URL %s', (url, path) =>
+])('without http.route it guesses from the URL %s', (url, path) =>
   expect(routeOf(entry({ 'http.request.method': 'GET', 'url.path': url })).path).toBe(path),
 )

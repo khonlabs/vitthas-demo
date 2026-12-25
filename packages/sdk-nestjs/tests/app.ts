@@ -46,7 +46,7 @@ class OrdersService {
   async find(id: number) {
     await wait(3)
     if (id === 404) throw new NotFoundException()
-    if (id === 500) throw new Error('ฐานข้อมูลไม่ตอบ')
+    if (id === 500) throw new Error('The database did not answer')
     return { id, label: this.label(id) }
   }
 

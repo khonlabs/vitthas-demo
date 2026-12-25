@@ -4,7 +4,7 @@ type Level = 'info' | 'warn' | 'error'
 const describe = (value: unknown) =>
   value instanceof Error ? { name: value.name, message: value.message, stack: value.stack } : value
 
-/** หนึ่งบรรทัดต่อหนึ่งเหตุการณ์เป็น JSON อ่านได้ด้วย `docker compose logs` และส่งต่อให้เครื่องมืออื่นได้ */
+/** One JSON line per event, readable with `docker compose logs` and easy to forward to other tools */
 export function createLogger(app: string) {
   const write =
     (level: Level) =>

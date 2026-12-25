@@ -1,4 +1,4 @@
-// เทสต์วางโค้ดจากหน้าเชื่อมต่อไว้เหนือบรรทัดนี้ `app` มาจากโค้ดนั้น
+// The test puts the code from the Connect page above this line, and `app` comes from that code
 app
   .get(
     '/orders/:id',

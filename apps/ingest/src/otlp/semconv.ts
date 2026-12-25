@@ -1,4 +1,4 @@
-/** ชื่อ attribute รุ่นก่อนที่ instrumentation จำนวนมากยังส่งมา กับชื่อที่ใช้แทนใน semantic conventions รุ่น stable */
+/** Older attribute names that much instrumentation still sends, and their names in the stable semantic conventions */
 const RENAMED: Record<string, string> = {
   'http.method': 'http.request.method',
   'http.status_code': 'http.response.status_code',
@@ -12,5 +12,5 @@ const RENAMED: Record<string, string> = {
   'messaging.destination': 'messaging.destination.name',
 }
 
-/** ส่วนอื่นของระบบรู้จักชื่อเดียว ไม่ว่าแอปจะใช้ instrumentation รุ่นไหน */
+/** The rest of the system knows one name, whichever instrumentation version the app uses */
 export const stableName = (key: string) => RENAMED[key] ?? key

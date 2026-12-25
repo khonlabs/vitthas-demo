@@ -80,7 +80,7 @@ app.get('/expiry/:date', (req, res) => {
 app.get('/search/:term', (req, res) => {
   res.json(catalog.search(req.params.term))
 })
-// สองจุดนี้เขียนในไฟล์เดียวกันและไม่มีชื่อฟังก์ชัน แต่เป็นคนละปัญหา
+// These two are in the same file without function names, but they are different issues
 app.get('/me/wishlist', (req, res) => {
   const { session } = req as unknown as { session: { user: { id: string } } }
   res.json({ owner: session.user.id, items: [] })

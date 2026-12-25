@@ -3,11 +3,14 @@ import { ExportTraceServiceResponseSchema } from './gen/opentelemetry/proto/coll
 
 export type OtlpFormat = 'protobuf' | 'json'
 
-/** ExportTraceServiceResponse ที่ว่างคือรับครบ SDK ส่วนใหญ่แสดง errorMessage ใน log ของแอปผู้ใช้ */
+/** An empty ExportTraceServiceResponse means everything was accepted. Most SDKs show errorMessage in the log of the user's app. */
 export function exportResponse(format: OtlpFormat, rejectedSpans: number) {
   const partialSuccess =
     rejectedSpans > 0
-      ? { rejectedSpans: BigInt(rejectedSpans), errorMessage: 'บาง span มี id หรือเวลาไม่ถูกต้อง จึงไม่ถูกบันทึก' }
+      ? {
+          rejectedSpans: BigInt(rejectedSpans),
+          errorMessage: 'Some spans were not saved because their id or time is invalid',
+        }
       : undefined
   if (format === 'json')
     return Response.json(

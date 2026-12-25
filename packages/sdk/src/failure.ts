@@ -1,32 +1,32 @@
 import { type Span, SpanStatusCode } from '@opentelemetry/api'
 
-/** `cause` ที่วนกลับมาหาตัวเองต้องไม่ทำให้ค้าง */
+/** A `cause` that leads back to itself must not hang */
 const MAX_CAUSES = 5
 
 const FRAME = /^\s+at /
 
-/** error ที่บันทึกแล้วในแต่ละ trace ตัวเดิมลอยผ่านหลายขั้นตอนแต่เป็นเหตุการณ์เดียว */
+/** Errors already recorded in each trace. The same one passes through several steps but is a single event. */
 const recordedIn = new WeakMap<Error, string>()
 
 const asStatus = (value: unknown) =>
   typeof value === 'number' && value >= 100 && value < 600 ? value : undefined
 
-/** สถานะที่ตั้งใจตอบผู้เรียก เช่น NotFoundException ของ NestJS หรือ `throw status(404)` ของ Elysia */
+/** A status sent to the caller on purpose, such as NotFoundException in NestJS or `throw status(404)` in Elysia */
 function intendedStatus(thrown: unknown) {
   if (typeof thrown !== 'object' || thrown === null) return undefined
-  // error ของ HTTP client มีสถานะของปลายทาง ไม่ใช่ของคำขอนี้
+  // Errors of HTTP clients carry the status of the other service, not of this request
   if ('config' in thrown || 'request' in thrown) return undefined
   const { getStatus, statusCode, status, code } = thrown as Record<string, unknown>
   if (typeof getStatus === 'function') return asStatus(getStatus.call(thrown))
-  // `status(404)` ของ Elysia ไม่ใช่ Error ส่วน `code` ของ Error เป็นรหัสของ library เช่น 112 ของ MongoDB
+  // `status(404)` in Elysia is not an Error, and `code` on an Error is a library code, such as 112 from MongoDB
   return asStatus(statusCode ?? status ?? (thrown instanceof Error ? undefined : code))
 }
 
-/** ต่อที่อยู่หลายตัวไม่ได้ Node.js รวมเป็น AggregateError ที่ไม่มีข้อความ */
+/** When several addresses cannot be reached, Node.js combines them in an AggregateError without a message */
 const causeOf = (error: Error) =>
   error instanceof AggregateError && !error.message ? error.errors[0] : error.cause
 
-/** จากต้นเหตุออกมาหา error ที่แอปเห็น */
+/** From the root cause out to the error that the app sees */
 function causeChain(error: Error) {
   const chain = [error]
   for (
@@ -42,13 +42,13 @@ function causeChain(error: Error) {
 const typeOf = (error: Error) => {
   const { code } = error as { code?: unknown }
   if (typeof code === 'string' && code) return code
-  // class ที่สืบทอดจาก Error โดยไม่ตั้ง `name` ยังชื่อ Error อยู่
+  // A class that extends Error without setting `name` is still called Error
   return error.name === 'Error' ? error.constructor.name : error.name
 }
 
 /**
- * บันทึกต้นเหตุแทน error ที่ห่อมันไว้ `fetch failed` ไม่บอกอะไร และตัวห่อของ ORM บางตัวพิมพ์ค่าใน SQL ลงในข้อความ
- * แต่ stack ต่อจนถึงโค้ดของแอป เพราะต้นเหตุมักเกิดใน library ที่ไม่มีเฟรมของแอปเลย
+ * Records the root cause instead of the error wrapped around it. `fetch failed` says nothing, and some ORM wrappers print SQL values in the message.
+ * The stack continues to the app's code, because the root cause is often in a library without any app frames.
  */
 function recordException(span: Span, error: Error) {
   const chain = causeChain(error)
@@ -61,13 +61,13 @@ function recordException(span: Span, error: Error) {
   })
 }
 
-/** สิ่งที่ถูกโยนไม่จำเป็นต้องเป็น Error object ที่ไม่รู้จักบอกได้แค่สถานะ เพราะข้างในอาจมีข้อมูลของผู้ใช้ */
+/** What is thrown does not have to be an Error. For an unknown object only the status is reported, because it may contain user data. */
 function toError(thrown: unknown, status: number | undefined) {
   if (thrown instanceof Error) return thrown
   return new Error(typeof thrown === 'string' ? thrown : `HTTP ${status ?? 500}`)
 }
 
-/** การปฏิเสธคำขอด้วย 4xx คือแอปทำงานถูกต้อง จึงบอกแค่ว่าใครปฏิเสธ ไม่นับเป็นข้อผิดพลาด */
+/** Rejecting a request with 4xx means the app works correctly, so it only says who rejected it and does not count as an error */
 export function recordFailure(span: Span, thrown: unknown) {
   const status = intendedStatus(thrown)
   const error = toError(thrown, status)

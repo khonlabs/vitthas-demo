@@ -7,26 +7,26 @@ type Pending = {
   bytes: number
   openedAt: number
   touchedAt: number
-  /** คำนวณเมื่อ trace เริ่มเงียบ และล้างเมื่อมี span ใหม่ */
+  /** Calculated when the trace goes quiet, cleared when a new span arrives */
   missing: Missing | null
 }
 
 export type TraceBufferOptions = {
-  /** trace ที่ครบแล้วรออีกเท่านี้หลัง span สุดท้าย */
+  /** How much longer a complete trace waits after its last span */
   idleMs: number
-  /** ขาดอีกฝั่งของการเรียกข้ามบริการ ต้องนานกว่ารอบส่งของ SDK ซึ่งปกติคือ 5 วินาที */
+  /** The other side of a call between services is missing. Longer than an SDK's export interval, usually 5 seconds. */
   serviceWaitMs: number
-  /** นานที่สุดที่รอ trace หนึ่งตัว คำขอที่ทำงานนานกว่านี้ถูกส่งต่อเป็นช่วง ๆ */
+  /** The longest one trace is held. Requests that run longer are passed on in parts. */
   maxAgeMs: number
-  /** เกินนี้ส่งต่อ trace ที่เก่าที่สุดก่อนเวลา */
+  /** Above this, the oldest traces are passed on early */
   maxBytes: number
 }
 
 export type CompleteTrace = { projectId: string; spans: [Span, ...Span[]] }
 
-/** รวม span ที่ทยอยมาจากหลายบริการให้ครบทั้ง trace ก่อนประมวลผล เป็นหัวใจของ tail-based sampling */
+/** Collects spans arriving from several services into whole traces before processing. This is the heart of tail-based sampling. */
 export class TraceBuffer {
-  /** เรียงตามเวลาที่ trace เข้ามา */
+  /** In the order the traces arrived */
   readonly #traces = new Map<string, Pending>()
   #bytes = 0
 
@@ -56,13 +56,13 @@ export class TraceBuffer {
     }
   }
 
-  /** ส่งต่อ trace ที่รอพอแล้ว และตัวที่เก่าที่สุดเมื่อใช้หน่วยความจำเกินส่วนของตัวเอง */
+  /** Passes on traces that have waited enough, and the oldest ones when it uses more than its share of memory */
   flush(now = Date.now()) {
     for (const [key, pending] of this.#traces)
       if (this.#bytes > this.options.maxBytes || this.#isDue(pending, now)) this.#complete(key, pending)
   }
 
-  /** ส่งต่อทุก trace ที่ค้างอยู่ ใช้ตอนปิด process */
+  /** Passes on every waiting trace, used when the process stops */
   drain() {
     for (const [key, pending] of this.#traces) this.#complete(key, pending)
   }

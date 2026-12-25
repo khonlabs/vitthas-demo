@@ -6,7 +6,7 @@ import { selectErrorGroups } from './error-groups'
 import { migrateClickHouse } from './migrate'
 import { toRows } from './rows'
 
-/* ต้องมีฐานข้อมูลจาก `bun run infra` ใช้ database แยก จึงไม่แตะข้อมูลที่กำลังพัฒนาอยู่ */
+/* Needs the databases from `bun run infra`. Uses its own database, so your development data is not touched. */
 
 const OPTIONS = { url: 'http://localhost:8123', username: 'vitthas', password: 'vitthas' }
 const DATABASE = `test_${crypto.randomUUID().replaceAll('-', '')}`
@@ -86,10 +86,10 @@ afterAll(async () => {
   await Promise.all([admin.close(), db.close()])
 })
 
-test('migrate ซ้ำแล้วไม่ทำอะไรเพิ่ม', async () =>
+test('running migrate again does nothing', async () =>
   expect(await migrateClickHouse(db.client, MIGRATIONS, { days: 7, metricDays: 30 })).toEqual([]))
 
-test('แถวที่เขียนอ่านกลับมาได้ตรงเดิม', async () => {
+test('rows read back exactly as written', async () => {
   const [request] = await db.query
     .table('requests')
     .select(['trace_id', 'duration_ms', 'layers', 'sampled', 'failed', 'status_code'])
@@ -111,7 +111,7 @@ test('แถวที่เขียนอ่านกลับมาได้�
   })
 })
 
-test('trace ที่ sampling ไม่เก็บยังถูกนับ แต่ไม่มี span', async () => {
+test('a trace that sampling dropped is still counted, but has no spans', async () => {
   const spans = await db.query.table('spans').select(['trace_id', 'start_time']).execute()
   expect(new Set(spans.map((s) => s.trace_id))).toEqual(new Set([root.traceId]))
   expect(spans[0]?.start_time).toEndWith('250')
@@ -126,7 +126,7 @@ test('trace ที่ sampling ไม่เก็บยังถูกนับ 
   expect(stats).toEqual({ requests: 2, failures: 1, p99: 300, layers: { request: 360, db: 40 } })
 })
 
-test('service_versions จำเวอร์ชันที่เคยเห็น', async () => {
+test('service_versions remembers the versions seen', async () => {
   const rows = await db.query
     .table('service_versions')
     .final()
@@ -137,7 +137,7 @@ test('service_versions จำเวอร์ชันที่เคยเห็
   ])
 })
 
-test('เขียนชุดเดิมซ้ำด้วย token เดิมแล้วตัวเลขไม่เพิ่ม แม้แต่ในสถิติรายนาที', async () => {
+test('writing the same batch again with the same token does not raise the numbers, not even per-minute stats', async () => {
   const again = assembleTrace([{ ...root, traceId: 'e'.repeat(32), service: 'retry' }])
   const { requests } = toRows(PROJECT, again, { keep: false, reason: null })
   const count = async (table: 'requests' | 'request_stats_1m', column: string) => {
@@ -154,18 +154,18 @@ test('เขียนชุดเดิมซ้ำด้วย token เดิ�
   expect(await count('requests', 'count()')).toBe(2)
 })
 
-test('ข้อความที่ถูกตัดกลาง emoji ไม่ทำให้ทั้งชุดเขียนไม่ได้ ส่วนข้อมูลผิดชนิดแยกออกจากฐานข้อมูลล่มได้', async () => {
+test('text cut through an emoji does not block the whole batch, and data of the wrong type is not mistaken for a database outage', async () => {
   const cut = assembleTrace([{ ...root, traceId: 'f'.repeat(32), name: '🔥'.slice(0, 1) }])
   await db.insert('spans', toRows(PROJECT, cut, { keep: true, reason: 'baseline' }).spans)
 
   const { requests } = toRows(PROJECT, cut, { keep: false, reason: null })
-  const wrong = [{ ...requests[0]!, duration_ms: 'ช้ามาก' as never }]
+  const wrong = [{ ...requests[0]!, duration_ms: 'very slow' as never }]
   expect(isInvalidData(await db.insert('requests', wrong).catch((error) => error))).toBe(true)
   const offline = connectClickHouse({ ...OPTIONS, url: 'http://localhost:1', database: DATABASE })
   expect(isInvalidData(await offline.insert('requests', requests).catch((error) => error))).toBe(false)
 })
 
-test('กลุ่มข้อผิดพลาดจำครั้งแรกและครั้งล่าสุดได้ถูก แม้ trace มาถึงสลับลำดับ', async () => {
+test('a group of errors knows its first and latest occurrence, even when traces arrive out of order', async () => {
   const at = (startMs: number, serviceVersion: string, traceId: string) =>
     insert(assembleTrace([{ ...root, startMs, serviceVersion, traceId, service: 'late' }]))
   const start = root.startMs - 3_600_000

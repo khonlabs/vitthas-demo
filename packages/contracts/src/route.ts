@@ -22,7 +22,7 @@ export type RouteDetail = z.infer<typeof RouteDetailSchema>
 
 export const OverviewSchema = z.object({
   stats: StatsSchema,
-  /** ช่วงก่อนหน้าที่ยาวเท่ากัน null เมื่อข้อมูลย้อนไปไม่ถึง */
+  /** The period before, equally long. Null when the data does not go back far enough. */
   previous: StatsSchema.nullable(),
   services: z.array(
     StatsSchema.extend({

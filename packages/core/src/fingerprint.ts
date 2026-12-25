@@ -5,16 +5,16 @@ import { normalizeMessage } from './message'
 export const shortHash = (parts: string[]) =>
   createHash('sha256').update(parts.join('\0')).digest('hex').slice(0, 16)
 
-/** ข้อความยาวกว่านี้มักมีข้อมูลของผู้ใช้ต่อท้าย */
+/** Longer messages usually have user data at the end */
 const MAX_MESSAGE = 1_000
 
-/** โค้ดที่หลายส่วนเรียกใช้ร่วมกัน เช่นตัวเรียก HTTP เกิดที่นี่ยังไม่บอกว่าใครมีปัญหา */
+/** Code shared by many parts, such as an HTTP client. Failing here does not say who has the problem. */
 const SHARED_CODE = /(?:^|\/)(?:libs?|utils?|common|shared|helpers?)(?:\/|$)/
 
-/** ต่อปลายทางไม่ได้ ข้อความบอกปลายทางอยู่แล้ว ปลายทางล่มครั้งเดียวจึงเป็นปัญหาเดียวไม่ว่าโค้ดกี่จุดเรียก */
+/** Cannot connect. The message already names the dependency, so one outage is one issue however many places call it. */
 const UNREACHABLE = /^(?:connect|getaddrinfo) E[A-Z_]+ \S/
 
-/** ไฟล์เดียวกันทั้งก่อนและหลัง build รวมถึงไฟล์ที่ bundler ต่อท้ายชื่อด้วยรหัสของแต่ละ build */
+/** The same file before and after a build, including files whose names end with a hash of each build */
 const sourceName = (file: string) =>
   file
     .replace(/^(?:src|dist|build)\//, '')
@@ -25,18 +25,18 @@ type Failure = {
   type: string
   message: string
   stack: StackFrame[]
-  /** route ที่กำลังทำงานตอนเกิด null เมื่อเกิดนอกคำขอ */
+  /** The route that was running. Null when it happened outside a request. */
   route: string | null
 }
 
 /**
- * จุดเกิดเหตุคือฟังก์ชันของแอปที่อยู่บนสุด ถ้าเป็นโค้ดที่ใช้ร่วมกันให้ไล่ไปจนเจอผู้เรียก
- * ไม่ใช้เลขบรรทัดและไม่ดูผู้เรียกต่อจากนั้น แก้โค้ดส่วนอื่นหรือเรียกมาจากหลายทางจึงยังเป็นปัญหาเดิม
+ * It happened in the topmost app function. For shared code, follow the callers until one is found.
+ * Line numbers and further callers are left out, so editing other code or calling from elsewhere is still the same issue.
  */
 function placeOf(stack: StackFrame[]) {
   const place: string[] = []
   for (const frame of stack) {
-    // callback ที่ไม่มีชื่อแยกจากกันไม่ได้ จึงใช้ฟังก์ชันที่ครอบมันอยู่
+    // Anonymous callbacks cannot be told apart, so use the function around them
     if (!frame.inApp || frame.fn === '<anonymous>') continue
     const file = sourceName(frame.file)
     const name = `${frame.fn} @ ${file}`
@@ -46,17 +46,17 @@ function placeOf(stack: StackFrame[]) {
   return { place, found: false }
 }
 
-/** ส่วนประกอบที่ใช้ตัดสินว่าเป็นปัญหาเดียวกัน หน้าจอแสดงให้ผู้ใช้ตรวจการจัดกลุ่มเองได้ */
+/** What decides that it is the same issue. The UI shows it, so users can check the grouping themselves. */
 export function groupingOf({ type, message, stack, route }: Failure): Grouping {
   const text = normalizeMessage(message.slice(0, MAX_MESSAGE))
   if (UNREACHABLE.test(message)) return { type, message: text, place: [], route: null }
   const { place, found } = placeOf(stack)
   const where = { place, route: found ? null : route }
-  // ข้อความของ SyntaxError ขึ้นกับข้อมูลที่อ่าน โค้ดจุดเดียวจึงได้ข้อความต่างกันได้ไม่จำกัด
+  // The message of a SyntaxError depends on the data being read, so one place in the code gives endless messages
   const readsData = type === 'SyntaxError' && (found || route !== null)
   return { type, message: readsData ? null : text, ...where }
 }
 
-/** รวมชื่อบริการด้วย เพราะแต่ละบริการ deploy และแก้แยกกัน */
+/** Includes the service name, because each service is deployed and fixed separately */
 export const fingerprintOf = (service: string, { type, message, place, route }: Grouping) =>
   shortHash([service, type, message ?? '', ...place, route ?? ''])

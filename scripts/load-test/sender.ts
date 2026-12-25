@@ -2,14 +2,14 @@ import { API_KEY_HEADER } from '@vitthas/semantics'
 import { createGenerator, SCENARIO_NOW, SCENARIOS, toOtlp } from '@vitthas/simulator'
 
 const scenario = SCENARIOS[0]!
-/** SDK ปกติรวม span แล้วส่งทุก 5 วินาที แต่ละบริการจึงมาถึงห่างกันได้ถึงเท่านี้ */
+/** A normal SDK batches spans and sends every 5 seconds, so services can arrive this far apart */
 const EXPORT_INTERVAL_MS = 5_000
-/** ใกล้เคียงกับชุดละ 512 span ของ SDK */
+/** Close to the 512 spans per batch of an SDK */
 const BATCH_TRACES = 35
 
 export type Target = { endpoint: string; apiKeys: string[] }
 
-/** ตัวส่งที่ทำเหมือน SDK จริง: แต่ละบริการส่งคนละรอบ ลองใหม่เมื่อถูกปฏิเสธ และบางครั้งส่งซ้ำ */
+/** A sender that acts like a real SDK: each service sends on its own schedule, retries when refused and sometimes sends twice */
 export function createSender({ endpoint, apiKeys }: Target, { splitServices = false, resendRatio = 0 } = {}) {
   const generator = createGenerator(scenario, crypto.getRandomValues(new Uint32Array(1))[0])
   const pending = new Set<Promise<void>>()
@@ -17,11 +17,11 @@ export function createSender({ endpoint, apiKeys }: Target, { splitServices = fa
 
   async function post(apiKey: string, body: string): Promise<void> {
     const headers = { 'content-type': 'application/json', [API_KEY_HEADER]: apiKey }
-    // สายขาดกลางคันแปลว่าไม่รู้ว่าถึงหรือไม่ SDK จริงส่งชุดเดิมใหม่ ตัวรับต้องไม่นับซ้ำ
+    // A connection lost halfway leaves it unknown whether the data arrived. A real SDK sends the batch again, and the receiver must not count it twice.
     const response = await fetch(`${endpoint}/v1/traces`, { method: 'POST', headers, body }).catch(() => null)
     await response?.arrayBuffer()
     if (response?.ok) return
-    if (response && response.status !== 503) throw new Error(`ตัวรับตอบ ${response.status}`)
+    if (response && response.status !== 503) throw new Error(`The receiver answered ${response.status}`)
     if (response) totals.refused++
     await Bun.sleep(Number(response?.headers.get('retry-after') ?? 1) * 1000)
     return post(apiKey, body)
@@ -51,7 +51,7 @@ export function createSender({ endpoint, apiKeys }: Target, { splitServices = fa
 
   return {
     totals,
-    /** ส่งด้วยอัตราคงที่ แล้วรอจนทุกชุดถูกรับ */
+    /** Sends at a constant rate, then waits until every batch is accepted */
     async run(tracesPerSecond: number, seconds: number) {
       const TICKS = 10
       const startedAt = Date.now()

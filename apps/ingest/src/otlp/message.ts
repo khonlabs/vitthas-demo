@@ -2,7 +2,7 @@ export type Attributes = Record<string, string>
 
 export type OtlpEvent = { name: string; attributes: Attributes }
 
-/** ข้อมูล OTLP หลังถอดรหัส รูปเดียวกันทั้งจาก protobuf และ JSON */
+/** Decoded OTLP data, the same shape from protobuf and JSON */
 export type OtlpSpan = {
   traceId: string
   spanId: string

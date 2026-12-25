@@ -2,17 +2,17 @@ import type { StackFrame } from '@vitthas/contracts'
 
 const MAX_FRAMES = 50
 
-/** `at fn (file:line:col)` หรือ `at file:line:col` ของ V8 ชื่อแฝงใน `[as x]` เปลี่ยนตามผู้เรียกจึงตัดทิ้ง */
+/** V8's `at fn (file:line:col)` or `at file:line:col`. The alias in `[as x]` changes with the caller, so it is dropped. */
 const V8_FRAME =
   /^\s*at (?:async )?(?:(?<fn>.+?)(?: \[as [^\]]+\])? \()?(?<file>.+?):(?<line>\d+)(?::\d+)?\)?$/
 
 const LIBRARY = /(?:^node:|^bun:|^internal\/|(?:^|[\\/])node_modules[\\/]|^native$|^<anonymous>$)/
 
-/** ตัด path ของเครื่องออก ติดตั้งคนละที่จึงได้ไฟล์ชื่อเดียวกัน ถ้าไม่พบโฟลเดอร์โค้ดให้เหลือโฟลเดอร์สุดท้าย */
+/** Drops the machine's path, so different install locations give the same file name. Without a known code folder, keeps the last folder. */
 const relativeFile = (file: string) =>
   /(?:.*[\\/])?((?:src|dist|build)[\\/].+)$/.exec(file)?.[1] ?? file.split(/[\\/]/).slice(-2).join('/')
 
-/** แกะ stack trace ของ JavaScript ภาษาอื่นได้รายการว่าง และ fingerprint จะใช้ชนิด ข้อความ และ route */
+/** Parses a JavaScript stack trace. Other languages give an empty list, and the fingerprint uses the type, message and route instead. */
 export function parseStack(stacktrace: string): StackFrame[] {
   const frames: StackFrame[] = []
   for (const line of stacktrace.split('\n')) {

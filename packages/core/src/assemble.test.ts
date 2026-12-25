@@ -32,7 +32,7 @@ const request = (spanId: string, parentSpanId: string | null, patch: Partial<Spa
   })
 
 describe('assembleTrace', () => {
-  test('เวลาของแต่ละชั้นรวมกันเท่ากับเวลาของคำขอ', () => {
+  test('the time of every layer adds up to the time of the request', () => {
     const { requests } = assembleTrace([
       request('root', null, { startMs: 0, durationMs: 100 }),
       span('handler', 'root', { layer: 'handler', startMs: 10, durationMs: 80 }),
@@ -42,7 +42,7 @@ describe('assembleTrace', () => {
     expect(requests[0]?.layers).toEqual({ request: 20, handler: 30, db: 50 })
   })
 
-  test('คำขอได้ชื่อเฟรมเวิร์กจาก span อื่นของบริการเดียวกัน ไม่ใช่ของบริการอื่น', () => {
+  test('a request gets its framework from other spans of the same service, not of another service', () => {
     const { requests } = assembleTrace([
       request('gateway', null, { service: 'gateway', framework: '' }),
       span('middleware', 'gateway', { service: 'gateway', framework: 'express' }),
@@ -51,7 +51,7 @@ describe('assembleTrace', () => {
     expect(requests.map((r) => r.entry.framework)).toEqual(['express', ''])
   })
 
-  test('query ที่ทำพร้อมกันไม่ถูกหักซ้ำจาก self time ของแม่', () => {
+  test('queries that run at the same time are not subtracted twice from the self time of the parent', () => {
     const { spans } = assembleTrace([
       request('root', null, { startMs: 0, durationMs: 100 }),
       span('a', 'root', { layer: 'db', startMs: 10, durationMs: 40 }),
@@ -60,7 +60,7 @@ describe('assembleTrace', () => {
     expect(spans.find((s) => s.spanId === 'root')?.selfMs).toBe(50)
   })
 
-  test('trace ข้ามบริการได้คำขอหนึ่งรายการต่อบริการ แม้นาฬิกาไม่ตรงกัน', () => {
+  test('a trace across services gives one request per service, even when clocks differ', () => {
     const { requests } = assembleTrace([
       request('gateway', null, { service: 'gateway', startMs: 0, durationMs: 100 }),
       span('call', 'gateway', {
@@ -78,7 +78,7 @@ describe('assembleTrace', () => {
     expect(orders).toMatchObject({ isRoot: false, layers: { request: 60 } })
   })
 
-  test('exception ตัวเดียวที่ลอยผ่านหลายชั้นนับครั้งเดียวที่ชั้นในสุด', () => {
+  test('one exception passing through several layers counts once, at the innermost layer', () => {
     const boom = { type: 'TypeError', message: 'x is undefined', stacktrace: '' }
     const { exceptions, requests } = assembleTrace([
       request('root', null, { failed: true, exceptions: [boom] }),
@@ -91,7 +91,7 @@ describe('assembleTrace', () => {
     expect(requests[0]?.fingerprint).toBe(exceptions[0]!.fingerprint)
   })
 
-  test('ชั้นในสุดที่เป็น library ใช้ stack จากชั้นนอกที่มีโค้ดของแอป', () => {
+  test('when the innermost layer is a library, the stack comes from an outer layer with app code', () => {
     const duplicate = { type: '23505', message: 'duplicate key value' }
     const stacktrace = '23505: duplicate key value\n    at createOrder (/app/src/orders.ts:12:9)'
     const { exceptions } = assembleTrace([
@@ -104,7 +104,7 @@ describe('assembleTrace', () => {
     expect(exceptions[0]!.stack).toMatchObject([{ fn: 'createOrder', inApp: true }])
   })
 
-  test('คำขอที่จัดการ exception แล้วตอบสำเร็จไม่ถือว่าล้มเหลว', () => {
+  test('a request that handles an exception and answers successfully is not a failure', () => {
     const { requests, exceptions } = assembleTrace([
       request('root', null),
       span('cache', 'root', { exceptions: [{ type: 'Error', message: 'cache miss', stacktrace: '' }] }),
@@ -113,12 +113,12 @@ describe('assembleTrace', () => {
     expect(requests[0]).toMatchObject({ failed: false, fingerprint: null })
   })
 
-  test('HTTP 5xx คือล้มเหลวแม้ span ไม่ได้ตั้งสถานะไว้', () => {
+  test('HTTP 5xx is a failure even when the span has no error status', () => {
     const attributes = { 'http.request.method': 'GET', 'http.response.status_code': '503' }
     expect(assembleTrace([request('root', null, { attributes })]).requests[0]?.failed).toBe(true)
   })
 
-  test('span ที่ส่งซ้ำนับครั้งเดียว และ span ที่แม่ยังมาไม่ถึงไม่หายไป', () => {
+  test('a span sent twice counts once, and a span whose parent has not arrived does not disappear', () => {
     const { spans, requests } = assembleTrace([
       request('root', null),
       request('root', null),
@@ -128,7 +128,7 @@ describe('assembleTrace', () => {
     expect(requests).toHaveLength(1)
   })
 
-  test('งานจากคิวเป็น JOB และการเชื่อมต่อฐานข้อมูลตอนเริ่มแอปไม่ใช่คำขอ', () => {
+  test('work from a queue is a JOB, and connecting to the database at startup is not a request', () => {
     const { requests } = assembleTrace([
       span('job', null, {
         kind: 'consumer',

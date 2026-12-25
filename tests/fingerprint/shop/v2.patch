@@ -24,7 +24,7 @@
    constructor(readonly status: number) {
 @@ -7,7 +10,7 @@
  
- /** ตัวเรียก HTTP กลางที่ทุก client ใช้ร่วมกัน */
+ /** The HTTP client shared by every client */
  export async function request<T>(url: string): Promise<T> {
 -  const response = await fetch(url)
 +  const response = await fetch(url, { headers: { accept: 'application/json' } })

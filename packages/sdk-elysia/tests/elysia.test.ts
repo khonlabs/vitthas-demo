@@ -10,7 +10,7 @@ const post = (body: unknown, headers = {}): RequestInit => ({
 })
 const signedIn = { authorization: 'Bearer ok' }
 
-describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) => {
+describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
   let bank: Bun.Server<undefined>
   let app: TracedApp
 
@@ -26,10 +26,10 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     await bank.stop(true)
   })
 
-  test.concurrent('คำขอหนึ่งครั้งเห็นทุกชั้นตามลำดับที่เดินผ่าน', async () => {
+  test.concurrent('one request shows every layer in the order it passed them', async () => {
     const { body, outline, spans } = await app.request('/orders/7/pay', post({ amount: 1 }, signedIn))
     expect(JSON.parse(body)).toEqual({ id: 7, paid: true })
-    // อ่าน body เร็วกว่า 1 ms ไม่ถูกส่ง จึงมีบ้างไม่มีบ้างตามจังหวะของเครื่อง
+    // Reading the body in under 1 ms is not sent, so it may or may not appear depending on timing
     expect(outline.filter((line) => line !== '  pipe parse body')).toEqual([
       'request POST /orders/:id/pay',
       ...HOOKS,
@@ -49,13 +49,13 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     expect(spans.find((span) => span.layer === 'handler')!.native).toBe('route handler')
   })
 
-  test.concurrent('method ที่จบทันทีและไม่ได้เรียกอะไรต่อไม่รบกวนหน้าจอ', async () => {
+  test.concurrent('a method that ends at once and calls nothing does not clutter the UI', async () => {
     const { outline } = await app.request('/orders/7')
     expect(outline).toContain('    provider OrderService.find')
     expect(outline.join()).not.toContain('OrderService.label')
   })
 
-  test.concurrent('span ของคำขอบอก route สถานะ และเฟรมเวิร์ก', async () => {
+  test.concurrent('the request span has the route, status and framework', async () => {
     const { spans } = await app.request('/orders/7?token=secret')
     const request = spans.find((span) => span.kind === 'server')!
     expect(request.resource['fw.name']).toBe('elysia')
@@ -69,7 +69,7 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     expect(JSON.stringify(request.attributes)).not.toContain('secret')
   })
 
-  test.concurrent('schema ไม่ผ่านชี้ที่ขั้นตอนตรวจข้อมูล และไม่นับเป็นข้อผิดพลาดของแอป', async () => {
+  test.concurrent('a failed schema points at the validation step and is not an app error', async () => {
     const { status, spans, outline } = await app.request('/orders/x')
     expect(status).toBe(422)
     expect(outline.at(-2)).toBe('  pipe validate params')
@@ -78,7 +78,7 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     expect(spans.some((span) => span.failed || span.exceptions.length)).toBe(false)
   })
 
-  test.concurrent('guard ที่ปฏิเสธเป็นขั้นตอนสุดท้าย ไม่มี handler', async () => {
+  test.concurrent('a guard that rejects is the last step, without a handler', async () => {
     const [resolved, hooked] = await Promise.all([
       app.request('/orders/7/pay', post({ amount: 1 })),
       app.request('/admin'),
@@ -90,20 +90,20 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     expect(hooked.outline.join()).not.toContain('handler')
   })
 
-  test.concurrent('handler ที่ผ่าน guard มาแล้วแสดงเสมอ แม้จบทันทีหรือ hook เปลี่ยน context', async () => {
+  test.concurrent('a handler behind a guard always shows, even when it ends at once or a hook replaced the context', async () => {
     const { outline } = await app.request('/reports/daily')
     expect(outline).toContain('  guard loadUser')
     expect(outline).toContain('  handler GET /reports/daily')
   })
 
-  test.concurrent('error ที่ไม่ได้ตั้งใจถูกบันทึกครั้งเดียวในชั้นที่เกิด พร้อม stack ของแอป', async () => {
+  test.concurrent('an unexpected error is recorded once in the layer where it happened, with the app stack', async () => {
     const { status, spans } = await app.request('/orders/500')
     expect(status).toBe(500)
     const recorded = spans.filter((span) => span.exceptions.length > 0)
     expect(recorded.map((span) => span.name)).toEqual(['OrderService.find'])
     expect(recorded[0]!.exceptions[0]).toMatchObject({
       'exception.type': 'Error',
-      'exception.message': 'ฐานข้อมูลไม่ตอบ',
+      'exception.message': 'The database did not answer',
     })
     expect(recorded[0]!.exceptions[0]!['exception.stacktrace']).toContain('find')
     expect(spans.filter((span) => span.failed).map((span) => span.layer)).toContainValues([
@@ -113,19 +113,21 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     ])
   })
 
-  test.concurrent('error ที่มีสถานะ 4xx เป็นคำตอบปกติของแอป', async () => {
+  test.concurrent('an error with a 4xx status is a normal answer of the app', async () => {
     const { status, spans } = await app.request('/orders/404')
     expect(status).toBe(404)
     expect(spans.some((span) => span.failed || span.exceptions.length)).toBe(false)
     expect(spans.find((span) => span.layer === 'handler')!.attributes['error.type']).toBe('OrderMissing')
   })
 
-  test.concurrent('error ใน onRequest ถูกบันทึกแม้ Elysia ตอบ 200', async () => {
+  test.concurrent('an error in onRequest is recorded even though Elysia answers 200', async () => {
     const { spans } = await app.request('/broken-hook')
-    expect(spans.flatMap((span) => span.exceptions).map((e) => e['exception.message'])).toEqual(['hook พัง'])
+    expect(spans.flatMap((span) => span.exceptions).map((e) => e['exception.message'])).toEqual([
+      'hook failed',
+    ])
   })
 
-  test.concurrent('route ที่ตอบค่าคงที่และที่ไม่มีอยู่ก็ถูกนับ', async () => {
+  test.concurrent('routes with a constant answer and routes that do not exist are counted too', async () => {
     const [found, missing] = await Promise.all([app.request('/hello'), app.request('/nope')])
     expect(found.outline).toContain('  handler GET /hello')
     expect(missing.spans.find((span) => span.kind === 'server')!.attributes).toMatchObject({

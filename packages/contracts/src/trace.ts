@@ -6,7 +6,7 @@ export const StackFrameSchema = z.object({
   fn: z.string(),
   file: z.string(),
   line: z.number(),
-  /** โค้ดของแอปเอง ไม่ใช่ของ library หรือ runtime */
+  /** The app's own code, not a library or the runtime */
   inApp: z.boolean(),
 })
 export type StackFrame = z.infer<typeof StackFrameSchema>
@@ -26,12 +26,12 @@ export const SpanSchema = z.object({
   framework: FrameworkSchema,
   name: z.string(),
   layer: LayerSchema,
-  /** ชื่อที่เฟรมเวิร์กนั้นใช้เรียกเอง เช่น preHandler hook */
+  /** What the framework itself calls it, such as preHandler hook */
   native: z.string(),
-  /** นับจากจุดเริ่มของ trace */
+  /** Counted from the start of the trace */
   start: z.number(),
   duration: z.number(),
-  /** เวลาที่ไม่ได้อยู่ใน span ลูก */
+  /** Time not spent in child spans */
   self: z.number(),
   failed: z.boolean(),
   error: SpanErrorSchema.nullable(),
@@ -39,7 +39,7 @@ export const SpanSchema = z.object({
 })
 export type Span = z.infer<typeof SpanSchema>
 
-/** คำขอหรืองานหนึ่งครั้งที่เริ่ม trace */
+/** The request or job that started the trace */
 export const TraceSummarySchema = z.object({
   id: z.string(),
   routeId: z.string(),
@@ -49,12 +49,12 @@ export const TraceSummarySchema = z.object({
   version: z.string(),
   ts: z.number(),
   duration: z.number(),
-  /** HTTP status หรือ null เมื่อเป็นงานเบื้องหลัง */
+  /** HTTP status, or null for a background job */
   status: z.number().nullable(),
   failed: z.boolean(),
   layers: LayerTimesSchema,
   fingerprint: z.string().nullable(),
-  /** false เมื่อ sampling เก็บไว้แค่สรุป จึงไม่มี waterfall ให้เปิด */
+  /** False when sampling kept only a summary, so there is no waterfall to open */
   sampled: z.boolean(),
 })
 export type TraceSummary = z.infer<typeof TraceSummarySchema>
@@ -62,7 +62,7 @@ export type TraceSummary = z.infer<typeof TraceSummarySchema>
 export const TraceDetailSchema = z.object({
   trace: TraceSummarySchema,
   spans: z.array(SpanSchema),
-  /** deploy ล่าสุดก่อนคำขอนี้ ของบริการใดก็ได้ที่คำขอผ่าน */
+  /** The latest deploy before this request, of any service it passed through */
   deploy: DeploySchema.nullable(),
   routeP50: z.number(),
 })

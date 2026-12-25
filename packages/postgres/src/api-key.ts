@@ -6,7 +6,7 @@ const PREFIX = 'vt_'
 
 type NewApiKey = { projectId: string; name: string; createdBy?: string }
 
-/** `secret` มีให้เห็นครั้งนี้ครั้งเดียว อ่านจากฐานข้อมูลภายหลังไม่ได้ */
+/** `secret` can be seen only this once. It cannot be read from the database later. */
 export async function createApiKey(db: Pick<Database, 'insert'>, key: NewApiKey) {
   const secret = PREFIX + createToken()
   const [created] = await db

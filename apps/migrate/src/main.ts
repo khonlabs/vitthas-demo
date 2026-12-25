@@ -5,7 +5,7 @@ import { connectPostgres } from '@vitthas/postgres'
 import { migratePostgres } from '@vitthas/postgres/migrate'
 import { clickHouseOptions, createLogger, ensureSecret, readEnv } from '@vitthas/runtime'
 
-/** ตำแหน่งเดียวกันทั้งใน repository และใน Docker image */
+/** The same place in the repository and in the Docker image */
 const PACKAGES = join(import.meta.dir, '../../../packages')
 
 const log = createLogger('migrate')
@@ -23,4 +23,4 @@ const applied = await migrateClickHouse(clickhouse.client, join(PACKAGES, 'click
 })
 await clickhouse.close()
 
-log.info('ฐานข้อมูลพร้อมใช้งาน', { clickhouse: applied })
+log.info('Databases are ready', { clickhouse: applied })
