@@ -149,13 +149,21 @@ async function buildForNode(file: string) {
 
 const API_KEY = 'test-key'
 
-/** A port that is free right now */
-async function freePort() {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() })
-  const { port } = server
-  await server.stop(true)
-  return String(port)
+/** Below the ports that the system gives to `port: 0`, or another server could take one before the app opens it */
+let nextPort = 20_000 + Math.floor(Math.random() * 10_000)
+
+async function freePort(): Promise<string> {
+  const port = nextPort++
+  try {
+    await Bun.serve({ port, fetch: () => new Response() }).stop(true)
+    return String(port)
+  } catch {
+    return freePort()
+  }
 }
+
+/** The whole line, because an app that fails to start prints its own source, with this word in it */
+const READY = /^listening$/m
 
 /**
  * Runs a sample app as a separate process, because the SDK patches modules of the whole process and starts only once.
@@ -186,7 +194,7 @@ export async function launchTracedApp(file: string, { runtime = 'bun', env }: La
     const decoder = new TextDecoder()
     for await (const chunk of stream) {
       logs += decoder.decode(chunk, { stream: true })
-      if (logs.includes('listening')) ready.resolve()
+      if (READY.test(logs)) ready.resolve()
     }
   }
   const drained = Promise.all([read(app.stdout), read(app.stderr)])
