@@ -54,7 +54,7 @@ Without the ceiling (measured once), the same 12,800 traces per second used 1,04
 - With the default of 256 MB and ClickHouse down for 20 seconds at 1,600 traces per second, it peaked at 418 MB and no data was lost
 - The preview on the settings page takes 0.6 seconds with 5 million requests in 24 hours
 
-The received rate includes waiting to send again, and the sender used the same CPUs, so this is not yet the receiver's top capacity. Part H will measure it on separate machines.
+The received rate includes waiting to send again, and the sender used the same CPUs. [Evaluation](evaluation.md) measures how much one receiver takes on a CPU of its own.
 
 ## Limits
 

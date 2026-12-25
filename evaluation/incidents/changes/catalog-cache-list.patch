@@ -1,0 +1,14 @@
+--- a/catalog/src/main.ts
++++ b/catalog/src/main.ts
+@@ -25,7 +25,10 @@
+       durationMs: Math.round((performance.now() - (startedAt ?? performance.now())) * 10) / 10,
+     })
+   })
+-  .get('/products', ({ query }) => products.list(query.page), {
++  .get('/products', ({ query, set }) => {
++    set.headers['cache-control'] = 'public, max-age=30'
++    return products.list(query.page)
++  }, {
+     query: t.Object({ page: t.Numeric({ default: 0 }) }),
+   })
+   .get(

@@ -3,7 +3,7 @@
 Every framework gets an adapter of its own, now and later. It follows that one framework as closely as it can and shows as much as it can, instead of one shared adapter that treats all frameworks alike. When two goals conflict, the first one in this list wins. They come from the [project owner](../sources/2026-12-26-adapter-goals.md).
 
 1. **Correct and safe.** The app answers the same as without the SDK, and the SDK never stops it
-2. **Fast.** The SDK takes little CPU and memory
+2. **Fast.** The SDK takes little CPU and memory. [Evaluation](evaluation.md#sdk-overhead) has the numbers
 3. **Detailed.** Every step that helps to find a cause is there
 
 An adapter gives spans three shared attributes. Everything else follows the OpenTelemetry semantic conventions. The pages don't know any framework by name, so a new framework needs no UI change.
@@ -94,19 +94,6 @@ Rules that are on purpose and not obvious from the code:
 - Outside HTTP there is no status, so a message fails when an error reaches the end and no filter for that kind of error caught it
 - Express and NestJS don't say which middleware checks permissions, so we go by its name. The `layers` option corrects it
 - In an app that already sets up OpenTelemetry, the SDK only adds framework steps, and sends them where the app already sends
-
-## What it costs
-
-CPU for one request in microseconds, at 2,000 requests per second on a cloud machine with 4 cores, measured on 2026-12-26 with Elysia 1.4.34. The first route returns a text. The second has two hooks, a guard, a schema and an async handler.
-
-| Route | No SDK | SDK 0.2.0 | SDK 0.3.0 |
-| --- | --- | --- | --- |
-| Bun, text | 7 | 72 | 43 |
-| Bun, with hooks | 14 | 106 | 69 |
-| Node.js, text | 16 | 158 | 61 |
-| Node.js, with hooks | 23 | 235 | 96 |
-
-Most of what is left is OpenTelemetry creating spans and turning them into JSON. At full speed on Bun it takes 28 and 45 microseconds.
 
 ## Requirements
 

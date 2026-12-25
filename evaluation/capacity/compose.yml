@@ -1,0 +1,10 @@
+# Goes on top of docker-compose.yml and gives each part its own CPU. The sender uses the rest, so ingest is measured alone.
+services:
+  ingest:
+    cpuset: "0"
+  clickhouse:
+    cpuset: "1"
+    ports: ["127.0.0.1:${CLICKHOUSE_PORT}:8123"]
+  postgres:
+    cpuset: "2"
+    ports: ["127.0.0.1:${POSTGRES_PORT}:5432"]

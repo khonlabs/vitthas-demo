@@ -1,0 +1,21 @@
+{
+  "name": "@vitthas/evaluation",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@expo-google-fonts/sarabun": "^0.4.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/contracts": "workspace:*",
+    "@vitthas/postgres": "workspace:*",
+    "@vitthas/semantics": "workspace:*",
+    "@vitthas/simulator": "workspace:*",
+    "@vitthas/testing": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:"
+  }
+}

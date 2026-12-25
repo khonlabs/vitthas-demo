@@ -1,0 +1,60 @@
+--- a/orders/src/main.ts
++++ b/orders/src/main.ts
+@@ -8,6 +8,7 @@
+ import { OrdersController } from './orders.controller'
+ import { OrdersService } from './orders.service'
+ import { PaymentsClient } from './payments.client'
++import { ShippingClient } from './shipping.client'
+ 
+ function requestLog(request: Request, response: Response, next: NextFunction) {
+   const startedAt = performance.now()
+@@ -37,7 +38,7 @@
+ @Module({
+   imports: [VitthasModule.forRoot()],
+   controllers: [OrdersController],
+-  providers: [OrdersService, CatalogClient, PaymentsClient],
++  providers: [OrdersService, CatalogClient, PaymentsClient, ShippingClient],
+ })
+ class AppModule {}
+ 
+--- a/orders/src/orders.service.ts
++++ b/orders/src/orders.service.ts
+@@ -3,6 +3,7 @@
+ import { log } from '../../shared/log'
+ import { CatalogClient } from './catalog.client'
+ import { PaymentsClient } from './payments.client'
++import { ShippingClient } from './shipping.client'
+ 
+ export type NewOrder = { items: { productId: number; quantity: number }[]; coupon?: string }
+ 
+@@ -15,6 +16,7 @@
+   constructor(
+     private readonly catalog: CatalogClient,
+     private readonly payments: PaymentsClient,
++    private readonly shipping: ShippingClient,
+   ) {}
+ 
+   async list(customerId: number) {
+@@ -32,7 +34,7 @@
+     )
+     if (!order) return undefined
+     const items = await query<Item>('SELECT product_id, quantity FROM order_items WHERE order_id = $1', [id])
+-    return { ...order, items }
++    return { ...order, items, shipment: await this.shipping.shipmentOf(id) }
+   }
+ 
+   async create(customerId: number, { items, coupon }: NewOrder) {
+--- a/orders/src/shipping.client.ts
++++ b/orders/src/shipping.client.ts
+@@ -0,0 +1,11 @@
++import { Injectable } from '@nestjs/common'
++import { requestJson } from '../../shared/http'
++
++type Shipment = { status: string; carrier: string }
++
++@Injectable()
++export class ShippingClient {
++  shipmentOf(orderId: number) {
++    return requestJson<Shipment>(`${process.env.SHIPPING_URL}/shipments/${orderId}`)
++  }
++}

@@ -18,6 +18,8 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - A package installed from a URL is locked by its checksum, in npm too. When the file behind the URL changes, a clean install stops with `Integrity check failed`. See [ADR 0020](decisions/0020-keep-every-sdk-file.md)
 - Older versions fail in ways that look like our bugs. On 1.4.5 the NestJS test app stops with `undefined is not an object (evaluating 'descriptor.value')`. Check `bun --version` first
 
+- In a Bun shell template, a line break starts a new command. Pass long commands as an array: `` $`docker ${args}` ``
+
 ## Elysia 2 RC
 
 - Schemas and macros come before the handler: `.get('/path', { query }, handler)`. The version 1 docs have it the other way round
@@ -41,6 +43,7 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 
 ## NestJS (adapter only)
 
+- A class that NestJS injects has to be imported as a value. With `import type` the app still compiles, then fails to start because the type is gone at run time
 - Decorators store their data on the function. After wrapping a method, copy its metadata, or its route disappears
 - Function middleware is wrapped in a class with a random name. Read the name at `MiddlewareBuilder.apply`
 - A middleware class may have no `use` on its prototype, because `use = (req, res, next) => {}` is made with every instance. `ClsMiddleware` of nestjs-cls is one. Ask `isMiddlewareClass` of NestJS whether something is a class, and never call it as a function
@@ -127,6 +130,10 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - It gives the center of a node, not its corner, and `width` and `height` of the whole graph are on `graph.graph()` after `layout`
 - The points of an edge are the border of the first node, one point between every two columns, one in each column that the edge only passes, and the border of the last node. A curve through all of them wobbles, so `map-layout.ts` only uses the points inside columns
 - Adding a dependency while the dev server runs makes Vite bundle the dependencies again. The first page load after that can log "Invalid hook call", because it has two copies of React. Reload the page
+
+## resvg
+
+- It draws the letter after a Thai sara am (ำ) on top of it. The charts of the evaluation write it as its two parts
 
 ## Browser
 

@@ -27,6 +27,8 @@ The databases of `bun run dev` are called `vitthas-dev`, apart from a system ins
 
 `bun run eval:fingerprint` measures how accurate error grouping is. [Error grouping](error-grouping.md) explains how to add samples. `bun run eval:regressions` measures how well routes that got worse after a deploy are found. It takes about three minutes and needs `bun run infra`. `bun run eval:explanations` measures that AI explanations don't make things up. [AI explanations](explanations.md) explains how to ask a model again.
 
+The experiments of chapter 4 are in `evaluation`. They take 16 to 45 minutes each on an idle machine. [Evaluation](evaluation.md) says when to run which.
+
 ## Changing a schema
 
 - PostgreSQL: edit `packages/postgres/src/schema`, then `bun run db:generate`. If it asks whether something was renamed or created and there is no prompt to answer, see [stack notes](stack-notes.md)

@@ -11,8 +11,8 @@ The original is the [project brief](../sources/2026-12-22-project-brief.md). Thi
 | Tail-based Sampling is measurable | Load test results in [Tail-based sampling](sampling.md) and `bun run load-test` | Done |
 | Error Fingerprinting is measurable | The accuracy table against 6 methods in [Error grouping](error-grouping.md) and `bun run eval:fingerprint` | Done |
 | Trace-Deploy Correlation is measurable | The table against fixed thresholds in [Issue detection](detection.md) and `bun run eval:regressions` | Done on simulated systems |
-| Measure the SDK's overhead | None yet | The SDK is ready. Waiting for part H of the [plan](plan.md) |
-| Measure whether a cause is found faster than with logs | None yet | Waiting for the complete system |
+| Measure the SDK's overhead | Tables with confidence intervals against standard OpenTelemetry in [Evaluation](evaluation.md), and `bun run eval:overhead` | Done |
+| Measure whether a cause is found faster than with logs | The [study guide](../../evaluation/root-cause/README.md) and its tools | Ready to run. Needs 12 to 16 participants |
 
 The thesis is written in Thai. The system and its documents are in English, so screenshots and terms in the thesis need a Thai caption or explanation.
 
