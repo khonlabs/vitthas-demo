@@ -154,3 +154,18 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     })
   })
 })
+
+test.each(['bun', 'node'] as const)(
+  'without an API key, an app on %s answers as if the SDK was not there',
+  async (runtime) => {
+    await using app = await launchTracedApp(`${import.meta.dir}/app.ts`, {
+      runtime,
+      env: { OTEL_EXPORTER_OTLP_HEADERS: '' },
+    })
+    const answer = async (path: string) => (await fetch(app.url + path)).text()
+    expect(await answer('/export')).toBe('first,second')
+    expect(await answer('/export/broken')).toBe('first,')
+    expect(await answer('/hello')).toBe('Hello')
+    expect(app.collector.spans).toEqual([])
+  },
+)

@@ -54,18 +54,17 @@ const guardStream = (handler: AnyFunction) =>
 export function vitthas(options?: VitthasOptions) {
   start('elysia', options)
   return <App extends AnyElysia>(app: App): App => {
+    // Elysia answers in another way once `.trace()` is on, so an app that sends no traces is left as it was
+    if (!getRuntime()) return app
     const internals = app as unknown as Internals
     const findRoute = routeIndex(() => internals.getGlobalRoutes())
     wrapHandlers(internals, guardStream)
     app.use(
       new Elysia({ name: '@vitthas/elysia' })
-        .wrap((handle, request) => {
-          if (!getRuntime()) return handle
-          return (...args: unknown[]) => {
-            const requestTrace = new RequestTrace(request)
-            requests.set(requestTrace.cursor, requestTrace)
-            return requestTrace.run(() => handle(...args))
-          }
+        .wrap((handle, request) => (...args: unknown[]) => {
+          const requestTrace = new RequestTrace(request)
+          requests.set(requestTrace.cursor, requestTrace)
+          return requestTrace.run(() => handle(...args))
         })
         .onAfterHandle({ as: 'global' }, keepResponse)
         .trace({ as: 'global' }, (lifecycle) => {
