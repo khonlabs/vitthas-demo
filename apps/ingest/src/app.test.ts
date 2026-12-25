@@ -236,15 +236,17 @@ describe('POST /v1/deploys', () => {
   })
 })
 
-test('serves only SDK files of existing adapters, without an API key', async () => {
+test('serves the SDK in every published version and no other file, without an API key', async () => {
   const sdkDirectory = await mkdtemp(join(tmpdir(), 'vitthas-sdk-'))
   await Promise.all([
-    Bun.write(join(sdkDirectory, sdkFile('elysia')), 'package'),
+    Bun.write(join(sdkDirectory, sdkFile('elysia')), 'current'),
+    Bun.write(join(sdkDirectory, 'vitthas-elysia-0.0.1.tgz'), 'older'),
     Bun.write(join(sdkDirectory, 'secret.tgz'), 'secret'),
   ])
   const { app } = setup({ sdkDirectory })
   const get = async (file: string) => app.fetch(new Request(`http://localhost/sdk/${file}`))
-  expect(await (await get(sdkFile('elysia'))).text()).toBe('package')
-  const refused = await Promise.all(['secret.tgz', '..%2Fsecret.tgz'].map(get))
-  expect(refused.map(({ status }) => status)).toEqual([404, 404])
+  expect(await (await get(sdkFile('elysia'))).text()).toBe('current')
+  expect(await (await get('vitthas-elysia-0.0.1.tgz')).text()).toBe('older')
+  const refused = await Promise.all(['vitthas-elysia-0.0.2.tgz', 'secret.tgz', '..%2Fsecret.tgz'].map(get))
+  expect(refused.map(({ status }) => status)).toEqual([404, 404, 404])
 })

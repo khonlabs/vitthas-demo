@@ -52,6 +52,7 @@
     "eval:fingerprint": "bun packages/core/evaluation/compare.ts",
     "eval:regressions": "bun apps/worker/evaluation/regressions.ts",
     "eval:explanations": "bun packages/ai/evaluation/explanations.ts",
+    "sdk:keep": "bun scripts/pack-sdk.ts --keep",
     "docs:check": "bun scripts/docs-check.ts",
     "db:generate": "bun run --filter @vitthas/postgres generate",
     "ch:generate": "bun run --filter @vitthas/clickhouse generate"

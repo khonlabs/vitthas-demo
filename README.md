@@ -136,6 +136,8 @@ curl -fLO https://github.com/khonlabs/vitthas-demo/releases/latest/download/dock
 docker compose up -d
 ```
 
+Apps that send traces need no change, and keep the SDK version they have. To move an app to a newer SDK, run the install command on the **Connect** page again.
+
 [Releases](https://github.com/khonlabs/vitthas-demo/releases) lists what changed. An update cannot be undone, so make a backup first if you may want to go back.
 
 ## Back up and restore
