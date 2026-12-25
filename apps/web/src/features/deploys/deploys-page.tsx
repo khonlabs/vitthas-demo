@@ -69,7 +69,7 @@ function Entry({ detail }: { detail: DeployDetail }) {
           isHarmful(detail) ? 'bg-critical' : 'bg-axis',
         )}
       />
-      <div className="relative mt-2 grid gap-x-8 gap-y-3 rounded-xl border p-4 transition-colors hover:bg-muted/60 sm:mt-0 sm:ml-5 lg:grid-cols-2">
+      <div className="relative mt-2 grid gap-x-8 gap-y-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/60 sm:mt-0 sm:ml-5 lg:grid-cols-2">
         <div className="min-w-0">
           <Link
             to="/deploys/$deployId"

@@ -17,9 +17,27 @@ jobs:
     name: Check
     uses: ./.github/workflows/ci.yml
 
+  # Apps lock the SDK they installed by its checksum. A file that changes later breaks their next clean install.
+  sdk:
+    name: Check the SDK files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - name: The SDK of this release is kept in the repository
+        run: bun run sdk:keep && test -z "$(git status --porcelain packages/sdk/published)"
+      - name: No file of an earlier release was changed or removed
+        run: |
+          previous=$(git describe --tags --abbrev=0 --match 'v*' HEAD^)
+          git diff --exit-code --stat --no-renames --diff-filter=MD "$previous" HEAD -- packages/sdk/published
+
   image:
     name: Publish the image
-    needs: check
+    needs: [check, sdk]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

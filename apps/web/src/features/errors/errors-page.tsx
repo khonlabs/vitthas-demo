@@ -6,7 +6,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { Ago } from '~/components/ago'
 import { ServiceTag } from '~/components/badges'
 import { SparkBars } from '~/components/charts/spark'
-import { PageHeader } from '~/components/page'
+import { List, PageHeader } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { StatusToggle } from '~/components/status-actions'
@@ -65,7 +65,7 @@ export function ErrorsPage() {
         {shown.length === 0 ? (
           <EmptyState icon={CircleCheck} title={EMPTY[status]} />
         ) : (
-          <ul>
+          <List className="mt-6">
             <AnimatePresence initial={false} mode="popLayout">
               {shown.map((g) => (
                 <m.li
@@ -73,13 +73,13 @@ export function ErrorsPage() {
                   layout="position"
                   exit={{ opacity: 0, x: 24 }}
                   transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
-                  className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 border-b bg-background px-2 py-3.5 transition-colors hover:bg-muted/60 lg:grid-cols-[minmax(0,1fr)_8rem_7rem_auto]"
+                  className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 gap-y-1 bg-card px-4 py-3 transition-colors hover:bg-muted lg:grid-cols-[minmax(0,1fr)_8rem_7rem_auto]"
                 >
                   <GroupRow group={g} />
                 </m.li>
               ))}
             </AnimatePresence>
-          </ul>
+          </List>
         )}
       </Stale>
     </>
@@ -95,7 +95,7 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
           <Link
             to="/errors/$fingerprint"
             params={{ fingerprint: g.fingerprint }}
-            className="row-link min-w-0 truncate text-[15px] font-semibold"
+            className="row-link min-w-0 truncate font-medium"
           >
             {g.type}
           </Link>

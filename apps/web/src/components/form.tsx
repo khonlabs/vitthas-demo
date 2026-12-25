@@ -5,6 +5,7 @@ import { Button } from '~/components/ui/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '~/components/ui/input-group'
+import { Slider } from '~/components/ui/slider'
 
 const { fieldContext, formContext, useFieldContext, useFormContext } = createFormHookContexts()
 
@@ -78,6 +79,35 @@ function NumberField({ label, hint, unit, ...props }: FrameProps & InputProps & 
   )
 }
 
+type SliderFieldProps = {
+  label: string
+  min: number
+  max: number
+  step?: number
+  /** The value as shown next to the label. */
+  format: (value: number) => string
+  /** The value as a screen reader says it. */
+  spoken: (value: number) => string
+}
+
+function SliderField({ label, format, spoken, ...range }: SliderFieldProps) {
+  const field = useFieldContext<number>()
+  return (
+    <div>
+      <p className="mb-3 flex justify-between gap-4">
+        {label} <strong className="font-semibold tabular-nums">{format(field.state.value)}</strong>
+      </p>
+      <Slider
+        {...range}
+        aria-label={label}
+        valueText={spoken}
+        value={[field.state.value]}
+        onValueChange={(value) => field.handleChange([value].flat()[0]!)}
+      />
+    </div>
+  )
+}
+
 /** One form. Enter submits it, and problems from the server show above the button. */
 function FormBody({
   error,
@@ -102,7 +132,9 @@ function FormBody({
   )
 }
 
-function SubmitButton({ className, children }: { className?: string; children: ReactNode }) {
+type SubmitButtonProps = { disabled?: boolean; className?: string; children: ReactNode }
+
+function SubmitButton({ disabled, className, children }: SubmitButtonProps) {
   const form = useFormContext()
   return (
     <form.Subscribe selector={(state) => state.isSubmitting}>
@@ -111,7 +143,7 @@ function SubmitButton({ className, children }: { className?: string; children: R
           type="submit"
           className={cn('h-10 w-full text-[15px]', className)}
           focusableWhenDisabled
-          disabled={submitting}
+          disabled={disabled || submitting}
         >
           {children}
         </Button>
@@ -124,7 +156,7 @@ function SubmitButton({ className, children }: { className?: string; children: R
 export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, NumberField },
+  fieldComponents: { TextField, NumberField, SliderField },
   formComponents: { FormBody, SubmitButton },
 })
 export const validateOnSubmit = revalidateLogic()

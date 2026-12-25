@@ -133,6 +133,18 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     ])
   })
 
+  test.concurrent('a streamed answer arrives whole, also when a hook sets headers', async () => {
+    const { body, status } = await app.request('/export')
+    expect(status).toBe(200)
+    expect(body).toBe('first,second')
+  })
+
+  test.concurrent('a streamed answer that breaks halfway does not stop the app', async () => {
+    const { body } = await app.request('/export/broken')
+    expect(body).toBe('first,')
+    expect((await app.request('/hello')).status).toBe(200)
+  })
+
   test.concurrent('routes with a constant answer and routes that do not exist are counted too', async () => {
     const [found, missing] = await Promise.all([app.request('/hello'), app.request('/nope')])
     expect(found.outline).toContain('  handler GET /hello')
@@ -142,3 +154,18 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     })
   })
 })
+
+test.each(['bun', 'node'] as const)(
+  'without an API key, an app on %s answers as if the SDK was not there',
+  async (runtime) => {
+    await using app = await launchTracedApp(`${import.meta.dir}/app.ts`, {
+      runtime,
+      env: { OTEL_EXPORTER_OTLP_HEADERS: '' },
+    })
+    const answer = async (path: string) => (await fetch(app.url + path)).text()
+    expect(await answer('/export')).toBe('first,second')
+    expect(await answer('/export/broken')).toBe('first,')
+    expect(await answer('/hello')).toBe('Hello')
+    expect(app.collector.spans).toEqual([])
+  },
+)

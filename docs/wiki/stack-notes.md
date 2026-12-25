@@ -13,6 +13,7 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - `Bun.Glob` doesn't support `/` inside braces
 - `fetch` cuts a connection that is silent for 5 minutes, even with a longer `signal`. Turn that off with `timeout: false`, which the types don't know
 - `Bun.serve` cuts requests that take more than 10 seconds to answer. `web` sets `idleTimeout: 60`, because testing an AI connection takes longer
+- A package installed from a URL is locked by its checksum, in npm too. When the file behind the URL changes, a clean install stops with `Integrity check failed`. See [ADR 0020](decisions/0020-keep-every-sdk-file.md)
 - Older versions fail in ways that look like our bugs. On 1.4.5 the NestJS test app stops with `undefined is not an object (evaluating 'descriptor.value')`. Check `bun --version` first
 
 - In a Bun shell template, a line break starts a new command. Pass long commands as an array: `` $`docker ${args}` ``
@@ -32,6 +33,7 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - There is a `handle` event even after a guard has answered. Whether the handler really ran shows in `'response' in context`, which is only there when the route has at least one `onAfterHandle`
 - `mapDerive` and `mapResolve` replace the context with a new object, while `.trace()` keeps the old one
 - An error in `onRequest` gets an HTTP 200 response. That is how Elysia itself behaves
+- With `.trace()` on, a handler's stream is copied three ways to time it. The copy loses its type, so with headers set the answer becomes `{}`, or misses its first chunk in 1.4.20. An error halfway also reaches the two copies nobody reads, which ends the process. `packages/sdk-elysia/src/stream.ts` keeps Elysia from copying
 
 ## NestJS (adapter only)
 
@@ -55,6 +57,17 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Only the code for the browser is compiled. The server renders each page once, so there is nothing to reuse
 - The JavaScript grew from 487 to 551 KB compressed, over all pages. Moving through a trace of 1,000 steps with the arrow keys went from 90 to 72 ms for each key
 - It skips every component that uses `useVirtualizer` or `useWindowVirtualizer` from TanStack Virtual, because their result changes without React knowing. The timeline is the only long list and all its rows have the same height, so it uses our own `useVisibleRows`. If a list with rows of different heights comes along, TanStack Virtual is worth the exception
+- TanStack Table 9 and TanStack Form compile. Table 8 did not
+
+## TanStack Table 9
+
+- The result of `useAppTable` changes with its data and state, but rows, columns and headers keep their identity. The compiler skips a component that only gets one of those, and it then shows an old sorting. Read values such as `column.getIsSorted()` where the table itself is a prop, and pass them down
+- `data` needs the same fallback every time. A new `[]` on each render builds every row again
+- Only registered features and functions are in the bundle, so a new filter or sort function also has to be added in `data-table.tsx`
+
+## TanStack Form
+
+- `isDefaultValue` compares with the values from when the form last changed. New `defaultValues` alone don't update it, so a form that stays open after saving calls `formApi.reset(value)`
 
 ## Better Auth
 
@@ -96,6 +109,12 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - The `configs` section of `docker-compose.yml` lowers the memory use of ClickHouse and turns off its system logs, to fit a small machine
 - Compose does not recreate a container when only the `content` of a config changes. The ClickHouse config is therefore also a label of the service, because a changed label does recreate it
 - With both `build` and `image`, Compose pulls the image before it thinks of building. `docker-compose.override.yml` sets `pull_policy: build`, so a clone always runs its own code
+
+## dagre
+
+- It gives the center of a node, not its corner, and `width` and `height` of the whole graph are on `graph.graph()` after `layout`
+- The points of an edge are the border of the first node, one point between every two columns, one in each column that the edge only passes, and the border of the last node. A curve through all of them wobbles, so `map-layout.ts` only uses the points inside columns
+- Adding a dependency while the dev server runs makes Vite bundle the dependencies again. The first page load after that can log "Invalid hook call", because it has two copies of React. Reload the page
 
 ## Browser
 

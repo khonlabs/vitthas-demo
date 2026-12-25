@@ -35,12 +35,15 @@ The experiments of chapter 4 are in `evaluation`. They take 16 to 45 minutes eac
 
 ## Release a version
 
-Publishing is public and cannot be taken back, so ask the owner of the project first. Then push a tag on `main`.
+Publishing is public and cannot be taken back, so ask the owner of the project first.
 
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
+1. Run `bun run sdk:keep`. If it adds files to `packages/sdk/published`, merge them into `main`. The workflow stops when they are missing
+2. Push a tag on `main`
+
+   ```sh
+   git tag v1.2.3
+   git push origin v1.2.3
+   ```
 
 `.github/workflows/release.yml` repeats the CI checks, publishes the image to `ghcr.io`, installs it on Intel and ARM, and creates the release with its `docker-compose.yml` and `env.example`. A tag with a suffix, such as `v0.2.0-rc.1`, becomes a pre-release and does not reach people who install the latest version. The reasons are in [ADR 0019](decisions/0019-publish-one-compose-file.md).
 

@@ -2,7 +2,7 @@
 
 Find out why your backend broke. Vitthas receives OpenTelemetry traces and shows which step of your framework took the time, which errors keep coming back, and which deploy made things worse. You host it yourself, so your data stays on your machine.
 
-![The overview says that POST /orders fails 16% of requests and GET /orders is 5.4 times slower since the last deploy](docs/images/overview.png)
+![The overview says that POST /orders fails 16% of requests and GET /orders is 5.4 times slower since the last deploy. Below it, a map shows which service calls which and where the issues are](docs/images/overview.png)
 
 - **Every step has a name from your code**: middleware, guards, pipes, handlers, services, queries and calls to other services
 - **Problems are found for you** and tied to the deploy that started them: new errors, slower routes, repeated queries
@@ -135,6 +135,8 @@ Run the same two commands again in the same folder. Your accounts, projects and 
 curl -fLO https://github.com/khonlabs/vitthas-demo/releases/latest/download/docker-compose.yml
 docker compose up -d
 ```
+
+Apps that send traces need no change, and keep the SDK version they have. To move an app to a newer SDK, run the install command on the **Connect** page again.
 
 [Releases](https://github.com/khonlabs/vitthas-demo/releases) lists what changed. An update cannot be undone, so make a backup first if you may want to go back.
 

@@ -24,6 +24,7 @@ type NavTarget =
   | '/alerts'
   | '/connect'
   | '/settings'
+  | '/settings/organization'
 
 type NavItem = {
   to: NavTarget
@@ -31,9 +32,9 @@ type NavItem = {
   Icon: LucideIcon
   /** Also in the bar at the bottom of small screens, which has room for four. */
   pinned?: boolean
+  /** Opened now and then, so it stays out of the way at the bottom of the menu. */
+  setup?: boolean
 }
-
-const SETTINGS: NavItem = { to: '/settings', label: 'Settings', Icon: Settings }
 
 const PROJECT_NAV: NavItem[] = [
   { to: '/', label: 'Overview', Icon: LayoutDashboard, pinned: true },
@@ -43,14 +44,14 @@ const PROJECT_NAV: NavItem[] = [
   { to: '/errors', label: 'Errors', Icon: Bug },
   { to: '/deploys', label: 'Deploys', Icon: Rocket },
   { to: '/alerts', label: 'Alerts', Icon: BellRing, pinned: true },
-  { to: '/connect', label: 'Connect', Icon: PlugZap },
-  SETTINGS,
+  { to: '/connect', label: 'Connect', Icon: PlugZap, setup: true },
+  { to: '/settings', label: 'Settings', Icon: Settings, setup: true },
 ]
 
-/** An organization without projects only has the project and settings pages. */
-const EMPTY_NAV: NavItem[] = [
+/** For pages about the whole organization, and all there is while it has no projects. */
+const ORGANIZATION_NAV: NavItem[] = [
   { to: '/projects', label: 'Projects', Icon: LayoutGrid, pinned: true },
-  SETTINGS,
+  { to: '/settings/organization', label: 'Settings', Icon: Settings, pinned: true, setup: true },
 ]
 
-export const navFor = (project: Project | undefined) => (project ? PROJECT_NAV : EMPTY_NAV)
+export const navFor = (project: Project | undefined) => (project ? PROJECT_NAV : ORGANIZATION_NAV)

@@ -75,6 +75,16 @@ new Elysia({ adapter: typeof Bun === 'undefined' ? node() : undefined })
   })
   .use(orders)
   .get('/hello', 'Hello')
+  .get('/export', async function* () {
+    yield 'first,'
+    await wait(3)
+    yield 'second'
+  })
+  .get('/export/broken', async function* () {
+    yield 'first,'
+    await wait(3)
+    throw new Error('The export stopped halfway')
+  })
   .get('/admin', () => 'secret', {
     beforeHandle: function onlyAdmin() {
       return status(403)
