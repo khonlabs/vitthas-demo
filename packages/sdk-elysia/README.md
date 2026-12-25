@@ -1,6 +1,6 @@
 # @vitthas/elysia
 
-Sends every step of an [Elysia](https://elysiajs.com) v1 app to Vitthas: hooks, guards, schemas, handlers, services, database queries and outgoing requests. Works on Bun and on Node.js 22.15 or later.
+Sends every step of an [Elysia](https://elysiajs.com) v1 app to Vitthas: hooks, guards, macros, schemas, handlers, streams, WebSocket messages, services, database queries and outgoing requests. Works on Bun and on Node.js 22.15 or later.
 
 ```ts
 import { vitthas } from '@vitthas/elysia'
@@ -23,7 +23,13 @@ export const orders = traceService({ find, create }, 'orders') // object
 traceService(OrderService) // classes, including static methods
 ```
 
+## Names of your steps
+
+A step has the name of its function, so `onBeforeHandle(function checkStock() {})` shows as `checkStock`. Without one, it is called after its macro, what it adds to the context, or the `name` of its plugin.
+
 ## Background jobs
+
+Jobs of `@elysiajs/cron` show up by themselves. Wrap others with `traceJob`.
 
 ```ts
 import { traceJob } from '@vitthas/elysia'
@@ -36,6 +42,10 @@ A process without a web server calls `startVitthas()` once first.
 ## Databases it sees by itself
 
 `Bun.sql`, `Bun.redis`, `pg`, `postgres` 4, `mysql2` 3.20, `ioredis` 5.11 and `redis` 5.12 or later, plus ORMs built on them such as Drizzle and TypeORM. For other databases, wrap the service that calls them with `traceService`.
+
+## The version of your app
+
+Vitthas compares requests before and after each deploy. On Coolify, Railway, Render and Heroku, and on a server that runs from a git checkout with `NODE_ENV=production`, the version is the commit. Anywhere else, set `OTEL_RESOURCE_ATTRIBUTES=service.version=...` with every deploy.
 
 ## Data it never collects
 

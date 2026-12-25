@@ -1,90 +1,111 @@
 import type { Type } from '@nestjs/common'
 import { ModuleRef, Reflector } from '@nestjs/core'
 import { InstanceLoader } from '@nestjs/core/injector/instance-loader.js'
+import type { InstanceWrapper } from '@nestjs/core/injector/instance-wrapper.js'
 import type { Module } from '@nestjs/core/injector/module.js'
 import {
   type AnyFunction,
   NOTABLE_MS,
   replaceMethods,
+  safely,
   startJob,
   startStep,
   traceCall,
   wrapFunction,
 } from '@vitthas/sdk'
-import { NATIVE } from '@vitthas/semantics'
+import { FW, NATIVE } from '@vitthas/semantics'
+import { traceValue } from './instances'
+import { backgroundKind, METADATA } from './metadata'
 import { wrapMethod } from './methods'
+import { classNameOf } from './names'
 import { endWithResult } from './observable'
+import { describeQueueJob } from './queues'
 
 const { nestjs: native } = NATIVE
 
-/** Keys that NestJS decorators use to store metadata. Not every app installs these packages, so they cannot be imported. */
-const METADATA = {
-  route: 'path',
-  schedule: 'SCHEDULER_TYPE',
-  message: 'microservices:pattern',
-  queue: 'bullmq:processor_metadata',
-}
-const SCHEDULES: Record<number, string> = { 1: '@Cron', 2: '@Timeout', 3: '@Interval' }
+type Method = { name: string; module: string }
+type Trace = (method: AnyFunction, described: Method) => AnyFunction | undefined
 
-const traceHandler = (method: AnyFunction, name: string) =>
-  wrapMethod(method, (call) =>
-    traceCall(startStep({ name, layer: 'handler', native: native.handler }), call, endWithResult),
-  )
-
-const traceProvider = (method: AnyFunction, name: string) =>
+const traceHandler: Trace = (method, { name, module }) =>
   wrapMethod(method, (call) =>
     traceCall(
-      startStep({ name, layer: 'provider', native: native.provider, notableMs: NOTABLE_MS }),
+      startStep({ name, layer: 'handler', native: native.handler, attributes: { [FW.module]: module } }),
       call,
       endWithResult,
     ),
   )
 
-/** The same method can also be called inside a request, where it is a plain provider */
-const traceBackground = (method: AnyFunction, name: string, kind: string) =>
+const traceProvider: Trace = (method, { name, module }) =>
   wrapMethod(method, (call) =>
     traceCall(
-      startStep({ name, layer: 'provider', native: kind }) ?? startJob({ name, native: kind }),
+      startStep({
+        name,
+        layer: 'provider',
+        native: native.provider,
+        attributes: { [FW.module]: module },
+        notableMs: NOTABLE_MS,
+      }),
       call,
       endWithResult,
     ),
   )
 
-function backgroundKind(type: Type, name: string, method: AnyFunction) {
-  const schedule = Reflect.getMetadata(METADATA.schedule, method)
-  if (schedule !== undefined) return SCHEDULES[schedule] ?? 'schedule'
-  if (Reflect.hasMetadata(METADATA.message, method)) return '@MessagePattern'
-  return name === 'process' && Reflect.hasMetadata(METADATA.queue, type) ? '@Processor' : undefined
+/** NestJS binds these to a gateway or a microservice, which already started the job around them */
+const BOUND = ['@MessagePattern', '@EventPattern', '@SubscribeMessage']
+
+/** The same method can also be called inside a request, where it is a step of that request */
+const traceBackground = (method: AnyFunction, { name, module }: Method, kind: string) => {
+  const layer = BOUND.includes(kind) ? 'handler' : 'provider'
+  return wrapMethod(method, (call, [message]) => {
+    const attributes = { [FW.module]: module }
+    const step =
+      startStep({ name, layer, native: kind, attributes }) ??
+      startJob({
+        name,
+        native: kind,
+        ...((kind === '@Processor' && safely(() => describeQueueJob(message, attributes))) || { attributes }),
+      })
+    return traceCall(step, call, endWithResult)
+  })
 }
 
-function traceClass(type: Type, trace: (method: AnyFunction, name: string) => AnyFunction | undefined) {
+function traceClass(type: Type, module: string, trace: Trace) {
+  const className = classNameOf(type)
   replaceMethods(type.prototype, (method, original) => {
-    const name = `${type.name}.${method}`
+    const described = { name: `${className}.${method}`, module }
     const kind = backgroundKind(type, method, original)
-    return kind ? traceBackground(original, name, kind) : trace(original, name)
+    return kind ? traceBackground(original, described, kind) : trace(original, described)
   })
 }
 
 /** NestJS classes that every module has */
 const BUILT_IN: unknown[] = [ModuleRef, Reflector]
 
+/** Only passes an event on to the listener, which has a step of its own. Not every app installs the package, so it goes by name. */
+const PASS_THROUGH = 'EventSubscribersLoader'
+
+/** Guards, pipes, interceptors and filters are already recorded as their own steps */
+const enhancersOf = (modules: Module[]) =>
+  new Set(modules.flatMap(({ injectables }) => [...injectables.values()].map((i) => i.metatype)))
+
 function traceModules(modules: Module[]) {
-  // Guards, pipes, interceptors and filters are already recorded as their own steps
-  const enhancers = new Set(
-    modules.flatMap(({ injectables }) => [...injectables.values()].map((i) => i.metatype)),
-  )
+  const enhancers = enhancersOf(modules)
+  const traceProviders = (wrapper: InstanceWrapper, module: Module) => {
+    const { metatype, inject, subtype } = wrapper
+    if (subtype || metatype === module.metatype) return
+    // Constants have no class. Only factories have `inject`, and their result is traced when it is created.
+    if (!metatype) return traceValue(wrapper)
+    if (inject || BUILT_IN.includes(metatype) || enhancers.has(metatype) || metatype.name === PASS_THROUGH)
+      return
+    traceClass(metatype as Type, classNameOf(module.metatype), traceProvider)
+  }
+  const traceController = ({ metatype }: InstanceWrapper, module: Module) =>
+    traceClass(metatype as Type, classNameOf(module.metatype), (method, described) =>
+      Reflect.hasMetadata(METADATA.route, method) ? traceHandler(method, described) : undefined,
+    )
   for (const module of modules) {
-    for (const { metatype } of module.controllers.values()) {
-      traceClass(metatype as Type, (method, name) =>
-        Reflect.hasMetadata(METADATA.route, method) ? traceHandler(method, name) : undefined,
-      )
-    }
-    for (const { metatype, inject, subtype } of module.providers.values()) {
-      // Only factories have `inject`, and constants have no class
-      if (!metatype || inject || subtype || metatype === module.metatype) continue
-      if (BUILT_IN.includes(metatype) || enhancers.has(metatype)) continue
-      traceClass(metatype as Type, traceProvider)
-    }
+    for (const wrapper of module.controllers.values()) safely(() => traceController(wrapper, module))
+    for (const wrapper of module.providers.values()) safely(() => traceProviders(wrapper, module))
   }
 }
 

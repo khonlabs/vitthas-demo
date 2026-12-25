@@ -6,9 +6,9 @@ export const FW = {
   layer: 'fw.layer',
   /** What the framework itself calls this step, such as `preHandler hook` */
   native: 'fw.native',
-  /** The part of the app that a step comes from, such as a plugin in Elysia or a module in NestJS */
+  /** The module or plugin that a step comes from, such as `OrdersModule` */
   module: 'fw.module',
-  /** The declared field that failed validation and its rule, such as `body.amount: Expected number`. Never the value that was sent. */
+  /** Declared fields that failed validation and the rule they broke, such as `body.amount: isInt`. Never the value. */
   invalid: 'fw.invalid',
 } as const
 

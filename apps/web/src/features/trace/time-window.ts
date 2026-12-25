@@ -1,10 +1,12 @@
 import type { Domain } from '~/lib/scale'
 
 const MIN_SHARE = 0.02
+/** A short request stays readable next to a job that ran much later. */
+const MIN_WINDOW = 2
 
 /** Keeps the window inside the request and never zooms in further than can be read. */
 export function clampWindow([from, to]: Domain, total: number): Domain {
-  const size = Math.min(total, Math.max(total * MIN_SHARE, to - from))
+  const size = Math.min(total, Math.max(Math.min(total * MIN_SHARE, MIN_WINDOW), to - from))
   const start = Math.min(total - size, Math.max(0, from))
   return [start, start + size]
 }

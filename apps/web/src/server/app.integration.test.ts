@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { toRows } from '@vitthas/clickhouse'
 import { DEFAULT_SAMPLING_POLICY, type ProjectConnection, type SamplingPolicy } from '@vitthas/contracts'
-import { assembleTrace, decideSampling, type Span } from '@vitthas/core'
+import { assembleTrace, decideSampling, type SamplingDecision, type Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
 import { createTestDatabases, TEST_SECRET } from '@vitthas/testing'
@@ -199,21 +199,21 @@ describe('telemetry', () => {
     attributes: { 'db.system.name': 'postgresql' },
   }
   const shop = () => api().projects({ project: 'talad-shop' })
+  const received = async (spans: [Span, ...Span[]], sampling: SamplingDecision) => {
+    const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop' } }))!
+    const rows = toRows(project.id, assembleTrace(spans), sampling)
+    await db.clickhouse.insert('requests', rows.requests)
+    await db.clickhouse.insert('spans', rows.spans)
+    await db.clickhouse.insert('exceptions', rows.exceptions)
+  }
+  const kept: SamplingDecision = { keep: true, reason: 'baseline' }
+  const dropped: SamplingDecision = { keep: false, reason: null }
 
   beforeAll(async () => {
     const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop' } }))!
-    for (const spans of [[root, downstream], [fast], [job, receipt]] as [Span, ...Span[]][]) {
-      const trace = assembleTrace(spans)
-      const drop = spans[0] === fast
-      const rows = toRows(
-        project.id,
-        trace,
-        drop ? { keep: false, reason: null } : { keep: true, reason: 'baseline' },
-      )
-      await db.clickhouse.insert('requests', rows.requests)
-      await db.clickhouse.insert('spans', rows.spans)
-      await db.clickhouse.insert('exceptions', rows.exceptions)
-    }
+    await received([root, downstream], kept)
+    await received([fast], dropped)
+    await received([job, receipt], kept)
     const common = {
       projectId: project.id,
       service: 'gateway',
@@ -326,6 +326,38 @@ describe('telemetry', () => {
   test('the first version seen does not count as a deploy', async () => {
     const { data } = await shop().timeline.get({ query: { range: '6h' } })
     expect(data?.deploys.map((d) => d.version)).toEqual(['1.1.0'])
+  })
+
+  test('a request and the job it queued are one trace, about the request unless sampling only kept the job', async () => {
+    const add: Span = { ...fast, spanId: '1'.repeat(16), parentSpanId: fast.spanId, kind: 'producer' }
+    const charge: Span = {
+      ...job,
+      spanId: '2'.repeat(16),
+      parentSpanId: add.spanId,
+      startMs: job.startMs + 9,
+    }
+    const receivedIn = (traceId: string, sampling: SamplingDecision) =>
+      received(
+        [
+          { ...fast, traceId },
+          { ...add, layer: 'external', traceId },
+        ],
+        sampling,
+      ).then(() => received([{ ...charge, traceId }], kept))
+    const [both, onlyJob] = ['3'.repeat(32), '4'.repeat(32)]
+    await receivedIn(both, kept)
+    await receivedIn(onlyJob, dropped)
+
+    const whole = await shop().traces({ trace: both }).get()
+    expect(whole.data?.trace).toMatchObject({ method: 'POST', path: '/pay', duration: 10 })
+    expect(whole.data?.spans.map((s) => [s.layer, s.queued])).toEqual([
+      ['request', false],
+      ['external', false],
+      ['job', true],
+    ])
+    const part = await shop().traces({ trace: onlyJob }).get()
+    expect(part.data?.trace).toMatchObject({ method: 'JOB', duration: 5000 })
+    expect(part.data?.spans.map((s) => [s.layer, s.queued])).toEqual([['job', false]])
   })
 })
 

@@ -16,6 +16,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [First run](onboarding.md): what new and invited users see, the sample data, and rules that keep it easy
 - [Tail-based sampling and the receiver](sampling.md): which traces are kept, how the receiver survives failures, and load test results
 - [Error grouping](error-grouping.md): fingerprint rules, measured accuracy, and reopening issues
+- [Evaluation](evaluation.md): SDK overhead, what one receiver can take, detection on real apps, and the study against logs
 - [Issue detection](detection.md): comparing before and after a deploy, the threshold of each detector, and measured accuracy
 - [Alerts](alerts.md): rule thresholds, trying a rule on past data, retries, and webhook formats
 - [AI explanations](explanations.md): what is sent to the AI, how we check that nothing is made up, and measured accuracy
@@ -50,6 +51,8 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [0019 Publish one compose file that names its own version](decisions/0019-publish-one-compose-file.md)
 - [0020 Keep every published SDK file](decisions/0020-keep-every-sdk-file.md)
 - [0021 Hide health checks when reading, never drop them](decisions/0021-hide-health-checks-when-reading.md)
+- [0022 Queued work continues the trace, but is measured apart](decisions/0022-link-queued-work-but-measure-it-apart.md)
+- [0023 Wrap the functions of an Elysia app instead of using `.trace()`](decisions/0023-wrap-elysia-instead-of-trace.md)
 
 ## History and sources
 

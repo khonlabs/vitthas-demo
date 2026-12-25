@@ -1,4 +1,5 @@
 # Opens the databases of docker-compose.yml for local development. Used by `bun run infra`.
+# Redis is only for the tests of the SDK. Vitthas itself does not use it.
 name: vitthas-dev
 
 services:
@@ -9,3 +10,8 @@ services:
   clickhouse:
     restart: "no"
     ports: ["127.0.0.1:8123:8123"]
+
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: { test: [CMD, redis-cli, ping], interval: 2s }

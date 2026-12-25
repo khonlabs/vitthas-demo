@@ -29,6 +29,7 @@
     "@vitthas/sdk": "workspace:*",
     "@vitthas/semantics": "workspace:*",
     "@vitthas/testing": "workspace:*",
-    "elysia": "^1.4.34"
+    "elysia": "^1.4.34",
+    "zod": "catalog:"
   }
 }

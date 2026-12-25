@@ -5,7 +5,7 @@
 FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-alpine AS build
 WORKDIR /app
 # Install before copying the source, so a code change does not download the dependencies again
-COPY --parents package.json bun.lock apps/*/package.json packages/*/package.json scripts/package.json ./
+COPY --parents package.json bun.lock apps/*/package.json packages/*/package.json scripts/package.json evaluation/package.json ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build && mkdir /data

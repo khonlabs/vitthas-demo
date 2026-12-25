@@ -1,6 +1,12 @@
 [lint]
 maxWarnings = 0
-ignorePatterns = ["*.gen.ts", "*.generated.ts", "/apps/ingest/src/otlp/gen/", "/apps/web/src/components/ui/"]
+ignorePatterns = [
+  "*.gen.ts",
+  "*.generated.ts",
+  "/apps/ingest/src/otlp/gen/",
+  "/apps/web/src/components/ui/",
+  "/evaluation/shop/",
+]
 
 [lint.categories]
 correctness = "error"
@@ -104,6 +110,9 @@ ignorePatterns = [
   "*.generated.ts",
   "/apps/ingest/src/otlp/gen/",
   "/apps/web/src/components/ui/",
+  "/evaluation/results/",
+  # The patches of the incidents only apply to this exact text
+  "/evaluation/shop/",
   "/packages/ai/evaluation/issues.json",
   "/packages/ai/evaluation/answers/",
   "/packages/core/evaluation/corpus.*.json",

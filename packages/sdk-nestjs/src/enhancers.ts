@@ -1,18 +1,33 @@
-import type { ArgumentMetadata, CanActivate, NestInterceptor, PipeTransform, Type } from '@nestjs/common'
+import type {
+  ArgumentMetadata,
+  ArgumentsHost,
+  CanActivate,
+  ExceptionFilter,
+  NestInterceptor,
+  PipeTransform,
+  Type,
+} from '@nestjs/common'
 import { MiddlewareBuilder } from '@nestjs/core'
+import { BaseExceptionFilterContext } from '@nestjs/core/exceptions/base-exception-filter-context.js'
 import { GuardsConsumer } from '@nestjs/core/guards/guards-consumer.js'
+import { ContextUtils } from '@nestjs/core/helpers/context-utils.js'
 import { InterceptorsConsumer } from '@nestjs/core/interceptors/interceptors-consumer.js'
-import { isMiddlewareClass } from '@nestjs/core/middleware/utils.js'
 import { PipesConsumer } from '@nestjs/core/pipes/pipes-consumer.js'
-import { type AnyFunction, replaceMethods, startStep, traceCall, wrapFunction } from '@vitthas/sdk'
+import {
+  type AnyFunction,
+  NOTABLE_MS,
+  replaceMethods,
+  startStep,
+  traceCall,
+  wrapFunction,
+} from '@vitthas/sdk'
 import { NATIVE } from '@vitthas/semantics'
-import { traceMiddlewareFunction } from './middleware'
-import { endWithResult, endWithStream } from './observable'
+import { traceConsumerMiddleware } from './middleware'
+import { nameOf } from './names'
+import { endWithReply, endWithResult, endWithStream } from './observable'
+import { validate } from './validation'
 
 const { nestjs: native } = NATIVE
-
-/** Any object with the right method works as a guard or a pipe, even one without a class */
-const nameOf = ({ constructor: type }: object) => (typeof type === 'function' ? type.name : 'Object')
 
 const traceGuard = (guard: CanActivate): CanActivate => ({
   canActivate: (context) =>
@@ -30,7 +45,7 @@ const describePipe = (pipe: PipeTransform, { type, data }: ArgumentMetadata) =>
 const tracePipe = (pipe: PipeTransform): PipeTransform => ({
   transform: (value, metadata) =>
     traceCall(startStep({ name: describePipe(pipe, metadata), layer: 'pipe', native: native.pipe }), () =>
-      pipe.transform(value, metadata),
+      validate(pipe, value, metadata),
     ),
 })
 
@@ -44,16 +59,36 @@ const traceInterceptor = (interceptor: NestInterceptor): NestInterceptor => ({
     ),
 })
 
-/** NestJS wraps function middleware in a class without a name, so it has to be wrapped before that */
-function traceConsumerMiddleware(middleware: AnyFunction | Type) {
-  if (!isMiddlewareClass(middleware))
-    return traceMiddlewareFunction(middleware as AnyFunction, middleware.name)
-  // `use = (req, res, next) => {}` is made with every instance, so it is not here yet and is not measured
-  replaceMethods(middleware.prototype, (name, use) =>
-    name === 'use' ? traceMiddlewareFunction(use, middleware.name) : undefined,
+/**
+ * NestJS reads the types in `@Catch()` from the prototype, so the traced filter has the real one as its prototype.
+ * A filter may answer with an Observable that fails, which is not a failure of the filter.
+ */
+const traceFilter = (filter: ExceptionFilter) =>
+  Object.create(filter, {
+    catch: {
+      value: (exception: unknown, host: ArgumentsHost) =>
+        traceCall(
+          startStep({ name: nameOf(filter), layer: 'middleware', native: 'exception filter' }),
+          // eslint-disable-next-line promise/valid-params -- the method of a filter, not of a Promise
+          () => filter.catch(exception, host),
+          endWithReply,
+        ),
+    },
+  })
+
+/** The function given to `createParamDecorator`, which often reads the user from the session or the database */
+const traceParamDecorator = (factory: AnyFunction, data: unknown) =>
+  wrapFunction(factory, (call) =>
+    traceCall(
+      startStep({
+        name: [factory.name || 'param decorator', data].filter((part) => typeof part === 'string').join(' '),
+        layer: 'pipe',
+        native: 'param decorator',
+        notableMs: NOTABLE_MS,
+      }),
+      call,
+    ),
   )
-  return middleware
-}
 
 /** Replaces the arguments of a method before calling the original */
 const replaceArguments = (target: object, method: string, replace: (args: unknown[]) => unknown[]) =>
@@ -62,8 +97,8 @@ const replaceArguments = (target: object, method: string, replace: (args: unknow
   )
 
 /**
- * Every guard, pipe and interceptor is called through these three classes, whether it is set on the app, a controller or a method,
- * so we do not need to know where the app put it.
+ * Every guard, pipe, interceptor and filter goes through these classes, whether it is set on the app, a controller or a method,
+ * so we do not need to know where the app put it. They are the same for HTTP, GraphQL, WebSocket and microservices.
  */
 export function traceEnhancers() {
   replaceArguments(GuardsConsumer.prototype, 'tryActivate', ([guards, ...rest]) => [
@@ -77,6 +112,19 @@ export function traceEnhancers() {
   ])
   replaceArguments(InterceptorsConsumer.prototype, 'intercept', ([interceptors, ...rest]) => [
     (interceptors as NestInterceptor[]).map(traceInterceptor),
+    ...rest,
+  ])
+  replaceMethods(BaseExceptionFilterContext.prototype, (name, original) =>
+    name === 'getFilterInstance'
+      ? wrapFunction(original, (call) => {
+          const filter = call()
+          return typeof filter?.catch === 'function' ? traceFilter(filter) : filter
+        })
+      : undefined,
+  )
+  replaceArguments(ContextUtils.prototype, 'getCustomFactory', ([factory, data, ...rest]) => [
+    typeof factory === 'function' ? traceParamDecorator(factory as AnyFunction, data) : factory,
+    data,
     ...rest,
   ])
   replaceArguments(MiddlewareBuilder.prototype, 'apply', (middleware) =>

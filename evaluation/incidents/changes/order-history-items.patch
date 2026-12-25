@@ -1,0 +1,16 @@
+--- a/orders/src/orders.service.ts
++++ b/orders/src/orders.service.ts
+@@ -22,7 +22,12 @@
+       'SELECT id, total::float, status, created_at FROM orders WHERE customer_id = $1 ORDER BY id DESC LIMIT 30',
+       [customerId],
+     )
+-    return orders
++    const history = []
++    for (const order of orders) {
++      const items = await query<Item>('SELECT product_id, quantity FROM order_items WHERE order_id = $1', [order.id])
++      history.push({ ...order, items })
++    }
++    return history
+   }
+ 
+   async find(customerId: number, id: number) {

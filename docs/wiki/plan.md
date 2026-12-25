@@ -19,6 +19,8 @@
 | E. AI explains issues and cites evidence, AI settings | Done, see [AI explanations](explanations.md) |
 | F. Alert rules with a preview on past data, delivery by webhook and email, SMTP settings | Done, see [Alerts](alerts.md) |
 | G. [Organizations and members](decisions/0016-organizations-own-projects.md), settings pages, sample data, forgotten passwords | Done, see [First run](onboarding.md) |
+| H. SDK overhead, receiver capacity and detection on real apps measured, with tables and charts for chapter 4 | Done, see [Evaluation](evaluation.md) |
+| H. The study that compares finding a cause with Vitthas and with logs | Ready to run, needs participants |
 | Everything else | See the parts below |
 
 ## Remaining parts
@@ -49,8 +51,11 @@ Done. Someone who has never seen the system still has to follow the screens befo
 
 ### H. Evaluation
 
-- SDK overhead with k6 (a rough measurement while building the SDK, on a route that does almost nothing: the median grew by at most 0.3 ms, but peak throughput at full CPU dropped to about a third), how much the receiver can take, and time to find a cause compared with logs
-- Done when the tables and charts can go into chapter 4, with steps to repeat them
+SDK overhead, what one receiver can take and detection on real apps are measured. The tables and charts for chapter 4 are ready, with steps to repeat them. See [Evaluation](evaluation.md).
+
+Left is the study of how fast people find a cause compared with logs. Its data, tools and analysis are ready, but it needs 12 to 16 participants and someone to sit with them. The steps are in the [study guide](../../evaluation/root-cause/README.md).
+
+Before the study, decide whether to fix how detection handles [external services](detection.md#what-it-cant-find-yet). It blames a deploy for a slow payment provider, and that is one of the four problems participants solve. The recordings hold the raw traces, so a fix needs no new recording.
 
 ## Order
 
@@ -69,7 +74,7 @@ flowchart LR
   D --> H
 ```
 
-All three Deep Tech parts and the adapters that set us apart from competitors are done in A, B, C and D. What is left before the exam is H.
+All three Deep Tech parts and the adapters that set us apart from competitors are done in A, B, C and D. What is left before the exam is the study in H.
 
 ## Places several parts touch at once
 

@@ -66,6 +66,10 @@ flowchart TD
   sdk --> semantics
   scripts --> simulator[packages/simulator]
   simulator --> contracts
+  evaluation --> simulator
+  evaluation --> testing[packages/testing]
+  testing --> postgres
+  testing --> clickhouse
 ```
 
 | Package | What it has | What it must not have |
@@ -80,8 +84,9 @@ flowchart TD
 | `runtime` | Reading env, the secret, logs, shutting down cleanly | Domain logic |
 | `sdk` | The core of the SDK: creating steps, recording errors, removing personal data, sending OTLP | Code for one framework, or dependencies other than OpenTelemetry |
 | `sdk-elysia`, `sdk-nestjs`, `sdk-hono` | Turning framework steps into the shared layers | Dependencies other than that framework and `sdk` |
-| `testing` | Empty databases for each test file, and a launcher for real apps that use the SDK | Any use outside tests |
+| `testing` | Empty databases for each test file, and a launcher for real apps that use the SDK | Any use outside tests and measurements |
 | `simulator` | Creating simulated traces and sending them as real OTLP | Shortcuts that write straight to the databases |
+| `evaluation` | The experiments of chapter 4: overhead, capacity, detection and time to root cause. See [Evaluation](../wiki/evaluation.md) | Anything the running system needs |
 
 `bun run docs:check` compares this diagram with every `package.json`. A new dependency between packages therefore needs an arrow here first.
 

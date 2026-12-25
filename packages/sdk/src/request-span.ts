@@ -8,7 +8,7 @@ import {
   type TextMapGetter,
   trace,
 } from '@opentelemetry/api'
-import { getRPCMetadata, type RPCMetadata } from '@opentelemetry/core'
+import { deleteRPCMetadata, getRPCMetadata, type RPCMetadata } from '@opentelemetry/core'
 import { FW, SDK_VERSION } from '@vitthas/semantics'
 import { now } from './clock'
 import { recordFailure } from './failure'
@@ -74,7 +74,8 @@ export class RequestSpan {
     this.#method = request.method
     this.#metadata = getRPCMetadata(outer)
     this.#own = this.#metadata ? undefined : startSpan(request, native, outer)
-    this.context = this.#own ? trace.setSpan(outer, this.#own) : outer
+    // When the app calls itself, that request is another one than the one the instrumentation knows
+    this.context = this.#own ? trace.setSpan(outer, this.#own) : deleteRPCMetadata(outer)
   }
 
   end({ route, status, error }: Answer) {

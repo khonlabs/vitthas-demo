@@ -42,6 +42,18 @@ describe('assembleTrace', () => {
     expect(requests[0]?.layers).toEqual({ request: 20, handler: 30, db: 50 })
   })
 
+  test('work after the answer does not count as time that the caller waited', () => {
+    const { requests, spans } = assembleTrace([
+      request('root', null, { startMs: 0, durationMs: 100 }),
+      span('handler', 'root', { layer: 'handler', startMs: 10, durationMs: 80 }),
+      span('stream', 'root', { layer: 'handler', startMs: 95, durationMs: 60_000 }),
+      span('query of the stream', 'stream', { layer: 'db', startMs: 5000, durationMs: 40 }),
+      span('hook after the answer', 'root', { layer: 'middleware', startMs: 101, durationMs: 30 }),
+    ])
+    expect(requests[0]?.layers).toEqual({ request: 15, handler: 85, db: 0, middleware: 0 })
+    expect(spans.find((s) => s.spanId === 'stream')?.selfMs).toBe(59_960)
+  })
+
   test('a request gets its framework from other spans of the same service, not of another service', () => {
     const { requests } = assembleTrace([
       request('gateway', null, { service: 'gateway', framework: '' }),
@@ -76,6 +88,36 @@ describe('assembleTrace', () => {
     expect(gateway).toMatchObject({ isRoot: true, layers: { request: 80, external: 20 } })
     expect(gateway?.serviceLayers).toEqual({ request: 20, external: 20 })
     expect(orders).toMatchObject({ isRoot: false, layers: { request: 60 } })
+  })
+
+  test('a job that a request put in a queue counts on its own, and its time and failure do not reach the request', () => {
+    const declined = { type: 'Error', message: 'Card declined', stacktrace: '' }
+    const { requests } = assembleTrace([
+      request('checkout', null, { startMs: 0, durationMs: 20 }),
+      span('add', 'checkout', { kind: 'producer', layer: 'external', startMs: 5, durationMs: 5 }),
+      span('charge', 'add', {
+        kind: 'consumer',
+        layer: 'job',
+        startMs: 30,
+        durationMs: 100,
+        failed: true,
+        exceptions: [declined],
+      }),
+    ])
+    const [checkout, charge] = requests
+    expect(checkout).toMatchObject({ isRoot: true, failed: false, layers: { request: 15, external: 5 } })
+    expect(charge).toMatchObject({ isRoot: true, failed: true, layers: { job: 100 } })
+    expect(charge?.fingerprint).toBeString()
+  })
+
+  test('a message that the sender waits for is part of the request, like a call to another service', () => {
+    const { requests } = assembleTrace([
+      request('checkout', null, { startMs: 0, durationMs: 100 }),
+      span('send', 'checkout', { kind: 'client', layer: 'external', startMs: 10, durationMs: 80 }),
+      span('stock.reserve', 'send', { kind: 'server', layer: 'job', startMs: 20, durationMs: 60 }),
+    ])
+    expect(requests[0]?.layers).toEqual({ request: 20, external: 20, job: 60 })
+    expect(requests[1]).toMatchObject({ isRoot: false, route: { method: 'JOB', path: 'stock.reserve' } })
   })
 
   test('one exception passing through several layers counts once, at the innermost layer', () => {

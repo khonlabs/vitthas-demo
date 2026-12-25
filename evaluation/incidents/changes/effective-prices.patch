@@ -1,0 +1,17 @@
+--- a/catalog/src/products.ts
++++ b/catalog/src/products.ts
+@@ -26,8 +26,11 @@
+   }
+ 
+   prices(ids: number[]) {
+-    return query<Pick<Product, 'id' | 'price'>>('SELECT id, price::float FROM products WHERE id = ANY($1)', [
+-      ids,
+-    ])
++    return query<Pick<Product, 'id' | 'price'>>(
++      `SELECT product_id AS id, price::float FROM price_changes AS change
++       WHERE product_id = ANY($1) AND valid_from =
++         (SELECT max(valid_from) FROM price_changes WHERE product_id = change.product_id AND valid_from <= now())`,
++      [ids],
++    )
+   }
+ }

@@ -128,7 +128,7 @@ type LaunchOptions = {
 }
 
 /** Node.js cannot read the TypeScript of packages in this repository, so bundle it into one file and leave libraries out */
-async function buildForNode(file: string) {
+async function bundle(file: string) {
   const { outputs } = await Bun.build({
     entrypoints: [file],
     outdir: join(dirname(file), '.built'),
@@ -147,12 +147,22 @@ async function buildForNode(file: string) {
   return outputs[0]!.path
 }
 
+const bundles = new Map<string, Promise<string>>()
+
+/** Tests start apps at the same time. Bundling again would empty the file that another app is about to read. */
+function buildForNode(file: string) {
+  const built = bundles.get(file) ?? bundle(file)
+  bundles.set(file, built)
+  return built
+}
+
 const API_KEY = 'test-key'
 
 /** Below the ports that the system gives to `port: 0`, or another server could take one before the app opens it */
 let nextPort = 20_000 + Math.floor(Math.random() * 10_000)
 
-async function freePort(): Promise<string> {
+/** A port that is free right now */
+export async function freePort(): Promise<string> {
   const port = nextPort++
   try {
     await Bun.serve({ port, fetch: () => new Response() }).stop(true)
@@ -217,7 +227,7 @@ export async function launchTracedApp(file: string, { runtime = 'bun', env }: La
       const body = await response.text()
       const spans = await collector.waitFor((all) => {
         const trace = all.filter((span) => span.traceId === traceId)
-        return trace.some((span) => span.kind === 'server') ? trace : undefined
+        return trace.some((span) => span.layer === 'request' && span.kind === 'server') ? trace : undefined
       })
       return { status: response.status, body, spans, outline: outline(spans) }
     },

@@ -3,7 +3,10 @@ import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from '
 import { HttpAdapterHost } from '@nestjs/core'
 import { flush, getRuntime, start, traceJob, traceService, type VitthasOptions } from '@vitthas/sdk'
 import { traceClasses } from './classes'
+import { traceClients } from './clients'
 import { traceEnhancers } from './enhancers'
+import { traceInstances } from './instances'
+import { traceMessages } from './messages'
 import { traceHttpAdapter } from './middleware'
 
 export { flush, traceJob, traceService, type VitthasOptions }
@@ -23,6 +26,9 @@ export class VitthasModule implements OnApplicationShutdown {
     if (getRuntime()) {
       traceClasses()
       traceEnhancers()
+      traceInstances()
+      traceMessages()
+      traceClients()
     }
     return { module: VitthasModule }
   }
