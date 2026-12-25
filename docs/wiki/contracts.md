@@ -16,6 +16,8 @@
 | `setIssueStatus` เปลี่ยนสถานะโดยคน | `apps/web/src/server/queries/issues.ts` | `/errors`, `/issues` | ตาราง `issue` |
 | `compareDeploy` ผลของ deploy ต่อทุก route | `packages/clickhouse/src/compare-deploy.ts` | `packages/clickhouse` | `web`, `worker` |
 | `Detector` ของตัวตรวจจับ | `apps/worker/src/detect/finding.ts` | `apps/worker/src/detect` | `detect-issues` |
+| `measureAlert` และ `incidentsOf` ค่าและเหตุการณ์ของกฎ | `packages/alerts/src/measure.ts`, `packages/core/src/alert.ts` | `packages/alerts`, `packages/core` | `web` ใช้ดูย้อนหลัง, `worker` ใช้แจ้งจริง |
+| ข้อความแจ้งเตือน `AlertNoticeSchema` และ `AlertWebhookSchema` | `packages/contracts/src/alert.ts` | `worker` | ตาราง `notification_delivery`, webhook ของผู้ใช้ |
 | `listDeployments` | `packages/postgres/src/deployments.ts` | `packages/postgres` | `web`, `worker` |
 | หลักฐานของปัญหา `EvidenceSchema` | `packages/contracts/src/issue.ts` | ตัวตรวจจับ | หน้าจอ, AI |
 | การตั้งค่าของทั้งระบบ `createSettings` | `packages/postgres/src/settings.ts` | หน้าตั้งค่า | `web`, `worker` |

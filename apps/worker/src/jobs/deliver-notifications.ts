@@ -9,7 +9,7 @@ const { notificationDelivery: delivery } = schema
 
 /** ส่งพร้อมกันครั้งละเท่านี้ หนึ่งรอบจึงจบภายใน SEND_TIMEOUT_MS และ worker ปิดได้ทันเวลา */
 const BATCH = 10
-/** รวมทุกครั้งราว 2 ชั่วโมงครึ่ง นานกว่านั้นข้อความไม่ทันเหตุการณ์แล้ว */
+/** รวมทุกครั้งกว่า 2 ชั่วโมง นานกว่านั้นข้อความไม่ทันเหตุการณ์แล้ว */
 const MAX_ATTEMPTS = 12
 const FIRST_RETRY_MS = 10_000
 const LONGEST_RETRY_MS = 30 * 60_000

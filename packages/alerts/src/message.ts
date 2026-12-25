@@ -6,7 +6,9 @@ export type AlertMessage = { title: string; lines: string[]; url: string | null 
 const ERRORS_SHOWN = 5
 const TITLE_MAX = 200
 
-const cut = (text: string) => (text.length > TITLE_MAX ? `${text.slice(0, TITLE_MAX)}…` : text)
+/** ตัดกลาง emoji แล้วได้ข้อความที่ปลายทางบางแห่งไม่รับ */
+const cut = (text: string) =>
+  text.length > TITLE_MAX ? `${text.slice(0, TITLE_MAX).toWellFormed()}…` : text
 
 /** หน้าเว็บอ่านค่าใน URL แบบ JSON ก่อน รหัสที่บังเอิญเป็นตัวเลขล้วนจึงต้องใส่เครื่องหมายคำพูด */
 function searchValue(value: string) {
