@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import type { ServerResponse } from 'node:http'
 import {
   type CallHandler,
   type CanActivate,
@@ -117,6 +118,17 @@ class LocaleMiddleware implements NestMiddleware {
   }
 }
 
+/** The way `ClsMiddleware` of nestjs-cls is written */
+@Injectable()
+class ArrowMiddleware implements NestMiddleware {
+  use = (_: unknown, response: ServerResponse, next: () => void) => {
+    response.setHeader('x-arrow', 'yes')
+    next()
+  }
+}
+
+const guardWithoutClass: CanActivate = Object.assign(Object.create(null), { canActivate: () => true })
+
 function requestId(_: unknown, __: unknown, next: () => void) {
   next()
 }
@@ -154,6 +166,7 @@ class CartController {
   constructor(@Inject(CartService) private readonly cart: CartService) {}
 
   @Get()
+  @UseGuards(guardWithoutClass)
   load() {
     return this.cart.load()
   }
@@ -173,6 +186,7 @@ class CartController {
 class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(LocaleMiddleware, requestId).exclude('cart').forRoutes('*path')
+    consumer.apply(ArrowMiddleware).forRoutes('cart')
   }
 }
 
