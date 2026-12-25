@@ -1,0 +1,13 @@
+--- a/catalog/src/products.ts
++++ b/catalog/src/products.ts
+@@ -1,8 +1,8 @@
+ import { query } from '../../shared/db'
+ 
+-export type Product = { id: number; name: string; price: number; stock: number; category: string }
++export type Product = { id: number; name: string; price: number; stock: number; inStock: boolean; category: string }
+ 
+-const COLUMNS = 'id, name, price::float, stock, category'
++const COLUMNS = 'id, name, price::float, stock, stock > 0 AS "inStock", category'
+ const PAGE_SIZE = 20
+ 
+ export class ProductsService {

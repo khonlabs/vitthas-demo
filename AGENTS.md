@@ -23,6 +23,7 @@ Only the conversation with the project owner is in Thai. Their own words stay in
 | `bun run eval:fingerprint` | Measures how accurate error grouping is. Run it whenever you change `fingerprint.ts`, `message.ts` or `stack.ts` |
 | `bun run eval:regressions` | Measures how accurate the before and after comparison is. Run it whenever you change `compare.ts`, `compare-deploy.ts` or `regressions.ts` |
 | `bun run eval:explanations` | Measures that AI explanations don't make things up, from recorded answers. Run it whenever you change `packages/ai` |
+| `bun run eval:overhead`, `eval:capacity` and `eval:detection`, then `eval:report` | Measures the SDK's overhead, what one receiver takes and detection on real apps, then builds the tables and charts of the thesis. Takes long and needs an idle machine, see [Evaluation](docs/wiki/evaluation.md) |
 | `bun run check` and `bun run typecheck` | Lint, code format and types |
 | `bun run docs:check` | The ER diagram matches the schemas, and no wiki link is broken |
 | `bun run db:generate` / `bun run ch:generate` | Creates a PostgreSQL migration / ClickHouse types after a schema change |
@@ -34,6 +35,7 @@ Only the conversation with the project owner is in Thai. Their own words stay in
 - `packages/ai` asks a language model about the evidence, then checks that its answer made nothing up
 - `packages/sdk` is the core of the SDK that goes into users' apps, and `sdk-elysia` and `sdk-nestjs` are its adapters
 - `packages/postgres`, `clickhouse`, `alerts`, `runtime`, `simulator`, `testing`
+- `evaluation` has the experiments of chapter 4 and the shop they run on. Nothing imports from it
 - [Architecture](docs/design/architecture.md) shows which package may import which, and what each must not contain
 
 ## How we write code

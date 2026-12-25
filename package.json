@@ -10,7 +10,8 @@
     "packages": [
       "apps/*",
       "packages/*",
-      "scripts"
+      "scripts",
+      "evaluation"
     ],
     "catalog": {
       "@clickhouse/client": "1.26.0",
@@ -48,11 +49,17 @@
     "typecheck": "bun run --filter '*' typecheck",
     "check": "biome check .",
     "format": "biome check --write .",
-    "test": "bun test packages apps --path-ignore-patterns '**/*.integration.test.ts'",
+    "test": "bun test packages apps evaluation --path-ignore-patterns '**/*.integration.test.ts'",
     "test:integration": "bun test integration",
     "test:e2e": "docker compose build && bun install --cwd tests/e2e --frozen-lockfile && bun run --cwd tests/e2e test",
     "eval:fingerprint": "bun packages/core/evaluation/compare.ts",
     "eval:regressions": "bun apps/worker/evaluation/regressions.ts",
+    "eval:overhead": "bun evaluation/overhead/run.ts",
+    "eval:capacity": "bun evaluation/capacity/run.ts",
+    "eval:detection": "bun evaluation/detection/run.ts",
+    "eval:report": "bun evaluation/report/main.ts",
+    "study": "bun evaluation/root-cause/study.ts",
+    "study:grade": "bun evaluation/root-cause/grade.ts",
     "eval:explanations": "bun packages/ai/evaluation/explanations.ts",
     "docs:check": "bun scripts/docs-check.ts",
     "db:generate": "bun run --filter @vitthas/postgres generate",

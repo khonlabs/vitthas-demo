@@ -1,0 +1,17 @@
+--- a/orders/src/payments.client.ts
++++ b/orders/src/payments.client.ts
+@@ -2,9 +2,13 @@
+ import { requestJson } from '../../shared/http'
+ import { log } from '../../shared/log'
+ 
++/** The provider accepts at most two decimals. */
++const toAmount = (total: number) => Math.round(total * 100) / 100
++
+ @Injectable()
+ export class PaymentsClient {
+-  async charge(amount: number) {
++  async charge(total: number) {
++    const amount = toAmount(total)
+     log.info('charging payment', { amount })
+     const charge = await requestJson<{ id: string }>(`${process.env.PAYMENTS_URL}/charges`, {
+       method: 'POST',

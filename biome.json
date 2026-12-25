@@ -13,7 +13,9 @@
       "!packages/ai/evaluation/issues.json",
       "!packages/ai/evaluation/answers",
       "!packages/core/evaluation/corpus.*.json",
-      "!packages/postgres/migrations"
+      "!packages/postgres/migrations",
+      "!evaluation/results",
+      "!evaluation/shop"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },

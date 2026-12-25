@@ -16,6 +16,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [First run](onboarding.md): what new and invited users see, the sample data, and rules that keep it easy
 - [Tail-based sampling and the receiver](sampling.md): which traces are kept, how the receiver survives failures, and load test results
 - [Error grouping](error-grouping.md): fingerprint rules, measured accuracy, and reopening issues
+- [Evaluation](evaluation.md): SDK overhead, what one receiver can take, detection on real apps, and the study against logs
 - [Issue detection](detection.md): comparing before and after a deploy, the threshold of each detector, and measured accuracy
 - [Alerts](alerts.md): rule thresholds, trying a rule on past data, retries, and webhook formats
 - [AI explanations](explanations.md): what is sent to the AI, how we check that nothing is made up, and measured accuracy
