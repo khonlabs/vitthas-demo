@@ -37,6 +37,8 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 
 - Decorators store their data on the function. After wrapping a method, copy its metadata, or its route disappears
 - Function middleware is wrapped in a class with a random name. Read the name at `MiddlewareBuilder.apply`
+- A middleware class may have no `use` on its prototype, because `use = (req, res, next) => {}` is made with every instance. `ClsMiddleware` of nestjs-cls is one. Ask `isMiddlewareClass` of NestJS whether something is a class, and never call it as a function
+- A guard, pipe, interceptor or filter can be any object, even one without a `constructor`
 
 ## TanStack Start
 
