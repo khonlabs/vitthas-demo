@@ -56,6 +56,14 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - BullMQ asks `opts.telemetry` for a tracer when it adds a job, and saves what `getMetadata` returns with the job. `bullmq-otel` uses the same format
 - BullMQ 6 needs `ioredis` next to it. Without it, the app uses a whole CPU and says nothing
 
+## Hono (adapter only)
+
+- `response.status` of `@hono/node-server` before 1.19 builds the real `Response`, and the answer then has other headers. It is kept with what it was made from under a symbol named `cache`, which `packages/sdk-hono/src/status.ts` reads
+- An app with its own `onError` that is added with `app.route()` gets its handlers wrapped in functions without a name. The original is in `__COMPOSED_HANDLER`
+- `next()` can be called without waiting for it, twice, or after the answer was sent, as `timeout()` does. The functions behind it then run on after the request has ended
+- A second `.then` on the promise of `next()` cuts the list of callers off an error on Bun. Return the promise that was chained
+- Hono 5 only has ES modules. `app.mount()` became `mount()` in `hono/mount`, and `hono/bun` became the package `@hono/bun`
+
 ## TanStack Start
 
 - An error from a loader that crosses from the server to the browser only keeps its `message`. `src/start.ts` registers a converter for `ApiError`

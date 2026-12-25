@@ -7,7 +7,7 @@ import type { KnownFramework } from './frameworks'
 export const SDK_VERSION = '0.3.0'
 
 /** Frameworks with a Vitthas adapter. The others use standard OpenTelemetry. */
-export const ADAPTERS = ['elysia', 'nestjs'] as const satisfies KnownFramework[]
+export const ADAPTERS = ['elysia', 'nestjs', 'hono'] as const satisfies KnownFramework[]
 
 export type Adapter = (typeof ADAPTERS)[number]
 

@@ -20,7 +20,7 @@ The names each framework uses are in `NATIVE` in `packages/semantics/src/framewo
 
 ## Two levels of connecting
 
-1. **With an adapter.** Elysia v1 and NestJS 11 to 12 get every step, including guards, pipes, providers and the time of each hook. This scope comes from the [project owner's instruction](../sources/2026-12-25-adapter-scope.md)
+1. **With an adapter.** Elysia v1, NestJS 11 to 12 and Hono 4 to 5 get every step, including guards, pipes, providers and the time of each hook. The project owner chose [the first two](../sources/2026-12-25-adapter-scope.md) and then [Hono](../sources/2026-12-26-hono-adapter.md)
 2. **Without an adapter.** An app with standard OpenTelemetry gets the layers its instrumentation reports. `packages/core/src/infer-layer.ts` reads `express.type`, `fastify.type`, `nestjs.type`, `koa.type` and others
 
 ## Usage
@@ -31,13 +31,16 @@ new Elysia().use(vitthas())
 
 // @vitthas/nestjs, in the root module
 @Module({ imports: [VitthasModule.forRoot()] })
+
+// @vitthas/hono, where the app is made
+const app = vitthas(new Hono())
 ```
 
 Nothing has to be passed in. The adapter reads the standard OpenTelemetry variables from `.env`, the same ones the Connect page gives to copy. The values that can be overridden are in `packages/sdk/src/options.ts`.
 
 The version of the app is `version` or `service.version` when the app sets it, then the commit that the host deployed, then the version in `package.json`. `packages/sdk/src/version.ts` lists the hosts, and reads the commit of a git checkout in production. A deploy shows up without any setup this way.
 
-NestJS finds every provider on its own. Elysia has no service classes, so users wrap theirs with `traceService(OrderService)`. Background jobs outside NestJS use `traceJob(name, run)`.
+NestJS finds every provider on its own. Elysia and Hono have no service classes, so users wrap theirs with `traceService(OrderService)`. Background jobs outside NestJS use `traceJob(name, run)`.
 
 ## How it works inside
 
@@ -46,6 +49,7 @@ NestJS finds every provider on its own. Elysia has no service classes, so users 
 | `packages/sdk` | Starts OpenTelemetry, creates steps, records errors, times database and outgoing HTTP calls, removes personal data, sends OTLP |
 | `packages/sdk-elysia` | Puts the functions that the app gives to Elysia inside ours, so Elysia itself runs unchanged. See [ADR 0023](decisions/0023-wrap-elysia-instead-of-trace.md) |
 | `packages/sdk-nestjs` | Wraps what NestJS runs at its central call sites, so it works with both Express and Fastify, and with every kind of handler |
+| `packages/sdk-hono` | Asks the app's router and times the functions that it finds. Nothing is added to the app |
 
 ### Elysia
 
@@ -73,6 +77,17 @@ With the SDK on, Bun no longer answers constant routes by itself, as with any ot
 `@nestjs/microservices`, `websockets` and `graphql` are not in every app, so `optional.ts` looks them up from where `@nestjs/core` is. Every GraphQL request has the same URL, so its operation is the route.
 
 An object from a factory may be of any library. `source.ts` reads the source of its class to only replace functions where nobody can notice: not a class or callback that it was given, and not a method that it passes to `on()` and later to `off()`.
+
+### Hono
+
+Hono has one kind of function for everything, and its middleware calls the next function itself. That decides most of the adapter.
+
+- Middleware is two steps, before `next()` and after it, so no step counts the time of the functions behind it. The second one is only sent when it took time, failed or called something
+- Hono sees a function with fewer than two parameters as a handler, and so do we. The name of a middleware says if it is a guard, as in Express
+- What an error means is known once `onError` has answered, so a step that failed waits for the status of the answer. An error that becomes a 404 is not a failure
+- An app inside another with its own `onError` answers its errors itself, and nothing outside it sees them. They are read from the context
+- A validator has no name and only tells what it checks when that is right. It is called `validator` until the first request that passes it, then `validate json` or another part
+- What a stream does while it is sent shows under the handler that started it. The stream has no step of its own, because the app can make one in any way, and timing it would mean putting it inside another
 
 ### Databases
 

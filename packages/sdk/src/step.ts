@@ -118,9 +118,10 @@ export class Step {
     if (attributes) this.span.setAttributes(attributes)
   }
 
-  end(error?: unknown, endedAt = now()) {
+  /** An answer often comes after the step that failed, so `answeredWith` may only be known once `endedAt` has passed */
+  end(error?: unknown, endedAt = now(), answeredWith?: number) {
     if (this.#endedAt !== undefined) return
-    if (error !== undefined) safely(() => recordFailure(this.span, error))
+    if (error !== undefined) safely(() => recordFailure(this.span, error, answeredWith))
     this.#endedAt = endedAt
     if (!this.#notableMs) this.span.end(this.#endedAt)
     else if (error !== undefined || this.#endedAt - this.#startedAt >= this.#notableMs) this.keep()
@@ -175,6 +176,9 @@ export const failEntry = (error: unknown) =>
     for (const span of [trace.getActiveSpan(), entrySpan()]) if (span) recordFailure(span, error)
   })
 
+/** What a call can be timed with. Besides a step, a framework may have one function that is made of several steps. */
+export type Timed = { run<T>(fn: () => T): T; end(error?: unknown): void }
+
 /**
  * A plain Promise returns the chained one, so an unhandled error still warns as before.
  * A Promise that a library has extended has to be returned as is, or its extra methods disappear.
@@ -194,7 +198,7 @@ export type EndStep = (error: unknown, value?: unknown) => void
  * A query of postgres.js or `Bun.sql` starts only when someone waits for it, and a part of a larger query never should.
  * Waiting for it here would run it, so the step waits until the app does.
  */
-function endWhenAwaited(step: Step, query: { then: Then }, end: EndStep) {
+function endWhenAwaited(step: Timed, query: { then: Then }, end: EndStep) {
   const { then } = query
   const wait: Then = (onValue, onError) =>
     step.run(() =>
@@ -243,7 +247,7 @@ export const chain: Chain = process.versions.bun
       })
 
 /** Ends the step when the Promise settles. Any other value means the work is already done. */
-export function endWhenSettled<T>(step: Step, result: T, end: EndStep = (error) => step.end(error)): T {
+export function endWhenSettled<T>(step: Timed, result: T, end: EndStep = (error) => step.end(error)): T {
   if (!(result instanceof Promise)) {
     end(undefined, result)
     return result
@@ -269,7 +273,11 @@ export function endWhenSettled<T>(step: Step, result: T, end: EndStep = (error) 
  * Times one call. The return value and thrown errors are the same as without timing.
  * `finish` says when the work is done, for frameworks that return something other than a Promise.
  */
-export function traceCall<T>(step: Step | undefined, call: () => T, finish = endWhenSettled<T>): T {
+export function traceCall<T, S extends Timed = Timed>(
+  step: S | undefined,
+  call: () => T,
+  finish: (step: S, result: T) => T = endWhenSettled,
+): T {
   if (!step) return call()
   let result: T
   try {
