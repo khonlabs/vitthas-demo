@@ -13,6 +13,7 @@ The pages grew out of the earlier demo and keep the patterns that passed its UX 
 - Tables use `useAppTable` and show themselves with `DataTable`, both in `components/data-table.tsx`. Columns are defined once, outside the component. `sortingInUrl` keeps the sorting in the URL. When the server has more rows than the page, set `manualSorting` and let the server sort, as in `TraceTable`. Lists whose rows are mostly text stay a `List`
 - Charts are our own SVG and canvas in `components/charts`. They draw tens of thousands of dots without loading another library, so we don't use ECharts
 - The timeline of a trace with more than 200 rows only renders the rows near the screen, with `useVisibleRows`. The selected row is always rendered, so the keyboard and screen readers never lose it. The search of the browser only finds rendered rows
+- The timeline of a trace is as long as its last step, because a job from a queue can run long after the request. The share of a step is still a share of the request, or of the job it ran in
 - The zoom of the timeline is two CSS variables on the tree, `--from` and `--span`, so zooming renders no row again
 
 ## Layout

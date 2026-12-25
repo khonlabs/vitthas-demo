@@ -28,6 +28,8 @@ export const SpanSchema = z.object({
   layer: LayerSchema,
   /** What the framework itself calls it, such as preHandler hook */
   native: z.string(),
+  /** Came from a queue. Whoever queued it had moved on, so it is not part of their time. */
+  queued: z.boolean(),
   /** Counted from the start of the trace */
   start: z.number(),
   duration: z.number(),

@@ -10,6 +10,8 @@ bun run seed    # in another terminal, after creating the first account: 3 sampl
 
 `bun run seed --live` keeps sending data, for pages that need to show data coming in. The simulated data has problems on purpose, such as an N+1 after a deploy and a new error. See `packages/simulator/src/scenarios`.
 
+`bun run infra` also starts a Redis, only for the tests of the SDK with BullMQ. Vitthas itself does not use it.
+
 The databases of `bun run dev` are called `vitthas-dev`, apart from a system installed with `docker-compose.yml`. Start over with `docker compose -p vitthas-dev down --volumes`.
 
 ## Tests

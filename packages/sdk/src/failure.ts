@@ -15,10 +15,20 @@ function readField(thrown: object, field: string): unknown {
 }
 
 /** Errors already recorded in each trace. The same one passes through several steps but is a single event. */
-const recordedIn = new WeakMap<Error, string>()
+const recordedIn = new WeakMap<object, string>()
 
 const asStatus = (value: unknown) =>
   typeof value === 'number' && value >= 100 && value < 600 ? value : undefined
+
+/**
+ * Errors made for telling the caller what is wrong, over protocols without a status:
+ * `RpcException` and `WsException` in NestJS, and `GraphQLError` unless it wraps an error nobody expected.
+ */
+const isAnswer = (thrown: object) =>
+  typeof readField(thrown, 'getError') === 'function' ||
+  (thrown instanceof Error &&
+    readField(thrown, 'name') === 'GraphQLError' &&
+    !readField(thrown, 'originalError'))
 
 /** A status sent to the caller on purpose, such as NotFoundException in NestJS or `throw status(404)` in Elysia */
 function intendedStatus(thrown: unknown) {
@@ -27,6 +37,7 @@ function intendedStatus(thrown: unknown) {
   if ('config' in thrown || 'request' in thrown) return undefined
   const getStatus = readField(thrown, 'getStatus')
   if (typeof getStatus === 'function') return asStatus(getStatus.call(thrown))
+  if (isAnswer(thrown)) return 400
   const status = readField(thrown, 'statusCode') ?? readField(thrown, 'status')
   // `status(404)` in Elysia is not an Error, and `code` on an Error is a library code, such as 112 from MongoDB
   return asStatus(status ?? (thrown instanceof Error ? undefined : readField(thrown, 'code')))
@@ -109,7 +120,9 @@ export function recordFailure(span: Span, thrown: unknown) {
   if ((status ?? 500) < 500) return
   span.setStatus({ code: SpanStatusCode.ERROR, message: messageOf(causeChain(error)[0]) })
   const { traceId } = span.spanContext()
-  if (recordedIn.get(error) === traceId) return
-  recordedIn.set(error, traceId)
+  // An object that is not an Error becomes a new one at every step, so remember what was thrown
+  const event = typeof thrown === 'object' && thrown !== null ? thrown : error
+  if (recordedIn.get(event) === traceId) return
+  recordedIn.set(event, traceId)
   recordException(span, error)
 }
