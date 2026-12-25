@@ -10,8 +10,7 @@ export class ApiError extends Error {
   }
 }
 
-const hasStatus = (error: unknown, status: number): error is ApiError =>
-  error instanceof ApiError && error.status === status
+const hasStatus = (error: unknown, status: number): error is ApiError => error instanceof ApiError && error.status === status
 
 /** session หมดอายุหรือถูกยกเลิก */
 export const isSignedOut = (error: unknown) => hasStatus(error, 401)
@@ -23,11 +22,8 @@ export const isStillSaving = (error: unknown) => hasStatus(error, 409)
 export const isExpired = (error: unknown) => hasStatus(error, 410)
 
 /** เปิดส่วนที่ให้เฉพาะเจ้าขององค์กรหรือผู้ดูแลระบบ */
-export const isForbidden = (error: unknown) => hasStatus(error, 403)
-
-/** API ส่วนนี้ยังไม่ได้เขียนการทำงาน ดู docs/wiki/plan.md */
-export const isNotBuilt = (error: unknown): error is ApiError => hasStatus(error, 501)
+export const isForbidden = (error: unknown): error is ApiError => hasStatus(error, 403)
 
 /** ลองใหม่มีโอกาสสำเร็จเฉพาะเมื่อปัญหาเป็นเรื่องชั่วคราว */
 export const isTemporary = (error: unknown) =>
-  !(error instanceof ApiError) || (error.status !== 501 && (error.status === 0 || error.status >= 500))
+  !(error instanceof ApiError) || error.status === 0 || error.status >= 500

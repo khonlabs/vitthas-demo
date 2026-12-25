@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { schema } from '@vitthas/postgres'
-import { createLogger } from '@vitthas/runtime'
 import {
   createTestDatabases,
   createTestProject,
@@ -9,6 +8,7 @@ import {
   storeTrace,
 } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
+import { testContext } from '../test-context'
 import { groupErrors } from './group-errors'
 
 const MINUTE = 60_000
@@ -17,7 +17,7 @@ const NOW = Date.now()
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let projectId: string
 
-const run = () => groupErrors.run({ ...db, log: createLogger('test'), signal: new AbortController().signal })
+const run = () => groupErrors.run(testContext(db))
 
 /** คำขอที่ล้มเหลวใน `fn` และจบเมื่อ `minutesAgo` นาทีก่อน */
 const fail = (

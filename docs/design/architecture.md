@@ -17,15 +17,16 @@ flowchart LR
   Ingest -->|requests, spans, exceptions| CH
   Worker[worker: detectors, alerts, AI] --> PG
   Worker --> CH
+  Worker -->|sample project| Ingest
   Worker --> Out[Webhook / SMTP / AI provider]
 ```
 
 | Process | หน้าที่ | ถ้าหยุดทำงาน |
 | --- | --- | --- |
 | `migrate` | สร้าง secret ครั้งแรก แล้ว migrate ทั้งสองฐานข้อมูล จบแล้วออก | process อื่นยังไม่เริ่ม |
-| `web` | หน้าเว็บ, Query API, บัญชีผู้ใช้ | ยังรับ trace และแจ้งเตือนต่อได้ |
+| `web` | หน้าเว็บ, Query API, บัญชีผู้ใช้, องค์กรและสิทธิ์ | ยังรับ trace และแจ้งเตือนต่อได้ |
 | `ingest` | รับ OTLP, ประกอบ trace, ตัดสิน sampling, เขียน ClickHouse | SDK ลองส่งใหม่เอง หน้าเว็บยังดูข้อมูลเดิมได้ |
-| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที คำขออธิบายที่ค้างอยู่ก็ทำต่อ |
+| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI, เติมข้อมูลตัวอย่าง, ลบ telemetry ของโปรเจกต์ที่ลบแล้ว | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที คำขออธิบายที่ค้างอยู่ก็ทำต่อ |
 
 ฐานข้อมูลไม่เปิดพอร์ตออกนอก Docker network ถ้าฐานข้อมูลหยุดชั่วคราว `ingest` ยังรับ trace ต่อได้ ดู [ADR 0012](../wiki/decisions/0012-hold-until-written.md)
 
@@ -39,17 +40,20 @@ flowchart TD
   web --> core[packages/core]
   web --> postgres[packages/postgres]
   web --> clickhouse[packages/clickhouse]
+  web --> alerts[packages/alerts]
   web --> runtime[packages/runtime]
   web --> ai[packages/ai]
   ingest[apps/ingest] --> core
   ingest --> postgres
   ingest --> clickhouse
   ingest --> runtime
-  worker[apps/worker] --> core
-  worker --> postgres
-  worker --> clickhouse
+  worker[apps/worker] --> alerts
+  alerts --> core
+  alerts --> postgres
+  alerts --> clickhouse
   worker --> runtime
   worker --> ai
+  worker --> simulator
   migrate[apps/migrate] --> postgres
   migrate --> clickhouse
   migrate --> runtime
@@ -61,7 +65,7 @@ flowchart TD
   adapters[packages/sdk-elysia, sdk-nestjs] --> sdk[packages/sdk]
   sdk --> semantics
   scripts --> simulator[packages/simulator]
-  simulator --> semantics
+  simulator --> contracts
 ```
 
 | Package | มีอะไร | ห้ามมีอะไร |
@@ -72,6 +76,7 @@ flowchart TD
 | `ai` | แปลงหลักฐานเป็นข้อเท็จจริง, ถามโมเดล, ตรวจคำตอบ | ฐานข้อมูล และการส่งข้อมูลอื่นนอกจากหลักฐาน |
 | `postgres` | Drizzle schema, migration, client | ตรรกะของหน้าจอ |
 | `clickhouse` | SQL migration, type ที่ hypequery สร้าง, client, ตัวเขียน | ตรรกะของหน้าจอ |
+| `alerts` | วัดค่าของกฎแจ้งเตือน, เรียบเรียงข้อความ, ส่ง webhook และอีเมล ใช้ทั้งตอนดูย้อนหลังและตอนแจ้งจริง | ตารางเวลาและการลองใหม่ ซึ่งเป็นของ `worker` |
 | `runtime` | อ่าน env, secret, log, ปิด process อย่างนุ่มนวล | ตรรกะของโดเมน |
 | `sdk` | แกนกลางของ SDK: สร้างขั้นตอน, บันทึกข้อผิดพลาด, ลบข้อมูลส่วนตัว, ส่ง OTLP | โค้ดเฉพาะเฟรมเวิร์ก และ dependency อื่นนอกจาก OpenTelemetry |
 | `sdk-elysia`, `sdk-nestjs` | แปลงขั้นตอนของเฟรมเวิร์กเป็นชั้นกลาง | dependency อื่นนอกจากเฟรมเวิร์กนั้นและ `sdk` |

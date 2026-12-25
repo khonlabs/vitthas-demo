@@ -24,10 +24,10 @@ function useAttentionCounts() {
   const project = useProjectIfAny()
   const options = { enabled: project !== undefined, throwOnError: false }
   const issues = useQuery({ ...queries.issues(project?.slug ?? ''), ...options })
-  const alerts = useQuery({ ...queries.alerts(project?.slug ?? ''), ...options })
+  const alerts = useQuery({ ...queries.firingAlerts(project?.slug ?? ''), ...options })
   return {
     '/issues': issues.data?.filter((issue) => issue.status === 'open').length,
-    '/alerts': alerts.data?.filter((a) => a.firing).length,
+    '/alerts': alerts.data?.count,
   } as Partial<Record<string, number>>
 }
 

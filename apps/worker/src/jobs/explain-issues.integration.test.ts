@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
 import { AiSetting, type Evidence } from '@vitthas/contracts'
 import { schema } from '@vitthas/postgres'
-import { createLogger } from '@vitthas/runtime'
 import { createTestDatabases, createTestProject, startAiServer } from '@vitthas/testing'
+import { testContext } from '../test-context'
 import { explainIssues } from './explain-issues'
 
 const EVIDENCE: Evidence[] = [
@@ -59,8 +59,7 @@ async function request() {
   return () => db.postgres.query.issueExplanation.findFirst({ where: { id: row!.id } })
 }
 
-const run = (signal = new AbortController().signal) =>
-  explainIssues.run({ ...db, log: createLogger('test'), signal })
+const run = (signal?: AbortSignal) => explainIssues.run(testContext(db, signal && { signal }))
 
 test('คำขอที่รออยู่ได้คำอธิบายพร้อมโมเดลและจำนวน token ที่ใช้', async () => {
   const { requests } = await connectTo(() => ANSWER)

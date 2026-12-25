@@ -14,6 +14,8 @@ const ROOT = join(import.meta.dir, '../..')
 const WEB = 'http://localhost:3910'
 const INGEST = 'http://localhost:4910'
 const OWNER = { name: 'Dev', email: 'dev@example.com', password: 'correct-horse-battery' }
+const ORGANIZATION = 'Team'
+const FRIEND = { name: 'Mali', email: 'mali@example.com', password: 'another-horse-battery' }
 
 const compose = async (...args: string[]) => {
   const run = Bun.spawn(['docker', 'compose', '--project-name', 'vitthas-e2e', ...args], {
@@ -22,8 +24,13 @@ const compose = async (...args: string[]) => {
     stdout: 'pipe',
     stderr: 'pipe',
   })
-  const [code, stderr] = await Promise.all([run.exited, new Response(run.stderr).text()])
+  const [code, stdout, stderr] = await Promise.all([
+    run.exited,
+    new Response(run.stdout).text(),
+    new Response(run.stderr).text(),
+  ])
   if (code !== 0) throw new Error(`docker compose ${args.join(' ')} ไม่สำเร็จ\n${stderr}`)
+  return stdout
 }
 const start = () => compose('up', '--detach', '--wait', 'web', 'ingest', 'worker')
 
@@ -42,6 +49,8 @@ const ai = startAiServer(({ messages }) =>
 
 let browser: Browser
 let page: Page
+/** เปิดจากอีกเครื่อง จึงไม่มี cookie ร่วมกับ `page` */
+let friend: Page
 const running: Bun.Subprocess[] = []
 
 type UserApp = {
@@ -131,8 +140,9 @@ beforeAll(async () => {
   await compose('down', '--volumes')
   const [launched] = await Promise.all([chromium.launch(), start()])
   browser = launched
-  page = await browser.newPage()
+  ;[page, friend] = await Promise.all([browser.newPage(), browser.newPage()])
   page.setDefaultTimeout(20_000)
+  friend.setDefaultTimeout(20_000)
 }, 180_000)
 
 afterAll(async () => {
@@ -143,14 +153,15 @@ afterAll(async () => {
   await compose('down', '--volumes')
 }, 60_000)
 
-test('คนแรกที่เปิดระบบสร้างบัญชีเจ้าของ แล้วไปสร้างโปรเจกต์ต่อทันที', async () => {
+test('คนแรกที่เปิดระบบตั้งบัญชีและองค์กรในหน้าเดียว แล้วไปสร้างโปรเจกต์ต่อทันที', async () => {
   await page.goto(WEB)
-  await page.getByRole('heading', { name: 'สร้างบัญชีเจ้าของ' }).waitFor()
+  await page.getByRole('heading', { name: 'เริ่มใช้งาน Vitthas' }).waitFor()
   await page.waitForLoadState('networkidle')
-  await page.getByLabel('ชื่อ').fill(OWNER.name)
+  await page.getByLabel('ชื่อ', { exact: true }).fill(OWNER.name)
   await page.getByLabel('อีเมล').fill(OWNER.email)
   await page.getByLabel('รหัสผ่าน').fill(OWNER.password)
-  await page.getByRole('button', { name: 'สร้างบัญชี' }).click()
+  await page.getByLabel('ชื่อองค์กร').fill(ORGANIZATION)
+  await page.getByRole('button', { name: 'เริ่มใช้งาน' }).click()
 
   await page.getByRole('heading', { name: 'สร้างโปรเจกต์แรก' }).waitFor()
   await page.getByLabel('ชื่อโปรเจกต์').fill('Shop')
@@ -169,7 +180,9 @@ test('แอป Elysia ที่ทำตามหน้าจอส่ง trace
   const steps = await page.getByRole('tree').innerText()
   expect(steps).toContain('requireUser')
   expect(steps).toContain('handler')
-  await page.getByRole('button', { name: 'Shop Elysia' }).waitFor()
+  await page.getByRole('button', { name: `Shop ${ORGANIZATION}` }).click()
+  await page.getByRole('menuitemradio', { name: 'Shop Elysia' }).waitFor()
+  await page.keyboard.press('Escape')
 })
 
 test('คำขอที่ล้มเหลวบอกข้อผิดพลาดและบรรทัดในโค้ด', async () => {
@@ -178,6 +191,39 @@ test('คำขอที่ล้มเหลวบอกข้อผิดพ�
   await page.getByRole('heading', { name: 'TypeError' }).waitFor()
   expect(await page.getByRole('complementary').innerText()).toContain('src/index.ts')
 })
+
+test('ตั้งกฎจากหน้าจอแล้วปลายทางบนเครื่องเดียวกันได้รับการแจ้งเตือนจริง', async () => {
+  const received: { test: boolean; errors: { title: string }[] }[] = []
+  await using receiver = Bun.serve({
+    port: 4920,
+    async fetch(request) {
+      received.push((await request.json()) as (typeof received)[number])
+      return new Response()
+    },
+  })
+  await page.goto(`${WEB}/alerts`)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'สร้างกฎ' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('ชื่อกฎ').fill('มีข้อผิดพลาดใหม่')
+  await form.getByRole('button', { name: 'ข้อผิดพลาดใหม่', exact: true }).click()
+  await form.getByLabel('Webhook URL').fill(`http://host.docker.internal:${receiver.port}`)
+  await form.getByRole('button', { name: 'ส่งทดสอบ' }).click()
+  await form.getByText('ส่งแล้ว').waitFor()
+  expect(received).toMatchObject([{ test: true }])
+
+  await form.getByRole('button', { name: 'สร้างกฎ' }).click()
+  // หน้าจอรู้ผลเองโดยไม่ต้องเปิดใหม่ รอ worker ประเมินหนึ่งรอบแล้วรอหน้าจอรีเฟรชอีกหนึ่งรอบ
+  await page
+    .getByRole('article')
+    .getByText(/^แจ้งเตือนล่าสุด/)
+    .waitFor({ timeout: 75_000 })
+  expect(received).toHaveLength(2)
+  expect(received[1]).toMatchObject({
+    test: false,
+    errors: [{ title: expect.stringContaining('TypeError') }],
+  })
+}, 90_000)
 
 test.each(OTHERS)('แอป %s ต่อเพิ่มจากหน้าการเชื่อมต่อ แล้วเห็นขั้นตอนของตัวเอง', async (_, app, steps) => {
   await page.goto(`${WEB}/connect`)
@@ -228,6 +274,55 @@ test('ข้อผิดพลาดที่ปิดเรื่องไป�
   await page.goto(`${WEB}/errors`)
   await page.getByText('กลับมาเกิดซ้ำ').waitFor()
   await page.getByText('2 ครั้ง').waitFor()
+})
+
+test('เพิ่มอีเมลแล้วจึงคัดลอกลิงก์ได้ เพื่อนเปิดลิงก์ สร้างบัญชี แล้วเห็นโปรเจกต์ขององค์กร', async () => {
+  await page.goto(`${WEB}/settings/members`)
+  await page.waitForLoadState('networkidle')
+  const copy = page.getByRole('button', { name: `คัดลอกลิงก์เชิญของ ${FRIEND.email}` })
+  expect(await copy.count()).toBe(0)
+  await page.getByLabel('อีเมลของคนที่จะเชิญ').fill(FRIEND.email)
+  await page.getByRole('button', { name: 'เพิ่มอีเมล' }).click()
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await copy.click()
+  const link = await page.evaluate(() => navigator.clipboard.readText())
+
+  await friend.goto(link)
+  await friend.waitForLoadState('networkidle')
+  await friend.getByRole('heading', { name: `${OWNER.name} ชวนคุณเข้า ${ORGANIZATION}` }).waitFor()
+  await friend.getByLabel('ชื่อ', { exact: true }).fill(FRIEND.name)
+  await friend.getByLabel('รหัสผ่าน').fill(FRIEND.password)
+  await friend.getByRole('button', { name: 'สร้างบัญชีและเข้าร่วม' }).click()
+  await friend.getByRole('button', { name: `Shop ${ORGANIZATION}` }).waitFor()
+})
+
+test('องค์กรใหม่ลองกับข้อมูลตัวอย่างได้ทันที คนนอกองค์กรไม่เห็น และลบออกได้', async () => {
+  await friend.goto(`${WEB}/organizations/new`)
+  await friend.waitForLoadState('networkidle')
+  await friend.getByLabel('ชื่อองค์กร').fill('Mali Studio')
+  await friend.getByRole('button', { name: 'สร้างองค์กร' }).click()
+  await friend.getByRole('button', { name: 'ลองกับข้อมูลตัวอย่าง' }).click()
+  const banner = friend.getByRole('complementary', { name: 'ข้อมูลตัวอย่าง' })
+  await banner.waitFor({ timeout: 60_000 })
+  await friend.getByRole('link', { name: 'ดู trace ตัวอย่าง' }).first().waitFor()
+
+  const sample = new URL(friend.url()).searchParams.get('project')
+  expect((await page.request.get(`${WEB}/api/projects/${sample}/overview?range=6h`)).status()).toBe(404)
+
+  await banner.getByRole('button', { name: 'ลบ' }).click()
+  await friend.getByRole('button', { name: 'ลบข้อมูลตัวอย่าง' }).click()
+  await friend.getByRole('heading', { name: 'Mali Studio ยังไม่มีโปรเจกต์' }).waitFor()
+}, 90_000)
+
+test('ลืมรหัสผ่านแล้วตั้งใหม่ได้ด้วยคำสั่งบนเครื่องที่ติดตั้ง', async () => {
+  const output = await compose('exec', '-T', 'web', 'bun', 'apps/web/dist/reset-password.js', FRIEND.email)
+  const link = /http\S+/.exec(output)![0]
+  expect(new URL(link).origin).toBe(WEB)
+  await friend.goto(link)
+  await friend.waitForLoadState('networkidle')
+  await friend.getByLabel('รหัสผ่านใหม่').fill('brand-new-password')
+  await friend.getByRole('button', { name: 'บันทึกและเข้าสู่ระบบ' }).click()
+  await friend.getByRole('button', { name: `Shop ${ORGANIZATION}` }).waitFor()
 })
 
 test('ปิดแล้วเปิดทั้งระบบใหม่ ข้อมูลยังอยู่และไม่ต้องเข้าสู่ระบบซ้ำ', async () => {

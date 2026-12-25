@@ -6,6 +6,7 @@ import type {
   AcceptInvitationInput,
   AlertCondition,
   AlertInput,
+  AlertTarget,
   ChangePasswordInput,
   CreateApiKeyInput,
   CreateProjectInput,
@@ -21,6 +22,7 @@ import type {
   SaveAiSettingInput,
   SetupInput,
   SignInInput,
+  SmtpSettings,
 } from '@vitthas/contracts'
 import { app } from '~/server'
 import type { App } from '~/server/app'
@@ -173,10 +175,16 @@ export const api = {
   deploy: (project: string, deploy: string) => read(client().projects({ project }).deploys({ deploy }).get()),
 
   alerts: (project: string) => read(client().projects({ project }).alerts.get()),
+  firingAlerts: (project: string) => read(client().projects({ project }).alerts.firing.get()),
+  alertChannels: (project: string) => read(client().projects({ project }).alerts.channels.get()),
+  testAlert: (project: string, target: AlertTarget) =>
+    read(client().projects({ project }).alerts.test.post(target)),
   previewAlert: (project: string, condition: AlertCondition) =>
     read(client().projects({ project }).alerts.preview.post(condition)),
   createAlert: (project: string, input: AlertInput) =>
     read(client().projects({ project }).alerts.post(input)),
+  updateAlert: (project: string, alert: string, input: AlertInput) =>
+    read(client().projects({ project }).alerts({ alert }).put(input)),
   toggleAlert: (project: string, alert: string, enabled: boolean) =>
     read(client().projects({ project }).alerts({ alert }).patch({ enabled })),
   deleteAlert: (project: string, alert: string) =>
@@ -187,6 +195,11 @@ export const api = {
     read(client().projects({ project }).sampling.put(policy)),
   previewSampling: (project: string, policy: SamplingPolicy) =>
     read(client().projects({ project }).sampling.preview.post(policy)),
+
+  emailSettings: () => read(client().settings.email.get()),
+  saveEmailSettings: (input: SmtpSettings) => read(client().settings.email.put(input)),
+  removeEmailSettings: () => read(client().settings.email.delete()),
+  testEmailSettings: (input: SmtpSettings) => read(client().settings.email.test.post(input)),
 
   aiSetting: () => read(client().settings.ai.get()),
   saveAiSetting: (input: SaveAiSettingInput) => read(client().settings.ai.put(input)),

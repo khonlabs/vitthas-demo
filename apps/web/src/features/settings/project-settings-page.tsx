@@ -60,7 +60,7 @@ function RenameProject({ project }: { project: Project }) {
 }
 
 function DeleteProject({ project }: { project: Project }) {
-  const remove = useDeleteProject(project.slug)
+  const remove = useDeleteProject(project)
   return (
     <Section
       title="ลบโปรเจกต์"

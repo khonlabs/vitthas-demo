@@ -1,0 +1,26 @@
+{
+  "name": "@vitthas/alerts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/contracts": "workspace:*",
+    "@vitthas/core": "workspace:*",
+    "@vitthas/postgres": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "nodemailer": "11.1.0"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@vitthas/testing": "workspace:*",
+    "smtp-server": "3.23.1",
+    "typescript": "catalog:"
+  }
+}

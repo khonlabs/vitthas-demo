@@ -7,50 +7,47 @@ import { Tip } from './tip'
 const PAD = { left: 4, right: 4, top: 18, bottom: 22 }
 
 type ThresholdChartProps = {
+  /** ค่าที่วัดได้ ณ เวลา `ts` เรียงตามเวลา ระยะห่างไม่ต้องเท่ากัน */
   series: { ts: number; value: number | null }[]
-  windowMs: number
   threshold: number
   format: (v: number) => string
   height?: number
 }
 
+const nearest = (series: ThresholdChartProps['series'], ts: number) =>
+  series.reduce((best, point) => (Math.abs(point.ts - ts) < Math.abs(best.ts - ts) ? point : best))
+
 /** ค่าตลอด 24 ชั่วโมงเทียบกับเกณฑ์ ส่วนที่เกินเกณฑ์เป็นสีแดง */
-export function ThresholdChart({ series, windowMs, threshold, format, height = 116 }: ThresholdChartProps) {
+export function ThresholdChart({ series, threshold, format, height = 116 }: ThresholdChartProps) {
   const id = useId()
   const [ref, width] = useWidth<HTMLDivElement>(700)
+  /** เวลาที่ชี้อยู่ */
   const [hover, setHover] = useState<number | null>(null)
-  const from = series[0].ts
-  const to = from + windowMs * series.length
+  const latest = series.at(-1)!
+  const domain = [series[0].ts, latest.ts] as const
   const peak = Math.max(...series.map((s) => s.value ?? 0))
   // เกณฑ์ที่สูงกว่าค่าจริงมากไม่ควรกดเส้นจนแบน
   const max = Math.max(peak * 1.1, Math.min(threshold * 1.25, peak * 3), 1e-6)
-  const x = linear([from, to], PAD.left, width - PAD.right)
+  const x = linear(domain, PAD.left, width - PAD.right)
   const y = linear([0, max], height - PAD.bottom, PAD.top)
-  const line = linePath(
-    series.map((s) => (s.value === null ? null : [x.at(s.ts + windowMs / 2), y.at(s.value)])),
-  )
+  const line = linePath(series.map(({ ts, value }) => (value === null ? null : [x.at(ts), y.at(value)])))
   const limit = y.at(threshold)
   const visible = limit >= PAD.top - 1
-  const over = series.filter((s) => s.value !== null && s.value > threshold).length
-  const point = hover === null ? null : series[hover]
+  // ไม่ได้ชี้อยู่ก็ทำเครื่องหมายที่ค่าล่าสุด
+  const marked = hover === null ? latest : nearest(series, hover)
   return (
     <div
       ref={ref}
       className="relative overflow-x-clip"
       style={{ height }}
-      onPointerMove={(e) => {
-        const i = Math.floor(
-          (x.invert(e.clientX - e.currentTarget.getBoundingClientRect().left) - from) / windowMs,
-        )
-        setHover(series[i] ? i : null)
-      }}
+      onPointerMove={(e) => setHover(x.invert(e.clientX - e.currentTarget.getBoundingClientRect().left))}
       onPointerLeave={() => setHover(null)}
     >
       <svg
         width={width}
         height={height}
         role="img"
-        aria-label={`ค่าตลอด 24 ชั่วโมง สูงสุด ${format(peak)} เกินเกณฑ์ ${over} ช่วง`}
+        aria-label={`ค่าตลอด 24 ชั่วโมง สูงสุด ${format(peak)} เกณฑ์ ${format(threshold)}`}
         className="absolute inset-0 text-[12px] tabular-nums"
       >
         <defs>
@@ -59,7 +56,7 @@ export function ThresholdChart({ series, windowMs, threshold, format, height = 1
           </clipPath>
         </defs>
         <line x1={PAD.left} x2={width - PAD.right} y1={y.at(0)} y2={y.at(0)} stroke="var(--axis)" />
-        {timeTicks([from, to], width).map((t) => (
+        {timeTicks(domain, width).map((t) => (
           <text key={t} x={x.at(t)} y={height - 5} textAnchor="middle" fill="var(--muted-foreground)">
             {time(t)}
           </text>
@@ -88,23 +85,21 @@ export function ThresholdChart({ series, windowMs, threshold, format, height = 1
           เกณฑ์ {format(threshold)}
           {!visible && ' (สูงกว่าค่าทั้งหมดมาก)'}
         </text>
-        {point && point.value !== null && (
+        {marked.value !== null && (
           <circle
-            cx={x.at(point.ts + windowMs / 2)}
-            cy={y.at(point.value)}
+            cx={x.at(marked.ts)}
+            cy={y.at(marked.value)}
             r={4}
-            fill={point.value > threshold ? 'var(--critical)' : 'var(--foreground)'}
+            fill={marked.value > threshold ? 'var(--critical)' : 'var(--foreground)'}
             stroke="var(--card)"
             strokeWidth={2}
           />
         )}
       </svg>
-      {point && (
-        <Tip x={x.at(point.ts + windowMs / 2)} y={PAD.top} width={width}>
-          <p className="text-muted-foreground">
-            {dateTime(point.ts)}–{time(point.ts + windowMs)} น.
-          </p>
-          <p className="font-medium">{point.value === null ? 'ข้อมูลไม่พอ' : format(point.value)}</p>
+      {hover !== null && (
+        <Tip x={x.at(marked.ts)} y={PAD.top} width={width}>
+          <p className="text-muted-foreground">{dateTime(marked.ts)} น.</p>
+          <p className="font-medium">{marked.value === null ? 'ข้อมูลไม่พอ' : format(marked.value)}</p>
         </Tip>
       )}
     </div>

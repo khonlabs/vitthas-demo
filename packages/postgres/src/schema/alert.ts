@@ -1,10 +1,18 @@
-import { AlertChannelSchema, AlertMetricSchema } from '@vitthas/contracts'
+import {
+  AlertChannelSchema,
+  type AlertCondition,
+  AlertEventSchema,
+  AlertMetricSchema,
+  type AlertNotice,
+  DeliveryStatusSchema,
+} from '@vitthas/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   snakeCase,
   text,
@@ -30,10 +38,12 @@ export const alertRule = snakeCase.table(
     /** null คือทุก route */
     routeId: text(),
     threshold: doublePrecision().notNull(),
-    windowMinutes: integer().notNull(),
+    windowMinutes: integer().$type<AlertCondition['windowMinutes']>().notNull(),
     channel: alertChannel().notNull(),
     target: text().notNull(),
     enabled: boolean().notNull().default(true),
+    /** ประเมินเฉพาะสิ่งที่เกิดหลังเวลานี้ เริ่มใหม่เมื่อเปิดกฎหรือเปลี่ยนเงื่อนไข */
+    watchingSince: time().notNull().defaultNow(),
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -59,8 +69,8 @@ export const alertIncident = snakeCase.table(
   ],
 )
 
-export const notificationEvent = pgEnum('notification_event', ['firing', 'recovered'])
-export const deliveryStatus = pgEnum('delivery_status', ['pending', 'sent', 'failed'])
+export const notificationEvent = pgEnum('notification_event', AlertEventSchema.enum)
+export const deliveryStatus = pgEnum('delivery_status', DeliveryStatusSchema.enum)
 
 /** คิวส่งการแจ้งเตือน บันทึกพร้อมเหตุการณ์ใน transaction เดียว process หยุดกลางคันก็ไม่ตกหล่น */
 export const notificationDelivery = snakeCase.table(
@@ -71,8 +81,11 @@ export const notificationDelivery = snakeCase.table(
       .notNull()
       .references(() => alertIncident.id, { onDelete: 'cascade' }),
     event: notificationEvent().notNull(),
+    /** เก็บเนื้อหาตอนเกิดเหตุ รหัสเดิมจึงหมายถึงข้อความเดิมเสมอ */
+    notice: jsonb().$type<AlertNotice>().notNull(),
     status: deliveryStatus().notNull().default('pending'),
     attempts: integer().notNull().default(0),
+    /** ระหว่างกำลังส่งเป็นเวลาที่ถือว่าผู้ส่งเดิมหายไปแล้ว */
     nextAttemptAt: time().notNull().defaultNow(),
     lastError: text(),
     sentAt: time(),

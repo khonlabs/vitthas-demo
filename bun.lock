@@ -61,6 +61,7 @@
         "@tanstack/react-router-ssr-query": "^1.167.4",
         "@tanstack/react-start": "^1.170.3",
         "@vitthas/ai": "workspace:*",
+        "@vitthas/alerts": "workspace:*",
         "@vitthas/clickhouse": "workspace:*",
         "@vitthas/contracts": "workspace:*",
         "@vitthas/core": "workspace:*",
@@ -101,6 +102,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@vitthas/ai": "workspace:*",
+        "@vitthas/alerts": "workspace:*",
         "@vitthas/clickhouse": "workspace:*",
         "@vitthas/contracts": "workspace:*",
         "@vitthas/core": "workspace:*",
@@ -134,6 +136,24 @@
         "@vitthas/postgres": "workspace:*",
         "@vitthas/runtime": "workspace:*",
         "@vitthas/testing": "workspace:*",
+        "typescript": "catalog:",
+      },
+    },
+    "packages/alerts": {
+      "name": "@vitthas/alerts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@vitthas/clickhouse": "workspace:*",
+        "@vitthas/contracts": "workspace:*",
+        "@vitthas/core": "workspace:*",
+        "@vitthas/postgres": "workspace:*",
+        "drizzle-orm": "catalog:",
+        "nodemailer": "11.1.0",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "@vitthas/testing": "workspace:*",
+        "smtp-server": "3.23.1",
         "typescript": "catalog:",
       },
     },
@@ -983,6 +1003,8 @@
 
     "@vitthas/ai": ["@vitthas/ai@workspace:packages/ai"],
 
+    "@vitthas/alerts": ["@vitthas/alerts@workspace:packages/alerts"],
+
     "@vitthas/clickhouse": ["@vitthas/clickhouse@workspace:packages/clickhouse"],
 
     "@vitthas/contracts": ["@vitthas/contracts@workspace:packages/contracts"],
@@ -1469,6 +1491,8 @@
 
     "node-releases": ["node-releases@2.0.71", "", {}, "sha512-cStaBkGexA4a3nKGgUOEwSMTmRkRtj6KQGFAPpa/erYWTA72Hkc63mAP1pAC+TA96cdXdGbX5mKDojzdqRR1Kg=="],
 
+    "nodemailer": ["nodemailer@11.1.0", "", {}, "sha512-Bg69Z1Pb+k6fYoeoyJsNLmRWflW+sINpDq8+Ad5QDyEOT32qk/NpH6elDIqkrcEe7PHLrlRN+RJZp6z0nDFN0w=="],
+
     "npm-run-path": ["npm-run-path@6.0.0", "", { "dependencies": { "path-key": "^4.0.0", "unicorn-magic": "^0.3.0" } }, "sha512-9qny7Z9DsQU8Ou39ERsPU4OZQlSTP47ShQzuKZ6PRXpYLtIFgl/DEBYEXKlvcEa+9tHVcK8CF81Y2V72qaZhWA=="],
 
     "object-assign": ["object-assign@4.1.1", "", {}, "sha512-rJgTQnkUnH1sFw8yT6VSU3zD3sWmu6sZhIseY8VX+GRu3P6F7Fu+JNDoXfklElbLJSnc3FUQHVe4cU5hj+BcUg=="],
@@ -1568,6 +1592,8 @@
     "prompts": ["prompts@2.4.2", "", { "dependencies": { "kleur": "^3.0.3", "sisteransi": "^1.0.5" } }, "sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q=="],
 
     "proxy-addr": ["proxy-addr@2.0.8", "", { "dependencies": { "forwarded": "0.2.0", "ipaddr.js": "1.9.1" } }, "sha512-5nnx0yGyVUcY6t9RnWcARWtwT9F1D8O9rt08htPvnd49W1IgZtmLkhu9WfMzQj1cFxjHIO6connUNVW5k7AVyQ=="],
+
+    "punycode.js": ["punycode.js@2.3.1", "", {}, "sha512-uxFIHU0YlHYhDQtV4R9J6a52SLx28BCjT+4ieh7IGbgwVJWO+km431c4yRlREUAsAmt/uMjQUyQHNEPf0M39CA=="],
 
     "qs": ["qs@6.17.2", "", { "dependencies": { "es-define-property": "^1.0.1", "side-channel": "^1.1.1" } }, "sha512-bvpC1/FAyCs9N4zOou5SfKHfyzEnDadNuspMmBKFU7enxU6Mx2DMtDhXavBs2G3SC1SpyDhJkOk5InIIMMEksw=="],
 
@@ -1672,6 +1698,8 @@
     "sisteransi": ["sisteransi@1.0.5", "", {}, "sha512-bLGGlR1QxBcynn2d5YmDX4MGjlZvy2MRBDRNHLJ8VI6l6+9FUiyTFNJ0IveOSP0bcXgVDPRcfGqA0pjaqUpfVg=="],
 
     "smart-buffer": ["smart-buffer@4.2.0", "", {}, "sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg=="],
+
+    "smtp-server": ["smtp-server@3.23.1", "", { "dependencies": { "nodemailer": "11.1.0", "punycode.js": "2.3.1" } }, "sha512-6Y/fYd3ijO+d3+3/ac2MK8pXhYz6w8J3Q5IAHzxuydfzBsaWp+1pNKFqq4urjcWPvg8uMhuA2zhQF0vpgARs0w=="],
 
     "socks": ["socks@2.8.11", "", { "dependencies": { "ip-address": "^10.1.1", "smart-buffer": "^4.2.0" } }, "sha512-2H/uQ7+SNP0hK16RorTak0mWrFoqo4AnAVGSUl2dT07obgWdWt9grml+VDl1LklgUOPWM4Abo0u86Cvp8vFjYw=="],
 

@@ -10,7 +10,7 @@
 | --- | --- |
 | `bun install` | ติดตั้ง dependency |
 | `bun run dev` | เปิดฐานข้อมูล, migrate แล้วรัน web, ingest, worker แบบ watch |
-| `bun run seed` | สร้างโปรเจกต์ตัวอย่าง 3 ระบบพร้อมข้อมูล 24 ชั่วโมง (เปิด `dev` ไว้ก่อน) |
+| `bun run seed` | สร้างโปรเจกต์ตัวอย่าง 3 ระบบพร้อมข้อมูล 24 ชั่วโมง (เปิด `dev` และสร้างบัญชีแรกก่อน) |
 | `bun run test` | เทสต์ที่ไม่ใช้ฐานข้อมูล |
 | `bun run test:integration` | เทสต์กับ PostgreSQL และ ClickHouse จริง (รัน `bun run infra` ก่อน) |
 | `bun run test:e2e` | ติดตั้งจากศูนย์ด้วย Docker แล้วทำตามหน้าจอในเบราว์เซอร์ |

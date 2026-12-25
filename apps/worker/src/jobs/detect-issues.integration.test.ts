@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
-import { createLogger } from '@vitthas/runtime'
 import {
   createTestDatabases,
   createTestProject,
@@ -10,6 +9,7 @@ import {
   storeTraces,
 } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
+import { testContext } from '../test-context'
 import { detectIssues } from './detect-issues'
 
 const MINUTE = 60_000
@@ -88,7 +88,7 @@ async function createShop() {
         ),
       ),
     detect: async () => {
-      await detectIssues.run({ ...db, log: createLogger('test'), signal: new AbortController().signal })
+      await detectIssues.run(testContext(db))
       return db.postgres.query.issue.findMany({
         where: { projectId: project.id },
         with: { suspectDeployment: { columns: { service: true, version: true } } },

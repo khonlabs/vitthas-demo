@@ -20,7 +20,7 @@
 - `.onError(Error, ...)` ดักข้อผิดพลาดของ Elysia เองด้วย ต้องคืน `undefined` ให้ `HTTPError` และ `ElysiaError`
 - handler ที่คืน `.then(genericFunction)` ทำให้ type ของ Eden หาย ใช้ `async` และ `await`
 - Eden แปลงข้อความที่หน้าตาเหมือนวันที่เป็น `Date` เราจึงตั้ง `parseDate: false`
-- handler ที่คืน `null` ตรง ๆ ได้คำตอบว่าง Eden อ่านเป็น `''` ให้ห่อเป็น object เช่น `{ connected: null }`
+- handler ที่คืน `null` ได้คำตอบว่างเปล่า Eden อ่านเป็น `''` แม้ type บอกว่า `null` ให้คืนเป็น object เช่น `{ saved: null }`
 - route แบบ wildcard ไม่อยู่ใน type ของ treaty การเข้าและออกจากระบบจึงใช้ `fetch` ใน `lib/api.ts`
 
 ## Elysia 1 (เฉพาะ adapter)
@@ -38,8 +38,9 @@
 ## TanStack Start
 
 - error จาก loader ที่ข้ามจาก server ไป browser เหลือแค่ `message` `src/start.ts` ลงทะเบียนตัวแปลงของ `ApiError` ไว้แล้ว
-- หน้าที่ query ตอบ error ตอน hydrate มีข้อความ "concurrent rendering" ใน console เกิดเฉพาะส่วนที่ยังตอบ 501
+- หน้าที่ query ตอบ error ตอน hydrate มีข้อความ "concurrent rendering" ใน console หน้ายังใช้ต่อได้
 - Vite ต้องมี `optimizeDeps.exclude: ['bun']` ไม่เช่นนั้นตอน dev จะหา builtin ไม่เจอ
+- loader ของ route แม่และลูกเริ่มพร้อมกัน การพาไปโปรเจกต์ที่ถูกต้องจึงอยู่ใน `beforeLoad` ของ `_app` ไม่อย่างนั้นหน้าลูกดึงข้อมูลโดยยังไม่รู้โปรเจกต์
 - static handler ของ srvx ไม่ส่ง `Cache-Control` จึงมี `apps/web/src/main.ts` ของเราเอง
 
 ## Better Auth
@@ -47,14 +48,16 @@
 - ใช้ relations v2 ของ Drizzle ได้ผ่าน adapter และให้ฐานข้อมูลสร้าง id ด้วย `generateId: false`
 - ตรวจ origin เฉพาะ route ของตัวเอง และปิดการตรวจเมื่อ `NODE_ENV=test` ทั้ง API จึงใช้ `apps/web/src/server/origin.ts` แทน
 - ห้ามตั้ง `allowedHosts: ['*']` เพราะเปิดทางให้ปลอม host
+- เปลี่ยน secret แล้ว session เดิมใช้ไม่ได้ทั้งหมด ลิงก์เชิญของเราเซ็นด้วยตัวเดียวกันจึงใช้ไม่ได้ด้วย
 
 ## Drizzle v1 RC
 
 - ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
 - `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
+- `defaultNow()` ใช้นาฬิกาของฐานข้อมูล ถ้าจะเทียบกับเวลาของ process ให้ใส่ `new Date()` เองตอน insert ไม่เช่นนั้นแถวใหม่อาจดูเหมือนอยู่ในอนาคต
+- `drizzle-kit generate` ถามว่าเปลี่ยนชื่อหรือสร้างใหม่ ถ้ารันโดยไม่มี terminal จะจบด้วย `missing_hints` ตอบได้ด้วย `--hints '<json>'` ตามที่ข้อความบอก
 - เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })` หรือ `value ?? EmptyFilter`
 
-- `drizzle-kit generate` ถามว่าเปลี่ยนชื่อหรือสร้างใหม่ เครื่องที่ไม่มีคนตอบใช้ `--hints '[{"type":"create",...}]'`
 
 ## AI SDK 7
 
@@ -80,6 +83,10 @@
 - `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
 - `docker/clickhouse.yaml` ลดหน่วยความจำและปิด system log ให้พอดีกับเครื่องเล็ก
 
+## Browser
+
+- `navigator.clipboard` มีเฉพาะ HTTPS และ `localhost` คนที่เปิดด้วย IP ของเครื่องจะไม่มี ปุ่มคัดลอกทุกปุ่มจึงใช้ `useCopy` ซึ่งมีทางสำรอง
+
 ## Docker
 
 - image ของฐานข้อมูลเปิดตัวชั่วคราวระหว่างติดตั้งครั้งแรก healthcheck ต้องต่อผ่าน TCP หรือชื่อเครื่อง ไม่เช่นนั้น `migrate` เริ่มก่อนเวลา
@@ -100,6 +107,11 @@
 ## TypeScript 7 และ tsdown
 
 - ไม่สร้าง `.d.ts` ให้ไฟล์ที่หาผ่าน `node_modules` แม้เป็น workspace เดียวกัน adapter จึงมี `paths` ใน `tsconfig.json`
+
+## Nodemailer
+
+- เปลี่ยนเป็น STARTTLS เองเมื่อเซิร์ฟเวอร์รองรับ และตรวจใบรับรองด้วย relay ภายในที่เซ็นใบรับรองเองจึงส่งไม่ได้แม้ไม่ได้ขอให้เข้ารหัส
+- ใบรับรองผิดได้ `code` เป็น `ESOCKET` เหมือนต่อไม่ได้ สาเหตุจริงอยู่ใน `originalCode`
 
 ## Biome
 

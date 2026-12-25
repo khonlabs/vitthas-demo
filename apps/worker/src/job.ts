@@ -9,6 +9,8 @@ export type JobContext = {
   log: Logger
   /** worker กำลังปิด งานที่รอบริการภายนอกต้องหยุดรอ */
   signal: AbortSignal
+  /** ที่อยู่ของหน้าเว็บสำหรับใส่ลิงก์ในข้อความแจ้งเตือน */
+  publicUrl?: string
 }
 
 /**

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@vitthas/ai": "workspace:*",
+    "@vitthas/alerts": "workspace:*",
     "@vitthas/clickhouse": "workspace:*",
     "@vitthas/contracts": "workspace:*",
     "@vitthas/core": "workspace:*",

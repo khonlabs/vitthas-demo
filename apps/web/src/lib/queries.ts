@@ -12,6 +12,9 @@ const keepWithin = (owner: string) => ({
 /** เหลือเฉพาะที่มีค่า ตัวกรองเดียวกันจึงได้ key เดียวกันเสมอ */
 const filterOf = ({ q, status, route }: RequestFilter): RequestFilter => ({ q, status, route })
 
+/** เท่ากับรอบที่ worker ประเมินกฎ */
+const ALERTS_REFRESH_MS = 30_000
+
 /** AI ใช้เวลาตั้งแต่ไม่กี่วินาทีถึงหลายนาที */
 const EXPLANATION_POLL_MS = 2_000
 
@@ -129,7 +132,19 @@ export const queries = {
     queryOptions({ queryKey: ['deploys', project, 'detail', id], queryFn: () => api.deploy(project, id) }),
 
   alerts: (project: string) =>
-    queryOptions({ queryKey: ['alerts', project], queryFn: () => api.alerts(project) }),
+    queryOptions({
+      queryKey: ['alerts', project, 'list'],
+      queryFn: () => api.alerts(project),
+      refetchInterval: ALERTS_REFRESH_MS,
+    }),
+  firingAlerts: (project: string) =>
+    queryOptions({
+      queryKey: ['alerts', project, 'firing'],
+      queryFn: () => api.firingAlerts(project),
+      refetchInterval: ALERTS_REFRESH_MS,
+    }),
+  alertChannels: (project: string) =>
+    queryOptions({ queryKey: ['alerts', project, 'channels'], queryFn: () => api.alertChannels(project) }),
   /** ไม่มีเงื่อนไขเมื่อฟอร์มยังกรอกไม่ครบ */
   alertPreview: (project: string, condition: AlertCondition | undefined) =>
     queryOptions({
@@ -145,5 +160,7 @@ export const queries = {
       queryFn: () => api.previewSampling(project, policy),
       ...keepWithin(project),
     }),
+
+  emailSettings: () => queryOptions({ queryKey: ['email-settings'], queryFn: api.emailSettings }),
   aiSetting: () => queryOptions({ queryKey: ['ai-setting'], queryFn: api.aiSetting }),
 }

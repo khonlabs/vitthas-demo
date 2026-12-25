@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "038e4c96-4965-4450-99b8-da7cb3ab01a0",
+  "prevIds": [
+    "d5dffa02-9668-406d-9270-67c2ca940582"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "notification_delivery",
+        "notice"
+      ],
+      "writes": [
+        "s|col|public.notification_delivery.notice",
+        "n|col|public.notification_delivery.notice",
+        "e|col|public.notification_delivery.notice"
+      ],
+      "reads": [
+        "n|tbl|public.notification_delivery",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "notification_delivery",
+        "name": "notice",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

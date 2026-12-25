@@ -5,7 +5,7 @@
 ```sh
 bun install
 bun run dev     # http://localhost:3000 และตัวรับ OTLP ที่ port 4318
-bun run seed    # อีกหน้าต่าง: โปรเจกต์ตัวอย่าง 3 ระบบ ใช้เวลาไม่ถึงครึ่งนาที
+bun run seed    # อีกหน้าต่าง หลังสร้างบัญชีแรกแล้ว: โปรเจกต์ตัวอย่าง 3 ระบบในองค์กรแรก
 ```
 
 `bun run seed --live` ส่งข้อมูลต่อเนื่อง ใช้ตอนทำหน้าจอที่ต้องเห็นข้อมูลไหลเข้า ข้อมูลจำลองมีปัญหาที่ตั้งใจใส่ไว้ เช่น N+1 หลัง deploy และข้อผิดพลาดใหม่ ดูได้ใน `packages/simulator/src/scenarios`
@@ -27,6 +27,6 @@ bun run seed    # อีกหน้าต่าง: โปรเจกต์ต
 
 ## แก้ schema
 
-- PostgreSQL: แก้ `packages/postgres/src/schema` แล้ว `bun run db:generate`
+- PostgreSQL: แก้ `packages/postgres/src/schema` แล้ว `bun run db:generate` ถ้าถามว่าเปลี่ยนชื่อหรือสร้างใหม่แต่ไม่มีหน้าจอให้ตอบ ดู [ข้อควรรู้](stack-notes.md)
 - ClickHouse: เพิ่มไฟล์ SQL ถัดไปใน `packages/clickhouse/migrations`, `bun run migrate` แล้ว `bun run ch:generate`
 - แก้ [ER Diagram](../design/er-diagram.md) ให้ตรง แล้วรัน `bun run docs:check`
