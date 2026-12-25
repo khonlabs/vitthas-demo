@@ -32,13 +32,21 @@ const METRICS: Record<MetricEvidence['metric'], (label: string) => string> = {
   layer_time: (label) => `The average time per request spent in the ${label} layer`,
 }
 
-function metricFact({ metric, label, unit, before, after, sampleSize }: MetricEvidence) {
+/** What separates before from after: the suspected deploy, or the moment when it got worse on its own */
+const WITH_DEPLOY = { before: 'before the deploy', after: 'after it' }
+const WITHOUT_DEPLOY = { before: 'before it got worse', after: 'since then' }
+
+function metricFact(
+  { metric, label, unit, before, after, sampleSize }: MetricEvidence,
+  evidence: Evidence[],
+) {
+  const when = evidence.some(({ type }) => type === 'deployment') ? WITH_DEPLOY : WITHOUT_DEPLOY
   const show = unit === 'ms' ? ms : percent
   const distance = Math.abs(after - before)
   const difference = unit === 'ms' ? ms(distance) : `${(distance * 100).toFixed(1)} percentage points`
   return [
-    `${METRICS[metric](label)} was ${show(before)} before the deploy, measured on ${count(sampleSize.before, 'request')},`,
-    `and ${show(after)} after it, measured on ${count(sampleSize.after, 'request')}.`,
+    `${METRICS[metric](label)} was ${show(before)} ${when.before}, measured on ${count(sampleSize.before, 'request')},`,
+    `and ${show(after)} ${when.after}, measured on ${count(sampleSize.after, 'request')}.`,
     changeOf(before, after, difference, unit === 'ms'),
   ].join(' ')
 }
@@ -56,10 +64,10 @@ const withoutValues = (message: string) =>
     .map((part) => (part.kind === null || isCode(part) ? part.text : `<${part.kind}>`))
     .join('')
 
-function factOf(item: Evidence): string {
+function factOf(item: Evidence, evidence: Evidence[]): string {
   switch (item.type) {
     case 'metric':
-      return metricFact(item)
+      return metricFact(item, evidence)
     case 'deployment': {
       const { service, version, previousVersion, commit, message, filesChanged } = item.deploy
       const details = [
@@ -107,5 +115,5 @@ export type Subject = Pick<Issue, 'kind' | 'title' | 'evidence'>
 
 export const factsOf = ({ kind, title, evidence }: Subject): Facts => ({
   headline: kind === 'error' ? withoutValues(title) : title,
-  evidence: evidence.map((item) => ({ id: item.id, fact: factOf(item) })),
+  evidence: evidence.map((item) => ({ id: item.id, fact: factOf(item, evidence) })),
 })

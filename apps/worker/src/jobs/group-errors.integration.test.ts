@@ -6,6 +6,7 @@ import {
   exceptionIn,
   requestSpan,
   storeTrace,
+  storeTraces,
 } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { testContext } from '../test-context'
@@ -33,6 +34,31 @@ const fail = (
       exceptions: [exceptionIn(fn, message)],
     }),
   ])
+
+/** Requests to a route of its own, spread evenly between `from` and `to` minutes ago. Every `failEvery`th one fails in `fn`. */
+const traffic = (
+  fn: string,
+  count: number,
+  from: number,
+  to: number,
+  { version, failEvery = Number.POSITIVE_INFINITY }: { version: string; failEvery?: number },
+) =>
+  storeTraces(
+    db.clickhouse,
+    projectId,
+    Array.from({ length: count }, (_, i) => {
+      const failed = i % failEvery === 0 && Number.isFinite(failEvery)
+      return [
+        requestSpan({
+          startMs: NOW - (from + ((to - from) * i) / count) * MINUTE,
+          failed,
+          serviceVersion: version,
+          attributes: { 'http.route': `/${fn}` },
+          exceptions: failed ? [exceptionIn(fn)] : [],
+        }),
+      ]
+    }),
+  )
 
 /** The issue for the error in this trace */
 async function issueOf({ exceptions }: Awaited<ReturnType<typeof fail>>) {
@@ -175,4 +201,26 @@ test('telemetry of a deleted project does not break the job', async () => {
   await run()
   expect((await issueOf(trace)).status).toBe('open')
   expect(await db.postgres.$count(schema.issue, eq(schema.issue.projectId, deleted))).toBe(0)
+})
+
+test('an error that starts after many good requests on the new version clears the deploy again', async () => {
+  await traffic('charge', 100, 60, 40, { version: '2.0.0' })
+  const [first] = await traffic('charge', 1, 40, 39, { version: '2.0.0', failEvery: 1 })
+  await run()
+  // One error alone cannot tell a rare error of the new version from a new problem
+  expect(await issueOf(first!)).toMatchObject({ suspectDeployment: { version: '2.0.0' } })
+
+  await traffic('charge', 60, 39, 20, { version: '2.0.0', failEvery: 4 })
+  await run()
+  const issue = await issueOf(first!)
+  expect(issue.suspectDeployment).toBeNull()
+  expect(issue.evidence.map(({ type }) => type)).toEqual(['exception'])
+})
+
+test('an error that a new version throws from the start stays blamed on it, however many good requests come later', async () => {
+  const [first] = await traffic('discount', 200, 60, 20, { version: '3.0.0', failEvery: 5 })
+  await run()
+  await traffic('discount', 200, 20, 5, { version: '3.0.0', failEvery: 50 })
+  await run()
+  expect(await issueOf(first!)).toMatchObject({ suspectDeployment: { version: '3.0.0' } })
 })

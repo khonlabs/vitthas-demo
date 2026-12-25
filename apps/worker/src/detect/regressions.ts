@@ -2,6 +2,7 @@ import { compareDeploy, type RouteImpact, sampleRoutes } from '@vitthas/clickhou
 import type { Deploy, Evidence } from '@vitthas/contracts'
 import {
   COMPARE_MS,
+  isWorse,
   judgeErrors,
   judgeLatency,
   ms,
@@ -98,8 +99,6 @@ async function failing(context: DetectContext, { deploy, impact, isCaused }: Sub
     ]),
   }
 }
-
-const isWorse = ({ latency, errors }: RouteImpact) => latency === 'slower' || errors === 'more'
 
 /** Only the last deploy before a change can tell that it came later. For an earlier one it may be the effect of the next deploy. */
 const isLastBefore = (at: number, deploy: Deploy, deploys: Deploy[]) =>

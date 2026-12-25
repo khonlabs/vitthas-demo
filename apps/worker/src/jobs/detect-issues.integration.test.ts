@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import type { Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
 import {
@@ -31,6 +31,8 @@ type Call = {
   gatewayMs?: number
   failed?: boolean
   path?: string
+  /** Time the orders service waits for the payment provider */
+  paymentMs?: number
 }
 
 /** A project where gateway calls orders on every request */
@@ -54,14 +56,14 @@ async function createShop() {
 
   const spansOf = (
     minutesAgo: number,
-    { ms, gateway = '1', orders = '1', gatewayMs = 5, failed = false, path = '/orders' }: Call,
-  ): [Span, Span] => {
+    { ms, gateway = '1', orders = '1', gatewayMs = 5, failed = false, path = '/orders', paymentMs = 0 }: Call,
+  ): [Span, ...Span[]] => {
     const startMs = NOW - minutesAgo * MINUTE
     const attributes = { 'http.route': path }
     const root = requestSpan({
       startMs,
       failed,
-      durationMs: gatewayMs + ms,
+      durationMs: gatewayMs + ms + paymentMs,
       service: 'gateway',
       serviceVersion: gateway,
       attributes,
@@ -71,25 +73,44 @@ async function createShop() {
       parentSpanId: root.spanId,
       startMs: startMs + 1,
       failed,
-      durationMs: ms,
+      durationMs: ms + paymentMs,
       service: 'orders',
       serviceVersion: orders,
       attributes,
       exceptions: failed ? [exceptionIn('save')] : [],
     })
-    return [root, inner]
+    if (paymentMs === 0) return [root, inner]
+    const payment: Span = {
+      ...inner,
+      spanId: crypto.randomUUID().replaceAll('-', '').slice(0, 16),
+      parentSpanId: inner.spanId,
+      name: 'POST',
+      kind: 'client',
+      layer: 'external',
+      startMs: startMs + 2,
+      durationMs: paymentMs,
+      attributes: { 'server.address': 'payments.example' },
+      exceptions: [],
+    }
+    return [root, inner, payment]
   }
 
   return {
     deploy,
     /** `count` requests spread evenly between `from` and `to` minutes ago, with slightly varying speed */
-    traffic: (count: number, from: number, to: number, options: Call) =>
+    traffic: (
+      count: number,
+      from: number,
+      to: number,
+      options: Omit<Call, 'ms'> & { ms: number | ((progress: number) => number) },
+    ) =>
       storeTraces(
         db.clickhouse,
         project.id,
-        Array.from({ length: count }, (_, i) =>
-          spansOf(from + ((to - from) * i) / count, { ...options, ms: options.ms * (0.9 + (i % 5) * 0.05) }),
-        ),
+        Array.from({ length: count }, (_, i) => {
+          const ms = typeof options.ms === 'number' ? options.ms : options.ms(i / count)
+          return spansOf(from + ((to - from) * i) / count, { ...options, ms: ms * (0.9 + (i % 5) * 0.05) })
+        }),
       ),
     detect: async () => {
       await detectIssues.run(testContext(db))
@@ -160,7 +181,8 @@ test('a health check that got slower is not an issue, and one that started to fa
   await shop.traffic(60, DEPLOYED - 5, 40, { ms: 200, orders: '2', path: '/health' })
   expect(await shop.detect()).toEqual([])
 
-  await shop.traffic(60, 38, 5, { ms: 50, orders: '2', path: '/health', failed: true })
+  await shop.traffic(60, 150, DEPLOYED, { ms: 50, path: '/healthz' })
+  await shop.traffic(60, DEPLOYED - 5, 5, { ms: 50, orders: '2', path: '/healthz', failed: true })
   expect(await shop.detect()).toMatchObject([
     { kind: 'error_rate_regression', suspectDeployment: { service: 'orders', version: '2' } },
   ])
@@ -199,4 +221,84 @@ test('an issue fixed by the next deploy does not reopen, but one marked resolved
   await shop.traffic(40, 23, 3, { ms: 50, orders: '3' })
   await resolve(24)
   expect(await shop.detect()).toMatchObject([{ status: 'resolved', lastSeenAt: reopened!.lastSeenAt }])
+})
+
+describe('when a route gets worse some time after a deploy that was fine', () => {
+  const OUTAGE = 60
+
+  test('a slow external service is the issue, and neither the deploy before nor the one after is blamed', async () => {
+    const shop = await createShop()
+    await shop.deploy('orders', '2', DEPLOYED)
+    await shop.deploy('gateway', '2', OUTAGE - 5)
+    await shop.traffic(60, 150, DEPLOYED, { ms: 50, paymentMs: 60 })
+    await shop.traffic(60, DEPLOYED, OUTAGE, { ms: 50, paymentMs: 60, orders: '2' })
+    await shop.traffic(30, OUTAGE, OUTAGE - 5, { ms: 50, paymentMs: 3_000, orders: '2' })
+    await shop.traffic(60, OUTAGE - 5, 40, { ms: 50, paymentMs: 3_000, orders: '2', gateway: '2' })
+
+    const issues = await shop.detect()
+    expect(issues).toMatchObject([
+      {
+        kind: 'slow_dependency',
+        service: 'orders',
+        suspectDeployment: null,
+        firstSeenAt: new Date(NOW - OUTAGE * MINUTE + 1),
+      },
+    ])
+    expect(issues[0]!.evidence).toMatchObject([
+      { type: 'dependency', target: 'payments.example', typicalMs: 3_000, usualMs: 60, sampleSize: 90 },
+      { type: 'span' },
+    ])
+  })
+
+  test('a slow external service that a deploy started to call is blamed on the deploy', async () => {
+    const shop = await createShop()
+    await shop.deploy('orders', '2', DEPLOYED)
+    await shop.traffic(60, 150, DEPLOYED, { ms: 50 })
+    await shop.traffic(60, DEPLOYED, 40, { ms: 50, paymentMs: 3_000, orders: '2' })
+    expect(await shop.detect()).toMatchObject([
+      { kind: 'latency_regression', suspectDeployment: { version: '2' } },
+      { kind: 'slow_dependency', suspectDeployment: { version: '2' } },
+    ])
+  })
+
+  test('a sudden slowdown in our own code is still reported, without blaming the deploy', async () => {
+    const shop = await createShop()
+    await shop.deploy('orders', '2', DEPLOYED)
+    await shop.traffic(60, 150, DEPLOYED, { ms: 50 })
+    await shop.traffic(60, DEPLOYED, OUTAGE, { ms: 50, orders: '2' })
+    await shop.traffic(60, OUTAGE, 5, { ms: 400, orders: '2' })
+    const [issue, ...others] = await shop.detect()
+    expect(others).toEqual([])
+    expect(issue).toMatchObject({
+      kind: 'latency_regression',
+      service: 'orders',
+      suspectDeployment: null,
+      firstSeenAt: new Date(NOW - OUTAGE * MINUTE),
+    })
+    expect(issue!.evidence.some(({ type }) => type === 'deployment')).toBe(false)
+  })
+
+  test('a route that gets slower little by little after a deploy, like a memory leak, is blamed on it', async () => {
+    const shop = await createShop()
+    await shop.deploy('orders', '2', DEPLOYED)
+    await shop.traffic(60, 150, DEPLOYED, { ms: 50 })
+    await shop.traffic(120, DEPLOYED, 5, { ms: (progress) => 50 * (1 + 5 * progress), orders: '2' })
+    expect(await shop.detect()).toMatchObject([
+      { kind: 'latency_regression', suspectDeployment: { service: 'orders', version: '2' } },
+    ])
+  })
+
+  test('a deploy that made a route slower keeps the blame, measured without the outage that followed', async () => {
+    const shop = await createShop()
+    await shop.deploy('orders', '2', DEPLOYED)
+    await shop.traffic(60, 150, DEPLOYED, { ms: 50 })
+    await shop.traffic(60, DEPLOYED, OUTAGE, { ms: 200, orders: '2' })
+    await shop.traffic(60, OUTAGE, 5, { ms: 200, paymentMs: 5_000, orders: '2' })
+    const [regression, outage, ...others] = await shop.detect()
+    expect(others).toEqual([])
+    expect(outage).toMatchObject({ kind: 'slow_dependency', suspectDeployment: null })
+    expect(regression).toMatchObject({ kind: 'latency_regression', suspectDeployment: { version: '2' } })
+    const p95 = regression!.evidence.find((item) => item.type === 'metric' && item.metric === 'p95')
+    expect(p95).toMatchObject({ after: expect.closeTo(225, -1) })
+  })
 })

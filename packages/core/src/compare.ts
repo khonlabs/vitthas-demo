@@ -119,6 +119,10 @@ export type Comparison = Pick<RouteCompare, 'before' | 'after' | 'verdict' | 'to
   errors: ErrorChange
 }
 
+/** Slower, failing more, or both */
+export const isWorse = ({ latency, errors }: Pick<Comparison, 'latency' | 'errors'>) =>
+  latency === 'slower' || errors === 'more'
+
 export function compareSamples(before: Sample, after: Sample): Comparison {
   const latency = judgeLatency(before, after)
   const errors = judgeErrors(before, after)

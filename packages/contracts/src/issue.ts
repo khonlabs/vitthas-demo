@@ -6,9 +6,9 @@ import { StackFrameSchema } from './trace'
 export const IssueKindSchema = z.enum([
   /** Exceptions with the same fingerprint */
   'error',
-  /** A route got slower after a deploy */
+  /** A route got slower after a deploy, with the deploy as suspect only when it happened at that moment */
   'latency_regression',
-  /** A route failed more often after a deploy */
+  /** A route failed more often after a deploy, with the same rule for the suspect */
   'error_rate_regression',
   /** The same query many times in one request */
   'repeated_query',
