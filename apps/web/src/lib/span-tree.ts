@@ -18,9 +18,30 @@ export function withoutAdapter(spans: Span[]): Span[] {
   })
 }
 
-export type NPlusOne = { key: string; spans: Span[]; statement: string; caller: Span; total: number }
-
 export const sumDuration = (spans: Span[]) => spans.reduce((sum, s) => sum + s.duration, 0)
+
+/** When the last step ended. A job from a queue can run long after the request that queued it. */
+export const endOf = (spans: Span[]) => spans.reduce((end, s) => Math.max(end, s.start + s.duration), 0)
+
+/** Finds the queued job that a step ran in. Null means the step was part of the request itself. */
+export function queuedJobs(spans: Span[]) {
+  const byId = new Map(spans.map((s) => [s.id, s]))
+  return (id: string): Span | null => {
+    let at = byId.get(id)
+    while (at && !at.queued) at = at.parentId ? byId.get(at.parentId) : undefined
+    return at ?? null
+  }
+}
+
+export type NPlusOne = {
+  key: string
+  spans: Span[]
+  statement: string
+  caller: Span
+  /** The queued job that ran it, or null for the request itself */
+  job: Span | null
+  total: number
+}
 
 /** The longest group of repeated queries in the request. */
 export function findNPlusOne(spans: Span[]): NPlusOne | null {
@@ -32,6 +53,7 @@ export function findNPlusOne(spans: Span[]): NPlusOne | null {
     spans: run,
     statement: String(run[0].attributes['db.query.text']),
     caller: spans.find((s) => s.id === parent)!,
+    job: queuedJobs(spans)(run[0].id),
     total: sumDuration(run),
   }
 }
@@ -40,9 +62,10 @@ export function findNPlusOne(spans: Span[]): NPlusOne | null {
 const BOTTLENECK_SHARE = 0.4
 
 export function findBottleneck(spans: Span[]): Span | null {
+  const jobOf = queuedJobs(spans)
   const { duration } = spans[0]
-  // A stream or a hook after the answer can take long, but nobody waited for it. Rounding may put a step just past the end.
-  const awaited = spans.filter((span) => span.start + span.duration <= duration + 1)
+  // A stream or a hook after the answer can take long too, but nobody waited for it. Rounding may put a step just past the end.
+  const awaited = spans.filter((s) => !jobOf(s.id) && s.start + s.duration <= duration + 1)
   const slowest = awaited.reduce((a, b) => (b.self > a.self ? b : a))
   return slowest.self >= duration * BOTTLENECK_SHARE ? slowest : null
 }

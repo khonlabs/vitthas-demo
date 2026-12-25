@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { launchTracedApp, type TracedApp } from '@vitthas/testing/traced-app'
+import { always } from './by-chance'
 
 const CONSUMED = ['  middleware LocaleMiddleware', '  middleware requestId']
 const member: RequestInit = {
@@ -7,9 +8,6 @@ const member: RequestInit = {
   body: '{"amount":1}',
   headers: { 'content-type': 'application/json', role: 'member' },
 }
-// These steps are only sent when they take 1 ms or longer, so they may or may not appear
-const BY_CHANCE = /^ {2}(pipe \w+Parser|request write response)$/
-const always = (outline: string[]) => outline.filter((line) => !BY_CHANCE.test(line))
 
 describe.each([
   ['bun', 'Express'],
@@ -67,7 +65,8 @@ describe.each([
     const { status, outline, spans } = await app.request('/orders/x')
     expect(status).toBe(400)
     expect(always(outline).at(-1)).toBe('    pipe ParseIntPipe param id')
-    expect(spans.find((span) => span.layer === 'pipe')!.attributes['error.type']).toBe('BadRequestException')
+    const pipe = spans.find((span) => span.name === 'ParseIntPipe param id')!
+    expect(pipe.attributes['error.type']).toBe('BadRequestException')
     expect(spans.some((span) => span.failed)).toBe(false)
   })
 

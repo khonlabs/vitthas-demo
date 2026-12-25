@@ -15,12 +15,21 @@ import { useMediaQuery } from '~/hooks/use-media-query'
 import { dateTime, ms, times } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import { allRows, closestRow, findBottleneck, findNPlusOne, withoutAdapter } from '~/lib/span-tree'
+import {
+  allRows,
+  closestRow,
+  endOf,
+  findBottleneck,
+  findNPlusOne,
+  queuedJobs,
+  withoutAdapter,
+} from '~/lib/span-tree'
 import { useUi } from '~/stores/ui'
 import { Findings } from './findings'
 import { LayerBreakdown } from './layer-breakdown'
 import { StepDetail } from './span-detail'
 import { Waterfall } from './waterfall'
+import { spanOf } from './waterfall-row'
 
 /** Only mention being slower than the median beyond this. */
 const SLOW_RATIO = 1.5
@@ -100,6 +109,8 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
     thrower?.id ?? nPlusOne?.key ?? bottleneck?.id ?? spans[0].id,
   )
   const selected = closestRow(selectedKey, allRows(spans), allRows(shown))
+  const total = endOf(spans)
+  const within = (queuedJobs(spans)(spanOf(selected).id) ?? trace).duration
   const [focusLayer, setFocusLayer] = useState<Layer | null>(null)
 
   const wide = useMediaQuery('(min-width: 80rem)', true)
@@ -129,6 +140,7 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <Waterfall
           spans={shown}
+          total={total}
           plain={plain}
           selectedKey={selected.key}
           focusLayer={plain ? null : focusLayer}
@@ -150,7 +162,7 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
           aria-label="Details of the selected step"
           className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border bg-card max-xl:hidden"
         >
-          <StepDetail row={selected} total={trace.duration} plain={plain} />
+          <StepDetail row={selected} total={total} within={within} plain={plain} />
         </aside>
       </div>
       {!wide && (
@@ -158,7 +170,7 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
           <DrawerContent>
             <DrawerTitle className="sr-only">Step details</DrawerTitle>
             <div className="overflow-y-auto">
-              <StepDetail row={selected} total={trace.duration} plain={plain} />
+              <StepDetail row={selected} total={total} within={within} plain={plain} />
             </div>
             <div className="border-t p-3">
               <DrawerClose render={<Button variant="outline" size="lg" className="w-full" />}>

@@ -21,7 +21,7 @@ import type { Domain } from '~/lib/scale'
 import { niceStep } from '~/lib/scale'
 import { allRows, closestRow, isOpen, type Row, toRows } from '~/lib/span-tree'
 import { Minimap } from './minimap'
-import { isZoomed, panWindow, timelineLength, windowOf, zoomWindow } from './time-window'
+import { isZoomed, panWindow, windowOf, zoomWindow } from './time-window'
 import { ROW_GRID, spanOf, WaterfallRow } from './waterfall-row'
 
 /** Beyond this depth the indent shrinks, so step names keep enough room to be read. */
@@ -29,6 +29,8 @@ const DEEP = 6
 
 type WaterfallProps = {
   spans: Span[]
+  /** How long the timeline is, up to the end of the last step. */
+  total: number
   plain: boolean
   /** The row's key in span-tree. */
   selectedKey: string
@@ -42,6 +44,7 @@ type WaterfallProps = {
 
 export function Waterfall({
   spans,
+  total,
   plain,
   selectedKey,
   focusLayer,
@@ -52,7 +55,6 @@ export function Waterfall({
   const treeId = useId()
   const treeRef = useRef<HTMLDivElement>(null)
   const rowsRef = useRef<HTMLDivElement>(null)
-  const total = timelineLength(spans)
   const [view, setView] = useState<Domain>([0, total])
   const domain = useAnimatedDomain(view[0], view[1])
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
@@ -254,6 +256,9 @@ function Ruler({ domain: [from, to] }: { domain: Domain }) {
   const step = niceStep((to - from) / Math.max(1, Math.floor(width / TICK_GAP)))
   const ticks: number[] = []
   for (let t = Math.ceil(from / step) * step; t < to - step * 0.3; t += step) ticks.push(t)
+  // Close together, times need more digits than elsewhere or neighbors read the same
+  const digits = Math.max(0, -Math.floor(Math.log10(step)))
+  const label = (t: number) => (step < 10 ? `${t.toFixed(digits)} ms` : ms(t))
   return (
     <div aria-hidden className={`${ROW_GRID} h-7 text-xs text-muted-foreground tabular-nums`}>
       <span className="self-center pl-2 max-sm:hidden">Step</span>
@@ -264,7 +269,7 @@ function Ruler({ domain: [from, to] }: { domain: Domain }) {
             className="absolute inset-y-0 flex items-center border-l pl-1.5 whitespace-nowrap"
             style={{ left: `${((t - from) / (to - from)) * 100}%` }}
           >
-            {t === 0 ? '0' : ms(t)}
+            {t === 0 ? '0' : label(t)}
           </span>
         ))}
       </div>

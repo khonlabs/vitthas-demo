@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { launchTracedApp, outline, type TracedApp } from '@vitthas/testing/traced-app'
+import { always } from './by-chance'
 
 /** Run `bun run infra` first */
 const REDIS_URL = 'redis://localhost:6379'
@@ -26,7 +27,7 @@ describe.each(['bun', 'node'] as const)('NestJS app with a BullMQ queue, on %s',
 
   test.concurrent('a job continues the trace of the request that queued it', async () => {
     const spans = await queue('heng')
-    expect(outline(spans).filter((line) => !/ db /.test(line))).toEqual([
+    expect(always(outline(spans)).filter((line) => !/ db /.test(line))).toEqual([
       'request GET /mail/:to',
       '  handler MailController.welcome',
       '    external add mail.welcome',

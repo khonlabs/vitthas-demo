@@ -20,6 +20,7 @@ OpenTelemetry offers a link between two traces for this. Our pages, sampling and
 
 - The trace page shows the request and its jobs together, and the numbers of both stay right.
 - A trace can have several roots. Code that looks for the start of a trace has to ask for the first one, not for the only one.
+- Sampling can drop a request and still keep its job, when the job failed or was slow. The trace page is then about the job.
 - An app with standard OpenTelemetry gets the same, because the kinds are part of its conventions.
 
 ## Alternatives not chosen

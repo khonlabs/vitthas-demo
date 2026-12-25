@@ -22,6 +22,7 @@ type FindingsProps = {
 /** What is wrong with this request, said up front so people don't have to hunt for it. */
 export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, onInspect }: FindingsProps) {
   const hidden = plain && bottleneck !== null && !withoutAdapter([bottleneck]).length
+  const ranIn = nPlusOne?.job ? 'job' : 'request'
   if (!thrower && !nPlusOne && !bottleneck && !deploy) return null
   return (
     <ul className="mb-8 grid gap-3 lg:auto-cols-fr lg:grid-flow-col">
@@ -55,8 +56,8 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
           title={`N+1: the same query ran ${nPlusOne.spans.length} times`}
         >
           <p>
-            {plain ? 'This request' : <Code>{nPlusOne.caller.name}</Code>} spent {ms(nPlusOne.total)} on this
-            query, {percent(nPlusOne.total / trace.duration)} of the request.{' '}
+            {plain ? `This ${ranIn}` : <Code>{nPlusOne.caller.name}</Code>} spent {ms(nPlusOne.total)} on this
+            query, {percent(nPlusOne.total / (nPlusOne.job ?? trace).duration)} of the {ranIn}.{' '}
             {plain ? "Without the adapter you can't tell which code ran it." : 'Try fetching it all at once:'}
           </p>
           <CodeText className="mt-2">

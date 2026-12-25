@@ -6,17 +6,27 @@ import { StackTrace } from '~/components/stack-trace'
 import { count, ms, percent } from '~/lib/format'
 import { type Row, sumDuration } from '~/lib/span-tree'
 
-type StepDetailProps = { row: Row; total: number; plain: boolean }
+type StepDetailProps = {
+  row: Row
+  /** How long the timeline is. */
+  total: number
+  /** How long the request took, or the queued job that the step ran in. */
+  within: number
+  plain: boolean
+}
 
-export const StepDetail = ({ row, total, plain }: StepDetailProps) =>
+/** A stream can go on for long after the answer, and then it is not a share of the request. */
+const shareOf = (time: number, within: number) => (time > within ? undefined : percent(time / within))
+
+export const StepDetail = ({ row, ...rest }: StepDetailProps) =>
   row.kind === 'span' ? (
-    <SpanDetail span={row.span} total={total} plain={plain} />
+    <SpanDetail span={row.span} {...rest} />
   ) : (
-    <RepeatDetail spans={row.spans} total={total} plain={plain} />
+    <RepeatDetail spans={row.spans} {...rest} />
   )
 
 /** A whole group of identical queries, with the total and average instead of one call at a time. */
-function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; plain: boolean }) {
+function RepeatDetail({ spans, total, within, plain }: { spans: Span[] } & Omit<StepDetailProps, 'row'>) {
   const [first] = spans
   const sum = sumDuration(spans)
   return (
@@ -30,7 +40,7 @@ function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; p
         <Timeline spans={spans} total={total} />
         <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
           <Figure label="Ran" value={count(spans.length, 'time')} />
-          <Figure label="Total time" value={ms(sum)} note={percent(sum / total)} />
+          <Figure label="Total time" value={ms(sum)} note={shareOf(sum, within)} />
           <Figure label="Average" value={ms(sum / spans.length)} />
         </dl>
       </div>
@@ -39,7 +49,7 @@ function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; p
   )
 }
 
-function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: boolean }) {
+function SpanDetail({ span, total, within, plain }: { span: Span } & Omit<StepDetailProps, 'row'>) {
   const sql = span.attributes['db.query.text']
   const attributes = Object.entries(span.attributes).filter(
     ([key]) => key !== 'db.query.text' && !(plain && key.startsWith('fw.')),
@@ -56,7 +66,7 @@ function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: 
             {span.native && `, ${span.native} in ${frameworkLabel(span.framework)}`}
           </p>
         )}
-        <Timing span={span} total={total} />
+        <Timing span={span} total={total} within={within} />
       </div>
       {span.error && (
         <div>
@@ -98,13 +108,13 @@ const Statement = ({ sql }: { sql: ReactNode }) => (
 )
 
 /** Where this step sits in the request, and how much was its own work and not waiting for the steps inside it. */
-const Timing = ({ span, total }: { span: Span; total: number }) => (
+const Timing = ({ span, total, within }: { span: Span; total: number; within: number }) => (
   <>
     <Timeline spans={[span]} total={total} />
     <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
       <Figure label="Starts at" value={ms(span.start)} />
-      <Figure label="Total time" value={ms(span.duration)} note={percent(span.duration / total)} />
-      <Figure label="Own time" value={ms(span.self)} note={percent(span.self / total)} />
+      <Figure label="Total time" value={ms(span.duration)} note={shareOf(span.duration, within)} />
+      <Figure label="Own time" value={ms(span.self)} note={shareOf(span.self, within)} />
     </dl>
   </>
 )
