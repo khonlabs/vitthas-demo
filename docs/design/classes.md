@@ -160,14 +160,13 @@ classDiagram
   }
   class Detector {
     <<interface>>
-    +IssueKind kind
-    +detect(project, window) Finding[]
+    +detect(context, window) Finding[]
   }
   class DeploymentDetection
+  class ErrorGrouping
   class IssueDetection
   class AlertEvaluation
   class NotificationDelivery
-  class ErrorDetector
   class RegressionDetector
   class RepeatedQueryDetector
   class SlowDependencyDetector
@@ -176,13 +175,22 @@ classDiagram
     -verifyCitations(explanation, evidence) void
   }
   Job <|.. DeploymentDetection
+  Job <|.. ErrorGrouping
   Job <|.. IssueDetection
   Job <|.. AlertEvaluation
   Job <|.. NotificationDelivery
   IssueDetection --> Detector : runs
-  Detector <|.. ErrorDetector
   Detector <|.. RegressionDetector
   Detector <|.. RepeatedQueryDetector
   Detector <|.. SlowDependencyDetector
-  Explainer ..> IssueDetection : reads evidence
+  class DeployComparison {
+    +compareDeploy(project, deploy, window) RouteImpact[]
+  }
+  class IssueStore {
+    +saveIssues(issues) void
+  }
+  RegressionDetector --> DeployComparison : uses
+  IssueDetection --> IssueStore : writes
+  ErrorGrouping --> IssueStore : writes
+  Explainer ..> IssueStore : reads evidence
 ```

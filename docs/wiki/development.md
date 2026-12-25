@@ -20,7 +20,7 @@ bun run seed    # อีกหน้าต่าง: โปรเจกต์ต
 | เชื่อมต่อ | `*.integration.test.ts` | query, migration, API แต่ละไฟล์ได้ฐานข้อมูลของตัวเองจาก `createTestDatabases()` จึงรันพร้อมกันได้ |
 | ทั้งระบบ | `tests/e2e` | เส้นทางติดตั้งครั้งแรก ใช้ Docker image จริงและเบราว์เซอร์จริง |
 
-ความถูกต้องของการจัดกลุ่มข้อผิดพลาดวัดด้วย `bun run eval:fingerprint` วิธีเพิ่มตัวอย่างอยู่ใน [การจัดกลุ่มข้อผิดพลาด](error-grouping.md)
+ความถูกต้องของการจัดกลุ่มข้อผิดพลาดวัดด้วย `bun run eval:fingerprint` วิธีเพิ่มตัวอย่างอยู่ใน [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) ส่วนการหา route ที่แย่ลงหลัง deploy วัดด้วย `bun run eval:regressions` ใช้เวลาราวสามนาทีและต้องเปิด `bun run infra` ไว้
 
 ## แก้ schema
 

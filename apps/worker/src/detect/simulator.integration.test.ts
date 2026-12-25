@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { join } from 'node:path'
 import { createProject } from '@vitthas/postgres'
 import { SCENARIOS, type Scenario, simulate } from '@vitthas/simulator'
-import { createTestDatabases } from '@vitthas/testing'
+import { createTestDatabases, startIngest } from '@vitthas/testing'
 import { findIssues } from '../jobs/detect-issues'
 import type { Finding } from './finding'
 
@@ -14,26 +13,13 @@ const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 /** นาทีเดียวกันทุกครั้ง การแบ่งข้อมูลเป็นรายชั่วโมงจึงไม่ต่างไปตามเวลาที่รันเทสต์ */
 const NOW = Math.floor(Date.now() / HOUR) * HOUR - 30 * MINUTE
-const INGEST = join(import.meta.dir, '../../../ingest/src/main.ts')
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 const projects = new Map<Scenario, string>()
 
-function freePort() {
-  const server = Bun.serve({ port: 0, fetch: () => new Response() })
-  const { port } = server
-  server.stop(true)
-  return port
-}
-
 beforeAll(async () => {
   db = await createTestDatabases()
-  const endpoint = `http://localhost:${freePort()}`
-  const ingest = Bun.spawn(['bun', INGEST], {
-    env: { ...process.env, ...db.env, INGEST_PORT: new URL(endpoint).port },
-    stdout: 'ignore',
-  })
-  while (!(await fetch(endpoint).catch(() => null))) await Bun.sleep(50)
+  const { endpoint, stop } = await startIngest(db.env)
   await Promise.all(
     SCENARIOS.map(async (scenario) => {
       const { project, apiKey } = await createProject(db.postgres, { name: scenario.name })
@@ -41,9 +27,7 @@ beforeAll(async () => {
       await simulate({ scenario, endpoint, apiKey: apiKey.secret, seed: scenario.seed, now: NOW })
     }),
   )
-  // เขียนทุก trace ที่รับไว้ให้ครบก่อนปิด
-  ingest.kill()
-  await ingest.exited
+  await stop()
 }, 120_000)
 afterAll(() => db.drop())
 

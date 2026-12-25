@@ -91,22 +91,46 @@ sequenceDiagram
   Web->>PG: สถานะ ผู้ปิดเรื่อง และเวลา
 ```
 
-## ตรวจจับปัญหาและอธิบายด้วยหลักฐาน
+## เทียบก่อนและหลัง deploy แล้วเปิดปัญหา
 
 ```mermaid
 sequenceDiagram
   participant Worker as worker
   participant CH as ClickHouse
   participant PG as PostgreSQL
+  participant Web as web
+  actor Dev as นักพัฒนา
+  loop ทุก 1 นาที
+    Worker->>PG: อ่าน deploy และปัญหาที่ยังตามดูอยู่
+    loop แต่ละ deploy ใน 24 ชั่วโมง
+      Worker->>CH: คำขอที่รันเวอร์ชันเดิมและเวอร์ชันใหม่ แยกตาม route
+      CH-->>Worker: จำนวน สัดส่วนที่ล้มเหลว และการกระจายของเวลา
+      alt คำขอน้อยเกินสรุป
+        Worker->>CH: ขยายช่วงถึง deploy ข้างเคียงแล้วเทียบใหม่
+      else มั่นใจว่าแย่ลง
+        Worker->>CH: หาขั้นตอนหรือข้อผิดพลาดที่เพิ่มขึ้นจาก trace
+      end
+    end
+    Worker->>CH: หา query ซ้ำและบริการภายนอกที่ช้า
+    Worker->>PG: สร้าง ปรับ หรือเปิดปัญหาใหม่พร้อมหลักฐาน
+  end
+  Dev->>Web: เปิดหน้าปัญหา
+  Web->>PG: ปัญหา หลักฐาน และ deploy ที่น่าสงสัย
+  Web-->>Dev: ปัญหาที่ยังไม่แก้ จัดตาม deploy
+  Dev->>Web: เปิด deploy ที่น่าสงสัย
+  Web->>CH: เทียบก่อนและหลังด้วยเกณฑ์เดียวกับ worker
+  Web-->>Dev: route ที่เปลี่ยนไปและชั้นที่เป็นต้นเหตุ
+```
+
+## อธิบายปัญหาด้วยหลักฐาน
+
+```mermaid
+sequenceDiagram
   actor Dev as นักพัฒนา
   participant Web as web
+  participant PG as PostgreSQL
+  participant Worker as worker
   participant AI as ผู้ให้บริการ AI
-  loop ทุก 1 นาที
-    Worker->>CH: อ่านข้อมูลช่วงล่าสุดเทียบกับช่วงก่อนหน้า
-    CH-->>Worker: ข้อผิดพลาด latency และ query ซ้ำ
-    Worker->>PG: หา deploy ที่ใกล้ที่สุด
-    Worker->>PG: สร้างหรืออัปเดตปัญหาพร้อมหลักฐาน
-  end
   Dev->>Web: เปิดปัญหาแล้วขอคำอธิบาย
   Web->>PG: สร้างคำขอสถานะ pending
   Worker->>PG: รับงาน pending

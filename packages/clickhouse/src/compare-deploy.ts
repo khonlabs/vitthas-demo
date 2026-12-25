@@ -192,13 +192,13 @@ export async function compareDeploy(
   return [...sure, ...(await compareWithin(clickhouse, projectId, deploy, wide, others))]
 }
 
-/** คำขอช่วงหนึ่งของ route ไม่ว่ารันบนเวอร์ชันไหน ใช้ดูว่าปัญหาจาก deploy ยังอยู่หรือหายแล้ว */
+/** คำขอช่วงหนึ่งของ route ถ้าไม่ระบุเวอร์ชันจะบอกได้ว่าปัญหาจาก deploy ยังอยู่หรือหายแล้ว */
 export async function sampleRoutes(
   clickhouse: ClickHouse,
   projectId: string,
   deploy: DeployTarget,
   routes: string[],
-  window: { from: number; to: number },
+  side: Side,
 ): Promise<Map<string, Sample & { lastAt: number }>> {
-  return samplesOf(clickhouse, projectId, deploy, window, { is: 'in', values: routes })
+  return samplesOf(clickhouse, projectId, deploy, side, { is: 'in', values: routes })
 }
