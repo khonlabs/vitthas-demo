@@ -1,13 +1,14 @@
+import { useStore } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import type { SamplingPolicy, SamplingResult } from '@vitthas/contracts'
 import { cn } from 'cn'
-import { type ReactNode, useId, useState } from 'react'
+import { useId } from 'react'
 import { toast } from 'sonner'
+import { useAppForm } from '~/components/form'
 import { Section } from '~/components/page'
 import { SectionError } from '~/components/states'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
-import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
 import { useDebounced } from '~/hooks/use-debounced'
 import { api } from '~/lib/api'
@@ -24,9 +25,6 @@ const PARTS = [
   { key: 'dropped', label: 'Not kept', color: 'var(--border)' },
 ] as const
 
-const isSame = (a: SamplingPolicy, b: SamplingPolicy) =>
-  a.keepErrors === b.keepErrors && a.slowMs === b.slowMs && a.baselinePercent === b.baselinePercent
-
 function useSavePolicy(project: string) {
   const client = useQueryClient()
   return useMutation({
@@ -35,20 +33,27 @@ function useSavePolicy(project: string) {
       client.setQueryData(queries.samplingPolicy(project).queryKey, policy)
       toast.success('Saved. New traces will follow it within 30 seconds.')
     },
-    onError: (error) => toast.error(error.message),
   })
 }
 
 export function Sampling({ project }: { project: string }) {
   const { data: saved } = useSuspenseQuery(queries.samplingPolicy(project))
-  const [policy, setPolicy] = useState(saved)
+  const save = useSavePolicy(project)
+  const form = useAppForm({
+    defaultValues: saved,
+    // What was just saved is what Reset goes back to from now on
+    onSubmit: ({ value, formApi }) =>
+      save.mutateAsync(value).then(
+        () => formApi.reset(value),
+        () => {},
+      ),
+  })
+  const policy = useStore(form.store, (state) => state.values)
+  const unchanged = useStore(form.store, (state) => state.isDefaultValue)
   const preview = useQuery({
     ...queries.samplingPreview(project, useDebounced(policy)),
     throwOnError: false,
   })
-  const save = useSavePolicy(project)
-  const set = (patch: Partial<SamplingPolicy>) => setPolicy((p) => ({ ...p, ...patch }))
-  const unchanged = isSame(policy, saved)
   const id = useId()
   return (
     <Section
@@ -57,53 +62,56 @@ export function Sampling({ project }: { project: string }) {
       title="Choose which traces to keep"
       note="Vitthas decides once a trace has finished. Request counts, latency and failure rates always cover every request. This only decides which traces can be opened step by step."
     >
-      <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="space-y-7">
-          <div className="flex items-center justify-between gap-4">
-            <label htmlFor={id}>Keep every failed trace</label>
-            <Switch
-              id={id}
-              checked={policy.keepErrors}
-              onCheckedChange={(keepErrors) => set({ keepErrors })}
-            />
-          </div>
-          <Control label="Keep every trace slower than" value={`${int(policy.slowMs)} ms`}>
-            <Slider
-              aria-label="Keep every trace slower than"
-              valueText={(v) => `${int(v)} milliseconds`}
-              min={50}
-              max={5000}
-              step={50}
-              value={[policy.slowMs]}
-              onValueChange={(v) => set({ slowMs: [v].flat()[0] })}
-            />
-          </Control>
-          <Control label="Keep a random sample of the rest" value={`${policy.baselinePercent}%`}>
-            <Slider
-              aria-label="Keep a random sample of the rest"
-              valueText={(v) => `${v} percent`}
-              min={0}
-              max={100}
-              value={[policy.baselinePercent]}
-              onValueChange={(v) => set({ baselinePercent: [v].flat()[0] })}
-            />
-          </Control>
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              size="lg"
-              focusableWhenDisabled
-              disabled={unchanged || save.isPending}
-              onClick={() => save.mutate(policy)}
-            >
-              Save
-            </Button>
-            {!unchanged && (
-              <Button variant="ghost" size="lg" onClick={() => setPolicy(saved)}>
-                Reset
-              </Button>
-            )}
-          </div>
-        </div>
+      <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <form.AppForm>
+          <form.FormBody error={save.error} className="space-y-7">
+            <form.Field name="keepErrors">
+              {(field) => (
+                <div className="flex items-center justify-between gap-4">
+                  <label htmlFor={id}>Keep every failed trace</label>
+                  <Switch
+                    id={id}
+                    checked={field.state.value}
+                    onCheckedChange={(checked) => field.handleChange(checked)}
+                  />
+                </div>
+              )}
+            </form.Field>
+            <form.AppField name="slowMs">
+              {(field) => (
+                <field.SliderField
+                  label="Keep every trace slower than"
+                  min={50}
+                  max={5000}
+                  step={50}
+                  format={(value) => `${int(value)} ms`}
+                  spoken={(value) => `${int(value)} milliseconds`}
+                />
+              )}
+            </form.AppField>
+            <form.AppField name="baselinePercent">
+              {(field) => (
+                <field.SliderField
+                  label="Keep a random sample of the rest"
+                  min={0}
+                  max={100}
+                  format={(value) => `${value}%`}
+                  spoken={(value) => `${value} percent`}
+                />
+              )}
+            </form.AppField>
+            <div className="flex flex-wrap items-center gap-3">
+              <form.SubmitButton disabled={unchanged} className="w-auto px-5">
+                Save
+              </form.SubmitButton>
+              {!unchanged && (
+                <Button variant="ghost" size="lg" onClick={() => form.reset()}>
+                  Reset
+                </Button>
+              )}
+            </div>
+          </form.FormBody>
+        </form.AppForm>
         {preview.isPending && <Skeleton className="h-64" />}
         {preview.data && <Result data={preview.data} />}
         {preview.isError && <SectionError query={preview} />}
@@ -164,12 +172,3 @@ function cellColors(data: SamplingResult) {
   })
   return Array.from({ length: CELLS }, (_, i) => colors[i] ?? PARTS[3].color)
 }
-
-const Control = ({ label, value, children }: { label: string; value: string; children: ReactNode }) => (
-  <div>
-    <p className="mb-3 flex justify-between gap-4">
-      {label} <strong className="font-semibold tabular-nums">{value}</strong>
-    </p>
-    {children}
-  </div>
-)

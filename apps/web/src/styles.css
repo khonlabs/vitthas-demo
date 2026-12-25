@@ -9,16 +9,18 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Black, white and gray, after the dark mode of X and Threads. Red is the only hue, and it always means that something is broken.
+ * Black, white and gray. Red is the only hue, and it always means that something is broken.
  * Every color of the app is here. Pages and charts only use the names.
  */
 :root {
   color-scheme: light;
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
-  --background: #ffffff;
+  --background: #fafafb;
   --foreground: #0f1419;
+  /* Cards are a shade apart from the page, so they need no shadow */
   --card: #ffffff;
+  --grid-dot: #c3c8cc;
   --popover: #ffffff;
   --muted: #f3f5f7;
   --muted-foreground: #5b6166;
@@ -61,8 +63,9 @@
   color-scheme: dark;
   --background: #000000;
   --foreground: #e7e9ea;
-  --card: #000000;
-  --popover: #000000;
+  --card: #0b0c0e;
+  --grid-dot: #3d4246;
+  --popover: #0f1113;
   --muted: #16181c;
   --muted-foreground: #8b9095;
   --accent: #202327;
@@ -174,6 +177,13 @@
   ::selection {
     background: color-mix(in oklch, var(--primary) 25%, transparent);
   }
+}
+
+/* The dotted surface behind services */
+@utility dot-grid {
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+  background-position: center;
+  background-size: 20px 20px;
 }
 
 /* Rows that are clickable as a whole: the row's main link extends its click area with ::after */

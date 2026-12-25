@@ -18,9 +18,12 @@ export const insightKey = ({ deploy, route }: Insight) => `${deploy.id} ${route.
 /** What got worse after a deploy. Hover an item to highlight that route's dots on the chart. */
 export function InsightList({ items, focused, onFocus }: InsightListProps) {
   return (
-    <section aria-label="Routes that got worse after a deploy">
-      <h2 className="mb-3 text-[17px] leading-snug font-bold">Worse after a deploy</h2>
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
+    <section
+      aria-label="Routes that got worse after a deploy"
+      className="overflow-hidden rounded-xl border bg-card"
+    >
+      <h2 className="px-4 pt-4 pb-2 text-base leading-snug font-semibold">Worse after a deploy</h2>
+      <ul className="divide-y">
         {items.map((item, index) => {
           const { route: r, deploy, sampleTraceId } = item
           const active = item === focused
@@ -33,8 +36,8 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
               onPointerEnter={() => onFocus(item)}
               onFocus={() => onFocus(item)}
               className={cn(
-                'rounded-xl border p-4 transition-[border-color,box-shadow] duration-200',
-                active && 'border-primary shadow-[0_0_0_1px_var(--primary)]',
+                'border-l-2 border-l-transparent p-4 transition-colors duration-200',
+                active && 'border-l-primary bg-muted',
               )}
             >
               <div className="flex items-center gap-2">
@@ -44,7 +47,9 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                 />
                 <RouteName method={r.method} path={r.path} />
               </div>
-              <p className={cn('mt-2 font-bold first-letter:uppercase', compact ? 'text-base' : 'text-xl')}>
+              <p
+                className={cn('mt-2 font-semibold first-letter:uppercase', compact ? 'text-base' : 'text-lg')}
+              >
                 {describeChange(r)}
               </p>
               {!compact && <Finding route={r} />}

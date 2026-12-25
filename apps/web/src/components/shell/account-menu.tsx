@@ -30,15 +30,18 @@ export function AccountMenu() {
           >
             <span
               aria-hidden
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-base font-bold"
+              className="grid size-7 shrink-0 place-items-center rounded-full border bg-accent text-[13px] font-semibold"
             >
               {user.name[0]}
             </span>
             <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="truncate font-bold">{user.name}</span>
-              <span className="truncate text-[13px] text-muted-foreground">{user.email}</span>
+              <span className="truncate font-medium">{user.name}</span>
+              <span className="truncate text-xs text-muted-foreground">{user.email}</span>
             </span>
-            <Ellipsis className="size-[18px] group-data-[collapsible=icon]:hidden" aria-hidden />
+            <Ellipsis
+              className="size-4 text-muted-foreground group-data-[collapsible=icon]:hidden"
+              aria-hidden
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="min-w-60">
             <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>

@@ -9,7 +9,6 @@ import { PageHeader } from '~/components/page'
 import { ProjectMark } from '~/components/project-mark'
 import { describeChange } from '~/components/route-change'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { count, int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -27,14 +26,14 @@ export function ProjectsPage() {
     <Stale active={isPlaceholderData}>
       <PageHeader
         title={headline(data)}
-        note={`Every project in ${organization.name}. Each service uses the adapter for its own framework, but they all send the same kind of data.`}
+        note={`Every project in ${organization.name}`}
         actions={<NewProjectLink organization={organization} />}
       />
-      <ul className="grid gap-4">
+      <ul className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
         {projects.map((project) => {
           // A new project has no numbers until the next load
           const summary = data.find((s) => s.slug === project.slug)
-          return summary && <ProjectRow key={project.id} project={project} summary={summary} range={range} />
+          return summary && <ProjectCard key={project.id} project={project} summary={summary} range={range} />
         })}
       </ul>
     </Stale>
@@ -91,76 +90,80 @@ function headline(summaries: ProjectSummary[]) {
   return 'No open errors in any project'
 }
 
-function ProjectRow({
-  project,
-  summary,
-  range,
-}: {
-  project: Project
-  summary: ProjectSummary
-  range: Range
-}) {
+type ProjectCardProps = { project: Project; summary: ProjectSummary; range: Range }
+
+function ProjectCard({ project, summary, range }: ProjectCardProps) {
   const { stats, trend, openErrors, insights } = summary
   return (
-    <li className="relative grid gap-x-8 gap-y-5 rounded-xl border p-5 transition-colors hover:bg-muted/60 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-      <div className="min-w-0">
-        <div className="flex items-center gap-3">
-          <ProjectMark name={project.name} className="bg-primary text-primary-foreground" />
-          <div>
-            <h2 className="text-lg leading-tight font-semibold">
-              <Link
-                to="/"
-                search={scopeSearch({ project: project.slug, range, service: 'all' })}
-                className="row-link"
-              >
-                {project.name}
-              </Link>
-            </h2>
-            <p className="text-[13px] text-muted-foreground">
-              {project.sample ? 'Sample data' : project.slug}
-            </p>
-          </div>
+    <li className="relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-input">
+      <div className="flex items-center gap-3 p-4">
+        <ProjectMark name={project.name} className="size-9 text-base" />
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate leading-tight font-semibold">
+            <Link
+              to="/"
+              search={scopeSearch({ project: project.slug, range, service: 'all' })}
+              className="row-link"
+            >
+              {project.name}
+            </Link>
+          </h2>
+          <p className="truncate text-[13px] text-muted-foreground">
+            {project.sample ? 'Sample data' : project.slug}
+          </p>
         </div>
-        <ul className="mt-4 flex flex-wrap gap-2">
-          {project.services.map((s) => (
-            <li key={s.id}>
-              <Badge variant="outline" className="h-7 gap-1.5 rounded-md px-2.5 text-[13px] font-normal">
-                {s.id}
-                <span className="font-medium">{frameworkLabel(s.framework)}</span>
-              </Badge>
-            </li>
-          ))}
-        </ul>
-        <Status insights={insights} openErrors={openErrors} />
+        <SparkLine values={trend} width={112} height={36} label={`p95 trend for ${project.name}`} />
       </div>
-      <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 lg:justify-end">
-        <SparkLine values={trend} width={200} height={64} label={`p95 trend for ${project.name}`} />
-        <dl className="grid grid-cols-3 gap-6 tabular-nums">
+      <Services services={project.services} />
+      <div className="flex flex-1 flex-col gap-4 p-4">
+        <dl className="grid grid-cols-3 gap-4 tabular-nums">
           <Figure label="p95" value={ms(stats.p95)} />
           <Figure label="Failed" value={percent(stats.errorRate)} />
           <Figure label="Requests" value={int(stats.count)} />
         </dl>
+        <Status insights={insights} openErrors={openErrors} />
       </div>
     </li>
   )
 }
 
-const CHIPS = 2
+/** Fits two rows of short names, so every card is equally tall. */
+const SERVICES_SHOWN = 4
 
-function Status({ insights, openErrors }: Pick<ProjectSummary, 'insights' | 'openErrors'>) {
-  const rest = insights.length - CHIPS
+function Services({ services }: Pick<Project, 'services'>) {
+  const rest = services.length - SERVICES_SHOWN
   return (
-    <ul className="mt-4 flex flex-wrap gap-2">
-      {insights.slice(0, CHIPS).map(({ deploy, route }) => (
-        <li key={`${deploy.id} ${route.routeId}`}>
-          <ToneBadge tone="critical">
-            {route.method} {route.path} {describeChange(route)}
-          </ToneBadge>
+    <ul className="dot-grid flex h-28 flex-wrap content-center justify-center gap-2 overflow-hidden border-y bg-background px-4">
+      {services.slice(0, SERVICES_SHOWN).map(({ id, framework }) => (
+        <li key={id} className="flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-[13px]">
+          <span className="font-medium">{id}</span>
+          <span className="text-muted-foreground">{frameworkLabel(framework)}</span>
         </li>
       ))}
       {rest > 0 && (
-        <li>
-          <ToneBadge tone="critical">{count(rest, 'more route')}</ToneBadge>
+        <li className="flex h-8 items-center rounded-lg border bg-card px-2.5 text-[13px] text-muted-foreground">
+          {rest} more
+        </li>
+      )}
+      {services.length === 0 && (
+        <li className="text-[13px] text-muted-foreground">Waiting for the first trace</li>
+      )}
+    </ul>
+  )
+}
+
+/** The most urgent route. The overview of the project has the rest. */
+function Status({ insights: [worst, ...rest], openErrors }: Pick<ProjectSummary, 'insights' | 'openErrors'>) {
+  return (
+    <ul className="mt-auto flex flex-wrap gap-2">
+      {worst && (
+        <li className="max-w-full">
+          <ToneBadge tone="critical" className="max-w-full">
+            <span className="truncate">
+              {worst.route.method} {worst.route.path} {describeChange(worst.route)}
+              {rest.length > 0 && `, ${rest.length} more`}
+            </span>
+          </ToneBadge>
         </li>
       )}
       <li>
@@ -175,6 +178,6 @@ function Status({ insights, openErrors }: Pick<ProjectSummary, 'insights' | 'ope
 const Figure = ({ label, value }: { label: string; value: string }) => (
   <div>
     <dt className="text-[13px] text-muted-foreground">{label}</dt>
-    <dd className="text-lg font-semibold">{value}</dd>
+    <dd className="font-semibold">{value}</dd>
   </div>
 )

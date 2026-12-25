@@ -56,6 +56,17 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Only the code for the browser is compiled. The server renders each page once, so there is nothing to reuse
 - The JavaScript grew from 487 to 551 KB compressed, over all pages. Moving through a trace of 1,000 steps with the arrow keys went from 90 to 72 ms for each key
 - It skips every component that uses `useVirtualizer` or `useWindowVirtualizer` from TanStack Virtual, because their result changes without React knowing. The timeline is the only long list and all its rows have the same height, so it uses our own `useVisibleRows`. If a list with rows of different heights comes along, TanStack Virtual is worth the exception
+- TanStack Table 9 and TanStack Form compile. Table 8 did not
+
+## TanStack Table 9
+
+- The result of `useAppTable` changes with its data and state, but rows, columns and headers keep their identity. The compiler skips a component that only gets one of those, and it then shows an old sorting. Read values such as `column.getIsSorted()` where the table itself is a prop, and pass them down
+- `data` needs the same fallback every time. A new `[]` on each render builds every row again
+- Only registered features and functions are in the bundle, so a new filter or sort function also has to be added in `data-table.tsx`
+
+## TanStack Form
+
+- `isDefaultValue` compares with the values from when the form last changed. New `defaultValues` alone don't update it, so a form that stays open after saving calls `formApi.reset(value)`
 
 ## Better Auth
 
@@ -97,6 +108,12 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - The `configs` section of `docker-compose.yml` lowers the memory use of ClickHouse and turns off its system logs, to fit a small machine
 - Compose does not recreate a container when only the `content` of a config changes. The ClickHouse config is therefore also a label of the service, because a changed label does recreate it
 - With both `build` and `image`, Compose pulls the image before it thinks of building. `docker-compose.override.yml` sets `pull_policy: build`, so a clone always runs its own code
+
+## dagre
+
+- It gives the center of a node, not its corner, and `width` and `height` of the whole graph are on `graph.graph()` after `layout`
+- The points of an edge are the border of the first node, one point between every two columns, one in each column that the edge only passes, and the border of the last node. A curve through all of them wobbles, so `map-layout.ts` only uses the points inside columns
+- Adding a dependency while the dev server runs makes Vite bundle the dependencies again. The first page load after that can log "Invalid hook call", because it has two copies of React. Reload the page
 
 ## Browser
 
