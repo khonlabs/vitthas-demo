@@ -1,0 +1,28 @@
+import { startIngest } from '@vitthas/testing'
+import { $ } from 'bun'
+
+const MB = 1024 * 1024
+
+/** ตัวรับเป็น process แยก จึงวัดหน่วยความจำได้โดยไม่ปนกับตัวส่ง */
+export async function startMeasuredIngest(env: Record<string, string>) {
+  const { endpoint, pid, stop } = await startIngest(env)
+
+  const memoryMb = async () => (Number(await $`ps -o rss= -p ${pid}`.text()) * 1024) / MB
+  let peakMb = await memoryMb()
+  const sampler = setInterval(async () => {
+    peakMb = Math.max(peakMb, await memoryMb().catch(() => 0))
+  }, 250)
+  return {
+    endpoint,
+    /** หน่วยความจำสูงสุดตั้งแต่ถามครั้งก่อน */
+    async takePeakMb() {
+      const peak = peakMb
+      peakMb = await memoryMb()
+      return Math.round(peak)
+    },
+    async stop() {
+      clearInterval(sampler)
+      await stop()
+    },
+  }
+}

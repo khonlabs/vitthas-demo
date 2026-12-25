@@ -41,6 +41,10 @@
 - hypequery พิมพ์ทุก query ออก log เป็นค่าเริ่มต้น เราปิดไว้ใน `packages/clickhouse`
 - เขียนข้อมูลเป็นชุดไม่ได้ ตัวเขียนจึงใช้ `@clickhouse/client` ตรง ๆ
 - เวลาใน query ต้องผ่าน `instant(ms)` ไม่เช่นนั้น type ไม่ตรงกับ `DateTime64`
+- SQL ที่ซ้อนกันเขียนด้วย `compiled` และ `param` จาก `packages/clickhouse` ส่วน `rawQuery` ของ hypequery เลิกใช้แล้ว
+- ClickHouse 26 เปิด `async_insert` เป็นค่าเริ่มต้น เรารวมชุดเองแล้วจึงปิดในคำสั่งเขียน
+- ตารางที่ตั้ง `non_replicated_deduplication_window` ทิ้งชุดที่เนื้อหาเหมือนกันเมื่อไม่ได้ส่ง token `insert` ของเราจึงสร้าง token ให้ทุกครั้ง
+- ข้อความที่ถูกตัดกลาง emoji กลายเป็น JSON ที่ ClickHouse ไม่รับทั้งชุด แก้ด้วย `input_format_json_throw_on_bad_escape_sequence: 0`
 - `SimpleAggregateFunction(max, Tuple(...))` เทียบจากช่องแรกของ tuple ใส่เวลาไว้หน้าสุดก็ได้ทั้งแถวของครั้งล่าสุด แก้ชื่อช่องแล้วต้องแก้ใน view ด้วย
 - คอลัมน์จาก CTE ใน hypequery ต้องเลือกด้วย `rawAs('cte.column', 'column')` ไม่เช่นนั้น type ไม่รู้จัก
 - `in` กับรายการว่างใน hypequery ได้ผลว่าง ส่วน `notIn` ได้ทุกแถว จึงไม่ต้องดักเอง
@@ -57,6 +61,8 @@
 
 ## OpenTelemetry ของ Node.js
 
+- SDK รวม span แล้วส่งทุก 5 วินาที นับแยกกันในแต่ละบริการ trace เดียวกันจึงมาถึงห่างกันได้ถึง 5 วินาทีแม้จบพร้อมกัน
+- OTLP exporter ลองใหม่เฉพาะ 429, 502, 503 และ 504 ถ้าได้ 500 จะทิ้งข้อมูลชุดนั้นทันที
 - `@opentelemetry/auto-instrumentations-node/register` ดัก SIGTERM แล้วไม่ปิด process แอปทดสอบต้องปิดด้วย SIGKILL
 - `recordException` ใส่ `error.code` เป็น `exception.type` ถ้ามี ข้อผิดพลาดของ PostgreSQL จึงได้ชนิดเป็น `23505` ไม่ใช่ `DatabaseError`
 - ฟังก์ชันที่เขียน `return promise` โดยไม่มี `await` หายไปจาก stack ของ V8

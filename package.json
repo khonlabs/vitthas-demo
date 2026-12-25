@@ -28,6 +28,7 @@
     "dev": "bun run infra && VITTHAS_SECRET=local-development-secret-not-for-production bun run dev:apps",
     "dev:apps": "bun run migrate && bun run --filter '@vitthas/{web,ingest,worker}' dev",
     "seed": "bun scripts/seed.ts",
+    "load-test": "bun scripts/load-test/main.ts",
     "build": "bun run --filter './apps/*' build",
     "typecheck": "bun run --filter '*' typecheck",
     "check": "biome check .",

@@ -38,6 +38,8 @@ export type ExceptionRecord = {
 
 export type AssembledTrace = {
   traceId: string
+  /** ยังมีขั้นตอนที่แม่ในบริการเดียวกันไม่ถูกส่งมา คำขอจึงยังทำงานอยู่หรือแอปหยุดไปกลางคัน */
+  unfinished: boolean
   spans: AssembledSpan[]
   requests: RequestRecord[]
   exceptions: ExceptionRecord[]
@@ -85,7 +87,7 @@ function selfTime(span: Span, children: Span[]) {
   return Math.max(0, time)
 }
 
-function isEntrySpan(span: Span, parent: Span | null) {
+export function isEntrySpan(span: Span, parent: Span | null) {
   if (parent?.kind === span.kind && parent.service === span.service) return false
   if (span.kind === 'server' || span.kind === 'consumer' || span.layer === 'job') return true
   // span ขาออกที่ไม่มีแม่ เช่นการต่อฐานข้อมูลตอนเริ่มแอป ไม่ใช่งานที่ใครสั่งให้ทำ
@@ -184,8 +186,16 @@ function withFramework(spans: Span[]) {
   return spans.map((s) => (s.framework ? s : { ...s, framework: known.get(s.service) ?? '' }))
 }
 
+type AssembleOptions = {
+  /** ส่วนก่อนหน้าของ trace นี้มีจุดเริ่มแล้ว คำขอที่ตามมาทีหลังจึงเป็นบริการที่ถูกเรียกต่อ */
+  rootSeen?: boolean
+}
+
 /** ประกอบ span ของ trace เดียวกันเป็นคำขอและข้อผิดพลาด รองรับ trace ที่ span มาไม่ครบ */
-export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
+export function assembleTrace(
+  spans: [Span, ...Span[]],
+  { rootSeen = false }: AssembleOptions = {},
+): AssembledTrace {
   const nodes = buildNodes(withFramework(spans))
   const exceptions = collectExceptions(nodes)
   const requests = nodes
@@ -196,7 +206,7 @@ export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
       return {
         entry: node.span,
         route: routeOf(node.span),
-        isRoot: node.parent === null,
+        isRoot: node.span.parentSpanId === null || (node.parent === null && !rootSeen),
         statusCode,
         failed,
         layers: sumLayers(node, () => true),
@@ -206,6 +216,7 @@ export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
     })
   return {
     traceId: spans[0].traceId,
+    unfinished: nodes.some((node) => !node.parent && node.span.parentSpanId !== null && !node.isEntry),
     spans: nodes.map((node) => node.span),
     requests,
     exceptions: exceptions.map(({ node: _node, ...record }) => record),

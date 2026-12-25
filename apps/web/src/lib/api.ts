@@ -137,6 +137,9 @@ export const api = {
   deleteAlert: (project: string, alert: string) =>
     read(client().projects({ project }).alerts({ alert }).delete()),
 
+  samplingPolicy: (project: string) => read(client().projects({ project }).sampling.get()),
+  saveSamplingPolicy: (project: string, policy: SamplingPolicy) =>
+    read(client().projects({ project }).sampling.put(policy)),
   previewSampling: (project: string, policy: SamplingPolicy) =>
     read(client().projects({ project }).sampling.preview.post(policy)),
 }

@@ -16,6 +16,7 @@ docker compose up -d
 | `INGEST_PORT` | `4318` | port ของตัวรับ OTLP ชนกับ Collector ที่มีอยู่ |
 | `PUBLIC_URL` | ไม่มี | อยู่หลัง HTTPS เช่น `https://vitthas.example.com` |
 | `PUBLIC_INGEST_URL` | ที่อยู่เดียวกับหน้าเว็บที่ `INGEST_PORT` | ตัวรับ OTLP ใช้โดเมนของตัวเอง ค่านี้แสดงในหน้าเชื่อมต่อ |
+| `INGEST_MEMORY_MB` | `256` | ข้อมูลที่ตัวรับถือไว้ได้ระหว่างรอ trace ให้ครบและรอฐานข้อมูล เพิ่มเพื่อทนฐานข้อมูลหยุดได้นานขึ้น |
 | `RETENTION_DAYS` | `30` | จำนวนวันที่เก็บคำขอ span และข้อผิดพลาด |
 | `METRIC_RETENTION_DAYS` | `90` | จำนวนวันที่เก็บสถิติรายนาที |
 | `VITTHAS_SECRET` | สุ่มเก็บใน volume `data` | ต้องการจัดการ secret เอง ยาวอย่างน้อย 32 ตัวอักษร เปลี่ยนแล้วทุกคนต้องเข้าสู่ระบบใหม่ |
@@ -49,4 +50,6 @@ docker compose exec -T postgres pg_dump -U vitthas vitthas > vitthas.sql
 
 - `docker compose ps -a` ดูว่าบริการไหนไม่ปกติ `migrate` ต้องจบด้วย `Exited (0)`
 - `docker compose logs web ingest worker` log เป็น JSON บรรทัดละเหตุการณ์
+- `ingest` เตือนว่าเขียน ClickHouse ไม่ได้: ข้อมูลยังอยู่ในหน่วยความจำและจะเขียนเองเมื่อ ClickHouse กลับมา อย่า restart `ingest` ระหว่างนั้น
+- `ingest` เตือนว่าข้อมูลค้างเต็ม: ClickHouse หยุดนานหรือเขียนไม่ทัน แอปจะได้ 503 แล้วลองส่งใหม่เอง ถ้าเกิดบ่อยตอนฐานข้อมูลปกติให้เพิ่ม `INGEST_MEMORY_MB`
 - แอปส่งแล้วไม่เห็นข้อมูล: `ingest` ตอบ 401 คือ API key ผิดหรือถูกยกเลิก และถ้าแอปรันใน Docker ต้องใช้ `host.docker.internal` แทน `localhost`

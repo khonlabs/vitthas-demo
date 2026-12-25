@@ -1,8 +1,9 @@
-import { rawAs } from '@hypequery/clickhouse'
+import { compiled, param, rawAs } from '@hypequery/clickhouse'
 
 /* นิพจน์ที่ใช้ซ้ำใน select ชื่อคอลัมน์มาจากโค้ดเท่านั้น ห้ามต่อค่าจากผู้ใช้เข้ามา */
 
-export { rawAs }
+/** SQL ที่เขียนเองทั้งคำสั่ง ใช้เมื่อ query ซ้อนกันจน builder อ่านยากกว่า ค่าทุกตัวยังส่งแยกจาก SQL ผ่าน `param` */
+export { compiled, param, rawAs }
 
 /** จุดเวลาเป็น epoch ms ตามที่ API ใช้ */
 export const epochMs = <Alias extends string>(column: string, alias: Alias) =>

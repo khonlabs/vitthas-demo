@@ -1,5 +1,4 @@
 import { connectClickHouse } from '@vitthas/clickhouse'
-import { keepEverything } from '@vitthas/core'
 import { connectPostgres } from '@vitthas/postgres'
 import { clickHouseOptions, createLogger, onShutdown, parseEnv, readEnv } from '@vitthas/runtime'
 import { z } from 'zod'
@@ -10,9 +9,10 @@ import { startPipeline } from './pipeline/pipeline'
 
 const IngestEnvSchema = z.object({
   INGEST_PORT: z.coerce.number().int().default(4318),
+  INGEST_MEMORY_MB: z.coerce.number().int().min(16).default(256),
   TRACE_IDLE_MS: z.coerce.number().int().min(100).default(3_000),
+  TRACE_SERVICE_WAIT_MS: z.coerce.number().int().min(100).default(8_000),
   TRACE_MAX_AGE_MS: z.coerce.number().int().min(1_000).default(60_000),
-  TRACE_BUFFER_SPANS: z.coerce.number().int().min(1_000).default(200_000),
 })
 
 const log = createLogger('ingest')
@@ -21,22 +21,24 @@ const options = parseEnv(IngestEnvSchema)
 
 const postgres = connectPostgres(env.DATABASE_URL, { max: 4 })
 const clickhouse = connectClickHouse(clickHouseOptions(env))
-const keys = createKeyResolver(postgres)
+const keys = createKeyResolver(postgres, log)
 const pipeline = startPipeline({
   clickhouse,
   log,
-  decide: keepEverything,
   policyOf: keys.policyOf,
-  buffer: {
+  waits: {
     idleMs: options.TRACE_IDLE_MS,
+    serviceWaitMs: options.TRACE_SERVICE_WAIT_MS,
     maxAgeMs: options.TRACE_MAX_AGE_MS,
-    maxSpans: options.TRACE_BUFFER_SPANS,
   },
+  maxBytes: options.INGEST_MEMORY_MB * 1024 * 1024,
 })
 
 const server = Bun.serve({
   port: options.INGEST_PORT,
   maxRequestBodySize: MAX_BODY_BYTES,
+  // SDK เปิดสายค้างไว้ระหว่างรอบส่ง ถ้าปิดเร็วเกินไปสายจะขาดพอดีกับที่ SDK เริ่มส่ง
+  idleTimeout: 60,
   fetch: createApp({
     keys,
     pipeline,

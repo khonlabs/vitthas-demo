@@ -17,9 +17,10 @@ export async function startIngest(env: Record<string, string>) {
     env: { ...process.env, ...env, INGEST_PORT: port },
     stdout: 'ignore',
   })
-  while (!(await fetch(endpoint).catch(() => null))) await Bun.sleep(50)
+  while (!(await fetch(`${endpoint}/health`).catch(() => null))?.ok) await Bun.sleep(50)
   return {
     endpoint,
+    pid: ingest.pid,
     /** เขียนทุก trace ที่รับไว้ให้ครบก่อนปิด */
     async stop() {
       ingest.kill()

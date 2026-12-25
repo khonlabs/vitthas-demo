@@ -27,7 +27,7 @@ function Connection({ project }: { project: string }) {
             <ConnectGuide endpoint={data.endpoint} apiKey={created?.secret} />
           </Section>
         </div>
-        <Sampling />
+        <Sampling project={project} />
       </div>
     </>
   )
