@@ -1,0 +1,47 @@
+name: Try the release files
+on:
+  push:
+    branches: [claude/project-thread-aewbrt]
+permissions:
+  contents: read
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+jobs:
+  # The files of the release. The jobs below install and publish exactly these.
+  files:
+    name: Prepare the files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: 0.1.0
+    steps:
+      - uses: actions/checkout@v7
+      # GitHub renames files that start with a dot, so .env.example loses its dot here
+      - run: |
+          mkdir files
+          sed "s|image: $IMAGE:latest|image: $IMAGE:$VERSION|" docker-compose.yml > files/docker-compose.yml
+          grep "image: $IMAGE:$VERSION" files/docker-compose.yml
+          cp .env.example files/env.example
+      - uses: actions/upload-artifact@v7
+        with:
+          name: files
+          path: files
+
+  # Never signs in to the registry, so it also proves that anyone can pull the image
+  install:
+    name: Install (${{ matrix.platform }})
+    needs: files
+    strategy:
+      matrix:
+        include:
+          - { platform: Intel, runner: ubuntu-latest }
+          - { platform: ARM, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: files
+      - run: docker compose up --detach --wait web ingest worker
+      - run: curl --fail http://localhost:4319/api/health
+
