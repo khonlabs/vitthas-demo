@@ -87,6 +87,7 @@ Hono has one kind of function for everything, and its middleware calls the next 
 - What an error means is known once `onError` has answered, so a step that failed waits for the status of the answer. An error that becomes a 404 is not a failure
 - An app inside another with its own `onError` answers its errors itself, and nothing outside it sees them. They are read from the context
 - A validator has no name and only tells what it checks when that is right. It is called `validator` until the first request that passes it, then `validate json` or another part
+- What a stream does while it is sent shows under the handler that started it. The stream has no step of its own, because the app can make one in any way, and timing it would mean putting it inside another
 
 ### Databases
 
