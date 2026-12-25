@@ -46,17 +46,24 @@ sequenceDiagram
   SDK->>API: POST /v1/traces
   API->>Keys: หา project จาก key
   Keys-->>API: project และ sampling policy
-  API->>Buffer: เพิ่ม span
-  API-->>SDK: 200 หรือ 503 เมื่อ buffer เต็ม
+  alt ข้อมูลค้างเต็มหน่วยความจำที่กำหนด
+    API-->>SDK: 503 ให้ส่งใหม่ใน 5 วินาที
+  else รับได้
+    API->>Buffer: เพิ่ม span
+    API-->>SDK: 200
+  end
   loop ทุก 500 ms
-    Buffer->>Buffer: หา trace ที่ไม่มี span ใหม่แล้ว
+    Buffer->>Buffer: หา trace ที่ครบ หรือรอนานพอแล้ว
     Buffer->>Core: trace ทั้งตัว
     Core->>Core: self time, สรุปคำขอ, fingerprint
     Core->>Core: ตัดสิน sampling
     Core->>Writer: requests และ exceptions ทุกแถว
     Core->>Writer: spans เฉพาะ trace ที่เก็บ
   end
-  Writer->>CH: INSERT เป็นชุด
+  loop จนกว่าจะเขียนสำเร็จ
+    Writer->>CH: INSERT ทั้งชุดด้วย token เดิม
+    CH-->>Writer: สำเร็จ หรือไม่ตอบ
+  end
 ```
 
 ## ตรวจจับปัญหาและอธิบายด้วยหลักฐาน

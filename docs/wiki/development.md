@@ -20,6 +20,8 @@ bun run seed    # อีกหน้าต่าง: โปรเจกต์ต
 | เชื่อมต่อ | `*.integration.test.ts` | query, migration, API แต่ละไฟล์ได้ฐานข้อมูลของตัวเองจาก `createTestDatabases()` จึงรันพร้อมกันได้ |
 | ทั้งระบบ | `tests/e2e` | เส้นทางติดตั้งครั้งแรก ใช้ Docker image จริงและเบราว์เซอร์จริง |
 
+`bun run load-test` เปิดตัวรับจริงกับฐานข้อมูลชั่วคราว แล้วพิสูจน์ว่าตัวเลขไม่เปลี่ยนตาม sampling และหน่วยความจำมีเพดาน ผลล่าสุดอยู่ใน [Tail-based Sampling](sampling.md) รันใหม่เมื่อแก้ `apps/ingest`
+
 ## แก้ schema
 
 - PostgreSQL: แก้ `packages/postgres/src/schema` แล้ว `bun run db:generate`

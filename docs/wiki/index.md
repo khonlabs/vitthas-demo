@@ -14,6 +14,7 @@
 - [จุดเชื่อมระหว่างส่วนงาน](contracts.md) สัญญาที่ทำให้หลายคนทำพร้อมกันได้
 - [หน้าจอและข้อความ](ui.md) รูปแบบของหน้าจอ สถานะที่ต้องมี และวิธีเขียนภาษาไทย
 - [การเริ่มใช้งานครั้งแรก](onboarding.md) ขั้นตอนที่ผู้ใช้ใหม่เห็น และกติกาที่ห้ามทำให้ยากขึ้น
+- [Tail-based Sampling และตัวรับ](sampling.md) เกณฑ์เก็บ trace ความทนทานของตัวรับ และผล load test
 - [Adapter ของเฟรมเวิร์ก](adapters.md) attribute กลาง และข้อกำหนดของ SDK ที่จะทำ
 
 ## การใช้งานจริง
@@ -32,6 +33,8 @@
 - [0007 คนแรกที่เปิดเป็นเจ้าของ](decisions/0007-first-run-owner.md)
 - [0008 ยังไม่ใช้ object storage](decisions/0008-no-object-storage-yet.md)
 - [0009 ตรึงเวอร์ชันของ release candidate](decisions/0009-pin-release-candidates.md)
+- [0011 รอ trace ตามหลักฐานว่ายังขาดอะไร](decisions/0011-wait-by-evidence.md)
+- [0012 ถือข้อมูลไว้จนกว่าจะเขียนสำเร็จ](decisions/0012-hold-until-written.md)
 
 ## ประวัติและต้นฉบับ
 

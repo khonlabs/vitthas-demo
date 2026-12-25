@@ -27,7 +27,7 @@ flowchart LR
 | `ingest` | รับ OTLP, ประกอบ trace, ตัดสิน sampling, เขียน ClickHouse | SDK ลองส่งใหม่เอง หน้าเว็บยังดูข้อมูลเดิมได้ |
 | `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที |
 
-ฐานข้อมูลไม่เปิดพอร์ตออกนอก Docker network
+ฐานข้อมูลไม่เปิดพอร์ตออกนอก Docker network ถ้าฐานข้อมูลหยุดชั่วคราว `ingest` ยังรับ trace ต่อได้ ดู [ADR 0012](../wiki/decisions/0012-hold-until-written.md)
 
 ## Package
 
@@ -74,11 +74,11 @@ flowchart TD
 ## เส้นทางของ trace หนึ่งตัว
 
 1. SDK ส่งชุด span ไปที่ `POST /v1/traces` พร้อม header `x-vitthas-key`
-2. `ingest` หา project จาก hash ของ key (จำไว้ในหน่วยความจำ 30 วินาที)
+2. `ingest` หา project จาก hash ของ key (จำไว้ในหน่วยความจำ 30 วินาที) ชุดที่เพิ่งรับไปแล้วได้คำตอบเดิมโดยไม่ประมวลผลซ้ำ ถ้าข้อมูลค้างเต็มตอบ 503 ให้ส่งใหม่
 3. แปลง protobuf หรือ JSON เป็น `Span` รูปแบบเดียว และเดา layer จาก semantic conventions เมื่อไม่มี `fw.layer`
-4. `TraceBuffer` รวม span ตาม `trace_id` จนไม่มี span ใหม่มาอีกช่วงหนึ่ง
+4. `TraceBuffer` รวม span ตาม `trace_id` แล้วรอนานตามหลักฐานว่ายังขาดอะไร ดู [ADR 0011](../wiki/decisions/0011-wait-by-evidence.md)
 5. คำนวณ self time แล้วสรุปเป็น **request หนึ่งแถวต่อ entry span หนึ่งตัว**
-6. ตัดสิน sampling จาก trace ทั้งตัว
-7. เขียน `requests` ทุกแถว เขียน `exceptions` ทุกแถว และเขียน `spans` เฉพาะ trace ที่ถูกเลือกเก็บ
+6. ตัดสิน sampling จาก trace ทั้งตัวตามนโยบายของโปรเจกต์
+7. เขียน `requests` ทุกแถว เขียน `exceptions` ทุกแถว และเขียน `spans` เฉพาะ trace ที่ถูกเลือกเก็บ ถ้าไม่สำเร็จลองชุดเดิมซ้ำจนได้
 
 ข้อ 7 ทำให้จำนวนคำขอ, p95 และอัตราล้มเหลวตรงกับความจริงเสมอไม่ว่าจะตั้ง sampling ไว้เท่าไร นี่คือจุดที่ต่างจากการสุ่มที่ SDK หรือที่ OpenTelemetry Collector ดูเหตุผลใน [ADR 0004](../wiki/decisions/0004-count-every-request.md)
