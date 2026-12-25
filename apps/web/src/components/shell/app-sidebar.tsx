@@ -1,5 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
-import { Link, useMatchRoute } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
 import { m } from 'motion/react'
 import {
   Sidebar,
@@ -12,86 +11,65 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '~/components/ui/sidebar'
-import { queries } from '~/lib/queries'
-import { useProjectIfAny } from '~/lib/scope'
 import { AccountMenu } from './account-menu'
 import { BrandMark } from './brand-mark'
-import { navFor } from './nav'
+import { CountBadge } from './count-badge'
 import { ProjectMenu } from './project-menu'
-import { ThemeMenu } from './theme-menu'
-
-function useAttentionCounts() {
-  const project = useProjectIfAny()
-  const options = { enabled: project !== undefined, throwOnError: false }
-  const issues = useQuery({ ...queries.issues(project?.slug ?? ''), ...options })
-  const alerts = useQuery({ ...queries.firingAlerts(project?.slug ?? ''), ...options })
-  return {
-    '/issues': issues.data?.filter((issue) => issue.status === 'open').length,
-    '/alerts': alerts.data?.count,
-  } as Partial<Record<string, number>>
-}
+import { useNav } from './use-nav'
 
 export function AppSidebar() {
-  const counts = useAttentionCounts()
-  const nav = navFor(useProjectIfAny())
-  const matchRoute = useMatchRoute()
+  const nav = useNav()
   const { setOpenMobile } = useSidebar()
   return (
-    <Sidebar collapsible="icon" className="border-none!">
-      <SidebarHeader className="h-14 justify-center px-3.5">
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="h-14 justify-center px-6">
         <Link
           to="/"
           onClick={() => setOpenMobile(false)}
-          className="flex items-center gap-2.5 rounded-md text-lg font-semibold text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+          className="flex w-fit items-center gap-3 rounded-md text-xl font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
         >
           <BrandMark />
           <span className="group-data-[collapsible=icon]:hidden">Vitthas</span>
         </Link>
       </SidebarHeader>
-      <div className="px-2 pb-1">
+      <div className="px-3 pb-1">
         <ProjectMenu />
       </div>
       <SidebarContent>
-        <SidebarGroup>
+        <SidebarGroup className="px-3">
           <nav aria-label="Main">
             <SidebarMenu className="gap-1">
-              {nav.map(({ to, label, Icon }) => {
-                const active =
-                  !!matchRoute({ to, fuzzy: to !== '/' }) ||
-                  (to === '/requests' && !!matchRoute({ to: '/traces/$traceId' }))
-                const count = counts[to]
-                return (
-                  <SidebarMenuItem key={to}>
-                    {active && (
-                      <m.span
-                        layoutId="nav-active"
-                        className="absolute inset-0 rounded-md bg-sidebar-accent"
-                        transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
+              {nav.map(({ to, label, Icon, active, count }) => (
+                <SidebarMenuItem key={to}>
+                  {active && (
+                    <m.span
+                      layoutId="nav-active"
+                      className="absolute inset-0 rounded-full bg-sidebar-accent"
+                      transition={{ type: 'spring', bounce: 0.15, duration: 0.45 }}
+                    />
+                  )}
+                  <SidebarMenuButton
+                    isActive={active}
+                    tooltip={label}
+                    className="relative data-active:bg-transparent"
+                    render={<Link to={to} onClick={() => setOpenMobile(false)} />}
+                  >
+                    <Icon aria-hidden strokeWidth={active ? 2.5 : 1.9} />
+                    <span className="flex-1 group-data-[collapsible=icon]:hidden">{label}</span>
+                    {count > 0 && (
+                      <CountBadge
+                        count={count}
+                        className="group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:top-0 group-data-[collapsible=icon]:right-0"
                       />
                     )}
-                    <SidebarMenuButton
-                      isActive={active}
-                      tooltip={label}
-                      className="relative h-9 data-active:bg-transparent"
-                      render={<Link to={to} onClick={() => setOpenMobile(false)} />}
-                    >
-                      <Icon aria-hidden />
-                      <span className="flex-1">{label}</span>
-                      {!!count && (
-                        <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-critical-strong px-1.5 text-xs font-medium text-white tabular-nums group-data-[collapsible=icon]:hidden">
-                          {count}
-                        </span>
-                      )}
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                )
-              })}
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
             </SidebarMenu>
           </nav>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="gap-1 pb-4">
-        <ThemeMenu />
+      <SidebarFooter className="px-3 pb-3">
         <AccountMenu />
       </SidebarFooter>
     </Sidebar>

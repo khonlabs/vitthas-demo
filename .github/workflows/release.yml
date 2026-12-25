@@ -52,30 +52,60 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
 
-  release:
-    name: Publish docker-compose.yml
+  # The files of the release. The jobs below install and publish exactly these.
+  files:
+    name: Prepare the files
     needs: image
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
+    timeout-minutes: 5
     env:
       VERSION: ${{ needs.image.outputs.version }}
     steps:
       - uses: actions/checkout@v7
-      - name: Pin the version
-        run: |
-          mkdir "$RUNNER_TEMP/vitthas"
-          sed "s|image: $IMAGE:latest|image: $IMAGE:$VERSION|" docker-compose.yml > "$RUNNER_TEMP/vitthas/docker-compose.yml"
-          grep "image: $IMAGE:$VERSION" "$RUNNER_TEMP/vitthas/docker-compose.yml"
-      # This job never signs in to the registry, so it also proves that anyone can pull the image
-      - name: Install from that one file
-        working-directory: ${{ runner.temp }}/vitthas
-        run: docker compose up --detach --wait web ingest worker
-      - name: Create the release
-        env:
+      # GitHub renames files that start with a dot, so .env.example loses its dot here
+      - run: |
+          mkdir files
+          sed "s|image: $IMAGE:latest|image: $IMAGE:$VERSION|" docker-compose.yml > files/docker-compose.yml
+          grep "image: $IMAGE:$VERSION" files/docker-compose.yml
+          cp .env.example files/env.example
+      - uses: actions/upload-artifact@v7
+        with:
+          name: files
+          path: files
+
+  # Never signs in to the registry, so it also proves that anyone can pull the image
+  install:
+    name: Install (${{ matrix.platform }})
+    needs: files
+    strategy:
+      matrix:
+        include:
+          - { platform: Intel, runner: ubuntu-latest }
+          - { platform: ARM, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: files
+      - run: docker compose up --detach --wait web ingest worker
+      - run: curl --fail http://localhost:4319/api/health
+
+  release:
+    name: Publish the release
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: files
+      - env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: >
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/vitthas/docker-compose.yml"
+          gh release create "$GITHUB_REF_NAME" docker-compose.yml env.example
           --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
           ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}

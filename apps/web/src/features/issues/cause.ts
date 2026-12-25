@@ -14,5 +14,9 @@ export function causeOf({ kind, evidence }: Issue) {
         return `Waiting takes ${percent(item.share)} of the request`
       case 'metric':
         if (item.metric === 'layer_time') return `${item.label} layer ${signedMs(item.after - item.before)}`
+        break
+      case 'deployment':
+      case 'span':
+        break
     }
 }

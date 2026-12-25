@@ -1,11 +1,20 @@
 import type { Layer, Span } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { Minus, Plus, ScanSearch } from 'lucide-react'
-import { AnimatePresence } from 'motion/react'
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  type CSSProperties,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from 'react'
 import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
+import { useVisibleRows } from '~/hooks/use-visible-rows'
 import { useWidth } from '~/hooks/use-width'
 import { ms } from '~/lib/format'
 import type { Domain } from '~/lib/scale'
@@ -42,16 +51,17 @@ export function Waterfall({
 }: WaterfallProps) {
   const treeId = useId()
   const treeRef = useRef<HTMLDivElement>(null)
+  const rowsRef = useRef<HTMLDivElement>(null)
   const total = spans[0].duration
   const [view, setView] = useState<Domain>([0, total])
   const domain = useAnimatedDomain(view[0], view[1])
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
-  const rows = useMemo(() => toRows(spans, toggled), [spans, toggled])
-
-  const all = useMemo(() => allRows(spans), [spans])
+  const rows = toRows(spans, toggled)
+  const all = allRows(spans)
   const deep = all.some((row) => row.depth > DEEP)
   const selected = closestRow(selectedKey, all, rows)
   const current = rows.indexOf(selected)
+  const visible = useVisibleRows(rowsRef, rows.length)
 
   const toggle = (key: string) => {
     const next = new Set(toggled)
@@ -66,11 +76,16 @@ export function Waterfall({
     setView(windowOf(span.start, end - span.start, total))
   }
   const rowId = (row: Row) => `${treeId}-${row.key}`
+  const rowOf = (e: MouseEvent) => {
+    const key = (e.target as Element).closest<HTMLElement>('[data-row]')?.dataset.row
+    return rows.find((row) => row.key === key)
+  }
   const moveTo = (index: number) => {
     const row = rows[index]
     if (!row) return
     onSelect(row.key)
-    document.getElementById(rowId(row))?.scrollIntoView({ block: 'nearest' })
+    // The selected row is always rendered, but a far one only after this event
+    requestAnimationFrame(() => document.getElementById(rowId(row))?.scrollIntoView({ block: 'nearest' }))
   }
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -120,7 +135,7 @@ export function Waterfall({
     <section aria-label="Timeline" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-[17px] leading-snug font-semibold">Timeline</h2>
+          <h2 className="text-[17px] leading-snug font-bold">Timeline</h2>
           <p className="text-[13px] text-muted-foreground">
             {plain
               ? 'Only HTTP and database steps, as in a trace without an adapter.'
@@ -171,33 +186,47 @@ export function Waterfall({
         aria-activedescendant={rowId(selected)}
         tabIndex={0}
         onKeyDown={onKeyDown}
+        onClick={(e) => {
+          const row = rowOf(e)
+          if (row && (e.target as Element).closest('[data-toggle]')) toggle(row.key)
+          else if (row) onInspect(row.key)
+        }}
+        onDoubleClick={(e) => {
+          const row = rowOf(e)
+          if (row) zoomTo(row)
+        }}
+        style={{ '--from': domain[0], '--span': domain[1] - domain[0] } as CSSProperties}
         className={cn(
-          'mt-3 rounded-md outline-none [--indent:0.5rem] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
+          'mt-3 rounded-md outline-none [--indent:0.5rem] [--row:48px] sm:[--row:34px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
           !deep && 'sm:[--indent:0.875rem]',
         )}
       >
         <Ruler domain={domain} />
-        <AnimatePresence initial={false}>
+        <div
+          ref={rowsRef}
+          role="presentation"
+          className="relative"
+          style={{ height: `calc(var(--row) * ${rows.length})` }}
+        >
           {rows.map((row, i) => {
+            if (i !== current && (i < visible.from || i >= visible.to)) return null
             const { service, layer } = spanOf(row)
             return (
               <WaterfallRow
                 key={row.key}
                 id={rowId(row)}
                 row={row}
-                domain={domain}
+                index={i}
+                count={rows.length}
                 plain={plain}
                 open={isOpen(row, toggled)}
                 selected={i === current}
                 dimmed={focusLayer !== null && layer !== focusLayer}
                 service={i === 0 || spanOf(rows[i - 1]).service !== service ? service : undefined}
-                onToggle={() => toggle(row.key)}
-                onSelect={() => onInspect(row.key)}
-                onZoom={() => zoomTo(row)}
               />
             )
           })}
-        </AnimatePresence>
+        </div>
       </div>
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground pointer-coarse:hidden">
         <span>

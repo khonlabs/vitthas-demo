@@ -3,17 +3,19 @@ import { getRouteApi } from '@tanstack/react-router'
 import { type Deploy, type Issue, type IssueStatus, IssueStatusSchema } from '@vitthas/contracts'
 import { CircleCheck } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
+import { Ago } from '~/components/ago'
 import { ServiceTag } from '~/components/badges'
+import { IssueLink, KindIcon } from '~/components/issue-link'
 import { PageHeader, TextLink } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
-import { ago, count, dateTime } from '~/lib/format'
+import { StatusToggle } from '~/components/status-actions'
+import { count, dateTime } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
+import { STATUS_LABEL } from '~/lib/issue-status'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { causeOf } from './cause'
-import { IssueLink, KindIcon } from './issue-link'
 import { useIssueStatus } from './use-issue-status'
 
 const pageRoute = getRouteApi('/_app/issues/')
@@ -50,7 +52,7 @@ export function IssuesPage() {
       />
       <Segmented
         label="Status"
-        className="mb-6 w-full max-w-md"
+        look="tabs"
         value={status}
         onChange={(next) =>
           navigate({
@@ -64,7 +66,7 @@ export function IssuesPage() {
           label: `${STATUS_LABEL[value]} ${byStatus[value]?.length ?? 0}`,
         }))}
       />
-      <Stale active={isPlaceholderData} className="space-y-10">
+      <Stale active={isPlaceholderData} className="mt-6 space-y-10">
         {shown.length === 0 ? (
           <EmptyState icon={CircleCheck} title={EMPTY[status].title}>
             {EMPTY[status].note}
@@ -105,12 +107,12 @@ const groupsOf = (issues: Issue[]): Group[] =>
     .sort((a, b) => (b.deploy?.ts ?? 0) - (a.deploy?.ts ?? 0))
 
 function GroupHeading({ deploy }: { deploy: Deploy | null }) {
-  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-semibold">Not started by a deploy</h2>
+  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-bold">Not started by a deploy</h2>
   return (
     <div className="mb-3">
-      <h2 className="text-[17px] leading-snug font-semibold">
+      <h2 className="text-[17px] leading-snug font-bold">
         After{' '}
-        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>
+        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }} className="font-bold">
           {deploy.service} {deploy.version}
         </TextLink>
       </h2>
@@ -130,7 +132,8 @@ function Row({ issue }: { issue: Issue }) {
         <IssueLink issue={issue} className="line-clamp-2 text-[15px] font-semibold break-words" />
         <p className="truncate font-mono text-[13px]">{causeOf(issue)}</p>
         <p className="text-[13px] text-muted-foreground">
-          {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen {ago(issue.lastSeen)}
+          {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen{' '}
+          <Ago ts={issue.lastSeen} />
           {issue.reopenedAt && issue.status === 'open' && ', came back after it was resolved'}
         </p>
       </div>

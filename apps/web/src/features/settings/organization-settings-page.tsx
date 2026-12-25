@@ -69,8 +69,7 @@ function LeaveOrganization({ organization }: { organization: Organization }) {
         note={
           <>
             You are the only owner. Make someone else an owner on the{' '}
-            <TextLink to="/settings/members">members page</TextLink>
-            before you leave.
+            <TextLink to="/settings/members">members page</TextLink> before you leave.
           </>
         }
       />

@@ -1,5 +1,6 @@
 /**
- * Checks that the docs still match the code: the ER diagrams against the real schemas, and every link and page of the wiki.
+ * Checks that the docs still match the code: the ER diagrams against the real schemas, the package diagram against
+ * every package.json, the settings in .env.example against docker-compose.yml, and every link and page of the wiki.
  *
  *   bun run docs:check
  */
@@ -11,6 +12,7 @@ import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
 
 const ROOT = join(import.meta.dir, '..')
 const ER_DIAGRAM = join(ROOT, 'docs/design/er-diagram.md')
+const ARCHITECTURE = join(ROOT, 'docs/design/architecture.md')
 const CLICKHOUSE_SCHEMA = join(ROOT, 'packages/clickhouse/src/schema.generated.ts')
 
 /** Each table is a list of `type name key`, as written in Mermaid */
@@ -92,6 +94,65 @@ function compareTables(actual: Tables, drawn: Tables) {
   return problems
 }
 
+type Imports = Map<string, string[]>
+
+/** The folders that each folder lists in this field of its package.json */
+async function packageImports(field: 'dependencies' | 'devDependencies'): Promise<Imports> {
+  const manifests = new Bun.Glob('{apps,packages}/*/package.json').scanSync(ROOT)
+  const packages = await Promise.all(
+    [...manifests].map(async (path) => ({
+      folder: dirname(path),
+      ...(await Bun.file(join(ROOT, path)).json()),
+    })),
+  )
+  const folderOf = new Map<string, string>(packages.map(({ name, folder }) => [name, folder]))
+  return new Map(
+    packages.map((manifest) => [
+      manifest.folder,
+      Object.keys(manifest[field] ?? {}).flatMap((name) => folderOf.get(name) ?? []),
+    ]),
+  )
+}
+
+/** The arrows of the package diagram. One box can stand for several folders, as in `[packages/a, b]`. */
+function diagramImports(markdown: string): Imports {
+  const [, diagram] = /```mermaid\nflowchart TD\n(.*?)```/s.exec(markdown)!
+  const foldersOf = new Map(
+    [...diagram!.matchAll(/(\w+)\[(\w+)\/([^\]]+)\]/g)].map(([, id, parent, names]) => [
+      id!,
+      names!.split(', ').map((name) => `${parent}/${name}`),
+    ]),
+  )
+  const arrows: Imports = new Map()
+  for (const [, from, to] of diagram!.matchAll(/(\w+)(?:\[[^\]]+\])? --> (\w+)/g))
+    for (const folder of foldersOf.get(from!) ?? [from!])
+      arrows.set(folder, [...(arrows.get(folder) ?? []), ...(foldersOf.get(to!) ?? [to!])])
+  return arrows
+}
+
+/** Test helpers and scripts don't ship, so they may use any package */
+const UNRESTRICTED = 'packages/testing'
+
+async function checkPackages(drawn: Imports) {
+  const [shipped, development] = await Promise.all([
+    packageImports('dependencies'),
+    packageImports('devDependencies'),
+  ])
+  const reaches = (from: string, to: string): boolean =>
+    (drawn.get(from) ?? []).some((next) => next === to || reaches(next, to))
+  return [...shipped]
+    .filter(([folder]) => folder !== UNRESTRICTED)
+    .flatMap(([folder, imports]) => [
+      ...imports
+        .filter((to) => !reaches(folder, to))
+        .map((to) => `${folder} depends on ${to}, which the diagram in architecture.md does not allow`),
+      ...(drawn.get(folder) ?? [])
+        // The adapters bundle the core of the SDK, so it is only a development dependency
+        .filter((to) => !imports.includes(to) && !development.get(folder)!.includes(to))
+        .map((to) => `architecture.md has an arrow from ${folder} to ${to}, which is not a dependency`),
+    ])
+}
+
 const LINK = /\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#[^)]*)?\)/g
 
 /** Internal links of a page. Code is removed first, because examples in code are not links. */
@@ -118,13 +179,30 @@ async function checkLinks() {
   return problems
 }
 
+const namesIn = (text: string, pattern: RegExp) =>
+  new Set([...text.matchAll(pattern)].map(([, name]) => name!))
+
+/** People read .env.example to learn what they can set, so it lists exactly the variables of docker-compose.yml */
+async function checkSettings() {
+  const used = namesIn(await Bun.file(join(ROOT, 'docker-compose.yml')).text(), /\$\{(\w+)/g)
+  const listed = namesIn(await Bun.file(join(ROOT, '.env.example')).text(), /^# ([A-Z_]+)=/gm)
+  return [
+    ...[...used].filter((name) => !listed.has(name)).map((name) => `.env.example is missing ${name}`),
+    ...[...listed]
+      .filter((name) => !used.has(name))
+      .map((name) => `.env.example has ${name}, but docker-compose.yml does not use it`),
+  ]
+}
+
 const actual = new Map([...postgresTables(), ...(await clickhouseTables())])
 const problems = [
   ...compareTables(actual, diagramTables(await Bun.file(ER_DIAGRAM).text())),
+  ...(await checkSettings()),
+  ...(await checkPackages(diagramImports(await Bun.file(ARCHITECTURE).text()))),
   ...(await checkLinks()),
 ]
 if (problems.length > 0) {
   console.error(problems.map((problem) => `- ${problem}`).join('\n'))
   process.exit(1)
 }
-console.log(`The docs match the code. Checked ${actual.size} tables.`)
+console.log(`The docs match the code. Checked ${actual.size} tables and every setting and link.`)

@@ -6,7 +6,7 @@ The system is a modular monolith: one repository and one Docker image, run as 3 
 
 ```mermaid
 flowchart LR
-  Browser[Browser] -->|HTTP 3000| Web[web: TanStack Start + Elysia]
+  Browser[Browser] -->|HTTP 4319| Web[web: TanStack Start + Elysia]
   App[User backend + adapter] -->|OTLP/HTTP 4318| Ingest[ingest: OTLP receiver + tail sampler]
   CI[CI/CD] -->|POST /v1/deploys| Ingest
   Migrate[migrate: one-shot] --> PG[(PostgreSQL)]
@@ -87,6 +87,31 @@ flowchart TD
 | `testing` | Empty databases for each test file, and a launcher for real apps that use the SDK | Any use outside tests and measurements |
 | `simulator` | Creating simulated traces and sending them as real OTLP | Shortcuts that write straight to the databases |
 | `evaluation` | The experiments of chapter 4: overhead, capacity, detection and time to root cause. See [Evaluation](../wiki/evaluation.md) | Anything the running system needs |
+
+`bun run docs:check` compares this diagram with every `package.json`. A new dependency between packages therefore needs an arrow here first.
+
+Inside `apps/web/src`, `bun lint` checks the folders:
+
+- `server` knows nothing about the rest of the web app. The web app reaches it only through `lib/api.ts` and `routes/api.$.ts`
+- `routes` import `features`, and `features` import `components`, `hooks`, `lib` and `stores`. Never the other way round
+- `connect`, `explanation`, `organizations` and `projects` are features that other features may use, so they import no other feature
+
+## Adding a feature
+
+Start at the place in the second column. The checks then point to every other place that needs a change.
+
+| To add | Start in | What points to the rest |
+| --- | --- | --- |
+| A detector | A file in `apps/worker/src/detect`, listed in `jobs/detect-issues.ts` | Types, once its kind is in `IssueKindSchema` |
+| A kind of evidence | `EvidenceSchema` in `packages/contracts` | Types and `switch-exhaustiveness-check` in lint |
+| An alert channel | `AlertChannelSchema` and `AlertTargetSchema` in `packages/contracts` | Types |
+| An alert metric | `AlertMetricSchema` in `packages/contracts` | Types. A metric that doesn't come from per-minute stats, like `newError`, is measured on its own in `packages/alerts` |
+| An AI provider | `AiProviderSchema` in `packages/contracts` | Types |
+| A framework | [Framework adapters](../wiki/adapters.md) | Types, and no page has to change |
+| A background job | A `Job` in `apps/worker/src/jobs`, listed in `main.ts` | Nothing. The scheduler runs it and records the result |
+| A page | A route in `routes/_app`, a folder in `features`, a module in `server/modules` | Types, because the browser uses the types of the API |
+
+A change to a list that is stored in PostgreSQL also needs a migration. CI fails when `bun run db:generate` would still create one.
 
 ## The path of one trace
 

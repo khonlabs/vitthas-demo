@@ -49,6 +49,27 @@ correctness = "error"
 "react-hooks/todo" = "error"
 "react-hooks/unsupported-syntax" = "error"
 
+# A new member of a union has to be handled everywhere. A `default` counts as handled.
+"@typescript-eslint/switch-exhaustiveness-check" = ["error", { considerDefaultExhaustiveForUnions = true }]
+
+# Which folder may import which. Packages are checked by `bun run docs:check` against docs/design/architecture.md.
+"import/no-cycle" = "error"
+"import/no-restricted-paths" = [
+  "error",
+  { zones = [
+    { target = "./apps/web/src/server", from = "./apps/web/src", except = ["./server"], message = "The server must not depend on the web app." },
+    { target = ["./apps/web/src/components", "./apps/web/src/features", "./apps/web/src/hooks", "./apps/web/src/stores"], from = "./apps/web/src/server", message = "Get data through lib/api.ts." },
+    { target = ["./apps/web/src/components", "./apps/web/src/hooks", "./apps/web/src/lib", "./apps/web/src/stores"], from = ["./apps/web/src/features", "./apps/web/src/routes"], message = "Shared code must not depend on a page." },
+    { target = ["./apps/web/src/hooks", "./apps/web/src/lib", "./apps/web/src/stores"], from = "./apps/web/src/components", message = "Move the shared part to lib." },
+    { target = "./apps/web/src/features", from = "./apps/web/src/routes", message = "Routes import features, not the other way round." },
+    # Other features may use these four, so they stand on their own
+    { target = "./apps/web/src/features/connect", from = "./apps/web/src/features", except = ["./connect"], message = "Move the shared part to components." },
+    { target = "./apps/web/src/features/explanation", from = "./apps/web/src/features", except = ["./explanation"], message = "Move the shared part to components." },
+    { target = "./apps/web/src/features/organizations", from = "./apps/web/src/features", except = ["./organizations"], message = "Move the shared part to components." },
+    { target = "./apps/web/src/features/projects", from = "./apps/web/src/features", except = ["./projects"], message = "Move the shared part to components." },
+  ] },
+]
+
 # One way to write the same thing
 "@typescript-eslint/consistent-type-imports" = "error"
 "@typescript-eslint/no-extraneous-class" = ["error", { allowWithDecorator = true }]
@@ -69,6 +90,15 @@ correctness = "error"
 "unicorn/prefer-date-now" = "error"
 "unicorn/prefer-math-min-max" = "error"
 "unicorn/prefer-node-protocol" = "error"
+
+[[lint.overrides]]
+files = ["apps/**", "packages/**"]
+rules = { "import/no-relative-packages" = "error" }
+
+[[lint.overrides]]
+files = ["packages/core/src/**", "packages/semantics/src/**", "packages/contracts/src/**"]
+# Pure code, so it can be tested without a database or a network
+rules = { "import/no-nodejs-modules" = ["error", { allow = ["node:crypto", "bun:test"] }], "no-restricted-globals" = ["error", "fetch", "process"] }
 
 [fmt]
 printWidth = 110

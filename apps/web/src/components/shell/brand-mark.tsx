@@ -1,6 +1,6 @@
 /** Overlapping time spans, like a waterfall. */
 export const BrandMark = () => (
-  <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden className="shrink-0 text-sidebar-primary">
+  <svg width={24} height={24} viewBox="0 0 20 20" aria-hidden className="shrink-0">
     <g fill="currentColor">
       <rect y={1} width={20} height={4} rx={1.5} />
       <rect x={3} y={8} width={9} height={4} rx={1.5} opacity={0.6} />

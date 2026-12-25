@@ -29,13 +29,13 @@ const newErrors = (...titles: string[]): Partial<AlertNotice> => ({
 const text = (overrides?: Partial<AlertNotice>, publicUrl?: string) =>
   toText(composeMessage(notice(overrides), publicUrl))
 
-test('the first message gives the value, Thailand time, the deploy before it, and a link to the right page', () => {
+test('the first message gives the value, the time with its zone, the deploy before it, and a link to the right page', () => {
   expect(text({}, 'https://vitthas.example.com')).toBe(
     [
       'Slow products: p95 above 300 ms',
       'Talad Shop, GET /products',
-      'p95 above 300 ms over 15 minutes, since 25 Dec 14:02. Highest 512 ms.',
-      'catalog-api 2.4.0 was deployed before that, at 13:57.',
+      'p95 above 300 ms over 15 minutes, since 25 Dec 07:02 UTC. Highest 512 ms.',
+      'catalog-api 2.4.0 was deployed before that, at 06:57.',
       'https://vitthas.example.com/routes/a1b2?project=talad-shop',
     ].join('\n'),
   )
@@ -46,7 +46,7 @@ test('the recovery message says how long it lasted, without a link when the syst
     [
       'Slow products: back to normal',
       'Talad Shop, GET /products',
-      'Above the limit from 25 Dec 14:02 to 25 Dec 14:25. Highest 512 ms.',
+      'Above the limit from 25 Dec 07:02 to 25 Dec 07:25 UTC. Highest 512 ms.',
     ].join('\n'),
   )
 })

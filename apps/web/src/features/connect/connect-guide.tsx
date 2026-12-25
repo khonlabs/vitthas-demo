@@ -77,7 +77,7 @@ export function Step({ title, note, children }: { title: string; note?: ReactNod
   return (
     <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 [counter-increment:step] before:flex before:size-7 before:items-center before:justify-center before:rounded-full before:bg-accent before:text-[13px] before:font-semibold before:text-primary before:content-[counter(step)]">
       <div className="min-w-0">
-        <h2 className="text-[17px] leading-7 font-semibold">{title}</h2>
+        <h2 className="text-[17px] leading-7 font-bold">{title}</h2>
         {note && <p className="text-[13px] text-muted-foreground">{note}</p>}
         <div className="mt-3">{children}</div>
       </div>

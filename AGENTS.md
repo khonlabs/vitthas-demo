@@ -27,7 +27,7 @@ Only the conversation with the project owner is in Thai. Their own words stay in
 | `bun check` | Types |
 | `bun lint` | Lint. Add `--fix` to fix what can be fixed |
 | `bun fmt` | Formats the code. CI runs it with `--check` |
-| `bun run docs:check` | The ER diagram matches the schemas, and no wiki link is broken |
+| `bun run docs:check` | The ER diagram matches the schemas, the package diagram matches the dependencies, and no wiki link is broken |
 | `bun run db:generate` / `bun run ch:generate` | Creates a PostgreSQL migration / ClickHouse types after a schema change |
 
 ## Structure
@@ -38,7 +38,7 @@ Only the conversation with the project owner is in Thai. Their own words stay in
 - `packages/sdk` is the core of the SDK that goes into users' apps, and `sdk-elysia` and `sdk-nestjs` are its adapters
 - `packages/postgres`, `clickhouse`, `alerts`, `runtime`, `simulator`, `testing`
 - `evaluation` has the experiments of chapter 4 and the shop they run on. Nothing imports from it
-- [Architecture](docs/design/architecture.md) shows which package may import which, and what each must not contain
+- [Architecture](docs/design/architecture.md) shows which package and folder may import which, what each must not contain, and where to start when adding a feature
 
 ## How we write code
 

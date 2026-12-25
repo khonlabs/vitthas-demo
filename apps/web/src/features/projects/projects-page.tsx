@@ -11,10 +11,10 @@ import { describeChange } from '~/components/route-change'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
-import { TrySample } from '~/features/onboarding/try-sample'
 import { count, int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { scopeSearch, useOrganization, useProjectsIn, useScope } from '~/lib/scope'
+import { TrySample } from './try-sample'
 
 export function ProjectsPage() {
   const { range } = useScope()
@@ -102,7 +102,7 @@ function ProjectRow({
 }) {
   const { stats, trend, openErrors, insights } = summary
   return (
-    <li className="relative grid gap-x-8 gap-y-5 rounded-xl border p-5 transition-[border-color,box-shadow] duration-200 hover:border-primary/60 hover:shadow-md lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
+    <li className="relative grid gap-x-8 gap-y-5 rounded-xl border p-5 transition-colors hover:bg-muted/60 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
       <div className="min-w-0">
         <div className="flex items-center gap-3">
           <ProjectMark name={project.name} className="bg-primary text-primary-foreground" />

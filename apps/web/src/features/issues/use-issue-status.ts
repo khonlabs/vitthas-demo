@@ -1,6 +1,6 @@
 import type { Issue } from '@vitthas/contracts'
+import { useStatusChange } from '~/hooks/use-status-change'
 import { api } from '~/lib/api'
-import { useStatusChange } from '~/lib/use-status-change'
 
 export const useIssueStatus = () =>
   useStatusChange<Issue>({

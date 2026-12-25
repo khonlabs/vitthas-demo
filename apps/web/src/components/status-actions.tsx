@@ -4,12 +4,7 @@ import type { MouseEvent } from 'react'
 import { type Tone, ToneBadge } from '~/components/badges'
 import { Button } from '~/components/ui/button'
 import { focusHeading, focusNeighbour } from '~/lib/focus'
-
-export const STATUS_LABEL: Record<IssueStatus, string> = {
-  open: 'Open',
-  resolved: 'Resolved',
-  ignored: 'Ignored',
-}
+import { STATUS_LABEL } from '~/lib/issue-status'
 
 const STATUS_TONE: Record<IssueStatus, Tone> = { open: 'critical', resolved: 'good', ignored: 'neutral' }
 
@@ -34,7 +29,7 @@ export function StatusActions({ status, onChange }: StatusProps) {
     )
   return (
     <>
-      <Button variant="ghost" size="lg" onClick={() => change('ignored')}>
+      <Button variant="outline" size="lg" onClick={() => change('ignored')}>
         <EyeOff aria-hidden /> Ignore
       </Button>
       <Button size="lg" onClick={() => change('resolved')}>

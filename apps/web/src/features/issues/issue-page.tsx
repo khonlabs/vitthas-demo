@@ -1,19 +1,19 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import type { Issue } from '@vitthas/contracts'
+import { Ago } from '~/components/ago'
 import { ServiceTag } from '~/components/badges'
 import { CodeText } from '~/components/code-text'
+import { EvidenceList } from '~/components/evidence-list'
 import { Fact, Facts } from '~/components/facts'
 import { Origin } from '~/components/origin'
 import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
 import { ExplanationSection } from '~/features/explanation/explanation-section'
 import { batchedQuery } from '~/lib/batched-query'
-import { ago, dateTime } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import { EvidenceList } from './evidence-list'
 import { useIssueStatus } from './use-issue-status'
 
 export function IssuePage() {
@@ -37,7 +37,7 @@ export function IssuePage() {
       <Facts>
         <Fact label="Type">{KINDS[issue.kind].label}</Fact>
         <Fact label="Last seen">
-          <span title={dateTime(issue.lastSeen)}>{ago(issue.lastSeen)}</span>
+          <Ago ts={issue.lastSeen} />
         </Fact>
         <Fact label="Service">
           <ServiceTag service={issue.service} />

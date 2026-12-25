@@ -1,7 +1,7 @@
 import type { Evidence } from '@vitthas/contracts'
 import { Fragment } from 'react'
+import { EvidenceItem, METRIC_LABEL } from '~/components/evidence-list'
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover'
-import { EvidenceItem, METRIC_LABEL } from '~/features/issues/evidence-list'
 
 /** A short name that says what the evidence is about without opening it */
 function nameOf(item: Evidence) {

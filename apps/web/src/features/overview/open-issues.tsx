@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { CircleCheck } from 'lucide-react'
+import { Ago } from '~/components/ago'
+import { IssueLink, KindIcon } from '~/components/issue-link'
 import { Section, TextLink } from '~/components/page'
 import { EmptyState, SectionError } from '~/components/states'
 import { Skeleton } from '~/components/ui/skeleton'
-import { IssueLink, KindIcon } from '~/features/issues/issue-link'
-import { ago, count } from '~/lib/format'
+import { count } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import type { Scope } from '~/lib/search'
@@ -36,7 +37,7 @@ export function OpenIssues({ scope }: { scope: Scope }) {
               <div className="min-w-0 flex-1">
                 <IssueLink issue={issue} className="line-clamp-2 font-medium break-words" />
                 <p className="text-[13px] text-muted-foreground">
-                  {KINDS[issue.kind].label} in {issue.service}, last seen {ago(issue.lastSeen)}
+                  {KINDS[issue.kind].label} in {issue.service}, last seen <Ago ts={issue.lastSeen} />
                 </p>
               </div>
             </li>

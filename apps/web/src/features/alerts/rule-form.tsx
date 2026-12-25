@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import {
   ALERT_WINDOWS,
   type AlertChannel,
+  AlertChannelSchema,
   type AlertCondition,
   AlertConditionSchema,
   AlertInputSchema,
@@ -23,6 +24,7 @@ import { Button } from '~/components/ui/button'
 import { Field, FieldLabel, FieldTitle } from '~/components/ui/field'
 import { SheetFooter } from '~/components/ui/sheet'
 import { useDebounced } from '~/hooks/use-debounced'
+import { ALERT_CHANNELS } from '~/lib/alert-channels'
 import { api } from '~/lib/api'
 import { minutes } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -36,16 +38,6 @@ const THRESHOLDS: Record<AlertMetric, { label: string; unit: string; suggested: 
   p95: { label: 'Slower than', unit: 'ms', suggested: 300 },
   errorRate: { label: 'Failing more than', unit: '%', suggested: 5 },
   newError: { label: 'At least', unit: 'errors', suggested: 1 },
-}
-
-const TARGETS: Record<AlertChannel, { label: string; type: string; placeholder: string; hint?: string }> = {
-  webhook: {
-    label: 'Webhook URL',
-    type: 'url',
-    placeholder: 'https://example.com/hook',
-    hint: 'Paste a Slack, Discord or Google Chat URL. Other services receive JSON.',
-  },
-  email: { label: 'Send to', type: 'email', placeholder: 'dev@example.com' },
 }
 
 const INITIAL: AlertCondition & { name: string; channel: AlertChannel; target: string } = {
@@ -129,7 +121,7 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
               </Field>
             )}
           </form.AppField>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5">
             <form.AppField name="threshold">
               {(field) => <field.NumberField label={threshold.label} unit={threshold.unit} min={0} />}
             </form.AppField>
@@ -157,10 +149,10 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
                   label="Channel"
                   value={field.state.value}
                   onChange={field.handleChange}
-                  options={[
-                    { value: 'webhook', label: 'Webhook' },
-                    { value: 'email', label: 'Email' },
-                  ]}
+                  options={AlertChannelSchema.options.map((value) => ({
+                    value,
+                    label: ALERT_CHANNELS[value].label,
+                  }))}
                 />
               </Choice>
             )}
@@ -170,7 +162,7 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
           ) : (
             <>
               <form.AppField name="target">
-                {(field) => <field.TextField {...TARGETS[values.channel]} autoComplete="off" />}
+                {(field) => <field.TextField {...ALERT_CHANNELS[values.channel].target} autoComplete="off" />}
               </form.AppField>
               <SendTest
                 key={values.target}

@@ -1,7 +1,7 @@
 import type { ClickHouse } from '@vitthas/clickhouse'
 import { DEFAULT_SAMPLING_POLICY } from '@vitthas/contracts'
 import { type Database, listDeployments, schema } from '@vitthas/postgres'
-import { and, eq, gte, inArray } from 'drizzle-orm'
+import { and, eq, gte, ne } from 'drizzle-orm'
 import type { DetectContext, Detector, Window } from '../detect/finding'
 import { detectRegressions } from '../detect/regressions'
 import { detectRepeatedQueries } from '../detect/repeated-queries'
@@ -33,12 +33,8 @@ const knownIssues = (postgres: Database, projectId: string, since: number) =>
     .where(
       and(
         eq(issue.projectId, projectId),
-        inArray(issue.kind, [
-          'latency_regression',
-          'error_rate_regression',
-          'repeated_query',
-          'slow_dependency',
-        ]),
+        // Errors are grouped by their own job
+        ne(issue.kind, 'error'),
         gte(issue.lastSeenAt, new Date(since)),
       ),
     )

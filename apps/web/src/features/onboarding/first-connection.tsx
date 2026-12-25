@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { CodeBlock } from '~/components/code-block'
-import { ConnectGuide, Step } from './connect-guide'
+import { ConnectGuide, Step } from '~/features/connect/connect-guide'
+import { isLocal, testCommand } from '~/features/connect/snippets'
+import { TrySample } from '~/features/projects/try-sample'
 import { FirstTrace } from './first-trace'
-import { isLocal, testCommand } from './snippets'
-import { TrySample } from './try-sample'
 
 type FirstConnectionProps = {
   organizationId: string
@@ -32,7 +32,7 @@ export function FirstConnection(props: FirstConnectionProps) {
 function Troubleshooting({ endpoint, apiKey }: Pick<FirstConnectionProps, 'endpoint' | 'apiKey'>) {
   return (
     <details className="mt-3 text-[13px]">
-      <summary className="w-fit cursor-pointer font-medium text-primary">
+      <summary className="w-fit cursor-pointer font-medium underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-current">
         I called it, but no trace arrived
       </summary>
       <ol className="mt-3 list-decimal space-y-3 pl-5">
