@@ -3,9 +3,9 @@ import { useNavigate } from '@tanstack/react-router'
 import type { Bucket, RequestFilter } from '@vitthas/contracts'
 import { ChartScatter, Table2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
+import { createAppColumnHelper, DataTable, useAppTable } from '~/components/data-table'
 import { Button } from '~/components/ui/button'
 import { Skeleton } from '~/components/ui/skeleton'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { int, ms, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { scopeSearch } from '~/lib/scope'
@@ -41,10 +41,10 @@ export function RequestChart({
     navigate({ to: '/requests', search: { ...region, ...filter, service: scopeSearch(scope).service } })
   const selectRegion = onSelectRegion ?? openRegion
   return (
-    <section className="min-w-0">
+    <section className="min-w-0 rounded-xl border bg-card p-4">
       <div className="mb-2 flex items-start justify-between gap-x-4">
         <div className="min-w-0">
-          <h2 className="text-[17px] leading-snug font-bold">{title}</h2>
+          <h2 className="text-base leading-snug font-semibold">{title}</h2>
           <p className="text-[13px] text-muted-foreground">
             Each dot is one request.
             <Key color="var(--critical)">Failed</Key>
@@ -99,41 +99,59 @@ type BucketTableProps = {
   onSelect: (region: Region) => void
 }
 
+const column = createAppColumnHelper<Bucket>()
+
+/** A time without requests has no latency. It stays at the end in both directions. */
+const latency = (id: 'p50' | 'p95') =>
+  column.accessor((bucket) => bucket[id] ?? undefined, {
+    id,
+    header: id,
+    sortUndefined: 'last',
+    meta: { align: 'right' },
+    cell: (cell) => {
+      const value = cell.getValue()
+      return value === undefined ? 'No data' : ms(value)
+    },
+  })
+
 /** The same data as the chart, so a time range can be picked without dragging. */
 function BucketTable({ buckets, bucketMs, height, onSelect }: BucketTableProps) {
-  const value = (v: number | null) => (v === null ? 'No data' : ms(v))
+  const columns = column.columns([
+    column.accessor('ts', {
+      header: 'Time',
+      cell: (cell) => {
+        const from = cell.getValue()
+        const to = from + bucketMs
+        return (
+          <Button variant="link" className="h-auto p-0" onClick={() => onSelect({ from, to })}>
+            {time(from)}–{time(to)}
+          </Button>
+        )
+      },
+    }),
+    column.accessor('count', {
+      header: 'Requests',
+      meta: { align: 'right' },
+      cell: (cell) => int(cell.getValue()),
+    }),
+    column.accessor('errors', {
+      header: 'Failed',
+      meta: { align: 'right' },
+      cell: (cell) => int(cell.getValue()),
+    }),
+    latency('p50'),
+    latency('p95'),
+  ])
+  const table = useAppTable({
+    columns,
+    data: buckets,
+    getRowId: ({ ts }) => `${ts}`,
+    initialState: { sorting: [{ id: 'ts', desc: true }] },
+    enableSortingRemoval: false,
+  })
   return (
-    <div className="overflow-auto rounded-xl border" style={{ height }}>
-      <Table className="tabular-nums">
-        <TableHeader className="sticky top-0 bg-card">
-          <TableRow>
-            <TableHead>Time</TableHead>
-            <TableHead className="text-right">Requests</TableHead>
-            <TableHead className="text-right">Failed</TableHead>
-            <TableHead className="text-right">p50</TableHead>
-            <TableHead className="text-right">p95</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {buckets.toReversed().map((b) => (
-            <TableRow key={b.ts}>
-              <TableCell>
-                <Button
-                  variant="link"
-                  className="h-auto p-0"
-                  onClick={() => onSelect({ from: b.ts, to: b.ts + bucketMs })}
-                >
-                  {time(b.ts)}–{time(b.ts + bucketMs)}
-                </Button>
-              </TableCell>
-              <TableCell className="text-right">{int(b.count)}</TableCell>
-              <TableCell className="text-right">{int(b.errors)}</TableCell>
-              <TableCell className="text-right">{value(b.p50)}</TableCell>
-              <TableCell className="text-right">{value(b.p95)}</TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+    <div className="overflow-hidden rounded-lg border">
+      <DataTable table={table} label="Requests over time" height={height} />
     </div>
   )
 }

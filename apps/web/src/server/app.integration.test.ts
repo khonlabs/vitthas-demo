@@ -188,11 +188,21 @@ describe('telemetry', () => {
     durationMs: 5000,
     attributes: {},
   }
+  const receipt: Span = {
+    ...job,
+    spanId: 'f'.repeat(16),
+    parentSpanId: job.spanId,
+    layer: 'db',
+    kind: 'client',
+    name: 'SELECT receipts',
+    durationMs: 4000,
+    attributes: { 'db.system.name': 'postgresql' },
+  }
   const shop = () => api().projects({ project: 'talad-shop' })
 
   beforeAll(async () => {
     const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop' } }))!
-    for (const spans of [[root, downstream], [fast], [job]] as [Span, ...Span[]][]) {
+    for (const spans of [[root, downstream], [fast], [job, receipt]] as [Span, ...Span[]][]) {
       const trace = assembleTrace(spans)
       const drop = spans[0] === fast
       const rows = toRows(
@@ -239,6 +249,17 @@ describe('telemetry', () => {
     expect(data?.services[0]?.layers).toEqual({ request: 25 })
   })
 
+  test('the service map shows who calls whom and which data stores they use, only in this project', async () => {
+    const { data } = await shop()['service-map'].get({ query: { range: '1h' } })
+    expect(data).toEqual({
+      calls: [{ from: 'gateway', to: 'orders' }],
+      stores: [{ service: 'mailer', system: 'postgresql' }],
+    })
+    const secondShop = api().projects({ project: 'talad-shop-2' })
+    const other = await secondShop['service-map'].get({ query: { range: '1h' } })
+    expect(other.data).toEqual({ calls: [], stores: [] })
+  })
+
   test('the chart, the dots and the list show the same requests for every filter', async () => {
     const { data: all } = await shop().requests.get({ query: {} })
     const pay = all!.items.find((r) => r.path === '/pay')!
@@ -268,9 +289,11 @@ describe('telemetry', () => {
     }
   })
 
-  test('sorts by slowness, selects an area on the chart, and goes back to the last page when past the end', async () => {
-    const slow = await shop().requests.get({ query: { sort: 'slow' } })
+  test('sorts by duration in both directions, selects an area on the chart, and goes back to the last page when past the end', async () => {
+    const slow = await shop().requests.get({ query: { sort: 'duration' } })
     expect(slow.data?.items.map((r) => r.duration)).toEqual([100, 10])
+    const fast = await shop().requests.get({ query: { sort: 'duration', order: 'asc' } })
+    expect(fast.data?.items.map((r) => r.duration)).toEqual([10, 100])
     const region = await shop().requests.get({ query: { from: now - 90_000, to: now, min: 50 } })
     expect(region.data?.items.map((r) => r.id)).toEqual([root.traceId])
     const beyond = await shop().requests.get({ query: { page: 9 } })

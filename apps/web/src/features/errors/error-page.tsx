@@ -6,10 +6,10 @@ import { RouteName, ServiceTag } from '~/components/badges'
 import { CountChart } from '~/components/charts/count-chart'
 import { Fact, Facts } from '~/components/facts'
 import { Origin } from '~/components/origin'
-import { BackLink, PageHeader, Panel, Section, TextLink } from '~/components/page'
+import { PageHeader, Panel, Section, TextLink } from '~/components/page'
 import { StackTrace } from '~/components/stack-trace'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
-import { TraceList } from '~/components/trace-list'
+import { TraceTable } from '~/components/trace-table'
 import { ExplanationSection } from '~/features/explanation/explanation-section'
 import { count } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -26,7 +26,6 @@ export function ErrorPage() {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/errors">Errors</BackLink>}
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {group.type}
@@ -40,12 +39,14 @@ export function ErrorPage() {
       <ErrorFacts group={group} />
       {issueId && <ExplanationSection issueId={issueId} className="mt-10" />}
       <Section className="mt-10" title="When it happened">
-        <CountChart
-          buckets={buckets}
-          bucketMs={bucketMs}
-          deploys={group.suspectDeploy ? [group.suspectDeploy] : []}
-          label={`${group.type} count over the last 24 hours`}
-        />
+        <Panel className="p-4">
+          <CountChart
+            buckets={buckets}
+            bucketMs={bucketMs}
+            deploys={group.suspectDeploy ? [group.suspectDeploy] : []}
+            label={`${group.type} count over the last 24 hours`}
+          />
+        </Panel>
       </Section>
       <div className="mt-10 grid items-start gap-x-10 gap-y-12 xl:grid-cols-2">
         <Section title="Stack trace" note={`Thrown in ${group.thrownIn}, in the ${group.layer} layer`}>
@@ -56,7 +57,7 @@ export function ErrorPage() {
         <Grouping {...data} />
       </div>
       <Section className="mt-12" title="Recent requests with this error">
-        <TraceList traces={traces} />
+        <TraceTable label="Recent requests with this error" traces={traces} />
       </Section>
     </>
   )

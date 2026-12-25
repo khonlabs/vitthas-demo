@@ -276,7 +276,7 @@ function P95Line({ buckets, bucketMs, x, y, width, height }: P95LineProps) {
       className="pointer-events-none absolute inset-0 text-[12px]"
     >
       <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-        <path d={d} stroke="var(--background)" strokeWidth={5} opacity={0.8} />
+        <path d={d} stroke="var(--card)" strokeWidth={5} opacity={0.8} />
         <path d={d} stroke="var(--foreground)" strokeWidth={1.75} />
       </g>
       {last && (
@@ -285,7 +285,7 @@ function P95Line({ buckets, bucketMs, x, y, width, height }: P95LineProps) {
           y={y(last.p95!) + 4}
           fill="var(--foreground)"
           fontWeight={600}
-          stroke="var(--background)"
+          stroke="var(--card)"
           strokeWidth={4}
           paintOrder="stroke"
         >

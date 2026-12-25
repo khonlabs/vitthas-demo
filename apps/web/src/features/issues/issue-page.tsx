@@ -7,7 +7,7 @@ import { CodeText } from '~/components/code-text'
 import { EvidenceList } from '~/components/evidence-list'
 import { Fact, Facts } from '~/components/facts'
 import { Origin } from '~/components/origin'
-import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
+import { PageHeader, Section, TextLink } from '~/components/page'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
 import { ExplanationSection } from '~/features/explanation/explanation-section'
 import { batchedQuery } from '~/lib/batched-query'
@@ -24,7 +24,6 @@ export function IssuePage() {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/issues">Issues</BackLink>}
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {issue.title}

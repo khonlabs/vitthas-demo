@@ -32,7 +32,7 @@ export function SearchInput({ value, onChange, label, placeholder, className }: 
     }, TYPING_MS)
   }
   return (
-    <InputGroup className={cn('h-9 rounded-full border-transparent bg-muted', className)}>
+    <InputGroup className={cn('h-9 bg-card', className)}>
       <InputGroupAddon>
         <Search aria-hidden />
       </InputGroupAddon>

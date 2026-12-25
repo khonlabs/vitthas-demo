@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppForm, validateOnSubmit } from '~/components/form'
-import { Section } from '~/components/page'
+import { List, Section } from '~/components/page'
 import { CopyLink, LocalLinkWarning } from '~/components/share-link'
 import { Button } from '~/components/ui/button'
 import { api } from '~/lib/api'
@@ -78,10 +78,10 @@ export function Invitations({ organization }: { organization: Organization }) {
       </form.AppForm>
       {pending.length > 0 && (
         <>
-          <h3 className="mt-6 mb-1 text-[13px] text-muted-foreground">
+          <h3 className="mt-6 mb-2 text-[13px] text-muted-foreground">
             {count(pending.length, 'pending invitation')}
           </h3>
-          <ul className="divide-y border-y">
+          <List>
             {pending.map((invitation) => (
               <PendingInvitation
                 key={invitation.id}
@@ -91,7 +91,7 @@ export function Invitations({ organization }: { organization: Organization }) {
                 revoking={revoke.isPending}
               />
             ))}
-          </ul>
+          </List>
           <LocalLinkWarning />
         </>
       )}
@@ -110,7 +110,9 @@ type PendingInvitationProps = {
 function PendingInvitation({ invitation, isNew, onRevoke, revoking }: PendingInvitationProps) {
   const { email, role, token, expiresAt } = invitation
   return (
-    <li className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 px-1 py-2.5', isNew && 'bg-accent/40')}>
+    <li
+      className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 pr-2 pl-4', isNew && 'bg-accent/40')}
+    >
       <div className="min-w-40 flex-1">
         <p className="truncate font-medium">{email}</p>
         <p className="text-[13px] text-muted-foreground">

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
 import type { Insight } from '@vitthas/contracts'
 import { Fragment, useState } from 'react'
 import { RequestChart } from '~/components/charts/request-chart'
@@ -12,10 +13,15 @@ import { useScope } from '~/lib/scope'
 import { insightKey, InsightList } from './insight-list'
 import { NextSteps } from './next-steps'
 import { OpenIssues } from './open-issues'
-import { ServiceLayers } from './service-layers'
+import { ServiceMap } from './service-map'
+import { ServicePanel } from './service-panel'
+
+const pageRoute = getRouteApi('/_app/')
 
 export function OverviewPage() {
   const scope = useScope()
+  const { open } = pageRoute.useSearch()
+  const navigate = pageRoute.useNavigate()
   const { data, isPlaceholderData } = useQuery(queries.overview(scope))
   const { data: insights } = useQuery({
     ...queries.insights(scope),
@@ -28,8 +34,11 @@ export function OverviewPage() {
   return (
     <Stale active={isPlaceholderData}>
       <Headline insights={insights} total={data.stats.count} />
-      <StatRow now={data.stats} before={data.previous} />
-      <div className={focused ? 'mt-8 grid gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]' : 'mt-8'}>
+      <ServiceMap scope={scope} open={open} />
+      <div className="mt-4">
+        <StatRow now={data.stats} before={data.previous} />
+      </div>
+      <div className={focused ? 'mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]' : 'mt-4'}>
         <RequestChart
           title="Every request in this period"
           scope={scope}
@@ -41,10 +50,14 @@ export function OverviewPage() {
         )}
       </div>
       <NextSteps />
-      <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <ServiceLayers services={data.services} />
-        <OpenIssues scope={scope} />
-      </div>
+      <OpenIssues scope={scope} />
+      <ServicePanel
+        scope={scope}
+        service={open}
+        onClose={() =>
+          navigate({ search: (prev) => ({ ...prev, open: undefined }), replace: true, resetScroll: false })
+        }
+      />
     </Stale>
   )
 }

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { RouteName, StatusCode } from '~/components/badges'
 import { CopyButton } from '~/components/copy-button'
 import { LayerBar, LayerLegend } from '~/components/layers'
-import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
+import { PageHeader, Section, TextLink } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState } from '~/components/states'
 import { Button } from '~/components/ui/button'
@@ -41,10 +41,9 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
   const ratio = trace.duration / routeP50
   return (
     <PageHeader
-      back={<BackLink to="/requests">Requests</BackLink>}
       title={
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <RouteName method={trace.method} path={trace.path} className="text-[1.5rem]" />
+          <RouteName method={trace.method} path={trace.path} className="text-[1.375rem]" />
           <StatusCode {...trace} />
         </span>
       }

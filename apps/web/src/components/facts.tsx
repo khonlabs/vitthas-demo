@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 
-/** The few key facts to see before the details, in one card. */
+/** The few key facts to see before the details, in one card. It fits its place, which can be a narrow side panel. */
 export const Facts = ({ children }: { children: ReactNode }) => (
-  <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
-    {children}
-  </dl>
+  <div className="@container">
+    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border @3xl:grid-cols-4">
+      {children}
+    </dl>
+  </div>
 )
 
 type FactProps = { label: string; children: ReactNode }

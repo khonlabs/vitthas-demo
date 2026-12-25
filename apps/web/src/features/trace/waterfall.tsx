@@ -135,7 +135,7 @@ export function Waterfall({
     <section aria-label="Timeline" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-[17px] leading-snug font-bold">Timeline</h2>
+          <h2 className="text-base leading-snug font-semibold">Timeline</h2>
           <p className="text-[13px] text-muted-foreground">
             {plain
               ? 'Only HTTP and database steps, as in a trace without an adapter.'

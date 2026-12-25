@@ -20,7 +20,6 @@ export function Filters({ search, onChange }: FiltersProps) {
       />
       <RouteSelect
         routes={service === 'all' ? routes : routes.filter((r) => r.service === service)}
-        className="rounded-full"
         value={search.route ?? null}
         onChange={(id) => onChange({ route: id ?? undefined })}
       />
@@ -33,16 +32,6 @@ export function Filters({ search, onChange }: FiltersProps) {
           { value: 'ok', label: 'OK' },
           { value: '4xx', label: '4xx' },
           { value: 'error', label: 'Failed' },
-        ]}
-      />
-      <Segmented
-        label="Sort by"
-        className="md:ml-auto"
-        value={search.sort ?? 'recent'}
-        onChange={(sort) => onChange({ sort: sort === 'recent' ? undefined : sort })}
-        options={[
-          { value: 'recent', label: 'Latest' },
-          { value: 'slow', label: 'Slowest' },
         ]}
       />
     </div>

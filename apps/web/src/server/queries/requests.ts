@@ -204,12 +204,15 @@ export const toSummary = (row: SummaryRow): TraceSummary => ({
   sampled: row.sampled,
 })
 
-type Slice = { sort: RequestsQuery['sort']; limit: number; offset?: number }
+type Slice = Pick<RequestsQuery, 'sort' | 'order'> & { limit: number; offset?: number }
 
-export async function summariesOf(rows: Rows, { sort, limit, offset = 0 }: Slice): Promise<TraceSummary[]> {
+export async function summariesOf(
+  rows: Rows,
+  { sort, order, limit, offset = 0 }: Slice,
+): Promise<TraceSummary[]> {
   const found = await rows()
     .select([...SUMMARY])
-    .orderBy(sort === 'slow' ? 'duration_ms' : 'start_time', 'DESC')
+    .orderBy(sort === 'duration' ? 'duration_ms' : 'start_time', order === 'asc' ? 'ASC' : 'DESC')
     .limit(limit)
     .offset(offset)
     .execute()
@@ -218,7 +221,7 @@ export async function summariesOf(rows: Rows, { sort, limit, offset = 0 }: Slice
 
 export async function pageOf(
   rows: Rows,
-  { page: requested, sort, min, max }: RequestsQuery,
+  { page: requested, sort, order, min, max }: RequestsQuery,
 ): Promise<RequestsPage> {
   const matching = () => {
     let selected = rows()
@@ -232,6 +235,6 @@ export async function pageOf(
   const total = size?.total ?? 0
   // Requests can expire while the page is open, so go back to the last page that still exists
   const page = Math.min(requested, Math.max(1, Math.ceil(total / PAGE_SIZE)))
-  const items = await summariesOf(matching, { sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
+  const items = await summariesOf(matching, { sort, order, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
   return { total, page, pageSize: PAGE_SIZE, items }
 }

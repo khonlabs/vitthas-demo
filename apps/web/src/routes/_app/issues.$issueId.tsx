@@ -4,6 +4,7 @@ import { queries } from '~/lib/queries'
 import { scopeOf } from '~/lib/scope'
 
 export const Route = createFileRoute('/_app/issues/$issueId')({
+  staticData: { crumb: 'Issue' },
   loaderDeps: ({ search }) => ({ project: scopeOf(search).project }),
   loader: async ({ context, params, deps }) => {
     const issue = await context.queryClient.ensureQueryData(queries.issue(deps.project, params.issueId))
