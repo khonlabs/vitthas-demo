@@ -50,7 +50,8 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - A component it can't compile is skipped, not broken. The build prints a warning with the reason, because `logDiagnostics` is on
 - It reuses a result until its inputs change. A helper that reads the clock keeps its first answer, and there is no warning for it. That is why times such as "5m ago" go through `<Ago>`
 - Only the code for the browser is compiled. The server renders each page once, so there is nothing to reuse
-- The JavaScript grew from 487 to 551 KB compressed, over all pages. Moving through a trace of 1,000 steps with the arrow keys took 72 ms for each key and not 90 ms
+- The JavaScript grew from 487 to 551 KB compressed, over all pages. Moving through a trace of 1,000 steps with the arrow keys went from 90 to 72 ms for each key
+- It skips every component that uses `useVirtualizer` or `useWindowVirtualizer` from TanStack Virtual, because their result changes without React knowing. The timeline is the only long list and all its rows have the same height, so it uses our own `useVisibleRows`. If a list with rows of different heights comes along, TanStack Virtual is worth the exception
 
 ## Better Auth
 
