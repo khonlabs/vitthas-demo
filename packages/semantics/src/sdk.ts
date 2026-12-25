@@ -4,7 +4,7 @@ import type { KnownFramework } from './frameworks'
  * The version of the SDK that the Connect page installs. It has nothing to do with the version of Vitthas.
  * Raise it with the first change after a release. Packing the SDK fails if a published version changes.
  */
-export const SDK_VERSION = '0.2.0'
+export const SDK_VERSION = '0.3.0'
 
 /** Frameworks with a Vitthas adapter. The others use standard OpenTelemetry. */
 export const ADAPTERS = ['elysia', 'nestjs'] as const satisfies KnownFramework[]

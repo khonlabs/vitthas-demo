@@ -30,13 +30,22 @@ const KINDS: Partial<Record<Layer, SpanKind>> = { job: SpanKind.CONSUMER, db: Sp
 /** Work that ends faster than this and calls nothing else does not help explain a slow request */
 export const NOTABLE_MS = 1
 
+/**
+ * A loop that calls itself, such as polling with `setTimeout`, puts every round inside the one before it.
+ * Without an end, the first request that started it would keep every round in memory for as long as the app runs.
+ */
+const MAX_DEPTH = 100
+
 const STEP = Symbol.for('vitthas.step')
 
+const enclosing = (parent: Context) => parent.getValue(STEP) as Step | undefined
+
 /** A new span from outside the SDK calls this when it starts, so the step around it has to be sent too */
-export const keepEnclosing = (parent: Context) => (parent.getValue(STEP) as Step | undefined)?.keep()
+export const keepEnclosing = (parent: Context) => enclosing(parent)?.keep()
 
 /** One framework step that a request passes through */
 export class Step {
+  readonly depth: number
   readonly #startedAt = now()
   readonly #parent: Context
   readonly #context: Context
@@ -49,6 +58,7 @@ export class Step {
     const { name, layer, native, attributes, notableMs = 0 } = options
     // Child spans of other instrumentation can reach us only when the SDK set up OpenTelemetry itself
     this.#notableMs = runtime.ownsProvider ? notableMs : 0
+    this.depth = (enclosing(parent)?.depth ?? 0) + 1
     this.#parent = parent
     this.#span = trace.getTracer(SCOPE, SDK_VERSION).startSpan(
       name,
@@ -98,7 +108,7 @@ export class Step {
 export function startStep(options: StepOptions): Step | undefined {
   const runtime = getRuntime()
   const parent = context.active()
-  if (!runtime || !trace.getSpan(parent)) return undefined
+  if (!runtime || !trace.getSpan(parent) || enclosing(parent)?.depth === MAX_DEPTH) return undefined
   return safely(() => new Step(options, parent, runtime))
 }
 

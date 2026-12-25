@@ -34,6 +34,9 @@ class Orders extends Repository {
   async nested() {
     return this.load()
   }
+  async repeat(rounds: number): Promise<void> {
+    await (rounds > 1 ? this.repeat(rounds - 1) : slow())
+  }
 }
 class Untouched extends Repository {}
 traceService(Orders)
@@ -50,6 +53,10 @@ describe('traceService', () => {
 
   test('another class with the same parent is not measured', async () => {
     expect(await names(() => new Untouched().load())).toEqual([])
+  })
+
+  test('a loop that calls itself is traced 100 rounds deep, so an endless one does not fill the memory', async () => {
+    expect(await names(() => new Orders().repeat(300))).toHaveLength(100)
   })
 
   test('a method that ends at once is not sent, unless slow work inside needs to show who called it', async () => {

@@ -1,8 +1,8 @@
 import 'reflect-metadata'
 import { type DynamicModule, Inject, Module, type OnApplicationShutdown } from '@nestjs/common'
-import { HttpAdapterHost, ModulesContainer } from '@nestjs/core'
+import { HttpAdapterHost } from '@nestjs/core'
 import { flush, getRuntime, start, traceJob, traceService, type VitthasOptions } from '@vitthas/sdk'
-import { traceModules } from './classes'
+import { traceClasses } from './classes'
 import { traceEnhancers } from './enhancers'
 import { traceHttpAdapter } from './middleware'
 
@@ -20,17 +20,15 @@ export { flush, traceJob, traceService, type VitthasOptions }
 export class VitthasModule implements OnApplicationShutdown {
   static forRoot(options?: VitthasOptions): DynamicModule {
     start('nestjs', options)
-    if (getRuntime()) traceEnhancers()
+    if (getRuntime()) {
+      traceClasses()
+      traceEnhancers()
+    }
     return { module: VitthasModule }
   }
 
-  constructor(
-    @Inject(ModulesContainer) modules: ModulesContainer,
-    @Inject(HttpAdapterHost) { httpAdapter }: HttpAdapterHost,
-  ) {
-    if (!getRuntime()) return
-    traceModules(modules)
-    if (httpAdapter) traceHttpAdapter(httpAdapter)
+  constructor(@Inject(HttpAdapterHost) { httpAdapter }: HttpAdapterHost) {
+    if (getRuntime() && httpAdapter) traceHttpAdapter(httpAdapter)
   }
 
   onApplicationShutdown() {
