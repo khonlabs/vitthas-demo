@@ -8,7 +8,6 @@ import {
   rawAs,
   type RouteImpact,
   type Side,
-  sidesOf,
 } from '@vitthas/clickhouse'
 import { REPEATED_QUERY_MIN, type StackFrame } from '@vitthas/contracts'
 import { framesInApp } from './finding'
@@ -70,7 +69,7 @@ const keyOf = ({ service, layer, step }: Step) => [service, layer, step].join('\
 
 /** The step whose time grew the most after the deploy, with a trace that shows it clearly */
 export async function slowerStep(subject: Subject) {
-  const sides = sidesOf(subject.deploy, subject.impact.window)
+  const { sides } = subject.impact
   const [before, after] = await Promise.all([stepsOf(subject, sides.before), stepsOf(subject, sides.after)])
   // Sampling may keep only slow requests after the deploy. The longest step in them may have always been this long.
   if (before.traces === 0) return null
@@ -122,7 +121,7 @@ function failuresOf({ clickhouse, project, deploy, impact }: Subject, side: Side
 /** Errors that made requests fail more often after the deploy, most frequent first */
 export async function newCauses(subject: Subject) {
   const { before, after } = subject.impact
-  const sides = sidesOf(subject.deploy, subject.impact.window)
+  const { sides } = subject.impact
   const [earlier, later] = await Promise.all([
     failuresOf(subject, sides.before),
     failuresOf(subject, sides.after),

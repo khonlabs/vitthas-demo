@@ -1,10 +1,15 @@
 import type { Deploy, LayerTimes } from '@vitthas/contracts'
 import {
+  type AbruptChange,
+  abruptChanges,
   compareSamples,
   type CompareWindow,
   compareWindows,
   type Comparison,
   EMPTY_SAMPLE,
+  MEANINGFUL_ERROR_RATE,
+  MEANINGFUL_RATIO,
+  MIN_SAMPLES,
   type Sample,
 } from '@vitthas/core'
 import type { ClickHouse } from './client'
@@ -32,7 +37,9 @@ export type RouteImpact = Comparison & {
   /** First and last request on the new version in the compared period */
   firstAt: number
   lastAt: number
-  window: CompareWindow
+  sides: Sides
+  /** The route was fine at first and got worse later, while the same version kept running. Both sides are after the deploy. */
+  later?: RouteImpact
 }
 
 /** The deployed service, used to pick traces that pass through it */
@@ -48,10 +55,12 @@ export type Side = {
   version?: Filter
 }
 
+export type Sides = { before: Side; after: Side }
+
 export const sidesOf = (
   { version }: DeployTarget,
   { from, deployedAt, start, to }: CompareWindow,
-): { before: Side; after: Side } => ({
+): Sides => ({
   before: { from, to: deployedAt, version: { is: 'notIn', values: [version] } },
   // A service that sends no service.version can only be split by time
   after: { from: start, to, version: { is: 'in', values: [version, ''] } },
@@ -141,14 +150,13 @@ async function samplesOf(
   )
 }
 
-async function compareWithin(
+async function compareSides(
   clickhouse: ClickHouse,
   projectId: string,
   deploy: DeployTarget,
-  window: CompareWindow,
+  sides: Sides,
   routes?: Filter,
 ): Promise<RouteImpact[]> {
-  const sides = sidesOf(deploy, window)
   const [before, after] = await Promise.all([
     samplesOf(clickhouse, projectId, deploy, sides.before, routes),
     samplesOf(clickhouse, projectId, deploy, sides.after, routes),
@@ -164,10 +172,148 @@ async function compareWithin(
       baseline: baseline ?? EMPTY_SAMPLE,
       firstAt: sample.firstAt,
       lastAt: sample.lastAt,
-      window,
+      sides,
     }
   })
 }
+
+/** Enough to see a change within seconds in a short period, without reading every request of a busy route */
+const SLICES = 500
+
+/** Requests of each route in short slices of a period, oldest first */
+async function slicesOf(
+  clickhouse: ClickHouse,
+  projectId: string,
+  deploy: DeployTarget,
+  side: Side,
+  routes: string[],
+) {
+  const sliceMs = Math.ceil((side.to - side.from) / SLICES)
+  const rows = await entriesThrough(clickhouse, projectId, deploy, side)
+    .where('route_id', 'in', routes)
+    .select([
+      'route_id',
+      rawAs<number, 'slice'>(`intDiv(toUnixTimestamp64Milli(start_time), ${sliceMs})`, 'slice'),
+      epochMs('min(start_time)', 'at'),
+      count('total'),
+      count('failures', 'failed'),
+      count('successes', SUCCEEDED),
+      rawAs<number, 'log_sum'>(`sumIf(${LOG_DURATION}, ${SUCCEEDED})`, 'log_sum'),
+      rawAs<number, 'log_squares'>(`sumIf(pow(${LOG_DURATION}, 2), ${SUCCEEDED})`, 'log_squares'),
+    ])
+    .groupBy(['route_id', 'slice'])
+    .orderBy('slice')
+    .execute()
+  return Map.groupBy(rows, (row) => row.route_id)
+}
+type RouteSlice = NonNullable<ReturnType<Awaited<ReturnType<typeof slicesOf>>['get']>>[number]
+
+/** When the route changed in the way it got worse after the deploy, oldest first */
+function changesIn(slices: RouteSlice[], { latency, errors }: Comparison): AbruptChange[] {
+  const speeds = slices
+    .filter(({ successes }) => successes > 0)
+    .map(({ at, successes, log_sum, log_squares }) => ({
+      at,
+      count: successes,
+      sum: log_sum,
+      squares: log_squares,
+    }))
+  const failures = slices.map(({ at, total, failures }) => ({
+    at,
+    count: total,
+    sum: failures,
+    squares: failures,
+  }))
+  return [
+    ...(latency === 'slower' ? abruptChanges(speeds, MEANINGFUL_RATIO) : []),
+    ...(errors === 'more' ? abruptChanges(failures, MEANINGFUL_ERROR_RATE) : []),
+  ].sort((a, b) => a.at - b.at)
+}
+
+/** How the route was right before the deploy, without anything that happened earlier */
+function lastStretch(before: Side, slices: RouteSlice[], impact: RouteImpact): Side {
+  const requestsSince = (from: number) =>
+    slices.reduce((sum, { at, total }) => sum + (at >= from ? total : 0), 0)
+  // Too few requests right before the deploy cannot show how the route was
+  const change = changesIn(slices, impact).findLast(({ at }) => requestsSince(at) >= MIN_SAMPLES)
+  return change ? { ...before, from: change.at } : before
+}
+
+/**
+ * A deploy is only responsible for what changes at that moment. When the route also got worse at another moment,
+ * something else happened, such as an outage of an external service. So only the time right before the deploy is compared
+ * with the time right after it, up to that other moment.
+ */
+async function compareStretches(
+  clickhouse: ClickHouse,
+  projectId: string,
+  deploy: DeployTarget,
+  { deployedAt, start }: CompareWindow,
+  impacts: RouteImpact[],
+): Promise<RouteImpact[]> {
+  const routes = impacts.map(({ routeId }) => routeId)
+  const { before, after } = impacts[0]!.sides
+  const [slicesBefore, slicesAfter] = await Promise.all([
+    slicesOf(clickhouse, projectId, deploy, before, routes),
+    // Requests during the warm-up can also show that the new version was fine. Without a version, nothing shows which one ran.
+    slicesOf(
+      clickhouse,
+      projectId,
+      deploy,
+      { ...after, from: deployedAt, version: { is: 'in', values: [deploy.version] } },
+      routes,
+    ),
+  ])
+  const compareAgain = async (impact: RouteImpact, sides: Sides): Promise<RouteImpact> => {
+    const route = { is: 'in' as const, values: [impact.routeId] }
+    const [compared] = await compareSides(clickhouse, projectId, deploy, sides, route)
+    // Every request in this stretch may have come during the warm-up
+    return compared ?? { ...impact, ...compareSamples(impact.baseline, EMPTY_SAMPLE), sides }
+  }
+  return Promise.all(
+    impacts.map(async (impact) => {
+      const { routeId } = impact
+      const changes = changesIn(slicesAfter.get(routeId) ?? [], impact).filter(({ at }) => at > start)
+      const turn = changes.findIndex((change) => change.after > change.before)
+      const from = lastStretch(before, slicesBefore.get(routeId) ?? [], impact)
+      const until = changes[turn]?.at
+      if (until === undefined && from === before) return impact
+
+      if (until === undefined) return compareAgain(impact, { before: from, after })
+      const first = { ...after, to: until }
+      const rest = { ...after, from: until, to: changes[turn + 1]?.at ?? after.to }
+      const [compared, later] = await Promise.all([
+        compareAgain(impact, { before: from, after: first }),
+        compareAgain(impact, { before: first, after: rest }),
+      ])
+      return { ...compared, later }
+    }),
+  )
+}
+
+const gotWorse = ({ latency, errors }: Comparison) => latency === 'slower' || errors === 'more'
+
+async function compareWithin(
+  clickhouse: ClickHouse,
+  projectId: string,
+  deploy: DeployTarget,
+  window: CompareWindow,
+  routes?: Filter,
+): Promise<RouteImpact[]> {
+  const impacts = await compareSides(clickhouse, projectId, deploy, sidesOf(deploy, window), routes)
+  const worse = impacts.filter(gotWorse)
+  if (worse.length === 0) return impacts
+  return [
+    ...impacts.filter((impact) => !gotWorse(impact)),
+    ...(await compareStretches(clickhouse, projectId, deploy, window, worse)),
+  ]
+}
+
+const withoutSpeed = (impact: RouteImpact): RouteImpact => ({
+  ...impact,
+  latency: 'same',
+  later: impact.later && withoutSpeed(impact.later),
+})
 
 type CompareOptions = {
   /** Times of every nearby deploy in the project */
@@ -194,7 +340,8 @@ export async function compareDeploy(
   const isHealthCheck = new Set(healthChecks.map(({ id }) => id))
   return impacts.flatMap((impact) => {
     if (!isHealthCheck.has(impact.routeId)) return [impact]
-    return impact.errors === 'more' ? [{ ...impact, latency: 'same' as const }] : []
+    const failing = withoutSpeed(impact)
+    return failing.errors === 'more' || failing.later?.errors === 'more' ? [failing] : []
   })
 }
 

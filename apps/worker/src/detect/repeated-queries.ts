@@ -1,7 +1,7 @@
 import { count, epochMs, instant, isCounted, quantile, rawAs } from '@vitthas/clickhouse'
-import { REPEATED_QUERY_MIN } from '@vitthas/contracts'
+import { type Deploy, REPEATED_QUERY_MIN } from '@vitthas/contracts'
 import { routeLabel, shortHash } from '@vitthas/core'
-import { suspectDeployOf } from '../suspect-deploy'
+import { requestsOn, type Shares, suspectDeployOf } from '../suspect-deploy'
 import { STATEMENT } from './culprit'
 import { type DetectContext, type Finding, numbered, type Window } from './finding'
 
@@ -78,6 +78,8 @@ function selectRepeats({ clickhouse: { query }, project }: DetectContext, { from
   )
 }
 
+type Repeats = Awaited<ReturnType<ReturnType<typeof selectRepeats>['execute']>>[number]
+
 /** The step that repeats the query, and the first request of the route that we have details for */
 async function callerOf(
   { clickhouse: { query }, project }: DetectContext,
@@ -106,6 +108,28 @@ async function callerOf(
   return { caller, observedSince: observed?.since ?? to }
 }
 
+/** How many kept requests of the route repeated the query on the new version, before it was first seen and from then on */
+async function sharesOf(
+  { clickhouse, project }: DetectContext,
+  { to }: Window,
+  { route_id, traces, first_ms }: Repeats,
+  deploy: Deploy,
+): Promise<Shares> {
+  const startedAt = 'toUnixTimestamp64Milli(start_time)'
+  const [kept] = await requestsOn(clickhouse, project.id, deploy)
+    .where('route_id', 'eq', route_id)
+    .where('sampled', 'eq', true)
+    .where('start_time', 'lt', instant(to))
+    .select([count('at_first', `${startedAt} < ${first_ms}`), count('since', `${startedAt} >= ${first_ms}`)])
+    .execute()
+  const { at_first, since } = kept!
+  return {
+    atFirst: { count: at_first, failures: 0 },
+    // Another version may run at the same time and repeat the query too
+    since: { count: since, failures: Math.min(traces, since) },
+  }
+}
+
 /** Routes that send the same query many times in one request, which should be a single query */
 export async function detectRepeatedQueries(context: DetectContext, window: Window): Promise<Finding[]> {
   const rows = await selectRepeats(context, window).execute()
@@ -118,9 +142,10 @@ export async function detectRepeatedQueries(context: DetectContext, window: Wind
         traceId,
         spanId,
       })
-      const suspect = suspectDeployOf(
+      const suspect = await suspectDeployOf(
         { at: row.first_ms, version, absentSince: observedSince },
         context.deploys.filter((d) => d.service === row.service && d.environment === environment),
+        (deploy) => sharesOf(context, window, row, deploy),
       )
       return {
         kind: 'repeated_query' as const,

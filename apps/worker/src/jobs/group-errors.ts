@@ -5,7 +5,7 @@ import { eq, min } from 'drizzle-orm'
 import { framesInApp } from '../detect/finding'
 import { type FoundIssue, saveIssues } from '../issues'
 import type { Job, JobContext } from '../job'
-import { suspectDeployOf } from '../suspect-deploy'
+import { cameLater, requestsOn, type Shares, suspectDeployOf } from '../suspect-deploy'
 import { detectDeployments } from './detect-deployments'
 
 const { deployment, issue, project } = schema
@@ -29,6 +29,7 @@ const savedIssues = (postgres: JobContext['postgres']) =>
       lastSeenAt: issue.lastSeenAt,
       resolvedAt: issue.resolvedAt,
       reopenedAt: issue.reopenedAt,
+      suspectDeploymentId: issue.suspectDeploymentId,
     })
     .from(issue)
     .where(eq(issue.kind, 'error'))
@@ -69,8 +70,34 @@ async function latestStacks({ query }: JobContext['clickhouse'], groups: ErrorGr
   return stacks
 }
 
+/** How often this error happened on the new version. `at` is when it started or came back. */
+async function sharesOf(
+  clickhouse: JobContext['clickhouse'],
+  { project_id, fingerprint }: ErrorGroup,
+  at: number,
+  deploy: Deploy,
+): Promise<Shares> {
+  const failed = clickhouse.query
+    .table('exceptions')
+    .select(['trace_id', 'route_id'])
+    .where('project_id', 'eq', project_id)
+    .where('fingerprint', 'eq', fingerprint)
+    .where('time', 'gte', instant(at))
+  const hasError = 'trace_id IN (SELECT trace_id FROM failed)'
+  // An error is recorded when its request ends, which can be long after the request started
+  const isSince = `(${hasError} OR toUnixTimestamp64Milli(start_time) >= ${at})`
+  const [requests] = await requestsOn(clickhouse, project_id, deploy)
+    .withCTE('failed', failed)
+    // Other routes never get this far in the code, so they do not show that it was fine
+    .where((is) => is.raw('route_id IN (SELECT route_id FROM failed)'))
+    .select([count('at_first', `NOT ${isSince}`), count('since', isSince), count('failures', hasError)])
+    .execute()
+  const { at_first, since, failures } = requests!
+  return { atFirst: { count: at_first, failures: 0 }, since: { count: since, failures } }
+}
+
 /** Finds the suspect deploy of each group, reading the deploy history once per project */
-async function suspectFinder(postgres: JobContext['postgres'], projectIds: Set<string>) {
+async function suspectFinder({ postgres, clickhouse }: JobContext, projectIds: Set<string>) {
   const [versions, ...deploys] = await Promise.all([
     postgres
       .select({
@@ -88,21 +115,29 @@ async function suspectFinder(postgres: JobContext['postgres'], projectIds: Set<s
     versions.map((row) => [keyOf(row.projectId, row.service, row.environment), row.since?.getTime()]),
   )
 
-  return (group: ErrorGroup, saved: SavedIssue | undefined): Deploy | null => {
-    // Already decided when it came back
-    if (saved?.status !== 'resolved' && saved?.reopenedAt) return null
+  return async (group: ErrorGroup, saved: SavedIssue | undefined): Promise<Deploy | null> => {
+    const deploys = deploysOf.get(group.project_id) ?? []
+    const resolvedAt = saved?.resolvedAt?.getTime()
+    const isBack = resolvedAt !== undefined && group.last_seen > resolvedAt
+    if (!isBack && saved?.reopenedAt) {
+      // The deploy that brought it back was named at that moment. Later requests can only show that it was fine at first.
+      const deploy = deploys.find(({ id }) => id === saved.suspectDeploymentId)
+      const at = saved.reopenedAt.getTime()
+      return deploy && !cameLater(await sharesOf(clickhouse, group, at, deploy)) ? deploy : null
+    }
     const { service } = group.latest_occurrence
-    const [occurrence, at] = saved?.resolvedAt
-      ? [group.latest_occurrence, group.last_seen]
-      : [group.first_occurrence, group.first_seen]
-    const absentSince =
-      saved?.resolvedAt?.getTime() ??
-      watchedSince.get(keyOf(group.project_id, service, occurrence.environment)) ??
-      at
-    const candidates = (deploysOf.get(group.project_id) ?? []).filter(
-      (deploy) => deploy.service === service && deploy.environment === occurrence.environment,
+    const { environment, service_version: version } = isBack
+      ? group.latest_occurrence
+      : group.first_occurrence
+    const at = isBack ? group.last_seen : group.first_seen
+    const absentSince = isBack
+      ? resolvedAt
+      : (watchedSince.get(keyOf(group.project_id, service, environment)) ?? at)
+    return suspectDeployOf(
+      { at, version, absentSince },
+      deploys.filter((deploy) => deploy.service === service && deploy.environment === environment),
+      (deploy) => sharesOf(clickhouse, group, at, deploy),
     )
-    return suspectDeployOf({ at, version: occurrence.service_version, absentSince }, candidates)
   }
 }
 
@@ -168,18 +203,20 @@ export const groupErrors: Job = {
     const [totals, stacks, suspectOf] = await Promise.all([
       recentCounts(clickhouse),
       latestStacks(clickhouse, news),
-      suspectFinder(postgres, new Set(news.map((group) => group.project_id))),
+      suspectFinder(context, new Set(news.map((group) => group.project_id))),
     ])
     await saveIssues(
       postgres,
-      news.map((group) => {
-        const key = keyOf(group.project_id, group.fingerprint)
-        return issueOf(group, {
-          total: totals.get(key) ?? 0,
-          stack: stacks.get(key) ?? [],
-          suspect: suspectOf(group, savedOf.get(key)),
-        })
-      }),
+      await Promise.all(
+        news.map(async (group) => {
+          const key = keyOf(group.project_id, group.fingerprint)
+          return issueOf(group, {
+            total: totals.get(key) ?? 0,
+            stack: stacks.get(key) ?? [],
+            suspect: await suspectOf(group, savedOf.get(key)),
+          })
+        }),
+      ),
     )
   },
 }
