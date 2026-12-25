@@ -1,11 +1,9 @@
 import type { Layer } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { ChevronRight, CircleAlert } from 'lucide-react'
-import { m } from 'motion/react'
 import { LayerIcon } from '~/components/layers'
 import { ms } from '~/lib/format'
 import { LAYERS } from '~/lib/layers'
-import type { Domain } from '~/lib/scale'
 import type { Row } from '~/lib/span-tree'
 
 /** On narrow screens the name goes above the time bar, so both get the full width. */
@@ -18,20 +16,20 @@ export const spanOf = (row: Row) => (row.kind === 'span' ? row.span : row.spans[
 type WaterfallRowProps = {
   row: Row
   id: string
-  domain: Domain
+  /** The place among all rows, from 0. */
+  index: number
+  count: number
   plain: boolean
   open: boolean
   selected: boolean
   dimmed: boolean
   /** The service name, shown only on the first row of each service. */
   service?: string
-  onToggle: () => void
-  onSelect: () => void
-  onZoom: () => void
 }
 
+/** Knows nothing about the zoom or the handlers, so moving through a long trace leaves most rows alone. */
 export function WaterfallRow(props: WaterfallRowProps) {
-  const { row, id, domain, plain, open, selected, dimmed, service, onToggle, onSelect, onZoom } = props
+  const { row, id, index, count, plain, open, selected, dimmed, service } = props
   const span = spanOf(row)
   const repeat = row.kind === 'repeat'
   const expandable = repeat || row.hasChildren
@@ -49,23 +47,23 @@ export function WaterfallRow(props: WaterfallRowProps) {
     .filter(Boolean)
     .join(' ')
   return (
-    <m.div
+    <div
       id={id}
       role="treeitem"
       aria-level={row.depth + 1}
       aria-expanded={expandable ? open : undefined}
       aria-selected={selected}
+      aria-posinset={index + 1}
+      aria-setsize={count}
       aria-label={label}
-      initial={{ height: 0, opacity: 0 }}
-      animate={{ height: 'auto', opacity: dimmed ? 0.3 : 1 }}
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: 0.32, ease: [0.25, 1, 0.5, 1] }}
-      onClick={(e) => ((e.target as Element).closest('[data-toggle]') ? onToggle() : onSelect())}
-      onDoubleClick={onZoom}
+      data-row={row.key}
+      style={{ transform: `translateY(calc(var(--row) * ${index}))` }}
       className={cn(
         ROW_GRID,
-        'cursor-pointer overflow-hidden rounded-md transition-colors outline-none select-none',
+        // Rows below a folded one slide to their new place, and new rows fade in
+        'absolute inset-x-0 top-0 h-(--row) cursor-pointer overflow-hidden rounded-md transition-[transform,opacity,background-color] duration-300 ease-out outline-none select-none motion-reduce:transition-none starting:opacity-0',
         selected ? 'bg-accent' : 'hover:bg-muted/70',
+        dimmed && 'opacity-30',
       )}
     >
       <div className="flex h-[34px] min-w-0 items-center pl-1 max-sm:h-7">
@@ -101,7 +99,6 @@ export function WaterfallRow(props: WaterfallRowProps) {
         <Bar
           layer={span.layer}
           plain={plain}
-          domain={domain}
           start={start}
           end={end}
           pieces={repeat ? row.spans : undefined}
@@ -111,14 +108,13 @@ export function WaterfallRow(props: WaterfallRowProps) {
         />
       </div>
       <span className="self-center pr-2 text-right text-[13px] tabular-nums">{ms(end - start)}</span>
-    </m.div>
+    </div>
   )
 }
 
 type BarProps = {
   layer: Layer
   plain: boolean
-  domain: Domain
   start: number
   end: number
   pieces?: { id: string; start: number; duration: number }[]
@@ -126,11 +122,13 @@ type BarProps = {
   threw: boolean
 }
 
-function Bar({ layer, plain, domain: [from, to], start, end, pieces, hollow, threw }: BarProps) {
-  const place = (a: number, b: number) => ({
-    left: `${((a - from) / (to - from)) * 100}%`,
-    width: `${((b - a) / (to - from)) * 100}%`,
-  })
+/** `--from` and `--span` are the visible part of the request, set once on the whole tree. */
+const place = (start: number, end: number) => ({
+  left: `calc((${start} - var(--from)) / var(--span) * 100%)`,
+  width: `calc(${end - start} / var(--span) * 100%)`,
+})
+
+function Bar({ layer, plain, start, end, pieces, hollow, threw }: BarProps) {
   const outline = threw ? '2px var(--critical)' : hollow && '1px var(--dot)'
   const style = {
     background: hollow ? 'var(--muted)' : plain ? 'var(--bar)' : LAYERS[layer].fill,
