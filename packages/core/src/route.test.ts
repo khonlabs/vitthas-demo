@@ -1,0 +1,23 @@
+import { expect, test } from 'bun:test'
+import { routeOf } from './route'
+import type { Span } from './span'
+
+const entry = (attributes: Record<string, string>) =>
+  ({ service: 'api', name: 'GET', layer: 'request', attributes }) as Span
+
+test('ใช้ http.route ที่เฟรมเวิร์กบอกก่อน', () =>
+  expect(
+    routeOf(entry({ 'http.request.method': 'get', 'http.route': '/users/:id', 'url.path': '/users/7' })),
+  ).toMatchObject({
+    method: 'GET',
+    path: '/users/:id',
+  }))
+
+test.each([
+  ['/users/42/orders', '/users/:id/orders'],
+  ['/files/0197b1a0-0000-7000-8000-000000000001?x=1', '/files/:id'],
+  ['/products/thai-silk-scarf', '/products/thai-silk-scarf'],
+  ['/', '/'],
+])('ไม่มี http.route จึงเดาจาก URL %s', (url, path) =>
+  expect(routeOf(entry({ 'http.method': 'GET', 'http.target': url })).path).toBe(path),
+)
