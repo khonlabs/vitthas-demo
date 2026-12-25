@@ -30,9 +30,9 @@ export function Origin({
               {deploy.service} {deploy.version}
             </TextLink>{' '}
             was deployed at {time(deploy.ts)}
-            {!reopenedAt && ', and never before that'}.
           </>
         )}
+        .
       </span>
     </p>
   )

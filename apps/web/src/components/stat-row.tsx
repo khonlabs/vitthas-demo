@@ -50,15 +50,10 @@ function Change({ now, before, upIsBad, format }: ChangeProps) {
   const notable = Math.abs(delta) > NOTABLE
   const Icon = delta >= 0 ? ArrowUp : ArrowDown
   return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px] text-muted-foreground tabular-nums">
+    <span className="mt-0.5 block text-[13px] text-muted-foreground tabular-nums">
       {notable ? (
-        <span
-          className={cn(
-            'inline-flex items-center gap-0.5 font-medium',
-            upIsBad && (delta > 0 ? 'text-critical-ink' : 'text-good-ink'),
-          )}
-        >
-          <Icon className="size-3.5" aria-hidden />
+        <span className={cn('font-medium', upIsBad && (delta > 0 ? 'text-critical-ink' : 'text-good-ink'))}>
+          <Icon className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />
           {delta > 0 ? 'Up from' : 'Down from'}
         </span>
       ) : (

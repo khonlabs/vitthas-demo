@@ -81,7 +81,9 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Writing hundreds of single traces at once makes ClickHouse drop connections, so tests write in batches with `storeTraces`
 - `intDiv` rounds negative values toward zero, so data from before the range lands in the first bucket. Use `slotOf` in `queries/window.ts`
 - `quantileTDigestResample` returns `null` for periods without data when read as JSON, which gives the trend of every route in one query
-- `docker/clickhouse.yaml` lowers memory use and turns off system logs to fit small machines
+- The `configs` section of `docker-compose.yml` lowers the memory use of ClickHouse and turns off its system logs, to fit a small machine
+- Compose does not recreate a container when only the `content` of a config changes. The ClickHouse config is therefore also a label of the service, because a changed label does recreate it
+- With both `build` and `image`, Compose pulls the image before it thinks of building. `docker-compose.override.yml` sets `pull_policy: build`, so a clone always runs its own code
 
 ## Browser
 

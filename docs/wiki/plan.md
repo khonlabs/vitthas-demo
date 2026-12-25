@@ -6,6 +6,7 @@
 | --- | --- |
 | Design documents, schemas, API contracts, CI, wiki | Done |
 | One-command install, first account, projects, API keys, waiting for the first trace | Done |
+| Install from one downloaded file, image for Intel and ARM, release workflow | Done, first release not published yet. See [Install and operate](operations.md) |
 | Receive OTLP, assemble traces, self time, fingerprints, write to ClickHouse | Done |
 | A. [Tail-based sampling and receiver resilience](sampling.md) | Done |
 | Overview (request count, latency, errors), requests, trace waterfall | Done |

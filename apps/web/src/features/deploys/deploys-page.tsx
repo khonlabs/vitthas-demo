@@ -51,7 +51,8 @@ function Entry({ detail }: { detail: DeployDetail }) {
         <p className="font-semibold">{time(d.ts)}</p>
         <p className="text-[13px] text-muted-foreground">
           {day(d.ts)}
-          <span className="sm:block"> {ago(d.ts)}</span>
+          <span className="sm:hidden">, </span>
+          <span className="sm:block">{ago(d.ts)}</span>
         </p>
       </div>
       <span

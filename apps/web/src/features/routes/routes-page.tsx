@@ -11,7 +11,7 @@ import { SearchInput } from '~/components/search-input'
 import { SortHeader } from '~/components/sort-header'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
-import { int, ms, percent } from '~/lib/format'
+import { count, int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import type { RoutesSearch } from '~/lib/search'
@@ -58,7 +58,7 @@ export function RoutesPage() {
         }
       />
       <p aria-live="polite" className="mb-2 text-[13px] text-muted-foreground tabular-nums">
-        {int(rows.length)} route
+        {count(rows.length, 'route')}
       </p>
       {rows.length === 0 ? (
         <EmptyState

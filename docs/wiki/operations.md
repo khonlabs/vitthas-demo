@@ -1,61 +1,92 @@
-# ติดตั้งและดูแลระบบ
+# Install and operate
+
+You need Docker Engine 25 and Docker Compose 2.24, or newer. Docker Desktop includes both. Intel and ARM machines both work.
 
 ```sh
+mkdir vitthas
+cd vitthas
+curl -fLO https://github.com/khonlabs/vitthas-demo/releases/latest/download/docker-compose.yml
 docker compose up -d
 ```
 
-เปิด `http://localhost:3000` แล้วสร้างบัญชีทันที คนแรกที่เปิดได้เป็นผู้ดูแลระบบ ดังนั้นอย่าเปิด port สู่อินเทอร์เน็ตก่อนทำขั้นนี้ ต้องใช้ Docker Engine 25 ขึ้นไป ตอนไม่มีโหลดทั้งระบบใช้หน่วยความจำราว 300 MB
+Open `http://localhost:3000` and create your account right away. The first person to open it becomes the administrator, so do not expose the port to the internet before this step. Without load, the whole system uses about 300 MB of memory.
 
-## ค่าที่ปรับได้
+In Windows PowerShell, write `curl.exe` instead of `curl`. You can also download the file in a browser.
 
-ไม่ต้องตั้งก็ใช้ได้ ถ้าต้องการให้เขียนในไฟล์ `.env` ข้าง `docker-compose.yml`
+That one file is the whole installation. It names the exact version of the image it needs, and Docker pulls that image from [GitHub Container Registry](https://github.com/khonlabs/vitthas-demo/pkgs/container/vitthas-demo). Inside a clone of the repository, `docker compose up -d` builds the source code instead. See [ADR 0019](decisions/0019-publish-one-compose-file.md).
 
-| ตัวแปร | ค่าเริ่มต้น | ใช้เมื่อ |
+## Settings
+
+Everything works without settings. To change one, put it in a `.env` file next to `docker-compose.yml`. Do not edit `docker-compose.yml` itself, because an update replaces it.
+
+| Variable | Default | Use it when |
 | --- | --- | --- |
-| `WEB_PORT` | `3000` | port ของหน้าเว็บชนกับโปรแกรมอื่น |
-| `INGEST_PORT` | `4318` | port ของตัวรับ OTLP ชนกับ Collector ที่มีอยู่ |
-| `PUBLIC_URL` | ไม่มี | อยู่หลัง HTTPS หรืออยากให้ข้อความแจ้งเตือนมีลิงก์ เช่น `https://vitthas.example.com` |
-| `PUBLIC_INGEST_URL` | ที่อยู่เดียวกับหน้าเว็บที่ `INGEST_PORT` | ตัวรับ OTLP ใช้โดเมนของตัวเอง ค่านี้แสดงในหน้าเชื่อมต่อ |
-| `INGEST_MEMORY_MB` | `256` | ข้อมูลที่ตัวรับถือไว้ได้ระหว่างรอ trace ให้ครบและรอฐานข้อมูล เพิ่มเพื่อทนฐานข้อมูลหยุดได้นานขึ้น |
-| `RETENTION_DAYS` | `30` | จำนวนวันที่เก็บคำขอ span และข้อผิดพลาด |
-| `METRIC_RETENTION_DAYS` | `90` | จำนวนวันที่เก็บสถิติรายนาที |
-| `VITTHAS_SECRET` | สุ่มเก็บใน volume `data` | ต้องการจัดการ secret เอง ยาวอย่างน้อย 32 ตัวอักษร เปลี่ยนแล้วทุกคนต้องเข้าสู่ระบบใหม่ ต้องตั้งค่าอีเมลกับ AI ใหม่ และลิงก์เชิญที่ยังไม่ใช้ต้องคัดลอกใหม่ |
+| `WEB_PORT` | `3000` | Another program uses the port of the web app |
+| `INGEST_PORT` | `4318` | An existing Collector uses the port of the OTLP receiver |
+| `PUBLIC_URL` | none | You run behind HTTPS, or want links in alert messages, such as `https://vitthas.example.com` |
+| `PUBLIC_INGEST_URL` | the address of the web app, at `INGEST_PORT` | The OTLP receiver has its own domain. The connect page shows this value |
+| `INGEST_MEMORY_MB` | `256` | You want to survive a longer database outage. This is how much data the receiver may hold while it waits for complete traces and for the database |
+| `RETENTION_DAYS` | `30` | You want to keep requests, spans and errors for a different number of days |
+| `METRIC_RETENTION_DAYS` | `90` | You want to keep per-minute statistics for a different number of days |
+| `VITTHAS_SECRET` | random, kept in the `data` volume | You manage secrets yourself. Use at least 32 characters. After a change, everyone signs in again, email and AI must be set up again, and unused invite links must be copied again |
 
-แก้แล้วรัน `docker compose up -d` อีกครั้ง
+Then run `docker compose up -d` again.
+
+## Update
+
+Run the same two commands again in the same folder.
+
+```sh
+curl -fLO https://github.com/khonlabs/vitthas-demo/releases/latest/download/docker-compose.yml
+docker compose up -d
+```
+
+- Accounts, projects, traces and the secret live in Docker volumes, so an update keeps them. `migrate` upgrades the databases before any other service starts.
+- [Releases](https://github.com/khonlabs/vitthas-demo/releases) lists every version and what changed. To install a specific one, download the file from that release. `docker compose images web` shows the version you run.
+- Migrations only go forward. [Back up](#back-up) first if you may want to return to the older version.
+
+### Start over
+
+An installation made before version 0.1.0 used PostgreSQL 18, and PostgreSQL 19 cannot open its data. Delete the old data, then start again. This removes every account, project and trace.
+
+```sh
+docker compose down --volumes
+docker compose up -d
+```
 
 ## AI
 
-ไม่ต้องตั้งก็ใช้ส่วนอื่นได้ครบ ถ้าต้องการให้ AI สรุปสาเหตุของปัญหา ผู้ดูแลระบบเปิด **ตั้งค่า > AI** เลือกผู้ให้บริการแล้ววาง API key ระบบลองเรียกจริงก่อนบันทึก ดูว่าส่งอะไรออกไปบ้างใน [คำอธิบายจาก AI](explanations.md#ข้อมูลที่ส่งออก)
+Everything else works without it. To let AI explain the cause of an issue, an owner of the organization opens **Settings > AI**, chooses a provider and pastes an API key. Each organization connects its own, and nothing about AI goes in `.env`. The system makes a real call before it saves. [AI explanations](explanations.md) lists what is sent out.
 
-- **Claude Opus 5.6** ซึ่งเป็นค่าเริ่มต้น ใช้ได้เฉพาะบัญชีที่ให้ Anthropic เก็บข้อมูล 30 วัน บัญชีที่ตั้งไม่ให้เก็บใช้ `claude-opus-5-5` แทน
-- **โมเดลที่รันเอง** เลือก "โมเดลที่รันเอง" ถ้า Ollama อยู่บนเครื่องเดียวกันใช้ที่อยู่ `http://host.docker.internal:11434/v1` บน Linux ต้องเปิด Ollama ด้วย `OLLAMA_HOST=0.0.0.0` และกัน port 11434 ไม่ให้เข้าถึงจากอินเทอร์เน็ต
-- ถอดการเชื่อมต่อแล้วคำอธิบายเดิมยังอ่านได้
+- **Claude Opus 5.6**, the default, works only for accounts that let Anthropic keep data for 30 days. Accounts with zero retention use `claude-opus-5-5` instead.
+- **A model you run yourself**: if Ollama runs on the same machine, use the address `http://host.docker.internal:11434/v1`. On Linux, start Ollama with `OLLAMA_HOST=0.0.0.0` and block port 11434 from the internet.
+- Existing explanations stay readable after you disconnect the provider.
 
 ## HTTPS
 
-วาง reverse proxy ไว้หน้า port 3000 และ 4318 คนละโดเมนหรือคนละ port ก็ได้ ส่ง header `Host` เดิมมาด้วย แล้วตั้ง `PUBLIC_URL` กับ `PUBLIC_INGEST_URL`
+Put a reverse proxy in front of ports 3000 and 4318, on two domains or on two ports. Pass the original `Host` header through, then set `PUBLIC_URL` and `PUBLIC_INGEST_URL`.
 
-## องค์กรและสมาชิก
+## Organizations and members
 
-เจ้าขององค์กรเพิ่มอีเมลที่ **ตั้งค่า > สมาชิก** แล้วคัดลอกลิงก์ไปส่งเอง ลิงก์ขึ้นต้นด้วยที่อยู่ที่เปิดหน้านั้นอยู่ จึงต้องเปิดด้วย IP หรือโดเมนที่เพื่อนเข้าถึงได้ ไม่ใช่ `localhost`
+The owner of an organization adds an email at **Settings > Members**, then copies the link and sends it to that person. The link starts with the address the owner has open, so open the page with an IP address or a domain the other person can reach, not `localhost`.
 
-ลืมรหัสผ่าน: ผู้ดูแลระบบสร้างลิงก์ตั้งใหม่ได้จากหน้าสมาชิก ถ้าผู้ดูแลระบบลืมเองให้รันบนเครื่องที่ติดตั้ง
+Forgotten password: the administrator creates a reset link on the members page. An administrator who forgot their own password runs this on the machine where the system is installed.
 
 ```sh
 docker compose exec web bun apps/web/dist/reset-password.js you@example.com
 ```
 
-## การแจ้งเตือน
+## Alerts
 
-webhook ใช้ได้ทันที วาง URL ของ Slack, Discord หรือ Google Chat ในกฎได้เลย ข้อความจะมีลิงก์กลับมาที่ระบบเมื่อตั้ง `PUBLIC_URL` แล้ว
+Webhooks work right away. Paste a Slack, Discord or Google Chat URL into a rule. Messages link back to the system once `PUBLIC_URL` is set.
 
-อีเมลต้องให้ผู้ดูแลระบบตั้งเซิร์ฟเวอร์ SMTP ที่หน้า **ตั้งค่า > อีเมล** ก่อน
+For email, the administrator first sets up an SMTP server at **Settings > Email**.
 
-- port 465 เข้ารหัสตั้งแต่เริ่มต่อ port อื่นเปลี่ยนเป็นเข้ารหัสหลังต่อแล้ว (STARTTLS) ใช้ 587 กับผู้ให้บริการส่วนใหญ่
-- Gmail ต้องเปิดการยืนยันสองขั้นแล้วสร้างรหัสผ่านสำหรับแอป
-- ผู้ให้บริการ cloud หลายรายปิด port 25 ขาออก
+- Port 465 encrypts from the start. Other ports switch to encryption after connecting (STARTTLS). Most providers use 587.
+- Gmail needs two-step verification and an app password.
+- Many cloud providers block outgoing port 25.
 
-webhook ที่เขียนรับเอง
+A webhook receiver of your own gets this request.
 
 ```http
 POST /hook
@@ -63,45 +94,38 @@ content-type: application/json
 webhook-id: 01a2ae5b-ad4d-71a5-b06e-6f2da6919a08
 
 {
-  "text": "หน้าสินค้าช้า: p95 เกิน 300 ms\n...",
+  "text": "Slow product page: p95 above 300 ms\n...",
   "url": "https://vitthas.example.com/routes?project=shop&sort=p95",
   "event": "firing",
   "test": false,
   "project": { "slug": "shop", "name": "Shop" },
-  "rule": { "name": "หน้าสินค้าช้า", "metric": "p95", "routeId": null, "route": null, "threshold": 300, "windowMinutes": 15 },
+  "rule": { "name": "Slow product page", "metric": "p95", "routeId": null, "route": null, "threshold": 300, "windowMinutes": 15 },
   "incident": { "start": 1798221480000, "end": null, "peak": 605 },
   "deploys": [{ "service": "orders-api", "version": "v2.14.0", "ts": 1798221000000 }],
   "errors": []
 }
 ```
 
-ตอบ 2xx ภายใน 15 วินาที ถ้าไม่ได้ระบบจะส่งซ้ำด้วย `webhook-id` เดิม จำรหัสที่ทำไปแล้วไว้เพื่อไม่ทำซ้ำ `event` เป็น `recovered` เมื่อกลับมาปกติ และ `test` เป็น `true` เมื่อมาจากปุ่มส่งทดสอบ
+Answer with a 2xx status within 15 seconds. Otherwise the system sends it again with the same `webhook-id`, so remember the ids you have handled. `event` is `recovered` when the value is back to normal, and `test` is `true` when the request comes from the test button.
 
-## อัปเดต
+## Back up
 
-```sh
-git pull
-docker compose up -d --build
-```
-
-`migrate` ปรับฐานข้อมูลก่อนบริการอื่นเริ่มเสมอ
-
-## สำรองข้อมูล
-
-การตั้งค่าและบัญชีอยู่ใน PostgreSQL สำรองระหว่างเปิดใช้งานได้
+Settings and accounts live in PostgreSQL. You can back it up while the system runs.
 
 ```sh
 docker compose exec -T postgres pg_dump -U vitthas vitthas > vitthas.sql
+docker compose exec -T web cat /data/secret > vitthas.secret
 ```
 
-สำรอง volume `vitthas_data` ด้วยถ้าไม่ได้ตั้ง `VITTHAS_SECRET` เอง เพราะค่าลับในฐานข้อมูลเข้ารหัสด้วย secret นั้น telemetry อยู่ใน volume `vitthas_clickhouse`
+The second file is the secret that encrypts passwords and API keys inside the database. Skip it if you set `VITTHAS_SECRET` yourself. To restore on another machine, put its content in `.env` as `VITTHAS_SECRET`. Telemetry lives in the `vitthas_clickhouse` volume.
 
-## ตรวจเมื่อมีปัญหา
+## Troubleshooting
 
-- `docker compose ps -a` ดูว่าบริการไหนไม่ปกติ `migrate` ต้องจบด้วย `Exited (0)`
-- `docker compose logs web ingest worker` log เป็น JSON บรรทัดละเหตุการณ์
-- การแจ้งเตือนไม่มา: หน้าการแจ้งเตือนบอกสาเหตุที่ส่งไม่ถึงใต้ปลายทางของกฎ ถ้าขึ้นว่ายังประเมินไม่ได้แปลว่าคำขอในช่วงนั้นน้อยเกินไป ปลายทางหรือเซิร์ฟเวอร์อีเมลที่อยู่บนเครื่องเดียวกันต้องใช้ `host.docker.internal` แทน `localhost`
-- `ingest` เตือนว่าเขียน ClickHouse ไม่ได้: ข้อมูลยังอยู่ในหน่วยความจำและจะเขียนเองเมื่อ ClickHouse กลับมา อย่า restart `ingest` ระหว่างนั้น
-- `ingest` เตือนว่าข้อมูลค้างเต็ม: ClickHouse หยุดนานหรือเขียนไม่ทัน แอปจะได้ 503 แล้วลองส่งใหม่เอง ถ้าเกิดบ่อยตอนฐานข้อมูลปกติให้เพิ่ม `INGEST_MEMORY_MB`
-- คำอธิบายจาก AI ค้างที่กำลังอ่านหลักฐาน: ดู `docker compose logs worker` โมเดลที่รันบน CPU ใช้เวลาหลายนาทีต่อเรื่อง และหมดเวลาที่ 10 นาที
-- แอปส่งแล้วไม่เห็นข้อมูล: `ingest` ตอบ 401 คือ API key ผิดหรือถูกยกเลิก และถ้าแอปรันใน Docker ต้องใช้ `host.docker.internal` แทน `localhost`
+- `docker compose ps -a` shows which service has a problem. `migrate` must end with `Exited (0)`.
+- `docker compose logs web ingest worker` prints one JSON object per event.
+- The image cannot be pulled: a company network may block `ghcr.io`. The databases come from Docker Hub, so `docker.io` must be reachable too.
+- An alert does not arrive: the alerts page shows the reason under the target of the rule. If it says the rule cannot be evaluated yet, there were too few requests in that window. A target or mail server on the same machine needs `host.docker.internal` instead of `localhost`.
+- `ingest` warns that it cannot write to ClickHouse: the data is still in memory and will be written when ClickHouse returns. Do not restart `ingest` in the meantime.
+- `ingest` warns that it is full: ClickHouse was down for long or cannot keep up. Apps get a 503 and retry by themselves. If this happens often while the database is healthy, raise `INGEST_MEMORY_MB`.
+- An AI explanation stays at reading the evidence: check `docker compose logs worker`. A model on a CPU takes minutes per issue, and the limit is 10 minutes.
+- The app sends traces but nothing appears: a 401 from `ingest` means the API key is wrong or revoked. An app that runs in Docker needs `host.docker.internal` instead of `localhost`.

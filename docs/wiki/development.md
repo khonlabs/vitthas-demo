@@ -10,7 +10,7 @@ bun run seed    # in another terminal, after creating the first account: 3 sampl
 
 `bun run seed --live` keeps sending data, for pages that need to show data coming in. The simulated data has problems on purpose, such as an N+1 after a deploy and a new error. See `packages/simulator/src/scenarios`.
 
-The databases of `bun run dev` are called `vitthas-dev`, apart from a system installed with `docker-compose.yml`. Start over with `docker compose -f compose.dev.yml down --volumes`.
+The databases of `bun run dev` are called `vitthas-dev`, apart from a system installed with `docker-compose.yml`. Start over with `docker compose -p vitthas-dev down --volumes`.
 
 ## Tests
 
@@ -30,3 +30,16 @@ The databases of `bun run dev` are called `vitthas-dev`, apart from a system ins
 - PostgreSQL: edit `packages/postgres/src/schema`, then `bun run db:generate`. If it asks whether something was renamed or created and there is no prompt to answer, see [stack notes](stack-notes.md)
 - ClickHouse: add the next SQL file in `packages/clickhouse/migrations`, then `bun run migrate` and `bun run ch:generate`
 - Update the [ER diagram](../design/er-diagram.md) to match, then run `bun run docs:check`
+
+## Release a version
+
+Publishing is public and cannot be taken back, so ask the owner of the project first. Then push a tag on `main`.
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` repeats the CI checks, publishes the image to `ghcr.io` and creates the release with its `docker-compose.yml`. A tag with a suffix, such as `v0.2.0-rc.1`, becomes a pre-release and does not reach people who install the latest version. The reasons are in [ADR 0019](decisions/0019-publish-one-compose-file.md).
+
+If the last job cannot pull the image, the package is still private. An owner of the organization makes it public in the package settings on GitHub, then re-runs that job.

@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { RouteCompare } from '@vitthas/contracts'
 import { cn } from 'cn'
-import { ArrowRight } from 'lucide-react'
 import { m } from 'motion/react'
 import { RouteName } from '~/components/badges'
 import { ChangeBadge } from '~/components/route-change'
@@ -57,8 +56,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
             <div className="flex flex-col items-end text-right">
               <ChangeBadge route={r} />
               <span className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
-                failed {percent(r.before.errorRate)} <ArrowRight className="inline size-3" aria-label="to" />{' '}
-                {percent(r.after.errorRate)}
+                Failed {percent(r.before.errorRate)}, now {percent(r.after.errorRate)}
               </span>
             </div>
           </li>
