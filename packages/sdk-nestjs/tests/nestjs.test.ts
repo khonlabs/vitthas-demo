@@ -116,6 +116,11 @@ describe.each([
     },
   )
 
+  test.concurrent('a method that a constructor listens with can be taken off again later', async () => {
+    const response = await fetch(`${app.url}/cart/listeners`)
+    expect(await response.json()).toEqual({ left: 0 })
+  })
+
   test.concurrent('every run of a scheduled job is its own trace', async () => {
     const [job] = await app.collector.waitFor((spans) => spans.filter((span) => span.layer === 'job'))
     expect(job).toMatchObject({

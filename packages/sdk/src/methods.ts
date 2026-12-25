@@ -5,10 +5,11 @@ export type AnyFunction = (...args: any[]) => any
 
 const wrapped = new WeakSet<object>()
 
-/** `call` runs the original function with the original arguments, or with new ones passed to it */
+/** `call` runs the original function with the original arguments, or with new ones passed to it. `self` is its `this`. */
 export type Around<F extends AnyFunction> = (
   call: (args?: Parameters<F>) => ReturnType<F>,
   args: Parameters<F>,
+  self: unknown,
 ) => ReturnType<F>
 
 /**
@@ -19,7 +20,11 @@ export function wrapFunction<F extends AnyFunction>(original: F, around: Around<
   if (wrapped.has(original)) return original
   const wrapper = new Proxy(original, {
     apply: (fn, self, args) =>
-      around((replaced = args as Parameters<F>) => Reflect.apply(fn, self, replaced), args as Parameters<F>),
+      around(
+        (replaced = args as Parameters<F>) => Reflect.apply(fn, self, replaced),
+        args as Parameters<F>,
+        self,
+      ),
     get: (fn, key) => (key === 'toString' ? () => fn.toString() : Reflect.get(fn, key)),
   })
   wrapped.add(wrapper)

@@ -1,4 +1,5 @@
 import 'reflect-metadata'
+import { EventEmitter } from 'node:events'
 import type { ServerResponse } from 'node:http'
 import {
   type CallHandler,
@@ -73,6 +74,22 @@ class CartService {
   async load() {
     await wait(2)
     return { items: 1 }
+  }
+}
+
+@Injectable()
+class StockService {
+  private readonly sales = new EventEmitter()
+
+  constructor() {
+    this.sales.on('sale', this.count)
+  }
+
+  count() {}
+
+  close() {
+    this.sales.off('sale', this.count)
+    return this.sales.listenerCount('sale')
   }
 }
 
@@ -163,7 +180,15 @@ class OrdersController {
 
 @Controller('cart')
 class CartController {
-  constructor(@Inject(CartService) private readonly cart: CartService) {}
+  constructor(
+    @Inject(CartService) private readonly cart: CartService,
+    @Inject(StockService) private readonly stock: StockService,
+  ) {}
+
+  @Get('listeners')
+  listeners() {
+    return { left: this.stock.close() }
+  }
 
   @Get()
   @UseGuards(guardWithoutClass)
@@ -179,6 +204,7 @@ class CartController {
     BankClient,
     OrdersService,
     CartService,
+    StockService,
     CleanupService,
     { provide: APP_INTERCEPTOR, useClass: TimingInterceptor },
   ],
