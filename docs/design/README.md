@@ -7,7 +7,7 @@
 | [กระบวนการและ use case](./process-and-use-cases.md) | Business process, use case, ผู้ใช้แต่ละบทบาท |
 | [สถาปัตยกรรม](./architecture.md) | Deployment, component, เส้นทางของข้อมูล |
 | [Class diagram](./classes.md) | โดเมนหลัก, adapter, pipeline, ตัวตรวจจับ |
-| [Sequence diagram](./sequences.md) | ติดตั้งครั้งแรก, รับ trace, จัดกลุ่มข้อผิดพลาด, ตรวจจับและอธิบายปัญหา, แจ้งเตือน |
+| [Sequence diagram](./sequences.md) | ติดตั้งครั้งแรก, เชิญเพื่อนเข้าองค์กร, รับ trace, จัดกลุ่มข้อผิดพลาด, ตรวจจับและอธิบายปัญหา, แจ้งเตือน |
 | [ER Diagram](./er-diagram.md) | ตารางใน PostgreSQL และ ClickHouse |
 
 ## นำเข้า StarUML

@@ -1,8 +1,14 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test'
 import type { AlertWebhook } from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTraces } from '@vitthas/testing'
+import {
+  createTestDatabases,
+  createTestProject,
+  exceptionIn,
+  requestSpan,
+  storeTraces,
+} from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import type { JobContext } from '../job'
 import { deliverNotifications } from './deliver-notifications'
@@ -40,7 +46,7 @@ beforeAll(async () => {
   context = { ...db, log: createLogger('test'), publicUrl: 'https://vitthas.example.com' }
 })
 beforeEach(async () => {
-  project = (await createProject(db.postgres, { name: 'Shop' })).project
+  project = (await createTestProject(db.postgres, 'Shop')).project
   received = []
   reply = () => new Response('ok')
 })

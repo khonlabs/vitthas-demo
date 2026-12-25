@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { SCENARIOS, type Scenario, simulate } from '@vitthas/simulator'
-import { createTestDatabases, startIngest } from '@vitthas/testing'
+import { createTestDatabases, createTestProject, startIngest } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { findIssues } from '../jobs/detect-issues'
 import type { Finding } from './finding'
@@ -29,7 +29,7 @@ beforeAll(async () => {
   await Promise.all(
     CASES.map(async (testCase) => {
       const { scenario, percent } = testCase
-      const { project, apiKey } = await createProject(db.postgres, { name: scenario.name })
+      const { project, apiKey } = await createTestProject(db.postgres, scenario.name)
       testCase.projectId = project.id
       await db.postgres
         .update(schema.samplingPolicy)

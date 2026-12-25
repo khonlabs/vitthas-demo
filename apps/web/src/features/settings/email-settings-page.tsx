@@ -16,7 +16,7 @@ export function EmailSettingsPage() {
   const { saved } = useSuspenseQuery(queries.emailSettings()).data
   return (
     <>
-      <PageHeader title="อีเมล" note="เซิร์ฟเวอร์ที่ใช้ส่งการแจ้งเตือนทางอีเมล ใช้ร่วมกันทุกโปรเจกต์" />
+      <PageHeader title="อีเมล" note="เซิร์ฟเวอร์ที่ใช้ส่งการแจ้งเตือนทางอีเมล ใช้ร่วมกันทุกองค์กรในระบบนี้" />
       <div className="space-y-14">
         <SmtpForm saved={saved} />
         {saved && <TurnOffEmail />}
@@ -137,7 +137,7 @@ function TurnOffEmail() {
         size="lg"
         disabled={remove.isPending}
         title="เลิกใช้อีเมลหรือไม่"
-        description="กฎที่ส่งทางอีเมลของทุกโปรเจกต์จะส่งไม่ถึงจนกว่าจะตั้งค่าใหม่"
+        description="กฎที่ส่งทางอีเมลของทุกองค์กรจะส่งไม่ถึงจนกว่าจะตั้งค่าใหม่"
         action="เลิกใช้อีเมล"
         onConfirm={() => remove.mutate()}
       >

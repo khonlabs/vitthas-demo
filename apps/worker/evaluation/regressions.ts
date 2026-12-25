@@ -7,9 +7,9 @@
 import { compareDeploy, sampleRoutes, sidesOf } from '@vitthas/clickhouse'
 import type { Deploy } from '@vitthas/contracts'
 import { COMPARE_MS, type CompareWindow, routeLabel, type Sample } from '@vitthas/core'
-import { createProject, listDeployments } from '@vitthas/postgres'
+import { listDeployments } from '@vitthas/postgres'
 import { SCENARIOS, type Scenario, simulate } from '@vitthas/simulator'
-import { createTestDatabases, startIngest } from '@vitthas/testing'
+import { createTestDatabases, createTestProject, startIngest } from '@vitthas/testing'
 import { findIssues } from '../src/jobs/detect-issues'
 
 const DAYS = 10
@@ -30,7 +30,7 @@ async function simulateDays() {
   for (let day = 1; day <= DAYS; day++)
     await Promise.all(
       SCENARIOS.map(async (scenario) => {
-        const { project, apiKey } = await createProject(db.postgres, { name: `${scenario.name} ${day}` })
+        const { project, apiKey } = await createTestProject(db.postgres, `${scenario.name} ${day}`)
         const seed = scenario.seed + day
         await simulate({ scenario, endpoint, apiKey: apiKey.secret, seed, now: NOW })
         runs.push({ scenario, projectId: project.id })

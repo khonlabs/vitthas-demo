@@ -7,7 +7,7 @@ import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { SidebarTrigger } from '~/components/ui/sidebar'
-import { useProject, useScope, useSetScope } from '~/lib/scope'
+import { useProject, useProjectIfAny, useScope, useSetScope } from '~/lib/scope'
 import type { Scope } from '~/lib/search'
 import { useUi } from '~/stores/ui'
 
@@ -28,7 +28,7 @@ export function Topbar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen)
   const declared = useMatches({ select: (matches) => matches.at(-1)?.staticData.scope })
   // ยังไม่มีข้อมูลก็ไม่มีอะไรให้กรอง
-  const controls = useProject().services.length > 0 ? declared : undefined
+  const controls = useProjectIfAny()?.services.length ? declared : undefined
   const scope = useScope()
   const setScope = useSetScope()
   return (

@@ -1,12 +1,12 @@
-import { keepPreviousData, type Query, queryOptions, skipToken } from '@tanstack/react-query'
+import { type Query, queryOptions, skipToken } from '@tanstack/react-query'
 import type { AlertCondition, Range, RequestFilter, SamplingPolicy } from '@vitthas/contracts'
 import { type RequestsSearch, RequestsSearchSchema, type Scope } from '~/lib/search'
 import { api } from './api'
 
-/** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง แต่ไม่ข้ามไปใช้ของโปรเจกต์อื่น */
-const keepWithin = (project: string) => ({
+/** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง แต่ไม่ข้ามไปใช้ของโปรเจกต์หรือองค์กรอื่น */
+const keepWithin = (owner: string) => ({
   placeholderData: <T>(previous: T | undefined, query: Query<T> | undefined) =>
-    query?.queryKey[1] === project ? previous : undefined,
+    query?.queryKey[1] === owner ? previous : undefined,
 })
 
 /** เหลือเฉพาะที่มีค่า ตัวกรองเดียวกันจึงได้ key เดียวกันเสมอ */
@@ -15,22 +15,33 @@ const filterOf = ({ q, status, route }: RequestFilter): RequestFilter => ({ q, s
 /** เท่ากับรอบที่ worker ประเมินกฎ */
 const ALERTS_REFRESH_MS = 30_000
 
-/** key เป็น [ชนิด, โปรเจกต์, ...] จึง invalidate ทั้งกลุ่มหรือเฉพาะโปรเจกต์ได้ */
+/** key เป็น [ชนิด, โปรเจกต์หรือองค์กร, ...] จึง invalidate ทั้งกลุ่มหรือเฉพาะโปรเจกต์ได้ */
 export const queries = {
   /** เปลี่ยนเมื่อเข้าหรือออกจากระบบเท่านั้น ซึ่งโหลดใหม่ทั้งหน้าอยู่แล้ว */
   session: () =>
     queryOptions({ queryKey: ['session'], queryFn: api.session, staleTime: Number.POSITIVE_INFINITY }),
+  invitation: (token: string) =>
+    queryOptions({ queryKey: ['invitation', token], queryFn: () => api.invitation(token) }),
+  passwordReset: (token: string) =>
+    queryOptions({ queryKey: ['password-reset', token], queryFn: () => api.passwordReset(token) }),
+
+  organizations: () => queryOptions({ queryKey: ['organizations'], queryFn: api.organizations }),
+  members: (organization: string) =>
+    queryOptions({ queryKey: ['members', organization], queryFn: () => api.members(organization) }),
+  invitations: (organization: string) =>
+    queryOptions({ queryKey: ['invitations', organization], queryFn: () => api.invitations(organization) }),
+  projectSummaries: (organization: string, range: Range) =>
+    queryOptions({
+      queryKey: ['project-summaries', organization, range],
+      queryFn: () => api.projectSummaries(organization, range),
+      ...keepWithin(organization),
+    }),
+
   projects: () => queryOptions({ queryKey: ['projects'], queryFn: api.projects }),
   activity: (project: string) =>
     queryOptions({ queryKey: ['activity', project], queryFn: () => api.activity(project) }),
   connection: (project: string) =>
     queryOptions({ queryKey: ['connection', project], queryFn: () => api.connection(project) }),
-  projectSummaries: (range: Range) =>
-    queryOptions({
-      queryKey: ['project-summaries', range],
-      queryFn: () => api.projectSummaries(range),
-      placeholderData: keepPreviousData,
-    }),
 
   overview: (scope: Scope) =>
     queryOptions({

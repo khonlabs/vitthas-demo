@@ -7,8 +7,8 @@
  *   bun run load-test
  */
 import type { SamplingPolicy } from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
-import { createTestDatabases } from '@vitthas/testing'
+import { schema } from '@vitthas/postgres'
+import { createTestDatabases, createTestProject } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { startMeasuredIngest } from './ingest'
 import { createSender } from './sender'
@@ -31,7 +31,7 @@ const markdownTable = (rows: Record<string, string | number>[]) => {
 const count = (n: number) => n.toLocaleString('en-US')
 
 async function newProject(name: string, policy: Partial<SamplingPolicy> = {}) {
-  const { project, apiKey } = await createProject(db.postgres, { name })
+  const { project, apiKey } = await createTestProject(db.postgres, name)
   const { samplingPolicy } = schema
   await db.postgres.update(samplingPolicy).set(policy).where(eq(samplingPolicy.projectId, project.id))
   return { id: project.id, secret: apiKey.secret }

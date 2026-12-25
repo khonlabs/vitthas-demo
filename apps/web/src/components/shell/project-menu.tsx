@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronsUpDown, LayoutGrid, Plus } from 'lucide-react'
-import { useState } from 'react'
+import { Building2, ChevronsUpDown, LayoutGrid, Plus, UserPlus } from 'lucide-react'
+import { type ReactNode, useState } from 'react'
 import { ProjectMark } from '~/components/project-mark'
 import {
   DropdownMenu,
@@ -15,18 +15,33 @@ import {
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/components/ui/sidebar'
 import { frameworksOf } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
-import { useProject, useProjects, useScope, useSwitchProject } from '~/lib/scope'
+import {
+  useOrganization,
+  useOrganizations,
+  useProjectIfAny,
+  useProjectsIn,
+  useScope,
+  useSwitchProject,
+} from '~/lib/scope'
 
-/** สลับโปรเจกต์ บอกจำนวนข้อผิดพลาดที่ค้างไว้ให้รู้ว่าโปรเจกต์ไหนต้องดู */
+/** สลับโปรเจกต์และองค์กร บอกจำนวนข้อผิดพลาดที่ค้างไว้ให้รู้ว่าโปรเจกต์ไหนต้องดู */
 export function ProjectMenu() {
-  const project = useProject()
-  const projects = useProjects()
+  const project = useProjectIfAny()
+  const organization = useOrganization()
+  const projects = useProjectsIn(organization.id)
+  const others = useOrganizations().filter(({ id }) => id !== organization.id)
   const { range } = useScope()
   const [opened, setOpened] = useState(false)
   // ต้องคำนวณข้อมูลของทุกโปรเจกต์ จึงรอจนกว่าจะเปิดเมนู
-  const summaries = useQuery({ ...queries.projectSummaries(range), enabled: opened, throwOnError: false })
+  const summaries = useQuery({
+    ...queries.projectSummaries(organization.id, range),
+    enabled: opened,
+    throwOnError: false,
+  })
   const switchProject = useSwitchProject()
   const { setOpenMobile } = useSidebar()
+  const close = () => setOpenMobile(false)
+  const title = project?.name ?? organization.name
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -35,23 +50,24 @@ export function ProjectMenu() {
             render={
               <SidebarMenuButton
                 size="lg"
-                tooltip={project.name}
+                tooltip={title}
                 className="border border-sidebar-border group-data-[collapsible=icon]:border-0"
               />
             }
           >
-            <ProjectMark name={project.name} className="bg-sidebar-primary text-sidebar" />
+            <ProjectMark name={title} className="bg-sidebar-primary text-sidebar" />
             <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate font-medium text-sidebar-accent-foreground">{project.name}</span>
-              <span className="truncate text-xs">{frameworksOf(project)}</span>
+              <span className="truncate font-medium text-sidebar-accent-foreground">{title}</span>
+              <span className="truncate text-xs">{project ? organization.name : 'ยังไม่มีโปรเจกต์'}</span>
             </span>
             <ChevronsUpDown aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
+            <Caption>{organization.name}</Caption>
             <DropdownMenuRadioGroup
-              value={project.slug}
+              value={project?.slug ?? ''}
               onValueChange={(slug: string) => {
-                setOpenMobile(false)
+                close()
                 switchProject(slug)
               }}
             >
@@ -71,18 +87,39 @@ export function ProjectMenu() {
                 )
               })}
             </DropdownMenuRadioGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="h-9"
-              render={<Link to="/projects" onClick={() => setOpenMobile(false)} />}
-            >
+            <DropdownMenuItem className="h-9" render={<Link to="/projects" onClick={close} />}>
               <LayoutGrid aria-hidden /> ดูทุกโปรเจกต์
             </DropdownMenuItem>
             <DropdownMenuItem
               className="h-9"
-              render={<Link to="/projects/new" onClick={() => setOpenMobile(false)} />}
+              render={<Link to="/projects/new" search={{ organization: organization.id }} onClick={close} />}
             >
               <Plus aria-hidden /> สร้างโปรเจกต์
+            </DropdownMenuItem>
+            {organization.role === 'owner' && (
+              <DropdownMenuItem className="h-9" render={<Link to="/settings/members" onClick={close} />}>
+                <UserPlus aria-hidden /> เชิญคนเข้าองค์กร
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuSeparator />
+            {others.length > 0 && <Caption>เปลี่ยนองค์กร</Caption>}
+            {others.map(({ id, name }) => (
+              <DropdownMenuItem
+                key={id}
+                className="h-9"
+                render={
+                  <Link
+                    to="/"
+                    search={{ organization: id, project: undefined, service: undefined }}
+                    onClick={close}
+                  />
+                }
+              >
+                <Building2 aria-hidden /> <span className="truncate">{name}</span>
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuItem className="h-9" render={<Link to="/organizations/new" onClick={close} />}>
+              <Plus aria-hidden /> สร้างองค์กร
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -90,3 +127,7 @@ export function ProjectMenu() {
     </SidebarMenu>
   )
 }
+
+const Caption = ({ children }: { children: ReactNode }) => (
+  <p className="truncate px-2 pt-1.5 pb-1 text-[13px] text-muted-foreground">{children}</p>
+)

@@ -1,3 +1,4 @@
+import { SAMPLE_PROJECT } from '@vitthas/contracts'
 import type { Rng } from '../random'
 import { around } from '../random'
 import { app, at, type ErrorDef, lib, type Node, type RouteDef, type Scenario } from '../scenario'
@@ -494,7 +495,7 @@ const routes: RouteDef[] = [
 
 export const talad: Scenario = {
   id: 'talad-shop',
-  name: 'Talad Shop',
+  name: SAMPLE_PROJECT,
   description: 'ร้านค้าออนไลน์',
   seed: 20261224,
   requests: 14_000,

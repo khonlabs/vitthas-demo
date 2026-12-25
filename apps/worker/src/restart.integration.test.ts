@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { createProject, schema } from '@vitthas/postgres'
-import { createTestDatabases, requestSpan, storeTraces } from '@vitthas/testing'
+import { schema } from '@vitthas/postgres'
+import { createTestDatabases, createTestProject, requestSpan, storeTraces } from '@vitthas/testing'
 
 /* ปิด worker ตัวจริงกลางคัน แล้วเปิดตัวใหม่ต่อจากฐานข้อมูลเดิม */
 
@@ -63,7 +63,7 @@ beforeEach(async () => {
   received = []
   answer = Promise.withResolvers()
   receiver = startReceiver()
-  const { project } = await createProject(db.postgres, { name: 'Shop' })
+  const { project } = await createTestProject(db.postgres, 'Shop')
   await storeTraces(
     db.clickhouse,
     project.id,

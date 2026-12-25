@@ -8,7 +8,36 @@ export const relations = defineRelations(schema, (r) => ({
   },
   session: { user: r.one.user({ from: r.session.userId, to: r.user.id }) },
   account: { user: r.one.user({ from: r.account.userId, to: r.user.id }) },
+  organization: {
+    members: r.many.organizationMember({
+      from: r.organization.id,
+      to: r.organizationMember.organizationId,
+    }),
+    projects: r.many.project({ from: r.organization.id, to: r.project.organizationId }),
+    invitations: r.many.invitation({ from: r.organization.id, to: r.invitation.organizationId }),
+  },
+  organizationMember: {
+    organization: r.one.organization({
+      from: r.organizationMember.organizationId,
+      to: r.organization.id,
+      optional: false,
+    }),
+    user: r.one.user({ from: r.organizationMember.userId, to: r.user.id, optional: false }),
+  },
+  invitation: {
+    organization: r.one.organization({
+      from: r.invitation.organizationId,
+      to: r.organization.id,
+      optional: false,
+    }),
+    inviter: r.one.user({ from: r.invitation.createdBy, to: r.user.id }),
+  },
   project: {
+    organization: r.one.organization({
+      from: r.project.organizationId,
+      to: r.organization.id,
+      optional: false,
+    }),
     apiKeys: r.many.apiKey({ from: r.project.id, to: r.apiKey.projectId }),
     samplingPolicy: r.one.samplingPolicy({ from: r.project.id, to: r.samplingPolicy.projectId }),
     deployments: r.many.deployment({ from: r.project.id, to: r.deployment.projectId }),

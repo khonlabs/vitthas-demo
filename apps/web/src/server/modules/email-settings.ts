@@ -22,21 +22,21 @@ export const emailSettings = (context: Context) => {
 
   return new Elysia({ name: 'email-settings', prefix: '/settings/email' })
     .use(guards(context))
-    .get('/', { owner: true, response: z.object({ saved: EmailSettingsSchema.nullable() }) }, async () => {
+    .get('/', { admin: true, response: z.object({ saved: EmailSettingsSchema.nullable() }) }, async () => {
       const smtp = await settings.read(SmtpSetting)
       if (!smtp) return { saved: null }
       const { password, ...visible } = smtp
       return { saved: { ...visible, hasPassword: password !== '' } }
     })
-    .put('/', { owner: true, body: SmtpSettingsSchema }, async ({ body, status }) => {
+    .put('/', { admin: true, body: SmtpSettingsSchema }, async ({ body, status }) => {
       await settings.save(SmtpSetting, await withPassword(body))
       return status(204)
     })
-    .delete('/', { owner: true }, async ({ status }) => {
+    .delete('/', { admin: true }, async ({ status }) => {
       await settings.remove(SmtpSetting)
       return status(204)
     })
-    .post('/test', { owner: true, body: SmtpSettingsSchema }, async ({ user, body, status }) => {
+    .post('/test', { admin: true, body: SmtpSettingsSchema }, async ({ user, body, status }) => {
       const smtp = await withPassword(body)
       const text = 'ถ้าคุณได้รับข้อความนี้ Vitthas ส่งอีเมลแจ้งเตือนได้แล้ว'
       await confirmDelivery(

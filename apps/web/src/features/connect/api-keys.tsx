@@ -9,6 +9,7 @@ import { Section } from '~/components/page'
 import { api } from '~/lib/api'
 import { ago, day } from '~/lib/format'
 import { queries } from '~/lib/queries'
+import { useCreateApiKey } from './use-create-api-key'
 
 type ApiKeysProps = {
   project: string
@@ -20,19 +21,11 @@ type ApiKeysProps = {
 
 export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
   const queryClient = useQueryClient()
-  const refresh = () => queryClient.invalidateQueries(queries.connection(project))
-  const create = useMutation({
-    mutationFn: (input: { name: string }) => api.createApiKey(project, input),
-    onSuccess: async (key) => {
-      onCreated(key)
-      form.reset()
-      await refresh()
-    },
-  })
+  const create = useCreateApiKey(project)
   const revoke = useMutation({
     mutationFn: (key: ApiKey) => api.revokeApiKey(project, key.id),
     onSuccess: async (_, key) => {
-      await refresh()
+      await queryClient.invalidateQueries(queries.connection(project))
       toast.success(`ยกเลิก ${key.name} แล้ว`)
     },
     onError: (error) => toast.error(error.message),
@@ -41,7 +34,14 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
     defaultValues: { name: '' },
     validationLogic: validateOnSubmit,
     validators: { onDynamic: CreateApiKeyInputSchema },
-    onSubmit: ({ value }) => create.mutateAsync(value).catch(() => {}),
+    onSubmit: ({ value, formApi }) =>
+      create.mutateAsync(value).then(
+        (key) => {
+          onCreated(key)
+          formApi.reset()
+        },
+        () => {},
+      ),
   })
   return (
     <Section title="API key" note="แยก key ตามที่ใช้งาน จะได้ยกเลิกทีละที่โดยไม่กระทบที่อื่น">

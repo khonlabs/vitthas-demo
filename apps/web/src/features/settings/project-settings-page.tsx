@@ -4,21 +4,21 @@ import { toast } from 'sonner'
 import { ConfirmButton } from '~/components/confirm-button'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { PageHeader, Section } from '~/components/page'
+import { useDeleteProject } from '~/features/projects/use-delete-project'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
-import { useProject } from '~/lib/scope'
-import { useCurrentUser } from '~/lib/session'
+import { useOrganization, useProject } from '~/lib/scope'
 
 export function ProjectSettingsPage() {
   const project = useProject()
-  const { role } = useCurrentUser()
+  const { role } = useOrganization()
   return (
     // ชื่อที่พิมพ์ค้างไว้เป็นของโปรเจกต์เดิม
     <div key={project.id}>
       <PageHeader title="โปรเจกต์นี้" note="ชื่อที่ทีมเห็น และการลบโปรเจกต์" />
       <div className="space-y-14">
         <RenameProject project={project} />
-        {(role === 'owner' || project.isSample) && <DeleteProject project={project} />}
+        {(role === 'owner' || project.sample) && <DeleteProject project={project} />}
       </div>
     </div>
   )
@@ -60,12 +60,7 @@ function RenameProject({ project }: { project: Project }) {
 }
 
 function DeleteProject({ project }: { project: Project }) {
-  const remove = useMutation({
-    mutationFn: () => api.deleteProject(project.slug),
-    // โหลดใหม่ทั้งหน้า ข้อมูลของโปรเจกต์ที่ลบจะได้ไม่ค้างอยู่ในหน่วยความจำ
-    onSuccess: () => window.location.assign('/'),
-    onError: (error) => toast.error(error.message),
-  })
+  const remove = useDeleteProject(project)
   return (
     <Section
       title="ลบโปรเจกต์"
@@ -78,7 +73,7 @@ function DeleteProject({ project }: { project: Project }) {
         title={`ลบ ${project.name} หรือไม่`}
         description="ข้อมูลทั้งหมดของโปรเจกต์นี้จะหายไปและกู้คืนไม่ได้"
         action="ลบโปรเจกต์"
-        typeToConfirm={project.isSample ? undefined : project.name}
+        typeToConfirm={project.sample ? undefined : project.name}
         onConfirm={() => remove.mutate()}
       >
         ลบโปรเจกต์

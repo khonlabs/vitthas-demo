@@ -1,8 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTrace, TEST_SECRET } from '@vitthas/testing'
+import {
+  createTestDatabases,
+  createTestProject,
+  exceptionIn,
+  requestSpan,
+  storeTrace,
+  TEST_SECRET,
+} from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -70,14 +77,19 @@ beforeAll(async () => {
     new Request('http://localhost/api/setup', {
       method: 'POST',
       headers: { 'content-type': 'application/json', host: 'localhost', origin: 'http://localhost' },
-      body: JSON.stringify({ name: 'Dev', email: 'dev@example.com', password: 'correct-horse-battery' }),
+      body: JSON.stringify({
+        name: 'Dev',
+        email: 'dev@example.com',
+        password: 'correct-horse-battery',
+        organization: 'Dev',
+      }),
     }),
   )
   cookie = signedUp.headers
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ')
-  projectId = (await createProject(db.postgres, { name: 'Shop' })).project.id
+  projectId = (await createTestProject(db.postgres, 'Shop')).project.id
 })
 afterAll(() => db.drop())
 
@@ -204,14 +216,16 @@ describe('route', () => {
 })
 
 test('สรุปของแต่ละโปรเจกต์ใช้ตัวเลขชุดเดียวกับหน้าภาพรวมและหน้าข้อผิดพลาด', async () => {
-  const other = (await createProject(db.postgres, { name: 'Quiet' })).project
+  const other = (await createTestProject(db.postgres, 'Quiet')).project
   await succeed(5, 40, other.id)
   // telemetry ของโปรเจกต์ที่ลบไปแล้ว
   await fail('list', { minutesAgo: 5, project: crypto.randomUUID() })
   const { fingerprint } = (await db.postgres.query.issue.findFirst({ where: { title: 'TypeError' } }))!
   await shop().errors({ fingerprint }).patch({ status: 'ignored' })
 
-  const { data } = await api().projects.summaries.get({ query: { range: '6h' } })
+  const { data } = await api()
+    .organizations({ organization: other.organizationId })
+    .summaries.get({ query: { range: '6h' } })
   const [overview, errors] = await Promise.all([
     shop().overview.get({ query: { range: '6h' } }),
     shop().errors.get({ query: {} }),

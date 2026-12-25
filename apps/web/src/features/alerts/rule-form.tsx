@@ -225,11 +225,11 @@ function Preview({ values }: { values: AlertCondition }) {
 }
 
 function EmailMissing() {
-  const { role } = useCurrentUser()
+  const { isAdmin } = useCurrentUser()
   return (
     <p className="rounded-lg bg-muted px-4 py-3 text-sm">
       ระบบนี้ยังส่งอีเมลไม่ได้{' '}
-      {role === 'owner' ? <TextLink to="/settings/email">ตั้งค่าอีเมล</TextLink> : 'ให้เจ้าของระบบตั้งค่าอีเมลก่อน'}
+      {isAdmin ? <TextLink to="/settings/email">ตั้งค่าอีเมล</TextLink> : 'ให้ผู้ดูแลระบบตั้งค่าอีเมลก่อน'}
     </p>
   )
 }

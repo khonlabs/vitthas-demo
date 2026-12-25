@@ -10,6 +10,7 @@ import { int, RANGE_LABELS, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { InsightList, insightKey } from './insight-list'
+import { NextSteps } from './next-steps'
 import { OpenIssues } from './open-issues'
 import { ServiceLayers } from './service-layers'
 
@@ -34,6 +35,7 @@ export function OverviewPage() {
           <InsightList items={insights} focused={focused} onFocus={(i) => setPicked(insightKey(i))} />
         )}
       </div>
+      <NextSteps />
       <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ServiceLayers services={data.services} />
         <OpenIssues scope={scope} />

@@ -17,15 +17,16 @@ flowchart LR
   Ingest -->|requests, spans, exceptions| CH
   Worker[worker: detectors, alerts, AI] --> PG
   Worker --> CH
+  Worker -->|sample project| Ingest
   Worker --> Out[Webhook / SMTP / AI provider]
 ```
 
 | Process | หน้าที่ | ถ้าหยุดทำงาน |
 | --- | --- | --- |
 | `migrate` | สร้าง secret ครั้งแรก แล้ว migrate ทั้งสองฐานข้อมูล จบแล้วออก | process อื่นยังไม่เริ่ม |
-| `web` | หน้าเว็บ, Query API, บัญชีผู้ใช้ | ยังรับ trace และแจ้งเตือนต่อได้ |
+| `web` | หน้าเว็บ, Query API, บัญชีผู้ใช้, องค์กรและสิทธิ์ | ยังรับ trace และแจ้งเตือนต่อได้ |
 | `ingest` | รับ OTLP, ประกอบ trace, ตัดสิน sampling, เขียน ClickHouse | SDK ลองส่งใหม่เอง หน้าเว็บยังดูข้อมูลเดิมได้ |
-| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที |
+| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI, เติมข้อมูลตัวอย่าง, ลบ telemetry ของโปรเจกต์ที่ลบแล้ว | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที |
 
 ฐานข้อมูลไม่เปิดพอร์ตออกนอก Docker network ถ้าฐานข้อมูลหยุดชั่วคราว `ingest` ยังรับ trace ต่อได้ ดู [ADR 0012](../wiki/decisions/0012-hold-until-written.md)
 
@@ -50,6 +51,7 @@ flowchart TD
   alerts --> postgres
   alerts --> clickhouse
   worker --> runtime
+  worker --> simulator
   migrate[apps/migrate] --> postgres
   migrate --> clickhouse
   migrate --> runtime
@@ -60,7 +62,7 @@ flowchart TD
   adapters[packages/sdk-elysia, sdk-nestjs] --> sdk[packages/sdk]
   sdk --> semantics
   scripts --> simulator[packages/simulator]
-  simulator --> semantics
+  simulator --> contracts
 ```
 
 | Package | มีอะไร | ห้ามมีอะไร |

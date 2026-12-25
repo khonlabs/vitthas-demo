@@ -1,9 +1,15 @@
 import { afterAll, beforeAll, beforeEach, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { type AlertCondition, type AlertInput, SmtpSetting } from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, requestSpan, storeTraces, TEST_SECRET } from '@vitthas/testing'
+import {
+  createTestDatabases,
+  createTestProject,
+  requestSpan,
+  storeTraces,
+  TEST_SECRET,
+} from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -65,7 +71,12 @@ beforeAll(async () => {
     new Request('http://localhost/api/setup', {
       method: 'POST',
       headers: { 'content-type': 'application/json', host: 'localhost', origin: 'http://localhost' },
-      body: JSON.stringify({ name: 'Dev', email: 'dev@example.com', password: 'correct-horse-battery' }),
+      body: JSON.stringify({
+        name: 'Dev',
+        email: 'dev@example.com',
+        password: 'correct-horse-battery',
+        organization: 'Team',
+      }),
     }),
   )
   cookie = signedUp.headers
@@ -74,7 +85,7 @@ beforeAll(async () => {
     .join('; ')
 })
 beforeEach(async () => {
-  project = (await createProject(db.postgres, { name: 'Shop' })).project
+  project = (await createTestProject(db.postgres, 'Shop')).project
 })
 afterAll(async () => {
   await receiver.stop(true)
@@ -164,7 +175,7 @@ test('สร้าง ปิด และลบกฎได้ ปิดแล�
   })
 
   // กฎของโปรเจกต์อื่นแก้ผ่านโปรเจกต์นี้ไม่ได้
-  const other = (await createProject(db.postgres, { name: 'Other' })).project.slug
+  const other = (await createTestProject(db.postgres, 'Other')).project.slug
   expect((await alerts(other)({ alert: rule!.id }).patch({ enabled: false })).status).toBe(404)
   expect((await alerts(other)({ alert: rule!.id }).put(INPUT)).status).toBe(404)
   expect((await alerts(other)({ alert: rule!.id }).delete()).status).toBe(404)
@@ -255,10 +266,10 @@ test('ค่าอีเมลเห็นและแก้ได้เฉพ�
   const unreachable = await email().test.post({ ...visible, password: '' })
   expect(unreachable.error?.value).toMatchObject({ detail: expect.stringContaining('ต่อเซิร์ฟเวอร์อีเมลไม่ได้') })
 
-  await db.postgres.update(schema.user).set({ role: 'member' })
+  await db.postgres.update(schema.user).set({ isAdmin: false })
   expect((await email().get()).status).toBe(403)
   expect((await email().delete()).status).toBe(403)
-  await db.postgres.update(schema.user).set({ role: 'owner' })
+  await db.postgres.update(schema.user).set({ isAdmin: true })
   expect((await email().delete()).status).toBe(204)
   expect((await email().get()).data).toEqual({ saved: null })
 })

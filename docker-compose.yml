@@ -31,6 +31,7 @@ services:
     ports: ["${WEB_PORT:-3000}:3000"]
     environment:
       <<: *env
+      WEB_PORT: ${WEB_PORT:-}
       PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:-}
       INGEST_PORT: ${INGEST_PORT:-}
     healthcheck: &healthcheck
@@ -55,6 +56,9 @@ services:
   worker:
     <<: *app
     command: ["bun", "apps/worker/dist/main.js"]
+    environment:
+      <<: *env
+      INGEST_URL: http://ingest:4318
     # ข้อความแจ้งเตือนที่กำลังส่งต้องรู้ผลก่อนปิด ไม่อย่างนั้นอาจถูกส่งซ้ำ
     stop_grace_period: 30s
 
