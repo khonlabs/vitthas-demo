@@ -1,10 +1,10 @@
 import type { SampleStatus } from '@vitthas/contracts'
-import { and, eq, isNotNull, sql } from 'drizzle-orm'
+import { and, eq, isNotNull } from 'drizzle-orm'
 import { createApiKey } from './api-key'
 import type { Database } from './client'
-import { project, samplingPolicy } from './schema'
+import { organization, project, samplingPolicy } from './schema'
 
-type NewProject = { name: string; createdBy?: string; sample?: SampleStatus }
+type NewProject = { organizationId: string; name: string; createdBy?: string; sample?: SampleStatus }
 
 /** ชื่อภาษาไทยล้วนแปลงเป็น slug ที่อ่านออกไม่ได้ จึงใช้คำกลางแล้วต่อเลข */
 const slugOf = (name: string) =>
@@ -15,23 +15,34 @@ const slugOf = (name: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 48) || 'project'
 
+type SampleProject = Required<Omit<NewProject, 'createdBy'>>
+
 /**
- * โปรเจกต์ตัวอย่างชื่อเดียวกันมีได้หนึ่งเดียว สร้างใหม่แล้วของเดิมหายไป ข้อมูลของสองรอบจึงไม่ปนกัน
- * ล็อกด้วยชื่อ กดพร้อมกันสองครั้งจึงไม่ได้สองโปรเจกต์
+ * โปรเจกต์ตัวอย่างชื่อเดียวกันมีได้หนึ่งเดียวในองค์กร สร้างใหม่แล้วของเดิมหายไป ข้อมูลของสองรอบจึงไม่ปนกัน
+ * ล็อกแถวขององค์กร กดพร้อมกันสองครั้งจึงไม่ได้สองโปรเจกต์
  */
-export const recreateSampleProject = (db: Database, sample: Required<Pick<NewProject, 'name' | 'sample'>>) =>
+export const recreateSampleProject = (db: Pick<Database, 'transaction'>, sample: SampleProject) =>
   db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`sample:${sample.name}`}))`)
-    await tx.delete(project).where(and(eq(project.name, sample.name), isNotNull(project.sample)))
+    const { organizationId, name } = sample
+    await tx.select().from(organization).where(eq(organization.id, organizationId)).for('update')
+    await tx
+      .delete(project)
+      .where(
+        and(eq(project.organizationId, organizationId), eq(project.name, name), isNotNull(project.sample)),
+      )
     return createProject(tx, sample)
   })
 
 /** โปรเจกต์ที่ใช้งานได้ทันทีต้องมีนโยบาย sampling และ API key ตั้งแต่แรก จึงสร้างพร้อมกันหรือไม่สร้างเลย */
-export const createProject = (db: Pick<Database, 'transaction'>, { name, createdBy, sample }: NewProject) =>
+export const createProject = (db: Pick<Database, 'transaction'>, { createdBy, ...input }: NewProject) =>
   db.transaction(async (tx) => {
-    const base = slugOf(name)
+    const base = slugOf(input.name)
     const insert = (slug: string) =>
-      tx.insert(project).values({ slug, name, createdBy, sample }).onConflictDoNothing().returning()
+      tx
+        .insert(project)
+        .values({ slug, createdBy, ...input })
+        .onConflictDoNothing()
+        .returning()
 
     let [created] = await insert(base)
     for (let n = 2; !created; n++) [created] = await insert(`${base}-${n}`)

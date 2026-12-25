@@ -9,8 +9,8 @@ type RouteEntry = { context: { queryClient: QueryClient }; location: ParsedLocat
 
 /** ใช้ใน `beforeLoad` ของหน้าที่ต้องเข้าสู่ระบบ เข้าแล้วกลับมาหน้าเดิม */
 export async function requireUser({ context, location }: RouteEntry) {
-  const { needsOwner, user } = await context.queryClient.ensureQueryData(queries.session())
-  if (needsOwner) throw redirect({ to: '/setup' })
+  const { needsSetup, user } = await context.queryClient.ensureQueryData(queries.session())
+  if (needsSetup) throw redirect({ to: '/setup' })
   if (!user)
     throw redirect({ to: '/login', search: { next: location.href === '/' ? undefined : location.href } })
 }

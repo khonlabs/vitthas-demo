@@ -27,7 +27,8 @@ function Profile() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries(queries.session()),
-        queryClient.invalidateQueries(queries.members()),
+        // ชื่ออยู่ในรายชื่อสมาชิกของทุกองค์กรที่อยู่
+        queryClient.invalidateQueries({ queryKey: ['members'] }),
       ])
       toast.success('บันทึกแล้ว')
     },

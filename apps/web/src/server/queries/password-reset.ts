@@ -1,4 +1,4 @@
-import type { OneTimeLink, PasswordReset } from '@vitthas/contracts'
+import type { PasswordReset, PasswordResetLink } from '@vitthas/contracts'
 import { createToken, type Database, schema } from '@vitthas/postgres'
 import { eq } from 'drizzle-orm'
 import type { Auth } from '../auth'
@@ -14,13 +14,13 @@ type Stores = { postgres: Database; auth: Auth }
 const identifierOf = (token: string) => `reset-password:${token}`
 
 /**
- * ลิงก์ตั้งรหัสผ่านใหม่ เจ้าของเป็นคนส่งต่อเอง จึงใช้ได้แม้ไม่ได้ตั้งค่า SMTP
+ * ลิงก์ตั้งรหัสผ่านใหม่ ผู้ดูแลระบบเป็นคนส่งต่อเอง จึงใช้ได้แม้ไม่ได้ตั้งค่า SMTP
  * สร้างใหม่แล้วลิงก์ก่อนหน้าของคนเดิมใช้ไม่ได้
  */
 export async function createPasswordReset(
   { postgres, auth }: Stores,
   who: { id: string } | { email: string },
-): Promise<OneTimeLink> {
+): Promise<PasswordResetLink> {
   const user = await postgres.query.user.findFirst({ where: who })
   if (!user) throw new NotFoundError()
   const { internalAdapter } = await auth.$context

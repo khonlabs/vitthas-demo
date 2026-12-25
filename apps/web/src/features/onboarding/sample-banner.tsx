@@ -6,14 +6,14 @@ import { Button, buttonVariants } from '~/components/ui/button'
 import { useDeleteProject } from '~/features/projects/use-delete-project'
 import { ago } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import { useProjects } from '~/lib/scope'
+import { useProjectsIn } from '~/lib/scope'
 import { useCreateSample } from './use-create-sample'
 
 /** อยู่เหนือทุกหน้าของโปรเจกต์ตัวอย่าง กันไม่ให้เข้าใจว่าเป็นระบบจริง และเป็นทางออกไปต่อแอปของตัวเอง */
 export function SampleBanner({ project }: { project: Project }) {
-  const own = useProjects().find(({ sample }) => !sample)
+  const own = useProjectsIn(project.organizationId).find(({ sample }) => !sample)
   const { data } = useQuery({ ...queries.activity(project.slug), throwOnError: false })
-  const create = useCreateSample()
+  const create = useCreateSample(project.organizationId)
   const remove = useDeleteProject(project.slug)
   const busy = create.isPending || create.isSuccess || remove.isPending || remove.isSuccess
   const primary = buttonVariants({ size: 'sm', className: 'px-3' })
@@ -49,7 +49,7 @@ export function SampleBanner({ project }: { project: Project }) {
             ไปที่ {own.name}
           </Link>
         ) : (
-          <Link to="/projects/new" className={primary}>
+          <Link to="/projects/new" search={{ organization: project.organizationId }} className={primary}>
             ต่อแอปของคุณ
           </Link>
         )}

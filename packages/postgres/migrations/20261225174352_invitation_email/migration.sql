@@ -1,1 +1,0 @@
-ALTER TABLE "invitation" ALTER COLUMN "email" SET NOT NULL;

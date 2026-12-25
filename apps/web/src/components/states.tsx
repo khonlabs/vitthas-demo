@@ -61,7 +61,7 @@ export function PageError({ error }: ErrorComponentProps) {
     )
   if (isForbidden(error))
     return (
-      <EmptyState icon={Lock} title={<h1>ส่วนนี้สำหรับเจ้าของระบบ</h1>}>
+      <EmptyState icon={Lock} title={<h1>คุณเปิดส่วนนี้ไม่ได้</h1>}>
         {error.message}
       </EmptyState>
     )

@@ -41,15 +41,15 @@ export function LoginPage() {
   )
 }
 
-/** ไม่ต้องพึ่ง SMTP คนที่เข้าถึงเครื่องที่ติดตั้งได้คือเจ้าของตัวจริง */
+/** ไม่ต้องพึ่ง SMTP คนที่เข้าถึงเครื่องที่ติดตั้งได้คือผู้ดูแลระบบตัวจริง */
 const ForgotPassword = () => (
   <details className="mt-8 text-[15px] text-muted-foreground">
     <summary className="cursor-pointer rounded-md font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
       ลืมรหัสผ่าน
     </summary>
     <div className="mt-3 space-y-3">
-      <p>ขอลิงก์ตั้งรหัสผ่านใหม่จากเจ้าของระบบ ซึ่งสร้างได้ที่หน้าตั้งค่า หัวข้อสมาชิก</p>
-      <p>ถ้าคุณเป็นเจ้าของ รันคำสั่งนี้ในโฟลเดอร์ที่ติดตั้ง แล้วเปิดลิงก์ที่ได้</p>
+      <p>ขอลิงก์ตั้งรหัสผ่านใหม่จากผู้ดูแลระบบ คือคนที่ติดตั้ง Vitthas</p>
+      <p>ถ้าคุณเป็นผู้ดูแล รันคำสั่งนี้ในโฟลเดอร์ที่ติดตั้ง แล้วเปิดหรือส่งต่อลิงก์ที่ได้</p>
       <CodeBlock title="Terminal" code={RESET_COMMAND} />
     </div>
   </details>

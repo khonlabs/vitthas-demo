@@ -1,7 +1,5 @@
-import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CircleUser, LogOut, UserCog } from 'lucide-react'
-import { toast } from 'sonner'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,18 +7,13 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/components/ui/sidebar'
-import { api } from '~/lib/api'
 import { useCurrentUser } from '~/lib/session'
+import { useSignOut } from '~/lib/use-sign-out'
 
 export function AccountMenu() {
   const user = useCurrentUser()
   const { setOpenMobile } = useSidebar()
-  const signOut = useMutation({
-    mutationFn: api.signOut,
-    // โหลดใหม่ทั้งหน้า ข้อมูลของบัญชีเดิมจะได้ไม่ค้างอยู่ในหน่วยความจำ
-    onSuccess: () => window.location.assign('/login'),
-    onError: (error) => toast.error(error.message),
-  })
+  const signOut = useSignOut()
   return (
     <SidebarMenu>
       <SidebarMenuItem>

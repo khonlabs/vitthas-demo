@@ -13,17 +13,18 @@ import {
   useSidebar,
 } from '~/components/ui/sidebar'
 import { queries } from '~/lib/queries'
-import { useScope } from '~/lib/scope'
+import { useProjectIfAny } from '~/lib/scope'
 import { AccountMenu } from './account-menu'
 import { BrandMark } from './brand-mark'
-import { NAV } from './nav'
+import { navFor } from './nav'
 import { ProjectMenu } from './project-menu'
 import { ThemeMenu } from './theme-menu'
 
 function useAttentionCounts() {
-  const { project } = useScope()
-  const issues = useQuery({ ...queries.issues(project), throwOnError: false })
-  const alerts = useQuery({ ...queries.alerts(project), throwOnError: false })
+  const project = useProjectIfAny()
+  const options = { enabled: project !== undefined, throwOnError: false }
+  const issues = useQuery({ ...queries.issues(project?.slug ?? ''), ...options })
+  const alerts = useQuery({ ...queries.alerts(project?.slug ?? ''), ...options })
   return {
     '/issues': issues.data?.filter((issue) => issue.status === 'open').length,
     '/alerts': alerts.data?.filter((a) => a.firing).length,
@@ -32,6 +33,7 @@ function useAttentionCounts() {
 
 export function AppSidebar() {
   const counts = useAttentionCounts()
+  const nav = navFor(useProjectIfAny())
   const matchRoute = useMatchRoute()
   const { setOpenMobile } = useSidebar()
   return (
@@ -53,7 +55,7 @@ export function AppSidebar() {
         <SidebarGroup>
           <nav aria-label="เมนูหลัก">
             <SidebarMenu className="gap-1">
-              {NAV.map(({ to, label, Icon }) => {
+              {nav.map(({ to, label, Icon }) => {
                 const active =
                   !!matchRoute({ to, fuzzy: to !== '/' }) ||
                   (to === '/requests' && !!matchRoute({ to: '/traces/$traceId' }))

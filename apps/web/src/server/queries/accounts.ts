@@ -1,29 +1,26 @@
-import type { NewAccountInput, ProfileInput, UserRole } from '@vitthas/contracts'
-import { type Database, schema } from '@vitthas/postgres'
+import type { NewAccountInput, ProfileInput, SetupInput } from '@vitthas/contracts'
+import { createOrganization, type Database, schema } from '@vitthas/postgres'
 import { hashPassword } from 'better-auth/crypto'
 import { eq, sql } from 'drizzle-orm'
-import { EmailTakenError, OwnerExistsError } from '../errors'
+import { AlreadySetUpError, EmailTakenError } from '../errors'
 
 const { account, user } = schema
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
 /** เลขประจำการล็อกนี้ ห้ามซ้ำกับล็อกอื่นในฐานข้อมูลเดียวกัน */
-const OWNER_LOCK = 7_301
+const SETUP_LOCK = 7_301
 
-/** งานที่นับจำนวนเจ้าของก่อนแก้ต้องทำทีละงาน ไม่อย่างนั้นสองงานพร้อมกันเห็นจำนวนเดิมทั้งคู่ */
-export const lockOwners = (tx: Transaction) => tx.execute(sql`select pg_advisory_xact_lock(${OWNER_LOCK})`)
-
-export const hasOwner = async (db: Pick<Database, 'query'>) =>
+export const isSetUp = async (db: Pick<Database, 'query'>) =>
   (await db.query.user.findFirst({ columns: { id: true } })) !== undefined
 
-type NewAccount = Omit<NewAccountInput, 'password'> & { passwordHash: string; role: UserRole }
+type NewAccount = Omit<NewAccountInput, 'password'> & { passwordHash: string; isAdmin?: boolean }
 
 /** บัญชีที่เข้าสู่ระบบด้วยอีเมลและรหัสผ่านได้ อีเมลเป็นตัวเล็กเพราะ Better Auth ค้นด้วยตัวเล็ก */
-export async function insertAccount(tx: Transaction, { name, email, passwordHash, role }: NewAccount) {
+export async function insertAccount(tx: Transaction, { email, passwordHash, ...input }: NewAccount) {
   const [created] = await tx
     .insert(user)
-    .values({ name, email: email.toLowerCase(), role })
+    .values({ ...input, email: email.toLowerCase() })
     .onConflictDoNothing({ target: user.email })
     .returning({ id: user.id })
   if (!created) throw new EmailTakenError()
@@ -36,13 +33,14 @@ export async function insertAccount(tx: Transaction, { name, email, passwordHash
   return created.id
 }
 
-/** สร้างบัญชีแรกของระบบ เปิดหน้าติดตั้งพร้อมกันสองคนจะมีคนเดียวที่ได้เป็นเจ้าของ */
-export async function createOwner(db: Database, { name, email, password }: NewAccountInput) {
+/** บัญชีแรกเป็นผู้ดูแลระบบและมีองค์กรให้เริ่มทันที เปิดหน้าติดตั้งพร้อมกันสองคนจะมีคนเดียวที่ได้ */
+export async function setUp(db: Database, { organization, password, ...input }: SetupInput) {
   const passwordHash = await hashPassword(password)
   await db.transaction(async (tx) => {
-    await lockOwners(tx)
-    if (await hasOwner(tx)) throw new OwnerExistsError()
-    await insertAccount(tx, { name, email, passwordHash, role: 'owner' })
+    await tx.execute(sql`select pg_advisory_xact_lock(${SETUP_LOCK})`)
+    if (await isSetUp(tx)) throw new AlreadySetUpError()
+    const ownerId = await insertAccount(tx, { ...input, passwordHash, isAdmin: true })
+    await createOrganization(tx, { name: organization, ownerId })
   })
 }
 

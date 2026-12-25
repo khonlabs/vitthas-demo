@@ -8,6 +8,8 @@ export type Scope = { project: string; range: Range; service: string }
 
 export const ScopeSearchSchema = z.object({
   project: z.string().optional().catch(undefined),
+  /** มีเฉพาะเมื่อองค์กรนั้นยังไม่มีโปรเจกต์ ปกติรู้ได้จากโปรเจกต์ */
+  organization: z.string().optional().catch(undefined),
   range: RangeSchema.optional().catch(undefined),
   service: z.string().optional().catch(undefined),
 })

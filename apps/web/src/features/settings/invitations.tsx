@@ -1,10 +1,11 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
-import { type Invitation, type InviteInput, InviteInputSchema } from '@vitthas/contracts'
+import { type Invitation, type InviteInput, InviteInputSchema, type Organization } from '@vitthas/contracts'
+import { cn } from 'cn'
 import { X } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAppForm, validateOnSubmit } from '~/components/form'
-import { OneTimeLink } from '~/components/one-time-link'
 import { Section } from '~/components/page'
+import { CopyLink, LocalLinkWarning } from '~/components/share-link'
 import { Button } from '~/components/ui/button'
 import { api } from '~/lib/api'
 import { dateTime } from '~/lib/format'
@@ -14,24 +15,23 @@ import { RoleSelect } from './role-select'
 
 const NEW_INVITE: InviteInput = { email: '', role: 'member' }
 
-/** เชิญด้วยลิงก์ที่คัดลอกไปส่งเอง จึงใช้ได้ทันทีโดยไม่ต้องตั้งค่า SMTP */
-export function Invitations() {
+/** เพิ่มอีเมลก่อนแล้วจึงได้ลิงก์ไปส่งเอง ใช้ได้ทันทีโดยไม่ต้องตั้งค่า SMTP */
+export function Invitations({ organization }: { organization: Organization }) {
   const queryClient = useQueryClient()
-  const { data: pending } = useSuspenseQuery(queries.invitations())
-  const refresh = () => queryClient.invalidateQueries(queries.invitations())
+  const { data: pending } = useSuspenseQuery(queries.invitations(organization.id))
+  const refresh = () => queryClient.invalidateQueries(queries.invitations(organization.id))
   const create = useMutation({
-    mutationFn: api.invite,
+    mutationFn: (input: InviteInput) => api.invite(organization.id, input),
     onSuccess: async () => {
-      form.reset()
       await refresh()
+      form.reset()
     },
   })
   const revoke = useMutation({
-    mutationFn: (invitation: Invitation) => api.revokeInvitation(invitation.id),
+    mutationFn: (invitation: Invitation) => api.revokeInvitation(organization.id, invitation.id),
     onSuccess: async (_, { email }) => {
-      if (create.variables?.email.toLowerCase() === email) create.reset()
       await refresh()
-      toast.success(`ยกเลิกคำเชิญของ ${email} แล้ว`)
+      toast.success(`ยกเลิกคำเชิญของ ${email} แล้ว ลิงก์ที่ส่งไปใช้ไม่ได้อีก`)
     },
     onError: (error) => toast.error(error.message),
   })
@@ -42,16 +42,19 @@ export function Invitations() {
     onSubmit: ({ value }) => create.mutateAsync(value).catch(() => {}),
   })
   return (
-    <Section title="เชิญคนเข้าทีม" note="ได้ลิงก์ไปส่งทางแชตหรืออีเมลเอง ลิงก์ใช้ได้ครั้งเดียวภายใน 7 วัน">
+    <Section
+      title={`เชิญคนเข้า ${organization.name}`}
+      note="เพิ่มอีเมลก่อน แล้วคัดลอกลิงก์ของคนนั้นไปส่งทางแชต เปิดลิงก์แล้วสร้างบัญชีได้เลย"
+    >
       <form.AppForm>
         <form.FormBody error={create.error} className="flex flex-wrap items-start gap-3">
           <div className="min-w-56 flex-1">
             <form.AppField name="email">
               {(field) => (
                 <field.TextField
-                  label="อีเมล"
+                  label="อีเมลของคนที่จะเชิญ"
                   type="email"
-                  placeholder="teammate@example.com"
+                  placeholder="friend@example.com"
                   autoComplete="off"
                 />
               )}
@@ -69,53 +72,68 @@ export function Invitations() {
                 />
               )}
             </form.Field>
-            <form.SubmitButton className="w-auto px-5">สร้างลิงก์เชิญ</form.SubmitButton>
+            <form.SubmitButton className="w-auto px-5">เพิ่มอีเมล</form.SubmitButton>
           </div>
         </form.FormBody>
       </form.AppForm>
-      {create.data && (
-        <div className="mt-4">
-          <OneTimeLink
-            title={`ส่งลิงก์นี้ให้ ${create.variables.email} ระบบแสดงให้เห็นครั้งเดียว`}
-            path={`/invite/${create.data.token}`}
-          />
-        </div>
-      )}
       {pending.length > 0 && (
         <>
-          <h3 className="mt-6 mb-1 text-[13px] text-muted-foreground">รอตอบรับ</h3>
+          <h3 className="mt-6 mb-1 text-[13px] text-muted-foreground">รอเข้าร่วม {pending.length} คน</h3>
           <ul className="divide-y border-y">
             {pending.map((invitation) => (
-              <li key={invitation.id} className="flex items-center gap-4 py-2.5">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{invitation.email}</p>
-                  <p className="text-[13px] text-muted-foreground">
-                    {ROLES[invitation.role].label} ใช้ได้ถึง {dateTime(invitation.expiresAt)} น.
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  aria-label={`สร้างลิงก์ใหม่ให้ ${invitation.email}`}
-                  disabled={create.isPending}
-                  onClick={() => create.mutate({ email: invitation.email, role: invitation.role })}
-                >
-                  สร้างลิงก์ใหม่
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon-lg"
-                  title="ยกเลิกคำเชิญ"
-                  aria-label={`ยกเลิกคำเชิญของ ${invitation.email}`}
-                  disabled={revoke.isPending}
-                  onClick={() => revoke.mutate(invitation)}
-                >
-                  <X aria-hidden />
-                </Button>
-              </li>
+              <PendingInvitation
+                key={invitation.id}
+                invitation={invitation}
+                isNew={invitation.id === create.data?.id}
+                onRevoke={() => revoke.mutate(invitation)}
+                revoking={revoke.isPending}
+              />
             ))}
           </ul>
+          <LocalLinkWarning />
         </>
       )}
     </Section>
+  )
+}
+
+type PendingInvitationProps = {
+  invitation: Invitation
+  /** เพิ่งเพิ่ม ขั้นต่อไปคือคัดลอกลิงก์ของคนนี้ */
+  isNew: boolean
+  onRevoke: () => void
+  revoking: boolean
+}
+
+function PendingInvitation({ invitation, isNew, onRevoke, revoking }: PendingInvitationProps) {
+  const { email, role, token, expiresAt } = invitation
+  return (
+    <li className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 px-1 py-2.5', isNew && 'bg-accent/40')}>
+      <div className="min-w-40 flex-1">
+        <p className="truncate font-medium">{email}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {ROLES[role].label} ลิงก์ใช้ได้ถึง {dateTime(expiresAt)} น.
+        </p>
+      </div>
+      <div className="flex items-center gap-1">
+        <CopyLink
+          path={`/invite/${token}`}
+          label="คัดลอกลิงก์เชิญ"
+          aria-label={`คัดลอกลิงก์เชิญของ ${email}`}
+          size="lg"
+          variant={isNew ? 'default' : 'outline'}
+        />
+        <Button
+          variant="ghost"
+          size="icon-lg"
+          title="ยกเลิกคำเชิญ"
+          aria-label={`ยกเลิกคำเชิญของ ${email}`}
+          disabled={revoking}
+          onClick={onRevoke}
+        >
+          <X aria-hidden />
+        </Button>
+      </div>
+    </li>
   )
 }

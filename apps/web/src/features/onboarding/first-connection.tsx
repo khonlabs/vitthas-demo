@@ -5,10 +5,17 @@ import { FirstTrace } from './first-trace'
 import { isLocal, testCommand } from './snippets'
 import { TrySample } from './try-sample'
 
-type FirstConnectionProps = { project: string; endpoint: string; apiKey?: string; keyHelp?: ReactNode }
+type FirstConnectionProps = {
+  organizationId: string
+  project: string
+  endpoint: string
+  apiKey?: string
+  keyHelp?: ReactNode
+}
 
 /** ต่อแอปแรกของโปรเจกต์ตั้งแต่วาง .env จนเห็น trace */
-export function FirstConnection({ project, endpoint, apiKey, keyHelp }: FirstConnectionProps) {
+export function FirstConnection(props: FirstConnectionProps) {
+  const { organizationId, project, endpoint, apiKey, keyHelp } = props
   return (
     <>
       <ConnectGuide endpoint={endpoint} apiKey={apiKey} keyHelp={keyHelp}>
@@ -17,7 +24,7 @@ export function FirstConnection({ project, endpoint, apiKey, keyHelp }: FirstCon
           <Troubleshooting endpoint={endpoint} apiKey={apiKey} />
         </Step>
       </ConnectGuide>
-      <TrySample />
+      <TrySample organizationId={organizationId} />
     </>
   )
 }

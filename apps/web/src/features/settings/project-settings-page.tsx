@@ -7,12 +7,11 @@ import { PageHeader, Section } from '~/components/page'
 import { useDeleteProject } from '~/features/projects/use-delete-project'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
-import { useProject } from '~/lib/scope'
-import { useCurrentUser } from '~/lib/session'
+import { useOrganization, useProject } from '~/lib/scope'
 
 export function ProjectSettingsPage() {
   const project = useProject()
-  const { role } = useCurrentUser()
+  const { role } = useOrganization()
   return (
     // ชื่อที่พิมพ์ค้างไว้เป็นของโปรเจกต์เดิม
     <div key={project.id}>

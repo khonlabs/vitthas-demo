@@ -2,9 +2,16 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import type { Evidence } from '@vitthas/contracts'
 import type { Span } from '@vitthas/core'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTraces, TEST_SECRET } from '@vitthas/testing'
+import {
+  createTestDatabases,
+  createTestProject,
+  exceptionIn,
+  requestSpan,
+  storeTraces,
+  TEST_SECRET,
+} from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -19,6 +26,7 @@ let db: Awaited<ReturnType<typeof createTestDatabases>>
 let app: App
 let cookie = ''
 let projectId: string
+let organization: string
 let deployId: string
 let routeId: string
 let errorFingerprint: string
@@ -70,11 +78,18 @@ beforeAll(async () => {
     new Request('http://vitthas.lan/api/setup', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name: 'Dev', email: 'dev@example.com', password: 'correct-horse-battery' }),
+      body: JSON.stringify({
+        name: 'Dev',
+        email: 'dev@example.com',
+        password: 'correct-horse-battery',
+        organization: 'Dev',
+      }),
     }),
   )
   cookie = owner.headers.getSetCookie().join('; ')
-  projectId = (await createProject(db.postgres, { name: 'Shop' })).project.id
+  const { project } = await createTestProject(db.postgres, 'Shop')
+  projectId = project.id
+  organization = project.organizationId
   const [first] = await traffic(30, 110, DEPLOYED, { durationMs: 50, serviceVersion: '1.0.0' })
   routeId = first!.requests[0]!.route.id
   await traffic(30, DEPLOYED - 5, 1, { durationMs: 200, serviceVersion: '1.1.0' })
@@ -155,9 +170,9 @@ test('ภาพรวมแสดงเฉพาะสิ่งที่ยั�
   ])
   expect(await insights({ service: 'other' })).toEqual([])
 
-  const { data: summaries } = await treaty(app, { headers: { cookie } }).api.projects.summaries.get({
-    query: { range: '6h' },
-  })
+  const { data: summaries } = await treaty(app, { headers: { cookie } })
+    .api.organizations({ organization })
+    .summaries.get({ query: { range: '6h' } })
   expect(summaries).toMatchObject([{ slug: 'shop', insights: [{ route: { routeId } }] }])
 
   await shop().issues({ issue: id }).patch({ status: 'resolved' })
@@ -183,7 +198,7 @@ test('ปัญหาทุกชนิดอยู่ในรายการ�
 })
 
 test('ปัญหาของโปรเจกต์อื่นเปิดดูหรือแก้สถานะไม่ได้', async () => {
-  const other = (await createProject(db.postgres, { name: 'Other' })).project.id
+  const other = (await createTestProject(db.postgres, 'Other')).project.id
   const id = await saved({ projectId: other, suspectDeploymentId: null })
   expect((await shop().issues({ issue: id }).get()).status).toBe(404)
   expect((await shop().issues({ issue: id }).patch({ status: 'resolved' })).status).toBe(404)

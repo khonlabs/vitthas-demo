@@ -14,13 +14,13 @@ import { Mapping } from './mapping'
 import { Sampling } from './sampling'
 
 export function ConnectPage() {
-  const { slug, sample } = useProject()
+  const { slug, sample, organizationId } = useProject()
   return (
     <>
       <PageHeader title="การเชื่อมต่อ" note="แอปที่ส่ง trace ด้วย OpenTelemetry เชื่อมเข้ามาได้ทันทีด้วยที่อยู่และ API key" />
       {/* key ที่เพิ่งสร้างและค่าที่ลองปรับเป็นของแต่ละโปรเจกต์ */}
       <div key={slug} className="space-y-14">
-        {sample ? <OwnProjectFirst /> : <Connection project={slug} />}
+        {sample ? <OwnProjectFirst organizationId={organizationId} /> : <Connection project={slug} />}
         <Sampling project={slug} />
         <Mapping />
       </div>
@@ -42,13 +42,17 @@ function Connection({ project }: { project: string }) {
 }
 
 /** trace จริงที่ปนกับข้อมูลตัวอย่างแยกออกจากกันทีหลังไม่ได้ */
-const OwnProjectFirst = () => (
+const OwnProjectFirst = ({ organizationId }: { organizationId: string }) => (
   <div className="rounded-xl border border-dashed">
     <EmptyState
       icon={Plug}
       title="ต่อแอปของคุณในโปรเจกต์ของตัวเอง"
       action={
-        <Link to="/projects/new" className={buttonVariants({ size: 'lg', className: 'px-4' })}>
+        <Link
+          to="/projects/new"
+          search={{ organization: organizationId }}
+          className={buttonVariants({ size: 'lg', className: 'px-4' })}
+        >
           สร้างโปรเจกต์
         </Link>
       }

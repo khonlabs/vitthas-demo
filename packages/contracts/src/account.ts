@@ -1,20 +1,19 @@
 import { z } from 'zod'
 
-export const UserRoleSchema = z.enum(['owner', 'member'])
-export type UserRole = z.infer<typeof UserRoleSchema>
-
+/** บัญชีหนึ่งอยู่ได้หลายองค์กร บทบาทในแต่ละองค์กรอยู่ที่ `OrganizationSchema` */
 export const CurrentUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
-  role: UserRoleSchema,
+  /** ผู้ดูแลระบบคือคนที่ติดตั้ง ตั้งค่าที่ทุกองค์กรใช้ร่วมกันได้ แต่ไม่เห็นข้อมูลขององค์กรที่ไม่ได้เป็นสมาชิก */
+  isAdmin: z.boolean(),
 })
 export type CurrentUser = z.infer<typeof CurrentUserSchema>
 
 /** สิ่งที่หน้าเว็บต้องรู้ก่อนเลือกว่าจะพาไปหน้าไหน */
 export const SessionSchema = z.object({
-  /** ยังไม่มีบัญชีในระบบ คนที่เปิดคนแรกจะได้สร้างบัญชีเจ้าของ */
-  needsOwner: z.boolean(),
+  /** ยังไม่มีบัญชีในระบบ คนที่เปิดคนแรกได้เป็นผู้ดูแลระบบ */
+  needsSetup: z.boolean(),
   user: CurrentUserSchema.nullable(),
 })
 export type Session = z.infer<typeof SessionSchema>
@@ -50,9 +49,13 @@ export const ChangePasswordInputSchema = z.object({
 })
 export type ChangePasswordInput = z.infer<typeof ChangePasswordInputSchema>
 
-/** ลิงก์ที่เจ้าของส่งให้คนที่ลืมรหัสผ่าน */
+/** ลิงก์ที่ผู้ดูแลระบบส่งให้คนที่ลืมรหัสผ่าน */
 export const PasswordResetSchema = z.object({ name: z.string(), email: z.string() })
 export type PasswordReset = z.infer<typeof PasswordResetSchema>
 
 export const ResetPasswordInputSchema = z.object({ password: NewPasswordSchema })
 export type ResetPasswordInput = z.infer<typeof ResetPasswordInputSchema>
+
+/** `token` ส่งกลับครั้งเดียวตอนสร้าง ฐานข้อมูลเก็บเฉพาะ hash หน้าเว็บนำไปต่อเป็นลิงก์ */
+export const PasswordResetLinkSchema = z.object({ token: z.string(), expiresAt: z.number() })
+export type PasswordResetLink = z.infer<typeof PasswordResetLinkSchema>

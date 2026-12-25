@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
-import { Button, buttonVariants } from '~/components/ui/button'
-import { useProjects } from '~/lib/scope'
+import { Button } from '~/components/ui/button'
+import { useProjectsIn } from '~/lib/scope'
 import { useCreateSample } from './use-create-sample'
 
 /** ทางเลือกของคนที่อยากเห็นก่อนว่าได้อะไร หายไปเมื่อมีข้อมูลจริงของตัวเองแล้ว */
-export function TrySample() {
-  const projects = useProjects()
-  const create = useCreateSample()
+export function TrySample({ organizationId }: { organizationId: string }) {
+  const projects = useProjectsIn(organizationId)
+  const create = useCreateSample(organizationId)
   if (projects.some((project) => !project.sample && project.services.length > 0)) return null
   const existing = projects.find((project) => project.sample)
   return (
@@ -16,13 +16,15 @@ export function TrySample() {
         <p className="text-[13px] text-muted-foreground">ลองกับร้านค้าจำลองที่มีปัญหาให้หา ลบออกได้ทุกเมื่อ</p>
       </div>
       {existing ? (
-        <Link
-          to="/"
-          search={{ project: existing.slug }}
-          className={buttonVariants({ variant: 'outline', size: 'lg', className: 'px-4' })}
+        <Button
+          variant="outline"
+          size="lg"
+          className="px-4"
+          nativeButton={false}
+          render={<Link to="/" search={{ project: existing.slug }} />}
         >
           เปิดข้อมูลตัวอย่าง
-        </Link>
+        </Button>
       ) : (
         <Button
           variant="outline"

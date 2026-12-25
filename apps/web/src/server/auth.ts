@@ -13,7 +13,7 @@ export const createAuth = (db: Database, { secret, publicUrl }: AuthOptions) =>
     basePath: '/api/auth',
     trustedOrigins: (request) => (request ? trustedOrigins(request.headers, publicUrl) : []),
     database: drizzleAdapter(db, { provider: 'pg', schema }),
-    // บัญชีเกิดได้สองทางคือเจ้าของตอนติดตั้ง และลิงก์เชิญ
+    // บัญชีเกิดได้สองทางคือตอนติดตั้ง และลิงก์เชิญ
     emailAndPassword: {
       enabled: true,
       disableSignUp: true,
@@ -23,7 +23,7 @@ export const createAuth = (db: Database, { secret, publicUrl }: AuthOptions) =>
     },
     // ลิงก์ตั้งรหัสผ่านใหม่เก็บเฉพาะ hash เหมือน API key
     verification: { storeIdentifier: 'hashed' },
-    user: { additionalFields: { role: { type: 'string', input: false, defaultValue: 'member' } } },
+    user: { additionalFields: { isAdmin: { type: 'boolean', input: false, defaultValue: false } } },
     advanced: {
       database: { generateId: false },
       // browser ไม่ส่ง cookie แบบ Secure ผ่าน HTTP ซึ่งเป็นวิธีเปิดใช้ครั้งแรกในวงแลน

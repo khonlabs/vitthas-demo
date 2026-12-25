@@ -13,11 +13,17 @@ import { createIngestEndpoint } from './context'
 /* ทดสอบผ่าน HTTP ของแอปจริงกับฐานข้อมูลจริง ลำดับของเทสต์คือลำดับที่ผู้ใช้ติดตั้งครั้งแรก */
 
 const ORIGIN = 'http://vitthas.lan:3000'
-const OWNER = { name: 'Dev', email: 'Dev@Example.com', password: 'correct-horse-battery' }
+const OWNER = {
+  name: 'Dev',
+  email: 'Dev@Example.com',
+  password: 'correct-horse-battery',
+  organization: 'Backend',
+}
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let app: App
 let cookie = ''
+let organization: string
 
 const api = () => treaty(app, { headers: { cookie }, parseDate: false }).api
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
@@ -49,12 +55,12 @@ beforeAll(async () => {
 afterAll(() => db.drop())
 
 describe('ติดตั้งครั้งแรก', () => {
-  test('ยังไม่มีบัญชี หน้าเว็บรู้ว่าต้องพาไปสร้างเจ้าของ', async () => {
-    expect((await api().session.get()).data).toEqual({ needsOwner: true, user: null })
+  test('ยังไม่มีบัญชี หน้าเว็บรู้ว่าต้องพาไปหน้าติดตั้ง', async () => {
+    expect((await api().session.get()).data).toEqual({ needsSetup: true, user: null })
     expect((await api().projects.get()).status).toBe(401)
   })
 
-  test('ส่งฟอร์มพร้อมกันสองคน มีคนเดียวที่ได้เป็นเจ้าของและเข้าสู่ระบบทันที', async () => {
+  test('ส่งฟอร์มพร้อมกันสองคน มีคนเดียวที่ได้เป็นผู้ดูแลระบบ พร้อมองค์กรที่เริ่มใช้ได้ทันที', async () => {
     const responses = await Promise.all([
       post('/setup', OWNER),
       post('/setup', { ...OWNER, email: 'other@example.com' }),
@@ -63,7 +69,10 @@ describe('ติดตั้งครั้งแรก', () => {
     expect(await db.postgres.$count(schema.user)).toBe(1)
     cookie = cookieOf(responses.find((r) => r.ok)!)
     const { data } = await api().session.get()
-    expect(data).toMatchObject({ needsOwner: false, user: { role: 'owner' } })
+    expect(data).toMatchObject({ needsSetup: false, user: { isAdmin: true } })
+    const { data: organizations } = await api().organizations.get()
+    expect(organizations).toMatchObject([{ name: 'Backend', role: 'owner' }])
+    organization = organizations![0]!.id
   })
 
   test('บัญชีใหม่เกิดจากการสมัครเองไม่ได้', async () => {
@@ -75,7 +84,10 @@ describe('ติดตั้งครั้งแรก', () => {
 
   test('แอปอื่นบนเครื่องเดียวกันสั่งแก้ข้อมูลแทนผู้ใช้ไม่ได้ แม้ browser แนบ cookie ไปด้วย', async () => {
     const project = { name: 'จากที่อื่น' }
-    const foreign = await post('/projects', project, { cookie, origin: 'http://vitthas.lan:8080' })
+    const foreign = await post(`/organizations/${organization}/projects`, project, {
+      cookie,
+      origin: 'http://vitthas.lan:8080',
+    })
     expect([foreign.status, await foreign.json()]).toMatchObject([403, { detail: expect.any(String) }])
     expect(await db.postgres.$count(schema.project)).toBe(0)
   })
@@ -83,8 +95,9 @@ describe('ติดตั้งครั้งแรก', () => {
 
 describe('โปรเจกต์', () => {
   test('ชื่อซ้ำได้ slug ใหม่ และ API key แสดงครั้งเดียวตอนสร้าง', async () => {
-    const first = await api().projects.post({ name: 'Talad Shop' })
-    const second = await api().projects.post({ name: 'Talad Shop' })
+    const create = () => api().organizations({ organization }).projects.post({ name: 'Talad Shop' })
+    const first = await create()
+    const second = await create()
     expect([first.data?.slug, second.data?.slug]).toEqual(['talad-shop', 'talad-shop-2'])
     expect(first.data?.apiKey.secret).toStartWith(first.data!.apiKey.prefix)
     const [stored] = await db.postgres.select().from(schema.apiKey)

@@ -11,14 +11,15 @@ import type {
   CreateProjectInput,
   InviteInput,
   IssueStatus,
-  NewAccountInput,
+  OrganizationInput,
+  OrganizationRole,
   ProfileInput,
   Range,
   RequestFilter,
   ResetPasswordInput,
   SamplingPolicy,
+  SetupInput,
   SignInInput,
-  UserRole,
 } from '@vitthas/contracts'
 import { app } from '~/server'
 import type { App } from '~/server/app'
@@ -74,7 +75,7 @@ const serviceQuery = (service: string) => ({ query: { service: service === 'all'
 
 export const api = {
   session: () => read(client().session.get()),
-  createOwner: (input: NewAccountInput) => read(client().setup.post(input)),
+  setUp: (input: SetupInput) => read(client().setup.post(input)),
   signIn: (input: SignInInput) => authenticate('sign-in/email', input),
   signOut: () => authenticate('sign-out', {}),
   updateProfile: (input: ProfileInput) => read(client().account.patch(input)),
@@ -82,21 +83,35 @@ export const api = {
   invitation: (token: string) => read(client().invitations({ token }).get()),
   acceptInvitation: (token: string, input: AcceptInvitationInput) =>
     read(client().invitations({ token }).accept.post(input)),
+  joinOrganization: (token: string) => read(client().invitations({ token }).join.post()),
+  createPasswordReset: (user: string) => read(client().users({ user })['password-reset'].post()),
   passwordReset: (token: string) => read(client()['password-resets']({ token }).get()),
   resetPassword: (token: string, input: ResetPasswordInput) =>
     read(client()['password-resets']({ token }).post(input)),
 
-  members: () => read(client().members.get()),
-  setMemberRole: (member: string, role: UserRole) => read(client().members({ member }).patch({ role })),
-  removeMember: (member: string) => read(client().members({ member }).delete()),
-  createPasswordReset: (member: string) => read(client().members({ member })['password-reset'].post()),
-  invitations: () => read(client().members.invitations.get()),
-  invite: (input: InviteInput) => read(client().members.invitations.post(input)),
-  revokeInvitation: (invitation: string) => read(client().members.invitations({ invitation }).delete()),
+  organizations: () => read(client().organizations.get()),
+  createOrganization: (input: OrganizationInput) => read(client().organizations.post(input)),
+  renameOrganization: (organization: string, input: OrganizationInput) =>
+    read(client().organizations({ organization }).patch(input)),
+  deleteOrganization: (organization: string) => read(client().organizations({ organization }).delete()),
+  members: (organization: string) => read(client().organizations({ organization }).members.get()),
+  setMemberRole: (organization: string, member: string, role: OrganizationRole) =>
+    read(client().organizations({ organization }).members({ member }).patch({ role })),
+  removeMember: (organization: string, member: string) =>
+    read(client().organizations({ organization }).members({ member }).delete()),
+  invitations: (organization: string) => read(client().organizations({ organization }).invitations.get()),
+  invite: (organization: string, input: InviteInput) =>
+    read(client().organizations({ organization }).invitations.post(input)),
+  revokeInvitation: (organization: string, invitation: string) =>
+    read(client().organizations({ organization }).invitations({ invitation }).delete()),
 
   projects: () => read(client().projects.get()),
-  createProject: (input: CreateProjectInput) => read(client().projects.post(input)),
-  createSample: () => read(client().projects.sample.post()),
+  createProject: (organization: string, input: CreateProjectInput) =>
+    read(client().organizations({ organization }).projects.post(input)),
+  createSample: (organization: string) =>
+    read(client().organizations({ organization })['sample-project'].post()),
+  projectSummaries: (organization: string, range: Range) =>
+    read(client().organizations({ organization }).summaries.get({ query: { range } })),
   renameProject: (project: string, input: CreateProjectInput) =>
     read(client().projects({ project }).patch(input)),
   deleteProject: (project: string) => read(client().projects({ project }).delete()),
@@ -106,7 +121,6 @@ export const api = {
   revokeApiKey: (project: string, key: string) =>
     read(client().projects({ project })['api-keys']({ key }).delete()),
   activity: (project: string) => read(client().projects({ project }).activity.get()),
-  projectSummaries: (range: Range) => read(client().projects.summaries.get({ query: { range } })),
 
   overview: (scope: Scope) => {
     const { project, query } = scoped(scope)

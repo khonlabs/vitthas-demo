@@ -5,22 +5,21 @@ import type { ComponentProps } from 'react'
 import { Section } from '~/components/page'
 import { Button } from '~/components/ui/button'
 import { queries } from '~/lib/queries'
-import { useProject } from '~/lib/scope'
-import { useCurrentUser } from '~/lib/session'
+import { useOrganization, useProject } from '~/lib/scope'
 import { useUi } from '~/stores/ui'
 
 /** สิ่งที่ทำให้ใช้งานได้เต็มที่หลังต่อแอปได้แล้ว แต่ละข้อหายไปเองเมื่อทำแล้ว */
 export function NextSteps() {
   const project = useProject()
-  const { role } = useCurrentUser()
+  const organization = useOrganization()
   const hidden = useUi((s) => s.nextStepsHidden)
   const hide = useUi((s) => s.hideNextSteps)
   const options = { enabled: !hidden && !project.sample, throwOnError: false }
-  const members = useQuery({ ...queries.members(), ...options })
+  const members = useQuery({ ...queries.members(organization.id), ...options })
   const alerts = useQuery({ ...queries.alerts(project.slug), ...options })
   const deploys = useQuery({ ...queries.deploys(project.slug), ...options })
 
-  const alone = role === 'owner' && members.data?.length === 1
+  const alone = organization.role === 'owner' && members.data?.length === 1
   const unwatched = alerts.data?.length === 0
   // เวอร์ชันแรกที่เห็นนับเป็นหนึ่ง deploy แต่ยังไม่มีอะไรให้เทียบ
   const oneVersion = deploys.data && deploys.data.length < 2
@@ -51,8 +50,8 @@ export function NextSteps() {
           <StepLink
             to="/settings/members"
             icon={UserPlus}
-            title="ชวนคนในทีม"
-            note="สร้างลิงก์แล้วส่งให้ในแชตของทีมได้เลย"
+            title="เชิญคนเข้าองค์กร"
+            note="เพิ่มอีเมลแล้วคัดลอกลิงก์ไปส่งในแชตได้เลย"
           />
         )}
       </ul>

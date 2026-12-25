@@ -15,7 +15,7 @@ export function FirstTracePage() {
   return <WaitingProject key={project.id} project={project} />
 }
 
-function WaitingProject({ project: { name, slug } }: { project: Project }) {
+function WaitingProject({ project: { name, slug, organizationId } }: { project: Project }) {
   const { data } = useSuspenseQuery(queries.connection(slug))
   const createKey = useCreateApiKey(slug)
   const create = () =>
@@ -27,6 +27,7 @@ function WaitingProject({ project: { name, slug } }: { project: Project }) {
     <div className="mx-auto w-full max-w-2xl">
       <PageHeader title={`${name} ยังไม่มีข้อมูล`} note="ต่อแอปตามขั้นตอนนี้ แล้วทุกหน้าจะเริ่มใช้งานได้" />
       <FirstConnection
+        organizationId={organizationId}
         project={slug}
         endpoint={data.endpoint}
         apiKey={createKey.data?.secret}

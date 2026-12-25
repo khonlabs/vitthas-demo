@@ -13,20 +13,28 @@ import {
 } from 'drizzle-orm/pg-core'
 import { user } from './account'
 import { createdAt, id, time, updatedAt } from './columns'
+import { organization } from './organization'
 
 export const sampleStatus = pgEnum('sample_status', SampleStatusSchema.enum)
 
-export const project = snakeCase.table('project', {
-  id: id(),
-  /** ใช้ใน URL ไม่เปลี่ยนเมื่อเปลี่ยนชื่อ ลิงก์ที่แชร์ไปแล้วจึงไม่เสีย */
-  slug: text().notNull().unique(),
-  name: text().notNull(),
-  /** มีค่าเมื่อเป็นข้อมูลตัวอย่าง worker เติมข้อมูลให้ตัวที่ยังเป็น `preparing` */
-  sample: sampleStatus(),
-  createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-})
+export const project = snakeCase.table(
+  'project',
+  {
+    id: id(),
+    organizationId: uuid()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    /** ใช้ใน URL ไม่เปลี่ยนเมื่อเปลี่ยนชื่อ ลิงก์ที่แชร์ไปแล้วจึงไม่เสีย */
+    slug: text().notNull().unique(),
+    name: text().notNull(),
+    /** มีค่าเมื่อเป็นข้อมูลตัวอย่าง worker เติมข้อมูลให้ตัวที่ยังเป็น `preparing` */
+    sample: sampleStatus(),
+    createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index().on(table.organizationId)],
+)
 
 const projectId = () =>
   uuid()

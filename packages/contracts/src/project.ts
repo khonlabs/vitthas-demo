@@ -24,6 +24,7 @@ export type SampleStatus = z.infer<typeof SampleStatusSchema>
 
 export const ProjectSchema = z.object({
   id: z.string(),
+  organizationId: z.string(),
   /** ใช้ใน URL ของหน้าเว็บและ API */
   slug: z.string(),
   name: z.string(),

@@ -1,28 +1,34 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import type { Project, ProjectSummary, Range } from '@vitthas/contracts'
+import type { Organization, Project, ProjectSummary, Range } from '@vitthas/contracts'
 import { frameworkLabel } from '@vitthas/semantics'
+import { Boxes, Plus, UserPlus } from 'lucide-react'
 import { ToneBadge } from '~/components/badges'
 import { SparkLine } from '~/components/charts/spark'
 import { PageHeader } from '~/components/page'
 import { ProjectMark } from '~/components/project-mark'
 import { describeChange } from '~/components/route-change'
-import { PageSkeleton, Stale } from '~/components/states'
+import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { Badge } from '~/components/ui/badge'
+import { Button, buttonVariants } from '~/components/ui/button'
+import { TrySample } from '~/features/onboarding/try-sample'
 import { int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import { scopeSearch, useProjects, useScope } from '~/lib/scope'
+import { scopeSearch, useOrganization, useProjectsIn, useScope } from '~/lib/scope'
 
 export function ProjectsPage() {
   const { range } = useScope()
-  const projects = useProjects()
-  const { data, isPlaceholderData } = useQuery(queries.projectSummaries(range))
+  const organization = useOrganization()
+  const projects = useProjectsIn(organization.id)
+  const { data, isPlaceholderData } = useQuery(queries.projectSummaries(organization.id, range))
   if (!data) return <PageSkeleton />
+  if (projects.length === 0) return <NoProjects organization={organization} />
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
         title={headline(data)}
-        note="แต่ละบริการใช้ adapter ของเฟรมเวิร์กตัวเอง แต่ส่งข้อมูลมาในรูปแบบเดียวกัน"
+        note={`ทุกโปรเจกต์ใน ${organization.name} แต่ละบริการใช้ adapter ของเฟรมเวิร์กตัวเอง แต่ส่งข้อมูลมาในรูปแบบเดียวกัน`}
+        actions={<NewProjectLink organization={organization} />}
       />
       <ul className="grid gap-4">
         {projects.map((project) => {
@@ -34,6 +40,45 @@ export function ProjectsPage() {
     </Stale>
   )
 }
+
+const NewProjectLink = ({ organization }: { organization: Organization }) => (
+  <Link
+    to="/projects/new"
+    search={{ organization: organization.id }}
+    className={buttonVariants({ size: 'lg', className: 'px-4' })}
+  >
+    <Plus aria-hidden /> สร้างโปรเจกต์
+  </Link>
+)
+
+/** องค์กรที่เพิ่งสร้าง ชวนคนเข้ามาก่อนหรือสร้างโปรเจกต์ก่อนก็ได้ */
+const NoProjects = ({ organization }: { organization: Organization }) => (
+  <div className="mx-auto w-full max-w-2xl">
+    <EmptyState
+      icon={Boxes}
+      title={<h1>{organization.name} ยังไม่มีโปรเจกต์</h1>}
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          <NewProjectLink organization={organization} />
+          {organization.role === 'owner' && (
+            <Button
+              variant="outline"
+              size="lg"
+              className="px-4"
+              nativeButton={false}
+              render={<Link to="/settings/members" />}
+            >
+              <UserPlus aria-hidden /> เชิญคนเข้าองค์กร
+            </Button>
+          )}
+        </div>
+      }
+    >
+      หนึ่งโปรเจกต์รวมทุกบริการที่ทำงานด้วยกัน คนในองค์กรนี้เห็นทุกโปรเจกต์ที่สร้างที่นี่
+    </EmptyState>
+    <TrySample organizationId={organization.id} />
+  </div>
+)
 
 /** เรื่องที่ควรดูก่อนที่สุดของทุกโปรเจกต์รวมกัน */
 function headline(summaries: ProjectSummary[]) {

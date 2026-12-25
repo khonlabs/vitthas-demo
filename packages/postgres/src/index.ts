@@ -1,5 +1,6 @@
 export * from './api-key'
 export * from './client'
+export * from './create-organization'
 export * from './create-project'
 export * from './deployments'
 export * from './relations'

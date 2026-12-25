@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { NewAccountInputSchema } from '@vitthas/contracts'
+import { SetupInputSchema } from '@vitthas/contracts'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { PageHeader } from '~/components/page'
 import { api } from '~/lib/api'
@@ -9,18 +9,18 @@ import { useSignedIn } from './use-signed-in'
 export function SetupPage() {
   const onSignedIn = useSignedIn()
   const create = useMutation({
-    mutationFn: api.createOwner,
+    mutationFn: api.setUp,
     onSuccess: () => onSignedIn('/projects/new'),
   })
   const form = useAppForm({
-    defaultValues: { name: '', email: '', password: '' },
+    defaultValues: { name: '', email: '', password: '', organization: '' },
     validationLogic: validateOnSubmit,
-    validators: { onDynamic: NewAccountInputSchema },
+    validators: { onDynamic: SetupInputSchema },
     onSubmit: ({ value }) => create.mutateAsync(value).catch(() => {}),
   })
   return (
     <div className="mx-auto w-full max-w-sm">
-      <PageHeader title="สร้างบัญชีเจ้าของ" note="คุณเป็นคนแรกที่เปิดระบบนี้ บัญชีนี้จะจัดการโปรเจกต์และเชิญทีมได้" />
+      <PageHeader title="เริ่มใช้งาน Vitthas" note="คุณเป็นคนแรกที่เปิดระบบนี้ บัญชีนี้จึงเป็นผู้ดูแลระบบ" />
       <form.AppForm>
         <form.FormBody error={create.error} className="space-y-5">
           <form.AppField name="name">
@@ -39,7 +39,17 @@ export function SetupPage() {
               />
             )}
           </form.AppField>
-          <form.SubmitButton>สร้างบัญชี</form.SubmitButton>
+          <form.AppField name="organization">
+            {(field) => (
+              <field.TextField
+                label="ชื่อองค์กร"
+                placeholder="เช่น ชื่อทีมหรือบริษัท"
+                autoComplete="organization"
+                hint="รวมโปรเจกต์และคนที่ดูด้วยกัน เปลี่ยนชื่อภายหลังได้"
+              />
+            )}
+          </form.AppField>
+          <form.SubmitButton>เริ่มใช้งาน</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </div>
