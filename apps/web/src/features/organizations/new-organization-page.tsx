@@ -2,10 +2,10 @@ import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-q
 import { useNavigate } from '@tanstack/react-router'
 import { BackLink, PageHeader } from '~/components/page'
 import { Button } from '~/components/ui/button'
+import { useSignOut } from '~/hooks/use-sign-out'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useCurrentUser } from '~/lib/session'
-import { useSignOut } from '~/lib/use-sign-out'
 import { OrganizationForm } from './organization-form'
 
 export function NewOrganizationPage() {

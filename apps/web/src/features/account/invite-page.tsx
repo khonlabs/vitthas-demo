@@ -5,10 +5,10 @@ import type { ReactNode } from 'react'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { PageHeader, TextLink } from '~/components/page'
 import { Button, buttonVariants } from '~/components/ui/button'
+import { useSignOut } from '~/hooks/use-sign-out'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { ROLES } from '~/lib/roles'
-import { useSignOut } from '~/lib/use-sign-out'
 import { useSignedIn } from './use-signed-in'
 
 /** People who were invited only choose a name and password, or just join if they already have an account. */

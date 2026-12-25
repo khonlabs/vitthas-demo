@@ -10,8 +10,8 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/components/ui/sidebar'
+import { useSignOut } from '~/hooks/use-sign-out'
 import { useCurrentUser } from '~/lib/session'
-import { useSignOut } from '~/lib/use-sign-out'
 import { type Theme, useUi } from '~/stores/ui'
 import { THEMES } from './themes'
 

@@ -1,6 +1,6 @@
 import type { AlertChannel, AlertNotice, SmtpSettings } from '@vitthas/contracts'
 import { createTransport } from 'nodemailer'
-import { composeMessage, toHtml, toText, toWebhook } from './message'
+import { type AlertMessage, composeMessage, toHtml, toText, toWebhook } from './message'
 
 /** Long enough for a receiver that just woke up, and shorter than Docker waits for the worker to stop */
 export const SEND_TIMEOUT_MS = 15_000
@@ -98,30 +98,42 @@ export async function sendEmail(smtp: SmtpSettings, { to, id, ...content }: Emai
   }
 }
 
+type Delivery = {
+  target: string
+  id: string
+  notice: AlertNotice
+  message: AlertMessage
+  smtp: SmtpSettings | null
+}
+
+/** A new channel needs an entry here, or the type check fails */
+const CHANNELS: Record<AlertChannel, (delivery: Delivery) => Promise<void>> = {
+  async webhook({ target, id, notice, message }) {
+    const chat = CHATS[new URL(target).hostname]
+    await sendWebhook(target, id, chat ? chat(toText(message)) : toWebhook(notice, message))
+  },
+  async email({ target, id, notice, message, smtp }) {
+    if (!smtp)
+      throw new DeliveryError(
+        "This system can't send email yet. The admin has to set up email in the settings first.",
+      )
+    await sendEmail(smtp, {
+      to: target,
+      id,
+      subject: `[${notice.project.name}] ${message.title}`,
+      text: toText(message),
+      html: toHtml(message),
+    })
+  },
+}
+
 type Recipient = { channel: AlertChannel; target: string }
 type Sender = { smtp: SmtpSettings | null; publicUrl: string | undefined }
 
 /** Sends one message to the receiver of a rule. Throws `DeliveryError` when it fails. */
-export async function sendAlert(
+export const sendAlert = (
   { channel, target }: Recipient,
   id: string,
   notice: AlertNotice,
   { smtp, publicUrl }: Sender,
-) {
-  const message = composeMessage(notice, publicUrl)
-  if (channel === 'webhook') {
-    const chat = CHATS[new URL(target).hostname]
-    return sendWebhook(target, id, chat ? chat(toText(message)) : toWebhook(notice, message))
-  }
-  if (!smtp)
-    throw new DeliveryError(
-      "This system can't send email yet. The admin has to set up email in the settings first.",
-    )
-  return sendEmail(smtp, {
-    to: target,
-    id,
-    subject: `[${notice.project.name}] ${message.title}`,
-    text: toText(message),
-    html: toHtml(message),
-  })
-}
+) => CHANNELS[channel]({ target, id, notice, message: composeMessage(notice, publicUrl), smtp })
