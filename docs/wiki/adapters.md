@@ -50,6 +50,7 @@ These databases show up without any setup, and so do ORMs built on them, such as
 Rules that are on purpose and not obvious from the code:
 
 - Small steps that end within 1 ms, don't fail and call nothing else are not sent. This only covers providers, body parsing and middleware without a name
+- Steps go at most 100 deep. A loop that calls itself, such as polling with `setTimeout`, puts every round inside the one before it, and would fill the memory
 - An error records its deepest cause, but the stack is joined up to the app's own code. A 4xx response the app meant to send is not an error
 - Express and NestJS don't say which middleware checks permissions, so we go by its name. The `layers` option corrects it
 - In an app that already sets up OpenTelemetry, the SDK only adds framework steps, and sends them where the app already sends
