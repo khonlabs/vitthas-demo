@@ -25,7 +25,6 @@ export function Minimap({ spans, total, plain, view, onChange }: MinimapProps) {
     const box = e.currentTarget.getBoundingClientRect()
     return Math.min(1, Math.max(0, (e.clientX - box.left) / box.width)) * total
   }
-  const step = HEIGHT / spans.length
   return (
     <div
       aria-hidden
@@ -54,19 +53,7 @@ export function Minimap({ spans, total, plain, view, onChange }: MinimapProps) {
       }}
       onDoubleClick={() => onChange([0, total])}
     >
-      {spans.map((s, i) => (
-        <span
-          key={s.id}
-          className="absolute min-w-0.5 rounded-[1px]"
-          style={{
-            top: 4 + i * step,
-            height: Math.max(1, step - 0.75),
-            left: `${(s.start / total) * 100}%`,
-            width: `${(s.duration / total) * 100}%`,
-            background: plain ? 'var(--bar)' : LAYERS[s.layer].color,
-          }}
-        />
-      ))}
+      <Bars spans={spans} total={total} plain={plain} />
       {(zoomed || draft) && (
         <>
           <Shade style={{ left: 0, width: `${(from / total) * 100}%` }} />
@@ -79,6 +66,24 @@ export function Minimap({ spans, total, plain, view, onChange }: MinimapProps) {
       )}
     </div>
   )
+}
+
+/** Apart from the frame, so dragging it doesn't draw every bar again. */
+function Bars({ spans, total, plain }: Pick<MinimapProps, 'spans' | 'total' | 'plain'>) {
+  const step = HEIGHT / spans.length
+  return spans.map((s, i) => (
+    <span
+      key={s.id}
+      className="absolute min-w-0.5 rounded-[1px]"
+      style={{
+        top: 4 + i * step,
+        height: Math.max(1, step - 0.75),
+        left: `${(s.start / total) * 100}%`,
+        width: `${(s.duration / total) * 100}%`,
+        background: plain ? 'var(--bar)' : LAYERS[s.layer].color,
+      }}
+    />
+  ))
 }
 
 const Shade = ({ style }: { style: React.CSSProperties }) => (
