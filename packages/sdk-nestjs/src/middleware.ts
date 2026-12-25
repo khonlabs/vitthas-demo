@@ -12,7 +12,7 @@ import {
 import { NATIVE } from '@vitthas/semantics'
 import { wrapMethod } from './methods'
 
-/** ตัวอ่าน body ที่ NestJS ใส่ให้เอง ทำงานทุกคำขอแม้ไม่มี body */
+/** The body parsers that NestJS adds itself, which run on every request even without a body */
 const PARSERS = ['jsonParser', 'urlencodedParser']
 
 type Middleware = (request: unknown, response: ServerResponse, next: Next) => unknown
@@ -29,7 +29,7 @@ export const traceMiddlewareFunction = (middleware: Middleware, name: string) =>
   })
 
 const isMiddleware = (value: unknown): value is Middleware =>
-  // ตัวที่รับ error มี 4 argument และทำงานหลังเกิดปัญหาแล้ว
+  // Error handlers take 4 arguments and run after something has already failed
   typeof value === 'function' && value.length <= 3
 
 const ROUTE_METHODS = new Set([
@@ -45,7 +45,7 @@ const ROUTE_METHODS = new Set([
   'all',
 ])
 
-/** middleware ที่ใส่ด้วย `app.use()` และ route ทั้งหมดผ่าน adapter ตัวนี้ ไม่ว่าข้างใต้เป็น Express หรือ Fastify */
+/** Middleware added with `app.use()` and every route pass through this adapter, whether Express or Fastify is underneath */
 export function traceHttpAdapter(adapter: AbstractHttpAdapter) {
   replaceMethods(adapter, (method, register) => {
     if (method === 'use') {

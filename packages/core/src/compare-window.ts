@@ -1,19 +1,19 @@
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 
-/** ใกล้ deploy พอที่เรื่องอื่นจะยังไม่เปลี่ยน */
+/** Close enough to the deploy that nothing else has changed */
 export const COMPARE_MS = 2 * HOUR
-/** route ที่คนเรียกน้อยต้องดูช่วงที่ยาวกว่านี้จึงจะมีคำขอพอ */
+/** Routes with little traffic need a longer period than this to have enough requests */
 const MAX_COMPARE_MS = 24 * HOUR
-/** process ที่เพิ่งเริ่มยังช้าเพราะ cache และ connection ว่างอยู่ ซึ่งหายเองและไม่ใช่ผลของโค้ดใหม่ */
+/** A process that just started is slow because its caches and connections are empty. That passes and is not caused by the new code. */
 const WARM_UP_MS = 2 * MINUTE
 
-/** คำขอตั้งแต่ `from` ถึงก่อน deploy เทียบกับตั้งแต่ `start` ถึงก่อน `to` */
+/** Requests from `from` until the deploy, compared with `start` until `to` */
 export type CompareWindow = { from: number; deployedAt: number; start: number; to: number }
 
 /**
- * ช่วงที่ใช้เทียบจากแคบไปกว้าง ช่วงกว้างหยุดที่ deploy ข้างเคียงของบริการใดก็ได้ในโปรเจกต์
- * ไม่อย่างนั้นปัญหาจาก deploy อื่นจะถูกนับเป็นของ deploy นี้
+ * The periods to compare, from narrow to wide. A wide period stops at the neighboring deploy of any service in the project,
+ * otherwise an issue from another deploy would count as this one's.
  */
 export function compareWindows(deployedAt: number, others: number[], now: number): CompareWindow[] {
   const previous = Math.max(deployedAt - MAX_COMPARE_MS, ...others.filter((ts) => ts < deployedAt))

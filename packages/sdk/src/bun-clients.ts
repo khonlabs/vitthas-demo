@@ -5,15 +5,15 @@ import { type Step, startStep, traceCall } from './step'
 type Connection = { adapter?: string; hostname?: string; port?: number; database?: string }
 type Query = Record<symbol, unknown> & Record<string, (...args: unknown[]) => unknown>
 
-/** ชื่อระบบตาม OpenTelemetry semantic conventions ที่ไม่อยู่ในนี้ใช้ชื่อเดียวกัน */
+/** System names from the OpenTelemetry semantic conventions. Anything not listed uses the same name. */
 const SYSTEMS: Record<string, string> = { postgres: 'postgresql' }
 
-/** คำสั่งเริ่มทำงานเมื่อถูก await หรือถูกสั่งตรง ๆ แล้วแต่อย่างใดเกิดก่อน */
+/** A query starts when it is awaited or executed directly, whichever comes first */
 const STARTS = ['then', 'execute', 'run']
 
 /**
- * `Bun.sql` ไม่มีจุดให้ฟังเหมือน library อื่น แต่ทุกคำสั่งเป็น object ชนิดเดียวกัน จึงวัดจากจังหวะที่มันเริ่มและจบ
- * ส่วนประกอบของคำสั่งอยู่หลัง symbol ที่หาได้จากชื่อเท่านั้น
+ * `Bun.sql` has no events to listen to like other libraries, but every query is the same kind of object, so it is timed from when that starts and ends.
+ * The parts of a query are behind symbols that can only be found by name.
  */
 function traceSql() {
   const sample = Bun.sql`` as unknown as Query
@@ -23,7 +23,7 @@ function traceSql() {
     query[symbols.find(({ description }) => description === name) ?? Symbol()]
   const isQuery = (value: unknown): value is Query => Object.getPrototypeOf(Object(value)) === prototype
 
-  /** ส่วนที่ประกอบจาก `sql` อีกชั้นเป็นคำสั่ง ไม่ใช่ค่า ส่วน `sql('orders')` คือชื่อตาราง */
+  /** A part made with another `sql` is a statement, not a value, and `sql('orders')` is a table name */
   const textOf = (query: Query): string => {
     const strings = read(query, 'strings')
     if (!Array.isArray(strings)) return String(strings)
@@ -73,7 +73,7 @@ function traceSql() {
   before('reject', (query, error) => steps.get(query)?.end(error))
 }
 
-/** คำสั่งที่จัดการการเชื่อมต่อ ไม่ใช่การอ่านเขียนข้อมูล */
+/** Commands that manage the connection, not commands that read or write data */
 const REDIS_CONNECTION = new Set(['connect', 'close', 'duplicate', 'subscribe', 'unsubscribe'])
 
 function traceRedis() {
@@ -94,14 +94,14 @@ function traceRedis() {
   )
 }
 
-/** ฐานข้อมูลที่มากับ Bun โครงภายในอาจเปลี่ยนตามรุ่น ถ้าไม่ตรงแค่ไม่เห็นเวลาส่วนนั้น */
+/** Databases built into Bun. Their internals may change between versions, in which case only this timing is missing. */
 export function traceBunClients() {
   if (typeof Bun === 'undefined') return
   for (const trace of [traceSql, traceRedis]) {
     try {
       trace()
     } catch {
-      // Bun รุ่นนี้ไม่มี client ตัวนี้ หรือโครงเปลี่ยนไป
+      // This Bun version does not have this client, or its internals changed
     }
   }
 }

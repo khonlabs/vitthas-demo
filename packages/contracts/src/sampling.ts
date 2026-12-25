@@ -7,13 +7,13 @@ export const SamplingPolicySchema = z.object({
 })
 export type SamplingPolicy = z.infer<typeof SamplingPolicySchema>
 
-/** โปรเจกต์ใหม่เก็บทุก trace ผู้ใช้จึงเห็นข้อมูลครบก่อน แล้วค่อยลดเมื่อปริมาณมากขึ้น */
+/** A new project keeps every trace, so users see everything first and reduce it when traffic grows */
 export const DEFAULT_SAMPLING_POLICY: SamplingPolicy = { keepErrors: true, slowMs: 500, baselinePercent: 100 }
 
 export const SampleReasonSchema = z.enum(['error', 'slow', 'baseline'])
 export type SampleReason = z.infer<typeof SampleReasonSchema>
 
-/** ผลย้อนหลังของนโยบายที่ยังไม่ได้บันทึก คำนวณจากคำขอที่เกิดขึ้นจริง */
+/** What a policy would have kept before it is saved, calculated from real requests */
 export const SamplingResultSchema = z.object({
   total: z.number(),
   errors: z.number(),

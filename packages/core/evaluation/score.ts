@@ -1,8 +1,8 @@
-/** ข้อผิดพลาดหนึ่งครั้งที่รู้คำตอบว่าเกิดจากสาเหตุไหน เก็บจากแอปจริงด้วย `tests/fingerprint/capture.ts` */
+/** One error whose real cause is known, collected from real apps by `tests/fingerprint/capture.ts` */
 export type Occurrence = {
   app: string
   version: string
-  /** สาเหตุที่แท้จริง */
+  /** The real cause */
   defect: string
   route: string
   type: string
@@ -11,16 +11,16 @@ export type Occurrence = {
 }
 
 export type Score = {
-  /** จากคู่ที่ระบบบอกว่าเป็นปัญหาเดียวกัน ถูกกี่ส่วน ต่ำคือรวมคนละปัญหาไว้ด้วยกัน */
+  /** Of the pairs the system calls the same issue, the share that is right. Low means different issues are merged. */
   precision: number
-  /** จากคู่ที่เป็นปัญหาเดียวกันจริง ระบบจับได้กี่ส่วน ต่ำคือแยกปัญหาเดียวเป็นหลายกลุ่ม */
+  /** Of the pairs that really are the same issue, the share the system finds. Low means one issue is split into several groups. */
   recall: number
   f1: number
   defects: number
   groups: number
-  /** สาเหตุที่แตกเป็นหลายกลุ่ม */
+  /** Causes split into several groups */
   split: string[]
-  /** กลุ่มที่มีหลายสาเหตุปนกัน */
+  /** Groups that mix several causes */
   mixed: string[]
 }
 
@@ -28,7 +28,7 @@ const pairs = (n: number) => (n * (n - 1)) / 2
 const pairsWithin = (groups: Map<string, unknown[]>) =>
   [...groups.values()].reduce((sum, members) => sum + pairs(members.length), 0)
 
-/** เทียบเป็นคู่ เพราะนับแค่จำนวนกลุ่มจะไม่เห็นเมื่อรวมผิดกับแยกผิดหักล้างกัน */
+/** Compares pairs, because counting groups alone hides wrong merges and wrong splits that cancel out */
 export function scoreGrouping(occurrences: Occurrence[], groupOf: (occurrence: Occurrence) => string): Score {
   const defectOf = ({ app, defect }: Occurrence) => `${app}/${defect}`
   const keyOf = (occurrence: Occurrence) => `${occurrence.app}/${groupOf(occurrence)}`

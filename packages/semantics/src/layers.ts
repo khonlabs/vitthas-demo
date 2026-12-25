@@ -1,8 +1,8 @@
-/** ชั้นกลางเรียงตามลำดับที่คำขอเดินผ่าน หน้าจอรู้จักแค่ชุดนี้ จึงเพิ่มเฟรมเวิร์กได้โดยไม่ต้องแก้ UI */
+/** The common layers, in the order a request passes them. The UI knows only this set, so adding a framework needs no UI change. */
 export const LAYERS = [
-  /** เวลาของเฟรมเวิร์กเองในคำขอ HTTP */
+  /** The framework's own time in an HTTP request */
   'request',
-  /** งานเบื้องหลังหนึ่งชิ้น เช่นข้อความจากคิวหรือ cron */
+  /** One background job, such as a queue message or a cron run */
   'job',
   'middleware',
   'guard',

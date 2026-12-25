@@ -4,17 +4,17 @@ import type { ErrorDef, Failure, Node } from './scenario'
 
 type Extra = Partial<Pick<Node, 'error' | 'native' | 'attributes'>>
 
-/** เฟรมเวิร์กที่ในข้อมูลจำลองใช้ MySQL ตัวอื่นใช้ PostgreSQL */
+/** The framework that uses MySQL in the simulation. The others use PostgreSQL. */
 const MYSQL_USERS: KnownFramework[] = ['fiber', 'laravel']
 
-/** ชื่อสั้นของคำสั่ง SQL เช่น SELECT orders */
+/** Short name of a SQL statement, such as SELECT orders */
 function sqlName(statement: string) {
   const verb = statement.split(' ', 1)[0]
   const table = /\b(?:FROM|INTO|UPDATE)\s+(\w+)/.exec(statement)?.[1]
   return `${verb} ${table}`
 }
 
-/** ตัวช่วยสร้างขั้นตอนของบริการหนึ่ง ใช้ชื่อเรียกตามเฟรมเวิร์กของบริการนั้น */
+/** Helpers that build the steps of a service, named the way its framework names them */
 export function adapter(
   service: string,
   framework: KnownFramework,
@@ -36,7 +36,7 @@ export function adapter(
   const db = stage('db')
   return {
     request: stage('request'),
-    /** งานเบื้องหลัง เป็นจุดเริ่มแทน request */
+    /** A background job, which starts the trace instead of a request */
     job: (name: string, self: number, children: Node[] = [], extra: Extra = {}): Node => ({
       ...stage('request')(name, self, children, extra),
       layer: 'job',

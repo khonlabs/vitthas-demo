@@ -1,4 +1,4 @@
-/* แอปที่ไม่มี SDK ของ Vitthas ใช้พิสูจน์ว่า OpenTelemetry มาตรฐานได้ trace จริงโดยไม่แก้โค้ด */
+/* An app without the Vitthas SDK, to prove that standard OpenTelemetry sends real traces without code changes */
 const express = require('express')
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

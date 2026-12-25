@@ -14,32 +14,32 @@ import { RecentMap } from './recent-map'
 export const MAX_BODY_BYTES = 16 * 1024 * 1024
 
 class Unauthorized extends HTTPError.id('unauthorized', 401) {
-  readonly detail = `API key ใน header ${API_KEY_HEADER} ไม่ถูกต้องหรือถูกยกเลิกแล้ว`
+  readonly detail = `The API key in the ${API_KEY_HEADER} header is wrong or has been revoked`
 }
-/* OTLP exporter ทุกภาษาลองส่งใหม่เองเมื่อได้ 503 พร้อม `retry-after` ส่วน 500 จะทิ้งข้อมูลชุดนั้นทันที */
+/* OTLP exporters in every language retry on 503 with `retry-after`. On 500 they drop the batch at once. */
 const RETRY_LATER = { 'retry-after': '5' }
 class Overloaded extends HTTPError.id('overloaded', 503) {
-  readonly detail = 'ข้อมูลค้างประมวลผลเต็มแล้ว ลองส่งใหม่อีกครั้ง'
+  readonly detail = 'The processing backlog is full. Send again later.'
   readonly headers = RETRY_LATER
 }
 class KeyCheckUnavailable extends HTTPError.id('key-check-unavailable', 503) {
-  readonly detail = 'ตรวจ API key ไม่ได้ชั่วคราว ลองส่งใหม่อีกครั้ง'
+  readonly detail = 'The API key cannot be checked right now. Send again later.'
   readonly headers = RETRY_LATER
 }
 
-/** ชุดที่เพิ่งรับไป มากพอสำหรับช่วงที่ SDK ยังลองส่งซ้ำอยู่ */
+/** Recently received batches, enough to cover the time in which SDKs still retry */
 const REMEMBERED_PAYLOADS = 10_000
 
 type Dependencies = {
   keys: Pick<KeyResolver, 'resolve'>
   pipeline: Pick<Pipeline, 'accepting' | 'accept'>
   reportDeploy: (projectId: string, input: ReportDeployInput) => Promise<void>
-  /** โฟลเดอร์ของไฟล์ที่ `scripts/pack-sdk.ts` สร้าง */
+  /** Folder of the files made by `scripts/pack-sdk.ts` */
   sdkDirectory: string
   log: Logger
 }
 
-/** แจก SDK จากที่เดียวกับที่รับ trace ผู้ใช้จึงได้รุ่นที่ตรงกันด้วยคำสั่งเดียว */
+/** Serves the SDK from the same place that receives traces, so one command installs the matching version */
 const SDK_FILES = ADAPTERS.map(sdkFile)
 
 const formatOf = (headers: Headers): OtlpFormat =>
@@ -51,24 +51,24 @@ async function readBody(request: Request) {
   try {
     return new Uint8Array(gunzipSync(body, { maxOutputLength: MAX_BODY_BYTES }))
   } catch (cause) {
-    throw new MalformedPayload('คลาย gzip ไม่ได้หรือข้อมูลใหญ่เกินกำหนด', { cause })
+    throw new MalformedPayload('Cannot decompress the gzip data, or it is too large', { cause })
   }
 }
 
 export function createApp({ keys, pipeline, reportDeploy, sdkDirectory, log }: Dependencies) {
-  /** จำนวน span ที่ไม่รับของแต่ละชุด */
+  /** How many spans of each batch were rejected */
   const received = new RecentMap<number>(REMEMBERED_PAYLOADS)
 
   const authenticate = async (request: Request) => {
     const owner = await keys.resolve(request.headers.get(API_KEY_HEADER) ?? '').catch((error) => {
-      log.error('ตรวจ API key ไม่ได้', { error })
+      log.error('Could not check the API key', { error })
       throw new KeyCheckUnavailable()
     })
     if (!owner) throw new Unauthorized()
     return owner.projectId
   }
 
-  /** SDK ที่ไม่ได้รับคำตอบส่งข้อมูลเดิมทุก byte มาอีกครั้ง ถ้าประมวลผลซ้ำคำขอเดียวจะถูกนับสองครั้ง */
+  /** An SDK that gets no answer sends the same bytes again. Processing them again would count a request twice. */
   const receiveOnce = (projectId: string, body: Uint8Array, format: OtlpFormat) => {
     const payload = `${projectId}:${Bun.hash(body)}`
     const known = received.get(payload)
@@ -83,7 +83,7 @@ export function createApp({ keys, pipeline, reportDeploy, sdkDirectory, log }: D
   return new Elysia()
     .onError(Error, ({ error }) => {
       if (error instanceof HTTPError || error instanceof ElysiaError) return
-      log.error('รับข้อมูลไม่สำเร็จ', { error })
+      log.error('Could not receive data', { error })
       return problem(500)
     })
     .get('/health', () => ({ status: 'ok' }))

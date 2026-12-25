@@ -2,17 +2,17 @@ import type { Layer } from '@vitthas/semantics'
 
 export type SpanKind = 'internal' | 'server' | 'client' | 'producer' | 'consumer'
 
-/** exception ที่ OpenTelemetry บันทึกเป็น event ใน span ยังไม่ได้แกะ stack */
+/** An exception that OpenTelemetry recorded as a span event. The stack is not parsed yet. */
 export type RawException = { type: string; message: string; stacktrace: string }
 
-/** span รูปแบบเดียวที่ทั้งระบบใช้ ไม่ว่าจะมาจาก adapter ไหนหรือส่งเป็น protobuf หรือ JSON */
+/** The one span shape used by the whole system, whichever adapter it came from and whether it was sent as protobuf or JSON */
 export type Span = {
   traceId: string
   spanId: string
   parentSpanId: string | null
   name: string
   kind: SpanKind
-  /** epoch ms มีทศนิยมถึงระดับไมโครวินาที */
+  /** epoch ms with decimals down to microseconds */
   startMs: number
   durationMs: number
   service: string

@@ -5,7 +5,7 @@ import type { Step } from './step'
 
 const openSteps = new WeakMap<ServerResponse, Step[]>()
 
-/** ขั้นตอนที่ตอบเองหรือถูกตัดสายจะไม่เรียกขั้นตอนถัดไป จึงจบพร้อมกับคำตอบ */
+/** A step that answers itself or loses the connection never calls the next one, so it ends together with the response */
 export function endWithResponse(response: ServerResponse, step: Step) {
   const waiting = openSteps.get(response)
   if (waiting) {
@@ -22,10 +22,10 @@ export function endWithResponse(response: ServerResponse, step: Step) {
 
 export type Next = (...signal: unknown[]) => unknown
 
-/** ค่าที่ Express ใช้สั่งให้ข้าม route หรือ router ไม่ใช่ error */
+/** Values Express uses to skip a route or router. They are not errors. */
 const SKIP_SIGNALS: unknown[] = ['route', 'router']
 
-/** ขั้นตอนแบบ `(req, res, next)` จบเมื่อเรียก `next` หรือเมื่อตอบกลับเอง แล้วแต่อย่างใดเกิดก่อน */
+/** A `(req, res, next)` step ends when it calls `next` or answers itself, whichever comes first */
 export function traceMiddleware(
   step: Step | undefined,
   response: ServerResponse,
@@ -50,7 +50,7 @@ export function traceMiddleware(
   }
 }
 
-/** รูปแบบของ route ที่ span ของคำขอใช้ เช่น `/orders/:id` ไม่บอกแล้วแต่ละ id จะกลายเป็นคนละ route */
+/** The route pattern for the request span, such as `/orders/:id`. Without it every id would become its own route. */
 export function setRoute(route: string) {
   const metadata = getRPCMetadata(context.active())
   if (metadata) metadata.route = route

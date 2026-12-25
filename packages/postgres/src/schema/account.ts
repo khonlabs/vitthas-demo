@@ -1,7 +1,7 @@
 import { boolean, index, snakeCase, text, uuid } from 'drizzle-orm/pg-core'
 import { createdAt, id, time, updatedAt } from './columns'
 
-/* user, session, account และ verification เป็นรูปแบบที่ Better Auth กำหนด */
+/* user, session, account and verification follow the shape that Better Auth requires */
 
 export const user = snakeCase.table('user', {
   id: id(),
@@ -9,7 +9,7 @@ export const user = snakeCase.table('user', {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
-  /** คนที่ติดตั้ง ตั้งค่าที่ทุกองค์กรใช้ร่วมกันได้ */
+  /** The person who installed the system and can change settings shared by every organization */
   isAdmin: boolean().notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),

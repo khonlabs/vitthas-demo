@@ -3,14 +3,14 @@ import { schema } from '@vitthas/postgres'
 import type { Job } from '../job'
 
 /**
- * ลบ telemetry ของโปรเจกต์ที่ไม่มีแล้ว
- * แอปยังส่งเข้ามาได้อีกราว 30 วินาทีหลังลบโปรเจกต์ จึงหาจากข้อมูลที่เหลืออยู่จริงทุกรอบแทนการลบครั้งเดียวตอนกด
+ * Deletes telemetry of projects that no longer exist.
+ * Apps can keep sending for about 30 seconds after a project is deleted, so each round looks at what is really left instead of deleting once.
  */
 export const removeDeletedTelemetry: Job = {
   name: 'remove-deleted-telemetry',
   everyMs: 10 * 60_000,
   async run({ postgres, clickhouse, log }) {
-    // อ่าน telemetry ก่อน โปรเจกต์ที่สร้างระหว่างนี้จึงไม่ถูกเข้าใจว่าถูกลบ
+    // Read telemetry first, so a project created in the meantime is not mistaken for a deleted one
     const stored = await clickhouse.query
       .table('service_versions')
       .select(['project_id'])
@@ -21,6 +21,6 @@ export const removeDeletedTelemetry: Job = {
     const deleted = stored.map((row) => row.project_id).filter((id) => !existing.has(id))
     if (deleted.length === 0) return
     await removeTelemetry(clickhouse, deleted)
-    log.info('ลบ telemetry ของโปรเจกต์ที่ไม่มีแล้ว', { projects: deleted.length })
+    log.info('Deleted telemetry of removed projects', { projects: deleted.length })
   },
 }

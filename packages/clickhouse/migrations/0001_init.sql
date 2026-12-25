@@ -1,6 +1,6 @@
--- หน่วยเวลาเป็นมิลลิวินาทีทุกตาราง อายุของข้อมูล (TTL) กำหนดตอน migrate จาก RETENTION_DAYS
+-- Every duration is in milliseconds. How long data is kept (TTL) is set during migrate from RETENTION_DAYS.
 
--- คำขอหรืองานหนึ่งครั้งต่อหนึ่งแถว บันทึกทุกครั้งแม้ sampling จะไม่เก็บ span
+-- One row per request or job, written every time, even when sampling drops the spans
 CREATE TABLE IF NOT EXISTS requests
 (
     project_id UUID,
@@ -30,7 +30,7 @@ PARTITION BY toDate(start_time)
 ORDER BY (project_id, start_time)
 SETTINGS ttl_only_drop_parts = 1;
 
--- รายละเอียดของ trace ที่ sampling เลือกเก็บ เรียงตาม trace_id เพื่อเปิด waterfall ได้ทันที
+-- Details of the traces that sampling kept, ordered by trace_id so a waterfall opens at once
 CREATE TABLE IF NOT EXISTS spans
 (
     project_id UUID,
@@ -57,7 +57,7 @@ PARTITION BY toDate(start_time)
 ORDER BY (project_id, trace_id, start_time)
 SETTINGS ttl_only_drop_parts = 1;
 
--- ข้อผิดพลาดหนึ่งครั้งต่อหนึ่งแถว บันทึกทุกครั้งเช่นเดียวกับ requests
+-- One row per error, written every time, like requests
 CREATE TABLE IF NOT EXISTS exceptions
 (
     project_id UUID,
@@ -85,7 +85,7 @@ PARTITION BY toDate(time)
 ORDER BY (project_id, fingerprint, time)
 SETTINGS ttl_only_drop_parts = 1;
 
--- สถิติรายนาทีสำหรับช่วงเวลายาวและการประเมินกฎแจ้งเตือน
+-- Per-minute stats for long periods and for evaluating alert rules
 CREATE TABLE IF NOT EXISTS request_stats_1m
 (
     project_id UUID,
@@ -127,7 +127,7 @@ SELECT
 FROM requests AS r
 GROUP BY ALL;
 
--- เวอร์ชันของบริการที่เคยเห็น worker ใช้ตรวจพบ deploy และหน้าเว็บใช้แสดงรายชื่อบริการ
+-- Service versions seen so far. The worker uses them to detect deploys and the web app to list services.
 CREATE TABLE IF NOT EXISTS service_versions
 (
     project_id UUID,

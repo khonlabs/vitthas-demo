@@ -24,10 +24,10 @@ export const project = snakeCase.table(
     organizationId: uuid()
       .notNull()
       .references(() => organization.id, { onDelete: 'cascade' }),
-    /** ใช้ใน URL ไม่เปลี่ยนเมื่อเปลี่ยนชื่อ ลิงก์ที่แชร์ไปแล้วจึงไม่เสีย */
+    /** Used in URLs. It stays the same when the name changes, so shared links keep working. */
     slug: text().notNull().unique(),
     name: text().notNull(),
-    /** มีค่าเมื่อเป็นข้อมูลตัวอย่าง worker เติมข้อมูลให้ตัวที่ยังเป็น `preparing` */
+    /** Set for sample data. The worker fills projects that are still `preparing`. */
     sample: sampleStatus(),
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -48,7 +48,7 @@ export const apiKey = snakeCase.table(
     projectId: projectId(),
     name: text().notNull(),
     prefix: text().notNull(),
-    /** SHA-256 เพียงพอเพราะ key สุ่มมา 192 bit จึงไล่เดาไม่ได้เหมือนรหัสผ่าน */
+    /** SHA-256 is enough, because the key has 192 random bits and cannot be guessed like a password */
     keyHash: text().notNull().unique(),
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -87,7 +87,7 @@ export const deployment = snakeCase.table(
     createdAt: createdAt(),
   },
   (table) => [
-    // CI แจ้งก่อนหรือหลังที่ระบบตรวจพบเองก็ได้ ทั้งสองทางต้องลงแถวเดียวกัน
+    // CI may report before or after the system detects it. Both have to end up in the same row.
     unique().on(table.projectId, table.service, table.environment, table.version),
     index().on(table.projectId, table.deployedAt),
   ],

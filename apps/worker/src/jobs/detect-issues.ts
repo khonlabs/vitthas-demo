@@ -12,7 +12,7 @@ import type { Job } from '../job'
 const { issue } = schema
 
 const DAY = 24 * 60 * 60_000
-/** ดูต่อว่า route ที่แย่ลงดีขึ้นหรือยังไม่เกินเท่านี้ หลังจากนั้นค่าก่อน deploy เก่าเกินจะใช้เทียบ */
+/** Keeps checking whether a worse route has recovered for this long. After that, the values before the deploy are too old to compare. */
 const FOLLOW_MS = 7 * DAY
 
 const DETECTORS: Detector[] = [detectRegressions, detectRepeatedQueries, detectSlowDependencies]
@@ -20,7 +20,7 @@ const DETECTORS: Detector[] = [detectRegressions, detectRepeatedQueries, detectS
 const detectAll = async (context: DetectContext, window: Window) =>
   (await Promise.all(DETECTORS.map((detect) => detect(context, window)))).flat()
 
-/** ปัญหาที่ตัวตรวจจับเคยบันทึกไว้และยังเกี่ยวข้องอยู่ */
+/** Issues that detectors saved before and that still matter */
 const knownIssues = (postgres: Database, projectId: string, since: number) =>
   postgres
     .select({
@@ -45,7 +45,7 @@ const knownIssues = (postgres: Database, projectId: string, since: number) =>
 
 type Stores = { postgres: Database; clickhouse: ClickHouse }
 
-/** ปัญหาทั้งหมดของโปรเจกต์ที่เห็นได้จากข้อมูลถึงเวลา `now` */
+/** Every issue of a project that the data up to `now` shows */
 export async function findIssues({ postgres, clickhouse }: Stores, projectId: string, now: number) {
   const [deploys, policy, known] = await Promise.all([
     listDeployments(postgres, projectId, { from: now - FOLLOW_MS - DAY, to: now, limit: 500 }),
@@ -62,7 +62,7 @@ export async function findIssues({ postgres, clickhouse }: Stores, projectId: st
   const detect = (from: number) => detectAll(context, { from, to: now })
   const found = await detect(now - DAY)
 
-  // ข้อมูลก่อนกดว่าแก้แล้วยังอยู่ในช่วงที่ตรวจ จึงตรวจซ้ำเฉพาะข้อมูลหลังจากนั้นว่ากลับมาเกิดจริง
+  // Data from before it was marked as resolved is still in the checked period, so check only what came later to see if it is really back
   const resolvedAt = new Map(
     known.flatMap((row) => {
       const at = row.resolvedAt?.getTime() ?? 0
@@ -78,7 +78,7 @@ export async function findIssues({ postgres, clickhouse }: Stores, projectId: st
   return [...settled, ...recurred.flat()]
 }
 
-/** เทียบก่อนและหลัง deploy หา query ซ้ำ และหาบริการภายนอกที่ช้า แล้วบันทึกเป็นปัญหาพร้อมหลักฐาน */
+/** Compares before and after deploys, finds repeated queries and slow external services, and saves them as issues with evidence */
 export const detectIssues: Job = {
   name: 'detect-issues',
   everyMs: 60_000,
@@ -99,11 +99,11 @@ export const detectIssues: Job = {
           })),
         )
       } catch (error) {
-        // ข้อมูลของโปรเจกต์หนึ่งมีปัญหา ไม่ควรทำให้โปรเจกต์อื่นไม่ถูกตรวจ
-        log.error('ตรวจหาปัญหาไม่สำเร็จ', { projectId, error })
+        // Bad data in one project should not stop the others from being checked
+        log.error('Issue detection failed', { projectId, error })
         failures.push(error)
       }
     }
-    if (failures.length > 0) throw new AggregateError(failures, `ตรวจไม่สำเร็จ ${failures.length} โปรเจกต์`)
+    if (failures.length > 0) throw new AggregateError(failures, `Could not check ${failures.length} projects`)
   },
 }

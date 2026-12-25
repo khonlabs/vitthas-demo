@@ -2,7 +2,7 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ClickHouseClient } from '@clickhouse/client'
 
-/** `days` คืออายุของข้อมูลละเอียด `metricDays` คืออายุของข้อมูลที่สรุปแล้วซึ่งเล็กกว่ามาก */
+/** `days` is how long detailed data is kept. `metricDays` is for summarized data, which is much smaller. */
 type Retention = { days: number; metricDays: number }
 
 const TTL = {
@@ -13,7 +13,7 @@ const TTL = {
   error_groups: ['latest.time', 'metricDays'],
 } as const
 
-/** แยกคำสั่งที่จบด้วย ; ท้ายบรรทัด และตัด comment ทิ้ง */
+/** Splits statements at a ; at the end of a line and drops comments */
 const statementsOf = (sql: string) =>
   sql
     .replace(/^--.*$/gm, '')
@@ -22,8 +22,8 @@ const statementsOf = (sql: string) =>
     .filter(Boolean)
 
 /**
- * รันไฟล์ SQL ที่ยังไม่เคยรันตามลำดับชื่อ ClickHouse ไม่มี transaction ของ DDL
- * ทุกคำสั่งใน migration จึงต้องรันซ้ำได้ เช่นใช้ IF NOT EXISTS
+ * Runs SQL files that have not run yet, in order of name. ClickHouse has no DDL transactions,
+ * so every statement in a migration must be safe to run again, for example with IF NOT EXISTS.
  */
 export async function migrateClickHouse(client: ClickHouseClient, folder: string, retention: Retention) {
   await client.command({
@@ -42,7 +42,7 @@ export async function migrateClickHouse(client: ClickHouseClient, folder: string
   return pending
 }
 
-/** ปรับอายุข้อมูลได้โดยแก้ตัวแปรแล้วเริ่มใหม่ partition ที่หมดอายุถูกลบทั้งก้อนจึงไม่กินแรงเครื่อง */
+/** Retention changes with the variable and a restart. Expired partitions are dropped whole, so this costs little. */
 async function applyRetention(client: ClickHouseClient, retention: Retention) {
   for (const [table, [column, age]] of Object.entries(TTL)) {
     await client.command({

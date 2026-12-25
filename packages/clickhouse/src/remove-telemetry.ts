@@ -1,6 +1,6 @@
 import type { ClickHouse } from './client'
 
-/** `service_versions` อยู่ท้ายสุดเพราะใช้หาว่ายังมีข้อมูลของโปรเจกต์ไหนเหลือ หยุดกลางคันแล้วจึงทำต่อได้ */
+/** `service_versions` is last because it tells which projects still have data, so an interrupted run can continue */
 const TABLES = [
   'spans',
   'requests',
@@ -10,7 +10,7 @@ const TABLES = [
   'service_versions',
 ] as const
 
-/** ลบ telemetry ทั้งหมดของโปรเจกต์ ใช้เมื่อโปรเจกต์ถูกลบไปแล้ว หรือก่อนเตรียมข้อมูลตัวอย่างใหม่ */
+/** Deletes all telemetry of a project, after the project was deleted or before preparing new sample data */
 export async function removeTelemetry({ client }: ClickHouse, projectIds: string[]) {
   if (projectIds.length === 0) return
   for (const table of TABLES)

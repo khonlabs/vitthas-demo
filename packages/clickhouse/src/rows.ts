@@ -9,7 +9,7 @@ export type TelemetryRows = {
 
 const isoMillis = (ms: number) => new Date(ms).toISOString()
 
-/** Date เก็บได้แค่มิลลิวินาที จึงต่อไมโครวินาทีเอง */
+/** Date holds only milliseconds, so add the microseconds here */
 function isoMicros(ms: number) {
   const whole = Math.floor(ms)
   const micros = Math.floor((ms - whole) * 1000)
@@ -23,7 +23,7 @@ const serviceOf = (span: Span) => ({
   framework: span.framework,
 })
 
-/** แปลง trace ที่ประกอบแล้วเป็นแถว คำขอและข้อผิดพลาดได้แถวเสมอ ส่วน span ได้เฉพาะ trace ที่เก็บ */
+/** Turns an assembled trace into rows. Requests and errors always get rows, spans only for traces that are kept. */
 export function toRows(projectId: string, trace: AssembledTrace, sampling: SamplingDecision): TelemetryRows {
   const ids = { project_id: projectId, trace_id: trace.traceId }
   return {

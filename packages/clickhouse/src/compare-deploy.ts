@@ -14,36 +14,36 @@ type RouteSample = Sample & {
   routeId: string
   method: string
   path: string
-  /** เวลาเฉลี่ยที่ trace ใช้ในบริการที่ deploy เอง ไม่รวมบริการอื่น */
+  /** Average time a trace spends in the deployed service itself, without other services */
   ownMs: number
   firstAt: number
   lastAt: number
 }
 
-/** ผลของ deploy ต่อ route หนึ่ง */
+/** The effect of a deploy on one route */
 export type RouteImpact = Comparison & {
   routeId: string
   method: string
   path: string
-  /** เวลาที่เพิ่มขึ้นในบริการที่ deploy เอง ใช้หาตัวการเมื่อหลายบริการ deploy พร้อมกัน */
+  /** Extra time inside the deployed service. Finds the culprit when several services deploy together. */
   ownDelta: number
   baseline: Sample
-  /** คำขอแรกและล่าสุดที่รันบนเวอร์ชันใหม่ในช่วงที่เทียบ */
+  /** First and last request on the new version in the compared period */
   firstAt: number
   lastAt: number
   window: CompareWindow
 }
 
-/** บริการที่ deploy ใช้เลือก trace ที่ผ่านบริการนั้น */
+/** The deployed service, used to pick traces that pass through it */
 export type DeployTarget = Pick<Deploy, 'service' | 'environment' | 'version'>
 
 type Filter = { is: 'in' | 'notIn'; values: string[] }
 
-/** trace ก่อนหรือหลัง deploy */
+/** Traces before or after the deploy */
 export type Side = {
   from: number
   to: number
-  /** เวอร์ชันของบริการที่ deploy ซึ่ง trace นั้นผ่านจริง ไม่ระบุคือทุกเวอร์ชัน */
+  /** The version of the deployed service that the trace really passed through. Leave out for every version. */
   version?: Filter
 }
 
@@ -52,7 +52,7 @@ export const sidesOf = (
   { from, deployedAt, start, to }: CompareWindow,
 ): { before: Side; after: Side } => ({
   before: { from, to: deployedAt, version: { is: 'notIn', values: [version] } },
-  // บริการที่ไม่ส่ง service.version แยกได้ด้วยเวลาอย่างเดียว
+  // A service that sends no service.version can only be split by time
   after: { from: start, to, version: { is: 'in', values: [version, ''] } },
 })
 
@@ -60,8 +60,8 @@ const SUCCEEDED = 'NOT failed AND status_code < 400'
 const LOG_DURATION = 'log(greatest(duration_ms, 0.001))'
 
 /**
- * จุดเข้าระบบของ trace ที่ผ่านบริการหนึ่งในช่วงหนึ่ง
- * ผู้ใช้รู้สึกถึงคำขอทั้งเส้น จึงวัดที่จุดเข้าระบบ แต่เลือก trace จากเวอร์ชันของบริการที่ deploy
+ * Entry points of traces that pass through a service in a period.
+ * Users feel the whole request, so it is measured at the entry point, but traces are picked by the version of the deployed service.
  */
 export function entriesThrough(
   { query }: ClickHouse,
@@ -169,14 +169,14 @@ async function compareWithin(
 }
 
 type CompareOptions = {
-  /** เวลาของทุก deploy ในโปรเจกต์ที่อยู่ใกล้กัน */
+  /** Times of every nearby deploy in the project */
   neighbours: number[]
   now: number
 }
 
 /**
- * เทียบทุก route ที่ผ่านบริการที่ deploy ระหว่างเวอร์ชันก่อนหน้ากับเวอร์ชันใหม่
- * เริ่มจากช่วงใกล้ deploy ก่อน เฉพาะ route ที่คำขอน้อยเกินสรุปจึงดูช่วงที่กว้างขึ้น
+ * Compares every route through the deployed service between the previous version and the new one.
+ * Starts with the period close to the deploy. Only routes with too few requests look at a wider one.
  */
 export async function compareDeploy(
   clickhouse: ClickHouse,
@@ -192,7 +192,7 @@ export async function compareDeploy(
   return [...sure, ...(await compareWithin(clickhouse, projectId, deploy, wide, others))]
 }
 
-/** คำขอช่วงหนึ่งของ route ถ้าไม่ระบุเวอร์ชันจะบอกได้ว่าปัญหาจาก deploy ยังอยู่หรือหายแล้ว */
+/** Requests of a route in a period. Without a version it tells whether a problem from a deploy is still there or gone. */
 export async function sampleRoutes(
   clickhouse: ClickHouse,
   projectId: string,

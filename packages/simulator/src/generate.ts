@@ -6,7 +6,7 @@ export type SimSpan = {
   id: string
   parentId: string | null
   node: Node
-  /** เวลาในสถานการณ์ */
+  /** Time inside the scenario */
   start: number
   duration: number
   failed: boolean
@@ -22,7 +22,7 @@ function flatten(root: Node, r: Rng, ts: number): SimSpan[] {
   const visit = (node: Node, parentId: string | null, start: number) => {
     const id = hex(r, 16)
     spans.push({ id, parentId, node, start, duration: durationOf(node), failed: hasError(node) })
-    // เวลาของตัวเองส่วนใหญ่อยู่ก่อนเรียกขั้นตอนถัดไป
+    // Most of a step's own time comes before it calls the next step
     let cursor = start + node.self * (node.children.length ? 0.6 : 1)
     for (const child of node.children) {
       visit(child, id, cursor)
@@ -33,7 +33,7 @@ function flatten(root: Node, r: Rng, ts: number): SimSpan[] {
   return spans
 }
 
-/** คนใช้มากช่วงกลางวัน น้อยช่วงตีสาม */
+/** Busy during the day, quiet at 3 am */
 const load = (ts: number) => {
   const hour = ((ts + 7 * HOUR) % (24 * HOUR)) / HOUR
   return 0.62 - 0.38 * Math.cos(((hour - 3) / 24) * 2 * Math.PI)
@@ -44,7 +44,7 @@ export const versionAt = (scenario: Scenario, service: string, ts: number) =>
   scenario.services[service]?.version ??
   ''
 
-/** seed เดียวกันได้ข้อมูลเดิมทุกครั้ง ทดสอบซ้ำได้ */
+/** The same seed always gives the same data, so tests can be repeated */
 export function createGenerator(scenario: Scenario, seed = scenario.seed) {
   const r = rngFrom(seed)
   const weights = scenario.routes.reduce((sum, route) => sum + route.weight, 0)
@@ -57,7 +57,7 @@ export function createGenerator(scenario: Scenario, seed = scenario.seed) {
     return scenario.routes[0]!
   }
   return {
-    /** เวลาที่คำขอเข้ามาในช่วงหนึ่ง เรียงจากเก่าไปใหม่ */
+    /** When requests arrive in a period, oldest first */
     times(from: number, to: number, count: number) {
       const times: number[] = []
       while (times.length < count) {

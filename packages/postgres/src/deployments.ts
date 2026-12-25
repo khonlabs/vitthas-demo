@@ -5,7 +5,7 @@ import { deployment } from './schema'
 
 type DeployFilter = { ids?: string[]; services?: string[]; from?: number; to?: number; limit?: number }
 
-/** deploy ของโปรเจกต์จากใหม่ไปเก่า พร้อมเวอร์ชันก่อนหน้าของบริการเดียวกัน */
+/** Deploys of a project, newest first, with the previous version of the same service */
 export async function listDeployments(
   db: Database,
   projectId: string,
@@ -14,7 +14,7 @@ export async function listDeployments(
   const previousVersion = sql<string | null>`lag(${deployment.version}) over (
     partition by ${deployment.service}, ${deployment.environment} order by ${deployment.deployedAt}
   )`
-  // หาเวอร์ชันก่อนหน้าให้ครบก่อนจึงกรองเวลา ไม่อย่างนั้น deploy แรกในช่วงจะไม่มีตัวเทียบ
+  // Find every previous version before filtering by time, or the first deploy in the range would have nothing to compare with
   const versions = db.$with('versions').as(
     db
       .select({
@@ -34,7 +34,7 @@ export async function listDeployments(
       .where(eq(deployment.projectId, projectId)),
   )
   const conditions: (SQL | undefined)[] = [
-    // เวอร์ชันแรกที่ระบบเห็นเองคือตอนเริ่มต่อเข้ามา ไม่ใช่การ deploy
+    // The first version the system sees is when the app was connected, not a deploy
     or(eq(versions.source, 'reported'), isNotNull(versions.previousVersion)),
     ids && inArray(versions.id, ids),
     services && inArray(versions.service, services),

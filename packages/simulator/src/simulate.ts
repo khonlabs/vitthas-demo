@@ -20,26 +20,26 @@ async function post({ endpoint, apiKey, signal }: Target, path: string, body: un
     })
     if (response.ok) return
     if (response.status !== 503 || attempt === MAX_RETRIES)
-      throw new Error(`${path} ตอบ ${response.status}: ${await response.text()}`)
-    // ปฏิบัติตามที่ผู้รับขอเหมือน SDK จริง
+      throw new Error(`${path} answered ${response.status}: ${await response.text()}`)
+    // Do what the receiver asks, like a real SDK
     await sleep(Number(response.headers.get('retry-after') ?? 1) * 1000, undefined, { signal })
   }
 }
 
 type SimulateOptions = Target & {
   scenario: Scenario
-  /** ส่งข้อมูลย้อนหลัง 24 ชั่วโมงกี่ trace */
+  /** How many traces of the last 24 hours to send */
   requests?: number
-  /** ส่งต่อเนื่องตามเวลาจริงหลังข้อมูลย้อนหลังจบ */
+  /** Keep sending in real time after the past data ends */
   live?: boolean
   seed?: number
-  /** เวลาที่ข้อมูลย้อนหลังจบ */
+  /** When the past data ends */
   now?: number
 }
 
 /**
- * ส่งระบบจำลองเข้ามาทางเดียวกับแอปจริง คือ OTLP และการแจ้ง deploy ไม่เขียนลงฐานข้อมูลเอง
- * คืนจำนวน trace ย้อนหลังที่ส่ง ผู้เรียกใช้รู้ได้ว่าตัวรับเขียนครบแล้วหรือยัง
+ * Sends a simulated system the same way as a real app, through OTLP and deploy reports. It never writes to the database itself.
+ * Returns how many past traces were sent, so the caller knows when the receiver has written all of them.
  */
 export async function simulate({
   scenario,
@@ -49,7 +49,7 @@ export async function simulate({
   now = Date.now(),
   ...target
 }: SimulateOptions) {
-  // สุ่ม seed ใหม่ทุกครั้ง ส่งซ้ำแล้ว trace id จะไม่ชนกับครั้งก่อน
+  // A new random seed every time, so sending again does not reuse trace ids
   const generator = createGenerator(scenario, seed ?? crypto.getRandomValues(new Uint32Array(1))[0])
   const shift = now - SCENARIO_NOW
 

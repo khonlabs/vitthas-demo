@@ -18,7 +18,7 @@ export const setting = snakeCase.table(
   (table) => [unique().on(table.organizationId, table.key).nullsNotDistinct()],
 )
 
-/** ผลรอบล่าสุดของงานเบื้องหลังแต่ละอย่าง ใช้ดูว่างานไหนหยุดเดินหรือล้มเหลว */
+/** The latest result of each background job, to see which one stopped or failed */
 export const jobState = snakeCase.table('job_state', {
   name: text().primaryKey(),
   lastStartedAt: time(),

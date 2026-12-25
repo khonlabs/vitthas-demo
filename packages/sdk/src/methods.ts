@@ -1,17 +1,17 @@
 import { NOTABLE_MS, startJob, startStep, traceCall } from './step'
 
-// biome-ignore lint/suspicious/noExplicitAny: ห่อฟังก์ชันของผู้ใช้โดยไม่รู้ชนิดล่วงหน้า
+// biome-ignore lint/suspicious/noExplicitAny: wraps user functions without knowing their types
 export type AnyFunction = (...args: any[]) => any
 
 const wrapped = new WeakSet<object>()
 
-/** `call` เรียกฟังก์ชันเดิมด้วย argument เดิม หรือชุดใหม่ที่ส่งให้ */
+/** `call` runs the original function with the original arguments, or with new ones passed to it */
 export type Around<F extends AnyFunction> = (
   call: (args?: Parameters<F>) => ReturnType<F>,
   args: Parameters<F>,
 ) => ReturnType<F>
 
-/** Proxy คงชื่อ จำนวน argument และ property ที่ library อื่นแปะไว้บนฟังก์ชันโดยไม่ต้องคัดลอกเอง */
+/** A Proxy keeps the name, the argument count and any properties that other libraries put on the function */
 export function wrapFunction<F extends AnyFunction>(original: F, around: Around<F>): F {
   if (wrapped.has(original)) return original
   const wrapper = new Proxy(original, {
@@ -24,7 +24,7 @@ export function wrapFunction<F extends AnyFunction>(original: F, around: Around<
 
 const BASES = new Set<object>([Object.prototype, Function.prototype])
 
-/** method ของ object รวมที่ได้จาก class แม่ ไม่นับ getter เพราะการอ่านค่าอาจมีผลข้างเคียง */
+/** Methods of an object, including inherited ones. Getters are left out, because reading them may have side effects. */
 function* methodsOf(target: object): Generator<[name: string, method: AnyFunction]> {
   const seen = new Set(['constructor'])
   for (let owner = target; owner && !BASES.has(owner); owner = Object.getPrototypeOf(owner)) {
@@ -36,7 +36,7 @@ function* methodsOf(target: object): Generator<[name: string, method: AnyFunctio
   }
 }
 
-/** แทน method ด้วยตัวที่ `replace` คืนมา method ที่ได้จาก class แม่ถูกวางไว้บน `target` class แม่จึงไม่เปลี่ยน */
+/** Replaces methods with what `replace` returns. Inherited methods are placed on `target`, so the parent class stays unchanged. */
 export function replaceMethods(
   target: object,
   replace: (name: string, method: AnyFunction) => AnyFunction | undefined,
@@ -52,7 +52,7 @@ export function replaceMethods(
 type Class = abstract new (...args: never[]) => object
 
 /**
- * เก็บเวลาของทุก method ในบริการนี้เป็นชั้น provider ใช้ได้กับ object, class และ static method
+ * Times every method of this service as the provider layer. Works with objects, classes and static methods.
  *
  * ```ts
  * export const orders = traceService({ list, create }, 'orders')
@@ -80,7 +80,7 @@ export function traceService(service: object, name = (service as Class).name) {
 }
 
 /**
- * งานเบื้องหลังหนึ่งชิ้น เช่นข้อความจากคิวหรือ cron แต่ละครั้งเป็น trace ของตัวเอง
+ * One background job, such as a queue message or a cron run. Every run is its own trace.
  *
  * ```ts
  * new Worker('receipts', traceJob('receipts', async (job) => { ... }))

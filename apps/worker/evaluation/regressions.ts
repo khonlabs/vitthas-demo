@@ -1,6 +1,6 @@
 /**
- * เทียบการหา route ที่แย่ลงหลัง deploy กับวิธีที่ใช้กันทั่วไป พิมพ์เป็นตาราง Markdown สำหรับเล่ม
- * สร้างระบบจำลองใหม่หลายวันที่ไม่เคยใช้ปรับเกณฑ์ แล้วส่งผ่านตัวรับจริงเข้าฐานข้อมูลจริง
+ * Compares our way of finding routes that got worse after a deploy with common approaches. Prints Markdown tables.
+ * Simulates several new days that were never used to tune the limits, and sends them through the real receiver into real databases.
  *
  *   bun run eval:regressions
  */
@@ -42,7 +42,7 @@ async function simulateDays() {
 
 type Rule = {
   minimum: number
-  /** เลือก trace จากเวอร์ชันที่รันจริง หรือดูแค่ว่าเกิดก่อนหรือหลังเวลา deploy */
+  /** Picks traces by the version that really ran, or only by whether they came before or after the deploy */
   byVersion: boolean
 }
 
@@ -53,7 +53,7 @@ const worseKinds = (before: Sample, after: Sample): Kind[] => [
   ...(failureRate(after) > failureRate(before) + 0.01 ? ['error_rate_regression' as const] : []),
 ]
 
-/** เทียบค่าสองชั่วโมงก่อนและหลังตรง ๆ แล้วแจ้งเมื่อเกินเกณฑ์ เหมือนกฎแจ้งเตือนทั่วไป */
+/** Compares the two hours before and after directly and reports anything over the limit, like a plain alert rule */
 async function thresholdClaims(projectId: string, deploy: Deploy, { minimum, byVersion }: Rule) {
   const { clickhouse } = db
   const routes = await compareDeploy(clickhouse, projectId, deploy, { neighbours: [], now: NOW })
@@ -101,9 +101,9 @@ async function vitthas(projectId: string) {
 }
 
 const METHODS = {
-  'เกินเกณฑ์ ดูแค่เวลา': threshold({ minimum: 1, byVersion: false }),
-  'เกินเกณฑ์ ดูแค่เวลา อย่างน้อย 20 คำขอ': threshold({ minimum: 20, byVersion: false }),
-  'เกินเกณฑ์ แยกตามเวอร์ชันที่รันจริง อย่างน้อย 20 คำขอ': threshold({ minimum: 20, byVersion: true }),
+  'Limit, by time only': threshold({ minimum: 1, byVersion: false }),
+  'Limit, by time only, at least 20 requests': threshold({ minimum: 20, byVersion: false }),
+  'Limit, by the version that ran, at least 20 requests': threshold({ minimum: 20, byVersion: true }),
   '**Vitthas**': vitthas,
 }
 
@@ -114,7 +114,7 @@ async function score(runs: Run[], claimsOf: (projectId: string) => Promise<Claim
   for (const { scenario, projectId } of runs) {
     const problems = scenario.problems.filter(({ kind }) => REGRESSIONS.includes(kind))
     const answers = new Set(problems.map((problem) => keyOf(problem as Claim)))
-    // ปัญหาที่ใส่ไว้เบามากพบหรือไม่พบก็ได้ จึงไม่นับในส่วนที่ต้องพบ
+    // Very mild planted issues may or may not be found, so they do not count as required
     const expected = problems.filter(({ faint }) => !faint).map((problem) => keyOf(problem as Claim))
     const claimed = new Set((await claimsOf(projectId)).map(keyOf))
     const correct = [...claimed].filter((key) => answers.has(key)).length
@@ -130,8 +130,10 @@ const percent = (ratio: number) => `${(ratio * 100).toFixed(1)}%`
 
 try {
   const runs = await simulateDays()
-  console.log(`${runs.length} วันของระบบจำลอง ${SCENARIOS.length} ระบบ\n`)
-  console.log('| วิธี | พบปัญหาที่ใส่ไว้ | แจ้งผิด | แจ้งผิดต่อระบบต่อวัน | Precision |')
+  console.log(`${runs.length} days of ${SCENARIOS.length} simulated systems\n`)
+  console.log(
+    '| Method | Planted issues found | False alarms | False alarms per system per day | Precision |',
+  )
   console.log('| --- | --- | --- | --- | --- |')
   for (const [name, claimsOf] of Object.entries(METHODS)) {
     const { injected, found, wrong, precision, perDay } = await score(runs, claimsOf)

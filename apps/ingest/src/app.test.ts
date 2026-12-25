@@ -111,7 +111,7 @@ function setup({ full = false, databaseDown = false, sdkDirectory = '' } = {}) {
   const deploys: ReportDeployInput[] = []
   const keys = {
     resolve: async (key: string) => {
-      if (databaseDown) throw new Error('ต่อ PostgreSQL ไม่ได้')
+      if (databaseDown) throw new Error('Cannot connect to PostgreSQL')
       return key === 'vt_ok' ? { projectId: 'p1', policy: DEFAULT_SAMPLING_POLICY } : null
     },
   }
@@ -142,7 +142,7 @@ function setup({ full = false, databaseDown = false, sdkDirectory = '' } = {}) {
 }
 
 describe('POST /v1/traces', () => {
-  test('protobuf, JSON ที่ใช้ชื่อ attribute รุ่นเก่า และ gzip ได้ span เดียวกัน', async () => {
+  test('protobuf, JSON with older attribute names, and gzip all give the same spans', async () => {
     const protobuf = { 'content-type': 'application/x-protobuf' }
     const receive = async (...message: Parameters<ReturnType<typeof setup>['send']>) => {
       const { received, send } = setup()
@@ -169,14 +169,14 @@ describe('POST /v1/traces', () => {
     expect(third).toEqual(first!)
   })
 
-  test('span ที่ใช้ไม่ได้ถูกข้าม และบอกจำนวนกลับไป', async () => {
+  test('invalid spans are skipped, and the answer says how many', async () => {
     const { received, send } = setup()
     const response = await send(JSON.stringify(jsonBody({ startTimeUnixNano: '1000', traceId: 'xyz' })))
     expect(await response.json()).toMatchObject({ partialSuccess: { rejectedSpans: '1' } })
     expect(received).toEqual([])
   })
 
-  test('ตอบ protobuf เมื่อส่งมาเป็น protobuf', async () => {
+  test('answers in protobuf when the request is protobuf', async () => {
     const response = await setup().send(protobufBody(), { 'content-type': 'application/x-protobuf' })
     expect(response.headers.get('content-type')).toBe('application/x-protobuf')
     const body = fromBinary(ExportTraceServiceResponseSchema, new Uint8Array(await response.arrayBuffer()))
@@ -184,18 +184,18 @@ describe('POST /v1/traces', () => {
   })
 
   test.each([
-    ['ไม่มี key', '{}', { [API_KEY_HEADER]: '' }, 401],
-    ['key ผิด', '{}', { [API_KEY_HEADER]: 'vt_no' }, 401],
-    ['JSON เสีย', '{', {}, 400],
-    ['protobuf เสีย', 'not protobuf', { 'content-type': 'application/x-protobuf' }, 400],
-    ['gzip เสีย', 'not gzip', { 'content-encoding': 'gzip' }, 400],
+    ['a missing key', '{}', { [API_KEY_HEADER]: '' }, 401],
+    ['a wrong key', '{}', { [API_KEY_HEADER]: 'vt_no' }, 401],
+    ['broken JSON', '{', {}, 400],
+    ['broken protobuf', 'not protobuf', { 'content-type': 'application/x-protobuf' }, 400],
+    ['broken gzip', 'not gzip', { 'content-encoding': 'gzip' }, 400],
   ])('%s', async (_, body, headers, status) => {
     const response = await setup().send(body, headers as Record<string, string>)
     expect(response.status).toBe(status)
     expect(response.headers.get('content-type')).toContain('application/problem+json')
   })
 
-  test('ส่งชุดเดิมซ้ำเพราะไม่ได้รับคำตอบ ได้คำตอบเดิมโดยไม่นับซ้ำ', async () => {
+  test('sending the same batch again after a lost answer gives the same answer without counting twice', async () => {
     const { received, send } = setup()
     const body = jsonBody()
     const { spans } = body.resourceSpans[0]!.scopeSpans[0]!
@@ -207,9 +207,9 @@ describe('POST /v1/traces', () => {
   })
 
   test.each([
-    ['ข้อมูลค้างเต็ม', { full: true }],
-    ['ตรวจ API key ไม่ได้เพราะฐานข้อมูลหยุด', { databaseDown: true }],
-  ])('%s บอกให้ SDK ส่งใหม่แทนที่จะทิ้งข้อมูล', async (_, state) => {
+    ['a full backlog', { full: true }],
+    ['an API key that cannot be checked because the database is down', { databaseDown: true }],
+  ])('%s makes the SDK send again instead of losing the data', async (_, state) => {
     const { received, send } = setup(state)
     const response = await send(JSON.stringify(jsonBody()))
     expect(response.status).toBe(503)
@@ -219,14 +219,14 @@ describe('POST /v1/traces', () => {
 })
 
 describe('POST /v1/deploys', () => {
-  test('รับข้อมูล deploy จาก CI โดยบังคับแค่ชื่อบริการและเวอร์ชัน', async () => {
+  test('accepts deploys from CI and requires only the service name and version', async () => {
     const { deploys, send } = setup()
     const response = await send(JSON.stringify({ service: 'shop', version: '1.5.0' }), {}, '/v1/deploys')
     expect(response.status).toBe(204)
     expect(deploys).toEqual([{ service: 'shop', version: '1.5.0', environment: 'default', filesChanged: [] }])
   })
 
-  test('ข้อมูลไม่ครบบอกช่องที่ผิด และต้องมี API key', async () => {
+  test('incomplete data names the wrong field, and an API key is required', async () => {
     const { send } = setup()
     const invalid = await send(JSON.stringify({ service: 'shop' }), {}, '/v1/deploys')
     expect(invalid.status).toBe(422)
@@ -236,7 +236,7 @@ describe('POST /v1/deploys', () => {
   })
 })
 
-test('แจก SDK เฉพาะไฟล์ของ adapter ที่มี โดยไม่ต้องมี API key', async () => {
+test('serves only SDK files of existing adapters, without an API key', async () => {
   const sdkDirectory = await mkdtemp(join(tmpdir(), 'vitthas-sdk-'))
   await Promise.all([
     Bun.write(join(sdkDirectory, sdkFile('elysia')), 'package'),

@@ -1,4 +1,4 @@
-# โปรโตคอล OTLP รุ่น v1.10.0 จาก open-telemetry/opentelemetry-proto สร้างใหม่ด้วย `bun run --filter @vitthas/ingest generate`
+# OTLP protocol v1.10.0 from open-telemetry/opentelemetry-proto. Regenerate with `bun run --filter @vitthas/ingest generate`.
 version: v2
 clean: true
 plugins:

@@ -38,18 +38,18 @@ const pipeline = startPipeline({
 const server = Bun.serve({
   port: options.INGEST_PORT,
   maxRequestBodySize: MAX_BODY_BYTES,
-  // SDK เปิดสายค้างไว้ระหว่างรอบส่ง ถ้าปิดเร็วเกินไปสายจะขาดพอดีกับที่ SDK เริ่มส่ง
+  // SDKs keep the connection open between batches. Closing it too early would cut it just as the SDK starts sending.
   idleTimeout: 60,
   fetch: createApp({
     keys,
     pipeline,
     reportDeploy: (projectId, input) => reportDeploy(postgres, projectId, input),
-    // `src` และ `dist` อยู่ระดับเดียวกัน ที่อยู่นี้จึงใช้ได้ทั้งตอนพัฒนาและใน image
+    // `src` and `dist` are at the same level, so this path works in development and in the image
     sdkDirectory: join(import.meta.dir, '../dist/sdk'),
     log,
   }).fetch,
 })
-log.info('พร้อมรับ OTLP', { port: server.port })
+log.info('Ready to receive OTLP', { port: server.port })
 
 onShutdown(log, async () => {
   await server.stop()

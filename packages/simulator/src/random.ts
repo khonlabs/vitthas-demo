@@ -1,6 +1,6 @@
 export type Rng = () => number
 
-/** ตัวสุ่มแบบกำหนด seed ได้ ข้อมูลจึงเหมือนเดิมทุกครั้งทั้งฝั่ง server และ browser */
+/** A random generator with a seed, so the data is the same every time on the server and in the browser */
 export function rngFrom(seed: number): Rng {
   let a = seed >>> 0
   return () => {
@@ -16,7 +16,7 @@ export const hex = (r: Rng, n: number) =>
 
 export const intBetween = (r: Rng, from: number, to: number) => from + Math.floor(r() * (to - from))
 
-/** ค่าแบบ log-normal รอบมัธยฐาน ให้หางยาวเหมือน latency จริง */
+/** A log-normal value around the median, with a long tail like real latency */
 export function around(r: Rng, median: number, sigma = 0.35) {
   const z = Math.sqrt(-2 * Math.log(r() || 1e-9)) * Math.cos(2 * Math.PI * r())
   return median * Math.exp(sigma * z)

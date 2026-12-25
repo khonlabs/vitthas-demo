@@ -5,7 +5,7 @@ import { recordSpans } from './recorder'
 const recorder = recordSpans()
 afterAll(recorder.stop)
 
-/** span แบบเดียวกับที่ instrumentation ของ OpenTelemetry สร้างเมื่อแอปเรียกบริการอื่น */
+/** The same span that OpenTelemetry instrumentation creates when the app calls another service */
 async function callOut(url: string) {
   const [span] = await recorder.inRequest(() =>
     trace
@@ -16,13 +16,13 @@ async function callOut(url: string) {
   return { name: span!.name, url: span!.attributes['url.full'] }
 }
 
-test('URL ของบริการภายนอกเหลือแค่โครง ไม่มีรหัส กุญแจ หรือ query string', async () => {
+test('URLs of external services keep only their shape, without ids, keys or the query string', async () => {
   const { name, url } = await callOut('https://user:pass@api.test/bot12345:secret/orders/42?key=secret')
   expect(name).toBe('GET api.test/:id/orders/:id')
   expect(url).toBe('https://api.test/:id/orders/:id')
 })
 
-test('คำขอผ่าน proxy ที่ได้ที่อยู่ต่อกันสองชั้นไม่ทำให้แอปพัง และไม่หลุดออกไป', async () => {
+test('a request through a proxy with two joined addresses neither breaks the app nor leaks', async () => {
   expect(await callOut('http://proxy:8080http://api.test/?key=secret')).toEqual({
     name: 'GET',
     url: undefined,

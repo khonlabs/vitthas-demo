@@ -7,7 +7,7 @@ const recorder = recordSpans()
 beforeAll(traceDrivers)
 afterAll(recorder.stop)
 
-/** ส่งข้อความแบบเดียวกับที่ library ส่ง รูปแบบนี้คือสัญญาของ library ไม่ใช่ของเรา */
+/** Sends the same messages as the library. The format is the library's contract, not ours. */
 const publish = (channel: string, command: object, run = async () => {}) =>
   recorder.inRequest(() =>
     tracingChannel(channel)
@@ -15,7 +15,7 @@ const publish = (channel: string, command: object, run = async () => {}) =>
       .catch(() => {}),
   )
 
-test('mysql2 ได้ชื่อคำสั่งและโครงของ SQL โดยไม่มีค่า', async () => {
+test('mysql2 gives the query name and the shape of the SQL without values', async () => {
   const [span] = await publish('mysql2:query', {
     query: `SELECT * FROM users WHERE email = "a@b.c"`,
     values: ['secret'],
@@ -36,7 +36,7 @@ test('mysql2 ได้ชื่อคำสั่งและโครงขอ�
   expect(JSON.stringify(span!.attributes)).not.toContain('secret')
 })
 
-test.each(['ioredis', 'node-redis'])('%s ได้ชื่อคำสั่งโดยไม่มี key หรือค่า', async (library) => {
+test.each(['ioredis', 'node-redis'])('%s gives the command name without keys or values', async (library) => {
   const command = { command: 'set', args: ['session:1', 'secret'], database: 0, serverAddress: 'cache' }
   const [single] = await publish(`${library}:command`, command)
   const [batch] = await publish(`${library}:batch`, { batchSize: 3, serverAddress: 'cache' })
@@ -44,7 +44,7 @@ test.each(['ioredis', 'node-redis'])('%s ได้ชื่อคำสั่ง
   expect(JSON.stringify(single!.attributes)).not.toMatch(/secret|session/)
 })
 
-test('คำสั่งที่ล้มเหลวบอกรหัสของฐานข้อมูล', async () => {
+test('a failed query reports the database code', async () => {
   const [span] = await publish('mysql2:execute', { query: 'SELECT * FROM nope' }, async () => {
     throw Object.assign(new Error("Table 'nope' doesn't exist"), { code: 'ER_NO_SUCH_TABLE' })
   })
@@ -52,7 +52,7 @@ test('คำสั่งที่ล้มเหลวบอกรหัสข�
   expect(span!.events[0]!.attributes!['exception.message']).toBe("Table 'nope' doesn't exist")
 })
 
-test('คำสั่งตอนเริ่มแอปที่ไม่ได้อยู่ในคำขอไม่ถูกส่ง', async () => {
+test('queries at startup, outside a request, are not sent', async () => {
   await tracingChannel('mysql2:query').tracePromise(async () => {}, { query: 'SELECT 1' })
   expect(recorder.spans().some((span) => span.name === 'SELECT')).toBe(false)
 })

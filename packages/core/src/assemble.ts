@@ -6,24 +6,24 @@ import type { Span } from './span'
 import { parseStack } from './stack'
 
 export type AssembledSpan = Span & {
-  /** เวลาที่ไม่ได้อยู่ใน span ลูก */
+  /** Time not spent in child spans */
   selfMs: number
 }
 
-/** คำขอหรืองานหนึ่งครั้งที่บริการหนึ่งรับ */
+/** One request or job received by one service */
 export type RequestRecord = {
   entry: AssembledSpan
   route: Route
-  /** เริ่ม trace นี้เอง ไม่ได้ถูกบริการอื่นในระบบเรียก */
+  /** Started this trace itself, not called by another service in the system */
   isRoot: boolean
-  /** null เมื่อเป็นงานเบื้องหลัง */
+  /** Null for a background job */
   statusCode: number | null
   failed: boolean
-  /** self time ของทุกอย่างใต้คำขอนี้ รวมบริการปลายทาง */
+  /** Self time of everything under this request, including downstream services */
   layers: LayerTimes
-  /** self time เฉพาะงานในบริการของตัวเอง */
+  /** Self time of work inside its own service only */
   serviceLayers: LayerTimes
-  /** ข้อผิดพลาดที่ทำให้คำขอนี้ล้มเหลว */
+  /** The error that made this request fail */
   fingerprint: string | null
 }
 
@@ -38,7 +38,7 @@ export type ExceptionRecord = {
 
 export type AssembledTrace = {
   traceId: string
-  /** ยังมีขั้นตอนที่แม่ในบริการเดียวกันไม่ถูกส่งมา คำขอจึงยังทำงานอยู่หรือแอปหยุดไปกลางคัน */
+  /** Some step's parent in the same service has not been sent, so the request is still running or the app stopped halfway */
   unfinished: boolean
   spans: AssembledSpan[]
   requests: RequestRecord[]
@@ -55,7 +55,7 @@ type Node = {
 
 type Interval = [start: number, end: number]
 
-/** ความยาวรวมของช่วงเวลาโดยนับส่วนที่ซ้อนกันครั้งเดียว งานที่ทำพร้อมกันจึงไม่ถูกหักซ้ำ */
+/** Total length of the periods, counting overlaps once, so work done at the same time is not subtracted twice */
 function covered(intervals: Interval[]) {
   let total = 0
   let reached = Number.NEGATIVE_INFINITY
@@ -68,8 +68,8 @@ function covered(intervals: Interval[]) {
 }
 
 /**
- * ช่วงเวลาของลูกที่อยู่ในช่วงของแม่ นาฬิกาคนละเครื่องไม่ตรงกัน
- * span ของบริการอื่นจึงใช้แค่ความยาวแล้ววางไว้กลางช่วงของแม่ โดยถือว่าเวลาเดินทางไปและกลับเท่ากัน
+ * The part of the child's time inside the parent. Clocks on different machines differ,
+ * so a span of another service keeps only its length and is centered in the parent, as if both network trips took equally long.
  */
 function intervalWithin(parent: Span, child: Span): Interval {
   const start =
@@ -83,19 +83,19 @@ function intervalWithin(parent: Span, child: Span): Interval {
 
 function selfTime(span: Span, children: Span[]) {
   const time = span.durationMs - covered(children.map((child) => intervalWithin(span, child)))
-  // การลบทศนิยมอาจเหลือเศษติดลบเล็กน้อย
+  // Subtracting decimals can leave a tiny negative remainder
   return Math.max(0, time)
 }
 
 export function isEntrySpan(span: Span, parent: Span | null) {
   if (parent?.kind === span.kind && parent.service === span.service) return false
   if (span.kind === 'server' || span.kind === 'consumer' || span.layer === 'job') return true
-  // span ขาออกที่ไม่มีแม่ เช่นการต่อฐานข้อมูลตอนเริ่มแอป ไม่ใช่งานที่ใครสั่งให้ทำ
+  // An outgoing span without a parent, such as connecting to the database at startup, is not work anyone asked for
   return span.parentSpanId === null && span.kind === 'internal'
 }
 
 function buildNodes(received: Span[]) {
-  // SDK ส่งซ้ำได้เมื่อไม่แน่ใจว่าครั้งก่อนถึงหรือไม่
+  // The SDK may send again when it is not sure the last attempt arrived
   const byId = new Map(received.map((span) => [span.spanId, span]))
   const spans = [...byId.values()]
   const parentOf = (span: Span) => (span.parentSpanId ? byId.get(span.parentSpanId) : undefined)
@@ -146,8 +146,8 @@ function statusCodeOf({ attributes: a, layer }: Span) {
 type FoundException = ExceptionRecord & { node: Node }
 
 /**
- * exception ตัวเดิมถูกบันทึกซ้ำทุกชั้นที่มันลอยผ่าน จุดเกิดเหตุคือชั้นในสุด
- * แต่ชั้นในสุดมักเป็น library ที่ไม่รู้ว่าแอปเรียกจากตรงไหน จึงใช้ stack จากชั้นนอกที่มีเฟรมของแอปแทน
+ * The same exception is recorded at every layer it passes. It happened at the innermost one,
+ * but that is often a library that does not know where the app called it, so use the stack of an outer layer that has app frames.
  */
 function collectExceptions(nodes: Node[]): FoundException[] {
   const found = nodes
@@ -187,8 +187,8 @@ const isWithin = (node: Node, ancestor: Node) => {
 }
 
 /**
- * span ของคำขอ HTTP และฐานข้อมูลมาจาก instrumentation ที่ไม่รู้ว่าแอปใช้เฟรมเวิร์กอะไร
- * แต่บริการหนึ่งใช้เฟรมเวิร์กเดียว จึงใช้ค่าที่ span อื่นของบริการเดียวกันบอกไว้
+ * Spans of HTTP requests and databases come from instrumentation that does not know the app's framework.
+ * A service uses only one framework, so take the value from other spans of the same service.
  */
 function withFramework(spans: Span[]) {
   const known = new Map(spans.filter((s) => s.framework).map((s) => [s.service, s.framework]))
@@ -196,11 +196,11 @@ function withFramework(spans: Span[]) {
 }
 
 type AssembleOptions = {
-  /** ส่วนก่อนหน้าของ trace นี้มีจุดเริ่มแล้ว คำขอที่ตามมาทีหลังจึงเป็นบริการที่ถูกเรียกต่อ */
+  /** An earlier part of this trace already has the start, so requests that arrive later are downstream services */
   rootSeen?: boolean
 }
 
-/** ประกอบ span ของ trace เดียวกันเป็นคำขอและข้อผิดพลาด รองรับ trace ที่ span มาไม่ครบ */
+/** Assembles the spans of one trace into requests and errors. Works even when some spans are missing. */
 export function assembleTrace(
   spans: [Span, ...Span[]],
   { rootSeen = false }: AssembleOptions = {},

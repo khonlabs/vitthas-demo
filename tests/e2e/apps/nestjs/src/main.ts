@@ -9,7 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-// เทสต์สร้างไฟล์นี้จากโค้ดในหน้าเชื่อมต่อ
+// The test creates this file from the code on the Connect page
 import { AppModule } from './app.module'
 
 @Injectable()

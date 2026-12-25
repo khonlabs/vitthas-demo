@@ -3,7 +3,7 @@ import { organization, organizationMember } from './schema'
 
 type NewOrganization = { name: string; ownerId: string }
 
-/** องค์กรที่ไม่มีเจ้าของไม่มีใครเข้าถึงได้ จึงสร้างพร้อมกันหรือไม่สร้างเลย */
+/** Nobody can reach an organization without an owner, so both are created together or not at all */
 export const createOrganization = (db: Pick<Database, 'transaction'>, { name, ownerId }: NewOrganization) =>
   db.transaction(async (tx) => {
     const [created] = await tx.insert(organization).values({ name }).returning()

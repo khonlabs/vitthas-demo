@@ -1,4 +1,4 @@
-/** Map ที่จำแค่รายการล่าสุดตามจำนวนที่กำหนด หน่วยความจำจึงคงที่ไม่ว่าจะเปิดไว้นานเท่าไร */
+/** A Map that remembers only a fixed number of recent entries, so memory stays constant however long it runs */
 export class RecentMap<Value> {
   readonly #entries = new Map<string, Value>()
 
@@ -9,7 +9,7 @@ export class RecentMap<Value> {
   }
 
   set(key: string, value: Value) {
-    // ลบก่อนเพื่อให้รายการที่เพิ่งใช้ไปต่อท้าย ตัวแรกจึงเก่าที่สุดเสมอ
+    // Delete first so a recently used entry moves to the end and the first one is always the oldest
     this.#entries.delete(key)
     this.#entries.set(key, value)
     if (this.#entries.size > this.limit) this.#entries.delete(this.#entries.keys().next().value!)

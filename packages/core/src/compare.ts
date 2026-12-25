@@ -1,20 +1,20 @@
 import type { LayerTimes, RouteCompare, RouteSide } from '@vitthas/contracts'
 import { LAYERS } from '@vitthas/semantics'
 
-/** ตัวเลขสรุปของคำขอชุดหนึ่ง พอให้บอกได้ว่าต่างจากอีกชุดจริงหรือแค่บังเอิญ */
+/** Summary numbers of a set of requests, enough to tell a real difference from another set apart from chance */
 export type Sample = {
   count: number
   failures: number
   /**
-   * ตัวเลขเวลาทั้งหมดคิดจากคำขอที่สำเร็จ คำขอที่ล้มเหลวหรือถูกปฏิเสธมักจบเร็วหรือรอจนหมดเวลา
-   * ถ้านับรวม ข้อผิดพลาดใหม่จะดูเหมือน route เร็วขึ้น
+   * Every time value comes from successful requests. Failed or rejected ones often end early or wait until they time out,
+   * so counting them would make a new error look like a faster route.
    */
   successes: number
   p95: number
-  /** ค่าเฉลี่ยและความแปรปรวนของ ln(ระยะเวลา) latency หางยาว จึงเทียบกันเป็นเท่าแทนผลต่าง */
+  /** Mean and variance of ln(duration). Latency has a long tail, so sets are compared by ratio and not by difference. */
   logMean: number
   logVariance: number
-  /** เวลาเฉลี่ยต่อคำขอ */
+  /** Average time per request */
   layers: LayerTimes
 }
 
@@ -28,21 +28,21 @@ export const EMPTY_SAMPLE: Sample = {
   layers: {},
 }
 
-/** น้อยกว่านี้ความแปรปรวนที่วัดได้ยังเชื่อไม่ได้ */
+/** With fewer than this, the measured variance cannot be trusted */
 export const MIN_SAMPLES = 20
 
-/** ความเชื่อมั่น 99.9% เพราะตรวจซ้ำทุกนาทีกับทุก route โอกาสผิดเพียงเล็กน้อยก็กลายเป็นการแจ้งผิดทุกวัน */
+/** 99.9% confidence, because every route is checked every minute and even a small chance of error becomes a false alarm every day */
 const LATENCY_Z = 3.29
-/** ต้องแน่ใจว่าช้าลงเกิน 20% จึงควรค่าแก่การแจ้ง */
+/** It has to be certainly more than 20% slower to be worth reporting */
 const MEANINGFUL_RATIO = Math.log(1.2)
-/** ถ้ายังตัดความเป็นไปได้ที่จะต่างกันเกิน 50% ไม่ได้ แปลว่ายังไม่รู้ ไม่ใช่เท่าเดิม */
+/** When a difference above 50% cannot be ruled out, the answer is unknown and not unchanged */
 const UNNOTICED_RATIO = Math.log(1.5)
-/** route ที่ตอบในไม่กี่มิลลิวินาที ช้าลงหลายเท่าก็ยังไม่มีใครรู้สึก */
+/** A route that answers in a few milliseconds can get several times slower without anyone noticing */
 const MEANINGFUL_MS = 10
 
-/** ความเชื่อมั่น 99% */
+/** 99% confidence */
 const ERROR_Z = 2.58
-/** ครั้งสองครั้งในคำขอแรก ๆ เกิดโดยบังเอิญได้ แม้คิดเป็นสัดส่วนแล้วจะดูสูง */
+/** Once or twice in the first requests can be chance, even though the share looks high */
 const MIN_FAILURES = 5
 const MEANINGFUL_ERROR_RATE = 0.01
 const UNNOTICED_ERROR_RATE = 0.1
@@ -50,7 +50,7 @@ const UNNOTICED_ERROR_RATE = 0.1
 export type LatencyChange = 'slower' | 'faster' | 'same' | 'unsure'
 export type ErrorChange = 'more' | 'same' | 'unsure'
 
-/** ช่วงความเชื่อมั่นแบบ Welch ของสัดส่วนเวลาหลังต่อก่อน ในหน่วย ln */
+/** Welch confidence interval of the ratio of time after to before, in ln units */
 export function judgeLatency(before: Sample, after: Sample): LatencyChange {
   const [n1, n2] = [before.successes, after.successes]
   if (n1 < MIN_SAMPLES || n2 < MIN_SAMPLES) return 'unsure'
@@ -62,7 +62,7 @@ export function judgeLatency(before: Sample, after: Sample): LatencyChange {
   return Math.max(Math.abs(low), Math.abs(high)) < UNNOTICED_RATIO ? 'same' : 'unsure'
 }
 
-/** ช่วงความเชื่อมั่นแบบ Wilson ใช้ได้แม้ล้มเหลว 0 ครั้งหรือคำขอน้อย */
+/** Wilson confidence interval. Works with 0 failures or few requests. */
 function wilson({ count, failures }: Sample) {
   const rate = failures / count
   const z2 = ERROR_Z ** 2 / count
@@ -71,7 +71,7 @@ function wilson({ count, failures }: Sample) {
   return { rate, low: (center - spread) / (1 + z2), high: (center + spread) / (1 + z2) }
 }
 
-/** ช่วงความเชื่อมั่นแบบ Newcombe ของผลต่างอัตราล้มเหลว */
+/** Newcombe confidence interval of the difference between failure rates */
 export function judgeErrors(before: Sample, after: Sample): ErrorChange {
   if (before.count === 0 || after.count === 0) return 'unsure'
   const [a, b] = [wilson(before), wilson(after)]
@@ -83,8 +83,8 @@ export function judgeErrors(before: Sample, after: Sample): ErrorChange {
 }
 
 /**
- * โอกาสสูงสุดที่จะเห็น `seen` จาก `total` ครั้งโดยบังเอิญ เมื่อปกติเกิดในสัดส่วน `usual` ซึ่งน้อยกว่าที่เห็น
- * เป็นขอบบนของ Chernoff ใช้ได้ทั้งตอนมีคำขอไม่กี่ครั้งและหลายแสนครั้ง
+ * The highest chance of seeing `seen` out of `total` by accident when the usual share is `usual`, which is below what was seen.
+ * This is the Chernoff upper bound, which works for a handful of requests and for hundreds of thousands.
  */
 export function chanceOf(seen: number, total: number, usual: number) {
   const rate = seen / total
@@ -98,7 +98,7 @@ function verdictOf(errors: ErrorChange, latency: LatencyChange): RouteCompare['v
   return errors === 'unsure' || latency === 'unsure' ? 'unsure' : 'same'
 }
 
-/** ชั้นที่เวลาเฉลี่ยเปลี่ยนมากที่สุด */
+/** The layer whose average time changed the most */
 function topLayerOf(before: LayerTimes, after: LayerTimes) {
   const deltas = LAYERS.map((layer) => ({ layer, delta: (after[layer] ?? 0) - (before[layer] ?? 0) }))
   return deltas.reduce((top, next) => (Math.abs(next.delta) > Math.abs(top.delta) ? next : top))

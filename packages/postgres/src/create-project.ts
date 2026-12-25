@@ -6,7 +6,7 @@ import { organization, project, samplingPolicy } from './schema'
 
 type NewProject = { organizationId: string; name: string; createdBy?: string; sample?: SampleStatus }
 
-/** ชื่อภาษาไทยล้วนแปลงเป็น slug ที่อ่านออกไม่ได้ จึงใช้คำกลางแล้วต่อเลข */
+/** A name without Latin letters has no readable slug, so use a neutral word with a number */
 const slugOf = (name: string) =>
   name
     .normalize('NFKD')
@@ -18,8 +18,8 @@ const slugOf = (name: string) =>
 type SampleProject = Required<Omit<NewProject, 'createdBy'>>
 
 /**
- * โปรเจกต์ตัวอย่างชื่อเดียวกันมีได้หนึ่งเดียวในองค์กร สร้างใหม่แล้วของเดิมหายไป ข้อมูลของสองรอบจึงไม่ปนกัน
- * ล็อกแถวขององค์กร กดพร้อมกันสองครั้งจึงไม่ได้สองโปรเจกต์
+ * An organization has at most one sample project of each name. Creating it again removes the old one, so data of two rounds never mixes.
+ * Locks the organization row, so clicking twice at once does not create two projects.
  */
 export const recreateSampleProject = (db: Pick<Database, 'transaction'>, sample: SampleProject) =>
   db.transaction(async (tx) => {
@@ -33,7 +33,7 @@ export const recreateSampleProject = (db: Pick<Database, 'transaction'>, sample:
     return createProject(tx, sample)
   })
 
-/** โปรเจกต์ที่ใช้งานได้ทันทีต้องมีนโยบาย sampling และ API key ตั้งแต่แรก จึงสร้างพร้อมกันหรือไม่สร้างเลย */
+/** A project needs a sampling policy and an API key to be usable, so all are created together or not at all */
 export const createProject = (db: Pick<Database, 'transaction'>, { createdBy, ...input }: NewProject) =>
   db.transaction(async (tx) => {
     const base = slugOf(input.name)
@@ -48,6 +48,6 @@ export const createProject = (db: Pick<Database, 'transaction'>, { createdBy, ..
     for (let n = 2; !created; n++) [created] = await insert(`${base}-${n}`)
 
     await tx.insert(samplingPolicy).values({ projectId: created.id })
-    const apiKey = await createApiKey(tx, { projectId: created.id, name: 'คีย์แรก', createdBy })
+    const apiKey = await createApiKey(tx, { projectId: created.id, name: 'First key', createdBy })
     return { project: created, apiKey }
   })

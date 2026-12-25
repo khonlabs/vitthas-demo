@@ -6,7 +6,7 @@ export type Frame = { fn: string; file: string; line: number }
 export type Failure = { type: string; message: string; stack: Frame[] }
 export type ErrorDef = { type: string; message: (r: Rng) => string; stack: Frame[] }
 
-/** ต้นไม้ของขั้นตอนก่อนแปลงเป็น span เวลาเริ่มคำนวณจากลำดับของลูก */
+/** A tree of steps before it becomes spans. Start times come from the order of the children. */
 export type Node = {
   service: string
   framework: KnownFramework
@@ -20,11 +20,11 @@ export type Node = {
 }
 
 export type BuildContext = {
-  /** ชื่อ span แรกของ route นี้ */
+  /** Name of the first span of this route */
   label: string
   r: Rng
   ts: number
-  /** เกิดหลัง deploy นี้หรือไม่ */
+  /** Whether it happens after this deploy */
   after: (deployId: string) => boolean
 }
 
@@ -33,7 +33,7 @@ export type RouteDef = {
   method: string
   path: string
   service: string
-  /** ทุกบริการที่คำขอผ่าน */
+  /** Every service the request passes through */
   via: string[]
   weight: number
   build: (ctx: BuildContext) => { root: Node; status: number }
@@ -51,39 +51,39 @@ export type DeployDef = {
   filesChanged: string[]
 }
 
-/** ปัญหาหนึ่งเรื่องที่ซ่อนไว้ ส่วนข้อผิดพลาดแต่ละชนิดดูได้จาก `ErrorDef` */
+/** One hidden issue. For each kind of error, see `ErrorDef`. */
 export type Problem = {
   kind: Exclude<IssueKind, 'error'>
-  /** บริการที่เป็นต้นเหตุ */
+  /** The service that causes it */
   service: string
-  /** ชื่อ route ตามที่เห็นในหน้าจอ */
+  /** The route name as shown in the UI */
   route: string
-  /** เวอร์ชันที่ทำให้เกิด ไม่ระบุคือมีอยู่ก่อนแล้วหรือมาจากระบบอื่น */
+  /** The version that causes it. Leave out when it existed before or comes from another system. */
   version?: string
-  /** เห็นได้จากคำขอไม่กี่ครั้ง บางชุดข้อมูลจึงยังสรุปไม่ได้ */
+  /** Visible in only a few requests, so some data sets are not enough to conclude */
   faint?: true
 }
 
-/** ระบบจำลองหนึ่งระบบที่ซ่อนปัญหาไว้ให้ค้นหา */
+/** One simulated system with hidden issues to find */
 export type Scenario = {
   id: string
   name: string
   description: string
   seed: number
-  /** จำนวนคำขอใน 24 ชั่วโมง */
+  /** Requests in 24 hours */
   requests: number
   services: Record<string, { framework: KnownFramework; version: string; kind: 'http' | 'worker' }>
   deploys: DeployDef[]
   routes: RouteDef[]
-  /** เฉลย ตัวตรวจจับต้องพบครบและไม่พบเรื่องอื่น */
+  /** The answers. Detectors must find all of them and nothing else. */
   problems: Problem[]
 }
 
-/** เฟรมของแอปและของ library แยกกันด้วย path ใน stack trace */
+/** App frames and library frames are told apart by the path in the stack trace */
 export const app = (fn: string, file: string, line: number): Frame => ({ fn, file, line })
 export const lib = app
 
 export const HOUR = 3_600_000
-/** เหตุการณ์ในสถานการณ์เขียนเทียบกับเวลานี้ แล้วเลื่อนมาเป็นเวลาจริงตอนส่ง */
+/** Events in a scenario are written relative to this time, then moved to real time when sent */
 export const SCENARIO_NOW = Date.parse('2026-12-24T10:30:00+07:00')
 export const at = (iso: string) => Date.parse(`${iso}+07:00`)
