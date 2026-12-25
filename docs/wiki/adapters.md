@@ -63,6 +63,17 @@ Rules that are on purpose and not obvious from the code:
 - Every trace is sent. The SDK doesn't sample, because the receiver decides. See [ADR 0004](decisions/0004-count-every-request.md)
 - Tests with the real frameworks check the layers and order of spans on both Bun and Node.js
 
+## Changing the SDK
+
+The SDK has its own version, `SDK_VERSION` in `packages/semantics/src/sdk.ts`, for both adapters together. A published version never changes, because apps lock the file by its checksum.
+
+- The first change after a release raises `SDK_VERSION`. Later changes keep that number until it is published. Forgetting it fails the build of `ingest` with a message that says so. A new version of tsdown or OpenTelemetry counts as a change too, when it ends up in the package
+- `bun run sdk:keep` adds the current version to `packages/sdk/published`, right before a release. See [Release a version](development.md#release-a-version)
+- Never edit or delete a file in that folder. The release checks it against the previous tag
+- The receiver must keep accepting what older SDKs send, because apps update on their own time
+
+The reasons are in [ADR 0020](decisions/0020-keep-every-sdk-file.md).
+
 ## Adding an adapter
 
 1. Create `packages/sdk-<framework>` that calls `start()` and creates steps with `startStep()` from `packages/sdk`

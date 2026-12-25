@@ -1,6 +1,6 @@
 # 0014 The trace receiver serves the SDK itself
 
-Status: accepted (2026-12-25)
+Status: accepted (2026-12-25), except that only the current version is served, which [ADR 0020](0020-keep-every-sdk-file.md) replaces
 
 ## Context
 

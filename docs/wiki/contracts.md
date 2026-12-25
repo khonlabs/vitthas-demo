@@ -6,7 +6,7 @@ The parts can be built at the same time because they only talk through the contr
 | --- | --- | --- | --- |
 | `fw.*` attributes and layers | `packages/semantics` | SDK and adapters | `ingest` |
 | OTLP/HTTP with the `x-vitthas-key` header | `apps/ingest/src/app.ts` | SDK, simulator, any app | `ingest` |
-| SDK packages at `GET /sdk/<file>` | `packages/semantics/src/sdk.ts` | `scripts/pack-sdk.ts` when `ingest` is built | The connect page, the user's app |
+| SDK packages at `GET /sdk/<file>` | `packages/semantics/src/sdk.ts` | `scripts/pack-sdk.ts` when `ingest` is built, and older versions from `packages/sdk/published` | The connect page, the user's app |
 | `POST /v1/deploys` | `ReportDeployInputSchema` in `packages/contracts` | The user's CI | `ingest` |
 | Telemetry tables | `packages/clickhouse/migrations` | `ingest` only | `web`, `worker` |
 | Metadata tables | `packages/postgres/src/schema` | `web`, `worker` | Every process |

@@ -13,6 +13,7 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - `Bun.Glob` doesn't support `/` inside braces
 - `fetch` cuts a connection that is silent for 5 minutes, even with a longer `signal`. Turn that off with `timeout: false`, which the types don't know
 - `Bun.serve` cuts requests that take more than 10 seconds to answer. `web` sets `idleTimeout: 60`, because testing an AI connection takes longer
+- A package installed from a URL is locked by its checksum, in npm too. When the file behind the URL changes, a clean install stops with `Integrity check failed`. See [ADR 0020](decisions/0020-keep-every-sdk-file.md)
 - Older versions fail in ways that look like our bugs. On 1.4.5 the NestJS test app stops with `undefined is not an object (evaluating 'descriptor.value')`. Check `bun --version` first
 
 ## Elysia 2 RC
