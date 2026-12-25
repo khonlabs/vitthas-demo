@@ -1,10 +1,14 @@
 import { expect, test } from 'bun:test'
-import corpus from './corpus.json'
+import onBun from './corpus.bun.json'
+import onNode from './corpus.node.json'
 import { scoreGrouping } from './score'
 import { vitthas } from './strategies'
 
 /** ต่ำกว่าผลที่วัดได้เล็กน้อย แก้กฎการจัดกลุ่มแล้วแย่ลงจะรู้ทันที */
-test('จัดกลุ่มข้อผิดพลาดจริงได้ถูกต้อง โดยแทบไม่รวมคนละปัญหาไว้ด้วยกัน', () => {
+test.each([
+  ['Node.js', onNode],
+  ['Bun', onBun],
+])('จัดกลุ่มข้อผิดพลาดจริงจาก %s ได้ถูกต้อง โดยแทบไม่รวมคนละปัญหาไว้ด้วยกัน', (_runtime, corpus) => {
   const { precision, recall } = scoreGrouping(corpus, vitthas)
   expect(precision).toBeGreaterThan(0.96)
   expect(recall).toBeGreaterThan(0.9)

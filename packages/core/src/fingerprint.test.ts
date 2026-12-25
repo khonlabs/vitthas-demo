@@ -29,6 +29,7 @@ describe('normalizeMessage', () => {
     ['column "user_name" does not exist'],
     ['duplicate key value violates unique constraint "users_email_key"'],
     ["Cannot read properties of undefined (reading 'discountRate')"],
+    ["undefined is not an object (evaluating 'coupon.discountRate')"],
     ['The "path" argument must be of type string'],
     ["can't refresh access_token, user hasn't signed in with oauth2"],
     ['[{ "path": ["guests", "age"], "message": "Required" }]'],
@@ -93,6 +94,12 @@ describe('groupingOf', () => {
     const parse = (message: string) => of(at(create), message, 'POST /orders', 'SyntaxError')
     expect(parse('Unexpected end of JSON input')).toBe(
       parse('Unexpected token \'<\', "<html>" is not valid JSON'),
+    )
+    // Bun ตัดฟังก์ชันที่เรียก JSON.parse เป็นบรรทัดสุดท้ายออกจาก stack จึงเหลือแค่ route
+    const onBun = (message: string) =>
+      of(parseStack('    at <parse> (:0)\n    at parse (unknown)'), message, 'POST /orders', 'SyntaxError')
+    expect(onBun('JSON Parse error: Unexpected EOF')).toBe(
+      onBun('JSON Parse error: Unexpected identifier "theme"'),
     )
   })
 

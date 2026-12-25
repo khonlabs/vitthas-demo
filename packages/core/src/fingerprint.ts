@@ -51,13 +51,10 @@ export function groupingOf({ type, message, stack, route }: Failure): Grouping {
   const text = normalizeMessage(message.slice(0, MAX_MESSAGE))
   if (UNREACHABLE.test(message)) return { type, message: text, place: [], route: null }
   const { place, found } = placeOf(stack)
-  return {
-    type,
-    // ข้อความของ SyntaxError ขึ้นกับข้อมูลที่อ่าน โค้ดจุดเดียวจึงได้ข้อความต่างกันได้ไม่จำกัด
-    message: found && type === 'SyntaxError' ? null : text,
-    place,
-    route: found ? null : route,
-  }
+  const where = { place, route: found ? null : route }
+  // ข้อความของ SyntaxError ขึ้นกับข้อมูลที่อ่าน โค้ดจุดเดียวจึงได้ข้อความต่างกันได้ไม่จำกัด
+  const readsData = type === 'SyntaxError' && (found || route !== null)
+  return { type, message: readsData ? null : text, ...where }
 }
 
 /** รวมชื่อบริการด้วย เพราะแต่ละบริการ deploy และแก้แยกกัน */

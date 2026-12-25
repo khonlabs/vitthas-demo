@@ -6,6 +6,7 @@
 
 - dependency แยกตาม package ไฟล์ที่ root จึง import dependency ของ package อื่นไม่ได้ สคริปต์อยู่ใน workspace `scripts` เพราะเหตุนี้
 - `bun test --bail` ข้าม `afterAll` ทำให้ process และ container ที่เทสต์เปิดไว้ค้าง อย่าใช้กับ `tests/e2e`
+- stack ของ Bun ไม่มีชื่อ class และตัดฟังก์ชันที่จบด้วย `return other()` ออก ข้อความก็ต่างจาก Node.js เช่น `undefined is not an object (evaluating 'a.b')`
 - `Bun.Glob` ไม่รองรับ `/` ในวงเล็บปีกกา
 
 ## Elysia 2 RC

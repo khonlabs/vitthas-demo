@@ -10,7 +10,7 @@
       "!**/*.generated.ts",
       "!apps/ingest/src/otlp/gen",
       "!apps/web/src/components/ui",
-      "!packages/core/evaluation/corpus.json",
+      "!packages/core/evaluation/corpus.*.json",
       "!packages/postgres/migrations"
     ]
   },

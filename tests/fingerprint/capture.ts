@@ -1,5 +1,5 @@
 /**
- * เปิดแอปจริงสามตัวใน Node.js ทำให้เกิดข้อผิดพลาดที่รู้สาเหตุ แล้วเก็บสิ่งที่ OpenTelemetry บันทึกไว้เป็นชุดตัวอย่าง
+ * เปิดแอปจริงสามตัวใน Node.js และ Bun ทำให้เกิดข้อผิดพลาดที่รู้สาเหตุ แล้วเก็บสิ่งที่ OpenTelemetry บันทึกไว้เป็นชุดตัวอย่าง
  * แต่ละแอปรันสองเวอร์ชันและติดตั้งคนละที่ เพราะการแก้โค้ดส่วนอื่นหรือย้ายเครื่องต้องไม่ทำให้กลุ่มเดิมแตก
  *
  *   bun run capture     ต้องเปิด `bun run infra` ไว้ก่อน
@@ -12,16 +12,21 @@ import { APPS, createRandom } from './samples'
 
 const HERE = import.meta.dir
 const WORK = join(HERE, '.work')
-const OUTPUT = join(HERE, '../../packages/core/evaluation/corpus.json')
+const OUTPUT = join(HERE, '../../packages/core/evaluation')
 const DATABASE_URL = 'postgres://vitthas:vitthas@localhost:5432/vitthas'
 const ROUNDS = 3
 
 type Event = { port?: number; defect?: string; route?: string } & Record<string, string>
 type App = keyof typeof APPS
 
+/** ข้อความและ stack ของสอง runtime ต่างกันแม้เป็นโค้ดเดียวกัน จึงแยกชุดตัวอย่าง */
+const PRELOAD = { node: '--import', bun: '--preload' }
+type Runtime = keyof typeof PRELOAD
+
 /** booking รวมเป็นไฟล์เดียวเหมือนแอปที่ใช้ bundler ส่วนอีกสองแอปแปลงทีละไฟล์เหมือน tsc */
 async function compile(app: App, version: string, root: string) {
   const source = join(WORK, 'src', app, version)
+  await rm(source, { recursive: true, force: true })
   await cp(join(HERE, app), source, { recursive: true })
   if (version === 'v2') await $`patch --quiet --strip=0 --input=v2.patch`.cwd(source)
   const files = [...new Bun.Glob('src/**/*.ts').scanSync({ cwd: source, absolute: true })]
@@ -40,10 +45,16 @@ async function compile(app: App, version: string, root: string) {
   await Bun.write(join(root, 'package.json'), '{ "type": "module" }')
 }
 
-async function capture(app: App, version: string, install: string, urls: Record<string, string>) {
-  const root = join(WORK, 'run', app, version, install)
+async function capture(
+  runtime: Runtime,
+  app: App,
+  version: string,
+  install: string,
+  urls: Record<string, string>,
+) {
+  const root = join(WORK, 'run', runtime, app, version, install)
   await compile(app, version, root)
-  const child = Bun.spawn(['node', '--import', join(HERE, 'telemetry.mjs'), 'dist/main.js'], {
+  const child = Bun.spawn([runtime, PRELOAD[runtime], join(HERE, 'telemetry.mjs'), 'dist/main.js'], {
     cwd: root,
     env: { PATH: process.env.PATH, DATABASE_URL, ...urls },
     stdout: 'pipe',
@@ -120,17 +131,19 @@ const urls = {
   CLOSED_URL: 'http://127.0.0.1:9',
 }
 
-const occurrences = []
-for (const app of Object.keys(APPS) as App[])
-  for (const [version, install] of [
-    ['v1', '/srv/app'],
-    ['v2', '/home/deploy/releases/current'],
-  ] as const)
-    occurrences.push(...(await capture(app, version, install, urls)))
+for (const runtime of Object.keys(PRELOAD) as Runtime[]) {
+  const occurrences = []
+  for (const app of Object.keys(APPS) as App[])
+    for (const [version, install] of [
+      ['v1', '/srv/app'],
+      ['v2', '/home/deploy/releases/current'],
+    ] as const)
+      occurrences.push(...(await capture(runtime, app, version, install, urls)))
+  // หนึ่งบรรทัดต่อหนึ่งครั้ง เก็บใหม่แล้วเห็นใน git ว่าตัวไหนเปลี่ยน
+  const lines = occurrences.map((occurrence) => JSON.stringify(occurrence)).join(',\n')
+  await Bun.write(join(OUTPUT, `corpus.${runtime}.json`), `[\n${lines}\n]\n`)
+  const defects = new Set(occurrences.map(({ app, defect }) => `${app} ${defect}`))
+  console.log(`${runtime}: ${occurrences.length} ครั้งจาก ${defects.size} สาเหตุ`)
+}
 await upstream.stop(true)
-// หนึ่งบรรทัดต่อหนึ่งครั้ง เก็บใหม่แล้วเห็นใน git ว่าตัวไหนเปลี่ยน
-await Bun.write(OUTPUT, `[\n${occurrences.map((o) => JSON.stringify(o)).join(',\n')}\n]\n`)
 await rm(WORK, { recursive: true, force: true })
-
-const defects = new Set(occurrences.map((o) => `${o.app} ${o.defect}`))
-console.log(`เก็บ ${occurrences.length} ครั้งจาก ${defects.size} สาเหตุ ไว้ที่ ${OUTPUT}`)

@@ -1,4 +1,4 @@
-/* โหลดก่อนแอปด้วย `node --import` บันทึกข้อผิดพลาดด้วย SDK จริงของ OpenTelemetry จึงได้ attribute แบบเดียวกับที่ระบบรับ */
+/* โหลดก่อนแอปด้วย `node --import` หรือ `bun --preload` บันทึกข้อผิดพลาดด้วย SDK จริงของ OpenTelemetry จึงได้ attribute แบบเดียวกับที่ระบบรับ */
 import { InMemorySpanExporter, NodeTracerProvider, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-node'
 
 const exporter = new InMemorySpanExporter()
