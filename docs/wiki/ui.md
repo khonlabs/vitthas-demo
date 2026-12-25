@@ -25,6 +25,8 @@ Black, white and gray, after the dark mode of X and Threads. Dark is the default
 - `Segmented` has two looks: `tabs` chooses what the list below shows, and `pill` is for filters and settings
 - Below 1024 px, the bar at the bottom has the four `pinned` pages of `components/shell/nav.ts`. The rest is behind Menu
 
+The README shows three pages in `docs/images`. Take them again when these pages change: a new installation with the sample data, a window of 1280 by 800, at double scale.
+
 ### Layers without color
 
 `apps/web/src/lib/layers.ts` gives each layer a shade, sometimes with stripes or dots, and an icon. Neighbors in a bar have shades far apart. Bars are never the only way to read a layer: names and times are next to them or in the tooltip. In the timeline, a hollow bar waits for the steps inside it, a filled bar is a step's own work, and a red outline is where an error was thrown.

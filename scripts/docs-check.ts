@@ -1,5 +1,6 @@
 /**
- * Checks that the docs still match the code: the ER diagrams against the real schemas, and every link and page of the wiki.
+ * Checks that the docs still match the code: the ER diagrams against the real schemas, the settings in .env.example
+ * against docker-compose.yml, and every link and page of the wiki.
  *
  *   bun run docs:check
  */
@@ -118,13 +119,29 @@ async function checkLinks() {
   return problems
 }
 
+const namesIn = (text: string, pattern: RegExp) =>
+  new Set([...text.matchAll(pattern)].map(([, name]) => name!))
+
+/** People read .env.example to learn what they can set, so it lists exactly the variables of docker-compose.yml */
+async function checkSettings() {
+  const used = namesIn(await Bun.file(join(ROOT, 'docker-compose.yml')).text(), /\$\{(\w+)/g)
+  const listed = namesIn(await Bun.file(join(ROOT, '.env.example')).text(), /^# ([A-Z_]+)=/gm)
+  return [
+    ...[...used].filter((name) => !listed.has(name)).map((name) => `.env.example is missing ${name}`),
+    ...[...listed]
+      .filter((name) => !used.has(name))
+      .map((name) => `.env.example has ${name}, but docker-compose.yml does not use it`),
+  ]
+}
+
 const actual = new Map([...postgresTables(), ...(await clickhouseTables())])
 const problems = [
   ...compareTables(actual, diagramTables(await Bun.file(ER_DIAGRAM).text())),
+  ...(await checkSettings()),
   ...(await checkLinks()),
 ]
 if (problems.length > 0) {
   console.error(problems.map((problem) => `- ${problem}`).join('\n'))
   process.exit(1)
 }
-console.log(`The docs match the code. Checked ${actual.size} tables.`)
+console.log(`The docs match the code. Checked ${actual.size} tables and every setting and link.`)

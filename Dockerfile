@@ -17,6 +17,7 @@ ENV NODE_ENV=production
 # Each app bundles its dependencies into dist, so the image needs no node_modules
 COPY --from=build --parents /app/./apps/*/dist /app/./packages/*/migrations ./
 COPY --from=build --chown=bun:bun /data /data
+COPY LICENSE ./
 VOLUME /data
 USER bun
 EXPOSE 3000 4318

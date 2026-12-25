@@ -1,12 +1,12 @@
 # Vitthas: find out why your backend broke
 #
-# This file is all you need. Start everything, then open http://localhost:3000
+# This file is all you need. Start everything, then open http://localhost:4319
 #
 #   docker compose up -d
 #
 # To update, replace this file with the one from the latest release and run the same command.
 # Data stays in Docker volumes. Settings go in a .env file next to this file, not in here.
-# All settings: https://github.com/khonlabs/vitthas-demo/blob/main/docs/wiki/operations.md
+# All settings: https://github.com/khonlabs/vitthas-demo/blob/main/.env.example
 name: vitthas
 
 # Each release ships this file with its own version instead of `latest`
@@ -64,10 +64,11 @@ services:
   web:
     <<: *app
     command: ["bun", "apps/web/dist/main.js"]
-    ports: ["${WEB_PORT:-3000}:3000"]
+    # Not port 3000 on the machine: backends, Grafana and hosting panels such as Dokploy often use it already
+    ports: ["${WEB_PORT:-4319}:3000"]
     environment:
       <<: *env
-      WEB_PORT: ${WEB_PORT:-}
+      WEB_PORT: ${WEB_PORT:-4319}
       PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:-}
       INGEST_PORT: ${INGEST_PORT:-}
     healthcheck: &healthcheck

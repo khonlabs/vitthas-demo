@@ -31,7 +31,9 @@ const exportsOf = (extension: 'mjs' | 'cjs', types: 'd.mts' | 'd.cts') => ({
 
 async function pack(framework: Adapter) {
   const source = join(root, 'packages', `sdk-${framework}`)
-  const { name, dependencies, peerDependencies } = await Bun.file(join(source, 'package.json')).json()
+  const { name, license, dependencies, peerDependencies } = await Bun.file(
+    join(source, 'package.json'),
+  ).json()
   const staging = await mkdtemp(join(tmpdir(), 'vitthas-sdk-'))
   try {
     await build({
@@ -57,6 +59,7 @@ async function pack(framework: Adapter) {
         {
           name,
           version: SDK_VERSION,
+          license,
           type: 'module',
           exports: { '.': { import: exportsOf('mjs', 'd.mts'), require: exportsOf('cjs', 'd.cts') } },
           files: ['dist'],
@@ -70,6 +73,7 @@ async function pack(framework: Adapter) {
       ),
     )
     await Bun.write(join(staging, 'README.md'), Bun.file(join(source, 'README.md')))
+    await Bun.write(join(staging, 'LICENSE'), Bun.file(join(root, 'LICENSE')))
     await $`bun pm pack --filename ${join(output, sdkFile(framework))} --quiet`.cwd(staging).quiet()
   } finally {
     await rm(staging, { recursive: true })

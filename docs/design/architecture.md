@@ -6,7 +6,7 @@ The system is a modular monolith: one repository and one Docker image, run as 3 
 
 ```mermaid
 flowchart LR
-  Browser[Browser] -->|HTTP 3000| Web[web: TanStack Start + Elysia]
+  Browser[Browser] -->|HTTP 4319| Web[web: TanStack Start + Elysia]
   App[User backend + adapter] -->|OTLP/HTTP 4318| Ingest[ingest: OTLP receiver + tail sampler]
   CI[CI/CD] -->|POST /v1/deploys| Ingest
   Migrate[migrate: one-shot] --> PG[(PostgreSQL)]

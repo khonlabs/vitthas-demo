@@ -23,7 +23,8 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 
 ## Running it for real
 
-- [Installing and operating](operations.md): variables, HTTPS, updates, backups
+- [README](../../README.md): the guide to self-hosting, from the first command to backups
+- [Operate](operations.md): what is behind that guide, plus AI, members, alerts and troubleshooting
 - [Stack notes](stack-notes.md): library behavior that has cost us time
 
 ## Decisions
