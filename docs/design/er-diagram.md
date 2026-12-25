@@ -270,6 +270,12 @@ erDiagram
     String message
     Array stack
   }
+  error_groups {
+    UUID project_id
+    String fingerprint
+    Tuple first
+    Tuple latest
+  }
   request_stats_1m {
     UUID project_id
     DateTime minute
@@ -298,6 +304,7 @@ erDiagram
   }
   requests ||--o{ spans : trace_id
   requests ||--o{ exceptions : trace_id
+  exceptions }o--|| error_groups : rolls_up
   requests }o--|| request_stats_1m : rolls_up
   requests }o--|| service_versions : rolls_up
 ```
@@ -307,6 +314,7 @@ erDiagram
 | `requests` | entry span หนึ่งตัว คือคำขอหรืองานหนึ่งครั้งที่บริการหนึ่งรับ | ทุกคำขอ | `project_id, start_time` | 30 วัน |
 | `spans` | span หนึ่งตัว | เฉพาะ trace ที่ถูกเลือกเก็บ | `project_id, trace_id, start_time` | 30 วัน |
 | `exceptions` | ข้อผิดพลาดหนึ่งครั้ง | ทุกครั้ง | `project_id, fingerprint, time` | 30 วัน |
+| `error_groups` | ข้อผิดพลาดหนึ่งกลุ่ม พร้อมรายละเอียดของครั้งแรกและครั้งล่าสุด | materialized view จาก `exceptions` | `project_id, fingerprint` | 90 วันหลังเกิดครั้งล่าสุด |
 | `request_stats_1m` | สถิติหนึ่งนาทีของ route หนึ่งในเวอร์ชันหนึ่ง | materialized view จาก `requests` | `project_id, route_id, minute` | 90 วัน |
 | `service_versions` | เวอร์ชันหนึ่งของบริการ | materialized view จาก `requests` | `project_id, service, environment, service_version` | ไม่หมดอายุ |
 

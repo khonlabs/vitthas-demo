@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { ErrorGroup, IssueStatus } from '@vitthas/contracts'
 import { toast } from 'sonner'
 import { api } from '~/lib/api'
+import { isStillSaving } from '~/lib/api-error'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 
@@ -23,6 +24,9 @@ export function useErrorStatus() {
   const errorsKey = ['errors', project]
   const { mutate } = useMutation({
     mutationFn: ({ group, status }: Change) => api.setErrorStatus(project, group.fingerprint, status),
+    // หน้าจอเปลี่ยนให้เห็นแล้ว ผู้ใช้จึงไม่ต้องรู้ว่าข้อผิดพลาดที่เพิ่งเกิดต้องรอ worker อีกหนึ่งรอบ
+    retry: (failures, error) => isStillSaving(error) && failures < 8,
+    retryDelay: 2000,
     onMutate: async ({ group, status }) => {
       const lists = { queryKey: [...errorsKey, 'list'] }
       const detailKey = queries.error(project, group.fingerprint).queryKey
@@ -40,9 +44,9 @@ export function useErrorStatus() {
         action: { label: 'เลิกทำ', onClick: () => setStatus({ ...group, status }, group.status) },
       })
     },
-    onError: (_error, _change, context) => {
+    onError: (error, _change, context) => {
       for (const [key, data] of context?.previous ?? []) client.setQueryData(key, data)
-      toast.error('เปลี่ยนสถานะไม่สำเร็จ')
+      toast.error(error.message)
     },
     onSettled: () =>
       Promise.all([

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { join } from 'node:path'
 import { type AssembledTrace, assembleTrace, keepEverything, type Span } from '@vitthas/core'
 import { connectClickHouse } from './client'
+import { selectErrorGroups } from './error-groups'
 import { migrateClickHouse } from './migrate'
 import { toRows } from './rows'
 
@@ -134,4 +135,23 @@ test('service_versions จำเวอร์ชันที่เคยเห็
   expect(rows).toEqual([
     { service: 'shop', service_version: '1.2.0', framework: 'express', is_worker: false },
   ])
+})
+
+test('กลุ่มข้อผิดพลาดจำครั้งแรกและครั้งล่าสุดได้ถูก แม้ trace มาถึงสลับลำดับ', async () => {
+  const at = (startMs: number, serviceVersion: string, traceId: string) =>
+    insert(assembleTrace([{ ...root, startMs, serviceVersion, traceId, service: 'late' }]))
+  const start = root.startMs - 3_600_000
+  await at(start + 2000, '1.1.0', '2'.repeat(32))
+  await at(start, '1.0.0', '1'.repeat(32))
+  await at(start + 1000, '1.0.0', '3'.repeat(32))
+
+  const groups = await selectErrorGroups(db.query).execute()
+  expect(groups).toHaveLength(2)
+  expect(groups.find((group) => group.latest_occurrence.service === 'late')).toMatchObject({
+    project_id: PROJECT,
+    first_seen: Math.floor(start + 100),
+    last_seen: Math.floor(start + 2100),
+    first_occurrence: { environment: 'default', service_version: '1.0.0' },
+    latest_occurrence: { trace_id: '2'.repeat(32), service_version: '1.1.0', type: 'Error', method: 'GET' },
+  })
 })

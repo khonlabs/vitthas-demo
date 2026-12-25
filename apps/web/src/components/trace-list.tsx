@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { TraceSummary } from '@vitthas/contracts'
+import { cn } from 'cn'
 import { RouteName, StatusCode, statusLabel } from '~/components/badges'
 import { LayerBar } from '~/components/layers'
 import { day, ms, timeSec } from '~/lib/format'
@@ -18,7 +19,12 @@ export function TraceList({ traces, hideRoute }: TraceListProps) {
         <li
           // route ที่ถูกเรียกหลายครั้งใน trace เดียวมีหลายแถว
           key={`${t.id} ${t.ts} ${t.duration}`}
-          className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-2 transition-colors hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_minmax(6rem,14rem)_4.5rem]"
+          className={cn(
+            'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-2 transition-colors hover:bg-muted/60',
+            hideRoute
+              ? 'sm:grid-cols-[13.5rem_minmax(0,1fr)_4.5rem]'
+              : 'sm:grid-cols-[minmax(0,1fr)_minmax(6rem,14rem)_4.5rem]',
+          )}
         >
           <Link
             to="/traces/$traceId"
