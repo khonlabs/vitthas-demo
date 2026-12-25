@@ -12,6 +12,7 @@ import { FW, NATIVE } from '@vitthas/semantics'
 import { describe, VALIDATOR } from './describe'
 import type { Context, Handler, Match, Next, Result, Route } from './hono'
 import { traceInput } from './input'
+import { statusOf } from './status'
 import { type EndFailed, HandlerStep } from './step'
 
 const REQUEST = createContextKey('vitthas.hono.request')
@@ -51,21 +52,11 @@ export class RequestTrace implements Timed {
       // Hono finds some mistakes itself, such as a handler that forgot to return its answer, and only leaves them in the context
       const unseen = this.#failures.length > 0 ? undefined : (error ?? this.#hono?.error)
       const route = this.#route
-      if (this.#failures.length > 0) this.#endFailed(response)
-      this.#span?.end({
-        route,
-        error: unseen,
-        get status() {
-          return response?.status
-        },
-      })
+      const status = response && statusOf(response)
+      // What an error means is decided by `onError`, which may turn any error into a 404. When it answers with a success, the error itself has to say.
+      for (const end of this.#failures) end((status ?? 0) >= 400 ? status : undefined)
+      this.#span?.end({ route, error: unseen, status })
     })
-  }
-
-  /** What an error means is decided by `onError`, which may turn any error into a 404. When it answers with a success, the error itself has to say. */
-  #endFailed(response: Response | undefined) {
-    const status = safely(() => response?.status) ?? 0
-    for (const end of this.#failures) end(status >= 400 ? status : undefined)
   }
 
   #fail(end: EndFailed) {

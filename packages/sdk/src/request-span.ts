@@ -55,8 +55,7 @@ function startSpan(request: Request, native: string, outer: Context) {
 
 export type Answer = {
   route?: string
-  /** Only read when it is needed, because a `Response` of `@hono/node-server` is built when someone asks for its status */
-  readonly status?: number
+  status?: number
   /** An error that belongs to none of the steps */
   error?: unknown
 }
@@ -78,13 +77,11 @@ export class RequestSpan {
     this.context = this.#own ? trace.setSpan(outer, this.#own) : outer
   }
 
-  end(answer: Answer) {
-    const { route, error } = answer
+  end({ route, status, error }: Answer) {
     const span = trace.getSpan(this.context)
     if (span && error !== undefined) recordFailure(span, error)
     if (route && this.#metadata) this.#metadata.route = route
     if (!this.#own) return
-    const { status } = answer
     if (route) this.#own.setAttribute('http.route', route).updateName(`${this.#method} ${route}`)
     if (status) this.#own.setAttribute('http.response.status_code', status)
     if ((status ?? 0) >= 500) this.#own.setStatus({ code: SpanStatusCode.ERROR })

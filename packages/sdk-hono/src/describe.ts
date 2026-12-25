@@ -50,12 +50,8 @@ function read(handler: Handler): Description {
   const common = { isMiddleware, answersErrors: original !== handler }
   if (isMiddleware && (!own || own === VALIDATOR) && isValidator(original))
     return { ...common, name: VALIDATOR, layer: 'pipe', native: native.pipe }
-  return {
-    ...common,
-    name: own,
-    layer: layerOf(own, BUILT_IN[own] ?? 'middleware'),
-    native: native.middleware,
-  }
+  const layer = layerOf(own, BUILT_IN[own] ?? 'middleware')
+  return { ...common, name: own, layer, native: layer === 'guard' ? native.guard : native.middleware }
 }
 
 const known = new WeakMap<Handler, Description>()
