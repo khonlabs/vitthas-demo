@@ -3,13 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./traced-app": "./src/traced-app.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/core": "workspace:*",
     "@vitthas/postgres": "workspace:*",
+    "@vitthas/semantics": "workspace:*",
     "drizzle-orm": "catalog:"
   },
   "devDependencies": {

@@ -1,4 +1,4 @@
-/* แอปของผู้ใช้ที่ไม่รู้จัก Vitthas เลย ใช้พิสูจน์ว่าทำตามหน้าเชื่อมต่อแล้วได้ trace จริง */
+/* แอปที่ไม่มี SDK ของ Vitthas ใช้พิสูจน์ว่า OpenTelemetry มาตรฐานได้ trace จริงโดยไม่แก้โค้ด */
 const express = require('express')
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))

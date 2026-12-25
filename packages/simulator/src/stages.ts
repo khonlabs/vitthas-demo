@@ -4,17 +4,8 @@ import type { ErrorDef, Failure, Node } from './scenario'
 
 type Extra = Partial<Pick<Node, 'error' | 'native' | 'attributes'>>
 
-const DB_SYSTEM: Record<KnownFramework, 'postgresql' | 'mysql'> = {
-  express: 'postgresql',
-  fastify: 'postgresql',
-  nestjs: 'postgresql',
-  hono: 'postgresql',
-  elysia: 'postgresql',
-  gin: 'postgresql',
-  spring: 'postgresql',
-  fiber: 'mysql',
-  laravel: 'mysql',
-}
+/** เฟรมเวิร์กที่ในข้อมูลจำลองใช้ MySQL ตัวอื่นใช้ PostgreSQL */
+const MYSQL_USERS: KnownFramework[] = ['fiber', 'laravel']
 
 /** ชื่อสั้นของคำสั่ง SQL เช่น SELECT orders */
 function sqlName(statement: string) {
@@ -59,7 +50,10 @@ export function adapter(
     provider: stage('provider'),
     sql: (statement: string, self: number, extra: Extra = {}) =>
       db(sqlName(statement), self, [], {
-        attributes: { 'db.system.name': DB_SYSTEM[framework], 'db.query.text': statement },
+        attributes: {
+          'db.system.name': MYSQL_USERS.includes(framework) ? 'mysql' : 'postgresql',
+          'db.query.text': statement,
+        },
         ...extra,
       }),
     redis: (command: string, self: number, extra: Extra = {}) =>

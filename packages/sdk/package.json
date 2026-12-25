@@ -1,0 +1,34 @@
+{
+  "name": "@vitthas/sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "catalog:opentelemetry",
+    "@opentelemetry/context-async-hooks": "catalog:opentelemetry",
+    "@opentelemetry/core": "catalog:opentelemetry",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-http": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-pg": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-undici": "catalog:opentelemetry",
+    "@opentelemetry/otlp-exporter-base": "catalog:opentelemetry",
+    "@opentelemetry/resources": "catalog:opentelemetry",
+    "@opentelemetry/sdk-trace": "catalog:opentelemetry",
+    "@vitthas/semantics": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/pg": "^8.15.0",
+    "@vitthas/testing": "workspace:*",
+    "pg": "^8.23.1",
+    "postgres": "^4.3.0",
+    "typescript": "catalog:"
+  }
+}

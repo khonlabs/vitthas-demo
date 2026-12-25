@@ -2,7 +2,7 @@ import type { LayerTimes, StackFrame } from '@vitthas/contracts'
 import type { Layer } from '@vitthas/semantics'
 import { fingerprintOf } from './fingerprint'
 import { type Route, routeOf } from './route'
-import type { Span } from './span'
+import type { RawException, Span } from './span'
 import { parseStack } from './stack'
 
 export type AssembledSpan = Span & {
@@ -141,30 +141,38 @@ function statusCodeOf({ attributes: a, layer }: Span) {
   return Number.isInteger(code) && code > 0 ? code : null
 }
 
-/** เฟรมเวิร์กมักบันทึก exception ตัวเดิมซ้ำทุกชั้นที่มันลอยผ่าน เก็บเฉพาะชั้นในสุดที่เป็นจุดเกิดเหตุ */
-function collectExceptions(nodes: Node[]): (ExceptionRecord & { node: Node })[] {
-  const seen = new Set<string>()
-  return nodes
-    .filter((node) => node.span.exceptions.length > 0)
-    .sort((a, b) => b.depth - a.depth)
-    .flatMap((node) =>
-      node.span.exceptions.flatMap(({ type, message, stacktrace }) => {
-        const key = `${type}\0${message}`
-        if (seen.has(key)) return []
-        seen.add(key)
-        const stack = parseStack(stacktrace)
-        const entry = enclosingEntry(node)
-        return {
-          node,
-          span: node.span,
-          route: entry && routeOf(entry.span),
-          type,
-          message,
-          stack,
-          fingerprint: fingerprintOf(type, message, stack),
-        }
-      }),
-    )
+type FoundException = ExceptionRecord & { node: Node }
+
+const hasAppFrame = ({ stack }: ExceptionRecord) => stack.some((frame) => frame.inApp)
+
+function describeException(node: Node, { type, message, stacktrace }: RawException): FoundException {
+  const stack = parseStack(stacktrace)
+  const entry = enclosingEntry(node)
+  return {
+    node,
+    span: node.span,
+    route: entry && routeOf(entry.span),
+    type,
+    message,
+    stack,
+    fingerprint: fingerprintOf(type, message, stack),
+  }
+}
+
+/**
+ * exception ตัวเดิมถูกบันทึกซ้ำทุกชั้นที่มันลอยผ่าน จุดเกิดเหตุคือชั้นในสุด
+ * แต่ชั้นในสุดมักเป็น library ที่ไม่รู้ว่าแอปเรียกจากตรงไหน จึงใช้ stack จากชั้นนอกที่มีเฟรมของแอปแทน
+ */
+function collectExceptions(nodes: Node[]): FoundException[] {
+  const found = nodes
+    .toSorted((a, b) => b.depth - a.depth)
+    .flatMap((node) => node.span.exceptions.map((exception) => describeException(node, exception)))
+  const occurrences = Map.groupBy(found, ({ type, message }) => `${type}\0${message}`)
+  return [...occurrences.values()].map((sameException) => {
+    const innermost = sameException[0]!
+    const { stack, fingerprint } = sameException.find(hasAppFrame) ?? innermost
+    return { ...innermost, stack, fingerprint }
+  })
 }
 
 const isWithin = (node: Node, ancestor: Node) => {

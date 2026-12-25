@@ -1,0 +1,83 @@
+import { node } from '@elysiajs/node'
+import { traceService, vitthas } from '@vitthas/elysia'
+import { Elysia, status, t } from 'elysia'
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+// biome-ignore lint/complexity/noStaticOnlyClass: รูปแบบที่คู่มือของ Elysia แนะนำ
+abstract class OrderService {
+  static async find(id: number) {
+    await wait(3)
+    if (id === 404) throw new OrderMissing()
+    if (id === 500) throw new Error('ฐานข้อมูลไม่ตอบ')
+    return { id }
+  }
+
+  static async pay(id: number) {
+    const response = await fetch(`${process.env.BANK_URL}/charges/tok_9f8e7d6c5b4a?key=secret`)
+    return { id, ...((await response.json()) as object) }
+  }
+
+  static label(id: number) {
+    return `#${id}`
+  }
+}
+traceService(OrderService)
+
+class OrderMissing extends Error {
+  status = 404
+}
+
+const auth = new Elysia({ name: 'auth' }).macro({
+  signedIn: {
+    resolve: async function checkSession({ headers }) {
+      await wait(2)
+      if (headers.authorization !== 'Bearer ok') return status(401)
+      return { user: 'somchai' }
+    },
+  },
+})
+
+const orders = new Elysia({ prefix: '/orders' })
+  .use(auth)
+  .derive(function locale({ headers }) {
+    return { locale: headers['accept-language'] ?? 'th' }
+  })
+  .get(
+    '/:id',
+    async function getOrder({ params }) {
+      const order = await OrderService.find(params.id)
+      return { ...order, label: OrderService.label(order.id) }
+    },
+    { params: t.Object({ id: t.Number() }) },
+  )
+  .post('/:id/pay', ({ params }) => OrderService.pay(params.id), {
+    signedIn: true,
+    params: t.Object({ id: t.Number() }),
+    body: t.Object({ amount: t.Number() }),
+    beforeHandle: function requireMember() {},
+  })
+
+new Elysia({ adapter: typeof Bun === 'undefined' ? node() : undefined })
+  .use(vitthas())
+  .onRequest(function requestId({ set }) {
+    set.headers['x-request-id'] = '1'
+  })
+  .onRequest(({ request }) => {
+    if (new URL(request.url).pathname === '/broken-hook') throw new Error('hook พัง')
+  })
+  .onAfterHandle(function addTiming() {})
+  .onError(function toJson({ error, set }) {
+    if (error instanceof OrderMissing) {
+      set.status = 404
+      return { error: 'ไม่พบ' }
+    }
+  })
+  .use(orders)
+  .get('/hello', 'สวัสดี')
+  .get('/admin', () => 'ความลับ', {
+    beforeHandle: function onlyAdmin() {
+      return status(403)
+    },
+  })
+  .listen(Number(process.env.PORT), () => console.log('listening'))

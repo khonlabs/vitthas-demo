@@ -1,7 +1,8 @@
+import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { type ReportDeployInput, ReportDeployInputSchema } from '@vitthas/contracts'
 import type { Logger } from '@vitthas/runtime'
-import { API_KEY_HEADER } from '@vitthas/semantics'
+import { ADAPTERS, API_KEY_HEADER, sdkFile } from '@vitthas/semantics'
 import { Elysia, ElysiaError, HTTPError, problem } from 'elysia'
 import type { KeyResolver } from './api-keys'
 import { decodeTraces, MalformedPayload } from './otlp/decode'
@@ -24,8 +25,13 @@ type Dependencies = {
   keys: Pick<KeyResolver, 'resolve'>
   pipeline: Pick<Pipeline, 'accept'>
   reportDeploy: (projectId: string, input: ReportDeployInput) => Promise<void>
+  /** โฟลเดอร์ของไฟล์ที่ `scripts/pack-sdk.ts` สร้าง */
+  sdkDirectory: string
   log: Logger
 }
+
+/** แจก SDK จากที่เดียวกับที่รับ trace ผู้ใช้จึงได้รุ่นที่ตรงกันด้วยคำสั่งเดียว */
+const SDK_FILES = ADAPTERS.map(sdkFile)
 
 const formatOf = (headers: Headers): OtlpFormat =>
   headers.get('content-type')?.includes('json') ? 'json' : 'protobuf'
@@ -40,7 +46,7 @@ async function readBody(request: Request) {
   }
 }
 
-export function createApp({ keys, pipeline, reportDeploy, log }: Dependencies) {
+export function createApp({ keys, pipeline, reportDeploy, sdkDirectory, log }: Dependencies) {
   const authenticate = async (request: Request) => {
     const owner = await keys.resolve(request.headers.get(API_KEY_HEADER) ?? '')
     if (!owner) throw new Unauthorized()
@@ -54,6 +60,10 @@ export function createApp({ keys, pipeline, reportDeploy, log }: Dependencies) {
       return problem(500)
     })
     .get('/health', () => ({ status: 'ok' }))
+    .get('/sdk/:file', ({ params, status }) => {
+      if (!SDK_FILES.includes(params.file)) return status(404)
+      return new Response(Bun.file(join(sdkDirectory, params.file)))
+    })
     .post('/v1/traces', { parse: 'none' }, async ({ request }) => {
       const projectId = await authenticate(request)
       const format = formatOf(request.headers)

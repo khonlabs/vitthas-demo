@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    // ชี้ไปที่โค้ดตรง ๆ ไม่ผ่าน node_modules TypeScript จึงสร้าง type ของ package เหล่านี้รวมไปกับ adapter ได้
+    "paths": { "@vitthas/sdk": ["../sdk/src/index.ts"], "@vitthas/semantics": ["../semantics/src/index.ts"] }
+  },
+  "include": ["src", "tests"]
+}

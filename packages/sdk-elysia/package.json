@@ -1,0 +1,37 @@
+{
+  "name": "@vitthas/elysia",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "elysia": "^1.4.0"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "catalog:opentelemetry",
+    "@opentelemetry/context-async-hooks": "catalog:opentelemetry",
+    "@opentelemetry/core": "catalog:opentelemetry",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-http": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-pg": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-undici": "catalog:opentelemetry",
+    "@opentelemetry/otlp-exporter-base": "catalog:opentelemetry",
+    "@opentelemetry/resources": "catalog:opentelemetry",
+    "@opentelemetry/sdk-trace": "catalog:opentelemetry"
+  },
+  "devDependencies": {
+    "@elysiajs/node": "^1.4.5",
+    "@types/bun": "catalog:",
+    "@vitthas/sdk": "workspace:*",
+    "@vitthas/semantics": "workspace:*",
+    "@vitthas/testing": "workspace:*",
+    "elysia": "^1.4.34",
+    "typescript": "catalog:"
+  }
+}
