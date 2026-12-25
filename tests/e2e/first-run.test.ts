@@ -84,6 +84,11 @@ const OTHERS: [string, UserApp, string[]][] = [
     { name: 'nestjs', port: 4912, choice: 'NestJS', edits: 'src/app.module.ts', launch: 'bun src/main.ts' },
     ['AuthGuard', 'ParseIntPipe param id', 'OrdersController.find', 'OrdersService.find'],
   ],
+  [
+    'Hono',
+    { name: 'hono', port: 4914, choice: 'Hono', edits: 'src/index.ts', launch: 'bun src/index.ts' },
+    ['requireUser', 'handler'],
+  ],
   ['Express', { name: 'express', port: 4913, choice: 'Other' }, ['requireUser', '/orders/:id']],
 ]
 
@@ -338,5 +343,5 @@ test('after stopping and starting everything, the data is still there and nobody
   await compose('down')
   await start()
   await page.goto(`${WEB}/requests`)
-  await page.getByText('5 requests').waitFor()
+  await page.getByText('6 requests').waitFor()
 })

@@ -35,7 +35,7 @@ Only the conversation with the project owner is in Thai. Their own words stay in
 - `apps/web` is the web app and API (`src/server`), `apps/ingest` receives OTLP, `apps/worker` runs background jobs, `apps/migrate` prepares the databases
 - `packages/semantics` has attribute names and layers, `contracts` the Zod schemas of the API, `core` the trace logic without I/O
 - `packages/ai` asks a language model about the evidence, then checks that its answer made nothing up
-- `packages/sdk` is the core of the SDK that goes into users' apps, and `sdk-elysia` and `sdk-nestjs` are its adapters
+- `packages/sdk` is the core of the SDK that goes into users' apps, and `sdk-elysia`, `sdk-nestjs` and `sdk-hono` are its adapters
 - `packages/postgres`, `clickhouse`, `alerts`, `runtime`, `simulator`, `testing`
 - `evaluation` has the experiments of chapter 4 and the shop they run on. Nothing imports from it
 - [Architecture](docs/design/architecture.md) shows which package and folder may import which, what each must not contain, and where to start when adding a feature

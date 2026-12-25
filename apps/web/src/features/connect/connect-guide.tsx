@@ -1,4 +1,4 @@
-import type { Adapter } from '@vitthas/semantics'
+import { type Adapter, ADAPTERS, FRAMEWORKS } from '@vitthas/semantics'
 import { type ReactNode, useState } from 'react'
 import { CodeBlock } from '~/components/code-block'
 import { Segmented } from '~/components/segmented'
@@ -13,8 +13,7 @@ type ConnectGuideProps = {
 }
 
 const SETUPS: { value: Setup; label: string }[] = [
-  { value: 'elysia', label: 'Elysia' },
-  { value: 'nestjs', label: 'NestJS' },
+  ...ADAPTERS.map((value) => ({ value, label: FRAMEWORKS[value].label })),
   { value: 'standard', label: 'Other' },
 ]
 

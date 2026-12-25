@@ -1,0 +1,36 @@
+{
+  "name": "@vitthas/hono",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "hono": "^4.0.0 || ^5.0.0"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "catalog:opentelemetry",
+    "@opentelemetry/context-async-hooks": "catalog:opentelemetry",
+    "@opentelemetry/core": "catalog:opentelemetry",
+    "@opentelemetry/exporter-trace-otlp-http": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-http": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-pg": "catalog:opentelemetry",
+    "@opentelemetry/instrumentation-undici": "catalog:opentelemetry",
+    "@opentelemetry/otlp-exporter-base": "catalog:opentelemetry",
+    "@opentelemetry/resources": "catalog:opentelemetry",
+    "@opentelemetry/sdk-trace": "catalog:opentelemetry"
+  },
+  "devDependencies": {
+    "@hono/node-server": "^2.2.0",
+    "@hono/zod-validator": "^0.9.2",
+    "@types/bun": "catalog:",
+    "@vitthas/sdk": "workspace:*",
+    "@vitthas/semantics": "workspace:*",
+    "@vitthas/testing": "workspace:*",
+    "hono": "^5.0.5",
+    "zod": "catalog:"
+  }
+}

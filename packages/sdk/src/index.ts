@@ -29,5 +29,6 @@ export {
   type StepOptions,
   startJob,
   startStep,
+  type Timed,
   traceCall,
 } from './step'
