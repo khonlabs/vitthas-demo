@@ -24,28 +24,29 @@ function connectionFrom(input: SaveAiSettingInput, saved: AiConnection | null): 
   return { provider, model, apiKey, baseUrl }
 }
 
-/** ผู้ให้บริการ AI ของทั้งระบบ ไม่ตั้งก็ใช้ส่วนอื่นได้ครบ */
+/** Each organization connects its own AI provider and pays for it. Everything else works without one. */
 export const aiSettings = (context: Context) =>
-  new Elysia({ name: 'ai-settings', prefix: '/settings/ai' })
+  new Elysia({ name: 'ai-settings', prefix: '/organizations/:organization/ai' })
     .use(guards(context))
-    .get('/', { admin: true, response: AiSettingStateSchema }, async () => {
-      const saved = await context.settings.read(AiSetting)
+    .get('/', { organization: 'owner', response: AiSettingStateSchema }, async ({ organizationId }) => {
+      const saved = await context.settings.of(organizationId).read(AiSetting)
       return { connected: saved && viewOf(saved) }
     })
-    // ลองเรียกจริงก่อนบันทึก ผู้ดูแลจึงรู้ทันทีว่าค่าไหนผิด ไม่ใช่ตอนที่คนในทีมกดขอคำอธิบาย
+    // Calls the provider before saving, so the owner learns right away which value is wrong instead of a teammate later.
     .put(
       '/',
-      { admin: true, body: SaveAiSettingInputSchema, response: AiSettingViewSchema },
-      async ({ body }) => {
-        const connection = connectionFrom(body, await context.settings.read(AiSetting))
+      { organization: 'owner', body: SaveAiSettingInputSchema, response: AiSettingViewSchema },
+      async ({ organizationId, body }) => {
+        const store = context.settings.of(organizationId)
+        const connection = connectionFrom(body, await store.read(AiSetting))
         await checkConnection(connection).catch((error) => {
           throw new AiConnectionError(failureMessage(error) ?? 'เชื่อมต่อ AI ไม่สำเร็จ ลองใหม่อีกครั้ง')
         })
-        await context.settings.save(AiSetting, connection)
+        await store.save(AiSetting, connection)
         return viewOf(connection)
       },
     )
-    .delete('/', { admin: true }, async ({ status }) => {
-      await context.settings.remove(AiSetting)
+    .delete('/', { organization: 'owner' }, async ({ organizationId, status }) => {
+      await context.settings.of(organizationId).remove(AiSetting)
       return status(204)
     })

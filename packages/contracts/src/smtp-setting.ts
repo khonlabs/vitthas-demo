@@ -16,7 +16,7 @@ export const SmtpSettingsSchema = z.object({
 export type SmtpSettings = z.infer<typeof SmtpSettingsSchema>
 
 /** เซิร์ฟเวอร์ที่ใช้ส่งอีเมลแจ้งเตือน ใช้ร่วมกันทั้งระบบ */
-export const SmtpSetting = { key: 'smtp', schema: SmtpSettingsSchema }
+export const SmtpSetting = { scope: 'instance', key: 'smtp', schema: SmtpSettingsSchema } as const
 
 /** สิ่งที่ API ส่งกลับ รหัสผ่านบอกได้แค่ว่าตั้งไว้แล้ว */
 export const EmailSettingsSchema = SmtpSettingsSchema.omit({ password: true }).extend({

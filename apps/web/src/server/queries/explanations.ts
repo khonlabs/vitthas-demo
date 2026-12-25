@@ -7,6 +7,10 @@ import { AiNotConnectedError, NotFoundError } from '../errors'
 const { issueExplanation } = schema
 
 type Stores = Pick<Context, 'postgres' | 'settings'>
+type Project = { id: string; organizationId: string }
+
+const connectionOf = ({ settings }: Stores, { organizationId }: Project) =>
+  settings.of(organizationId).read(AiSetting)
 
 /** หลักฐานพูดถึงเรื่องอะไร โดยไม่สนใจค่าที่ขยับทุกครั้งที่มีคำขอใหม่ */
 function topicOf(item: Evidence) {
@@ -39,13 +43,13 @@ async function evidenceOf({ postgres }: Stores, projectId: string, id: string) {
 /** คำอธิบายที่ทุกคนในทีมเห็นชุดเดียวกัน เปิดดูกี่ครั้งก็ไม่ต้องถาม AI ซ้ำ */
 export async function explanationOf(
   stores: Stores,
-  projectId: string,
+  project: Project,
   issueId: string,
 ): Promise<ExplanationState> {
   const explanations = stores.postgres.query.issueExplanation
   const [evidence, connection, ready, latest] = await Promise.all([
-    evidenceOf(stores, projectId, issueId),
-    stores.settings.read(AiSetting),
+    evidenceOf(stores, project.id, issueId),
+    connectionOf(stores, project),
     explanations.findFirst({ where: { issueId, status: 'ready' }, orderBy: { createdAt: 'desc' } }),
     explanations.findFirst({ where: { issueId }, orderBy: { createdAt: 'desc' } }),
   ])
@@ -75,13 +79,13 @@ export async function explanationOf(
 /** ฝากให้ worker อธิบายจากหลักฐานที่มีตอนนี้ ถ้ามีคนขอไว้แล้วใช้คำขอนั้น */
 export async function requestExplanation(
   stores: Stores,
-  projectId: string,
+  project: Project,
   issueId: string,
   requestedBy: string,
 ) {
   const [evidence, connection] = await Promise.all([
-    evidenceOf(stores, projectId, issueId),
-    stores.settings.read(AiSetting),
+    evidenceOf(stores, project.id, issueId),
+    connectionOf(stores, project),
   ])
   if (!connection) throw new AiNotConnectedError()
   const { provider, model } = connection

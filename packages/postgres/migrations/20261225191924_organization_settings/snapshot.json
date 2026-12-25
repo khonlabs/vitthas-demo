@@ -1,0 +1,181 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "74f5eaef-5dcd-418b-ac56-57819e2df23f",
+  "prevIds": [
+    "a29be57a-ed6b-4a13-b4e5-c1b9d1b97a22"
+  ],
+  "footprints": [
+    {
+      "statementType": "rename_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "instance_setting"
+      ],
+      "writes": [
+        "s|tbl|public.instance_setting",
+        "n|tbl|public.instance_setting",
+        "n|rel|public.instance_setting",
+        "n|type|public.instance_setting",
+        "s|tbl|public.setting",
+        "n|tbl|public.setting",
+        "n|rel|public.setting",
+        "n|type|public.setting"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setting"
+      ],
+      "writes": [
+        "s|pk|public.setting",
+        "n|pk|public.setting",
+        "e|pk|public.setting",
+        "n|con|public.setting.instance_setting_pkey",
+        "n|rel|public.instance_setting_pkey"
+      ],
+      "reads": [
+        "n|tbl|public.setting",
+        "n|sch|public",
+        "e|col|public.setting.key"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.setting.key"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "setting",
+        "organization_id"
+      ],
+      "writes": [
+        "s|col|public.setting.organization_id",
+        "n|col|public.setting.organization_id",
+        "e|col|public.setting.organization_id"
+      ],
+      "reads": [
+        "n|tbl|public.setting",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "setting"
+      ],
+      "writes": [
+        "s|uq|public.setting.setting_organization_id_key_unique",
+        "n|uq|public.setting.setting_organization_id_key_unique",
+        "e|uq|public.setting.setting_organization_id_key_unique",
+        "n|con|public.setting.setting_organization_id_key_unique",
+        "n|rel|public.setting_organization_id_key_unique"
+      ],
+      "reads": [
+        "n|tbl|public.setting",
+        "n|sch|public",
+        "n|col|public.setting.organization_id",
+        "n|col|public.setting.key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "setting"
+      ],
+      "writes": [
+        "s|fk|public.setting.setting_organization_id_organization_id_fkey",
+        "n|fk|public.setting.setting_organization_id_organization_id_fkey",
+        "e|fk|public.setting.setting_organization_id_organization_id_fkey",
+        "n|con|public.setting.setting_organization_id_organization_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.setting",
+        "n|sch|public",
+        "n|tbl|public.organization",
+        "n|sch|public",
+        "n|col|public.setting.organization_id",
+        "n|col|public.organization.id",
+        "e|uniqueness|public.organization.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "tables\u0000[\"public\",\"instance_setting\"]",
+      "set": {
+        "name": "setting"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setting",
+        "name": "organization_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setting",
+        "name": "setting_organization_id_organization_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "organization_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "organization",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "setting",
+        "name": "setting_organization_id_key_unique",
+        "nameExplicit": false,
+        "columns": [
+          "organization_id",
+          "key"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"setting\",\"instance_setting_pkey\"]"
+    }
+  ]
+}

@@ -9,8 +9,9 @@ export const AiProviderSchema = z.enum([
 ])
 export type AiProvider = z.infer<typeof AiProviderSchema>
 
-/** ผู้ให้บริการ AI ของทั้งระบบ เก็บผ่าน `context.settings` ซึ่งเข้ารหัสทั้งก้อน */
+/** The AI provider an organization connected with its own key. Stored through `settings.of(organizationId)`, which encrypts all of it. */
 export const AiSetting = {
+  scope: 'organization',
   key: 'ai',
   schema: z.object({
     provider: AiProviderSchema,
@@ -20,7 +21,7 @@ export const AiSetting = {
     /** มีเฉพาะ `compatible` */
     baseUrl: z.string().nullable(),
   }),
-}
+} as const
 export type AiConnection = z.infer<typeof AiSetting.schema>
 
 /** สิ่งที่หน้าตั้งค่าเห็น API key ไม่ออกจากเซิร์ฟเวอร์อีกหลังบันทึก */

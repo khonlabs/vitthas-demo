@@ -13,6 +13,8 @@ import { createAuth } from './auth'
 const PASSWORD = 'correct-horse-battery'
 const OWNER = { name: 'Tak', email: 'tak@example.com', password: PASSWORD, organization: 'Backend' }
 
+const AI = { provider: 'anthropic', model: 'any', apiKey: 'any', baseUrl: '' } as const
+
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let app: App
 
@@ -177,6 +179,9 @@ describe('คนนอกองค์กร', () => {
       backendAs.projects.post({ name: 'x' }),
       backendAs['sample-project'].post(),
       backendAs.summaries.get({ query: {} }),
+      backendAs.ai.get(),
+      backendAs.ai.put(AI),
+      backendAs.ai.delete(),
       backendAs.patch({ name: 'x' }),
       backendAs.delete(),
     ])
@@ -210,6 +215,9 @@ describe('บทบาท', () => {
       at(mali).invitations.post({ email: 'x@example.com', role: 'owner' }),
       at(mali).members({ member }).patch({ role: 'member' }),
       at(mali).members({ member }).delete(),
+      at(mali).ai.get(),
+      at(mali).ai.put(AI),
+      at(mali).ai.delete(),
       at(mali).patch({ name: 'x' }),
       at(mali).delete(),
     ])

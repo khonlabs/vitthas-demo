@@ -1,12 +1,22 @@
-import { snakeCase, text } from 'drizzle-orm/pg-core'
+import { snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
 import { time, updatedAt } from './columns'
+import { organization } from './organization'
 
-/** การตั้งค่าของทั้งระบบ เช่นผู้ให้บริการ AI และ SMTP อ่านและเขียนผ่าน `createSettings` ซึ่งเข้ารหัสให้ */
-export const instanceSetting = snakeCase.table('instance_setting', {
-  key: text().primaryKey(),
-  value: text().notNull(),
-  updatedAt: updatedAt(),
-})
+/**
+ * Settings of the whole instance, such as SMTP, or of one organization, such as its AI key.
+ * Read and write through `createSettings`, which encrypts every value.
+ */
+export const setting = snakeCase.table(
+  'setting',
+  {
+    /** null for the whole instance */
+    organizationId: uuid().references(() => organization.id, { onDelete: 'cascade' }),
+    key: text().notNull(),
+    value: text().notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [unique().on(table.organizationId, table.key).nullsNotDistinct()],
+)
 
 /** ผลรอบล่าสุดของงานเบื้องหลังแต่ละอย่าง ใช้ดูว่างานไหนหยุดเดินหรือล้มเหลว */
 export const jobState = snakeCase.table('job_state', {

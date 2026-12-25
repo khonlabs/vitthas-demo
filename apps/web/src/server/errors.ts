@@ -52,7 +52,7 @@ export class LinkExpiredError extends HTTPError.id('link-expired', 410) {
 }
 
 export class AiNotConnectedError extends HTTPError.id('ai-not-connected', 409) {
-  readonly detail = 'ยังไม่ได้เชื่อมต่อ AI ให้ผู้ดูแลระบบตั้งค่าที่หน้าตั้งค่า'
+  readonly detail = 'AI is not connected yet. An owner of this organization can connect it in Settings.'
 }
 
 /** ลองเชื่อมต่อจริงแล้วไม่ผ่าน ข้อความจึงต่างไปตามสาเหตุ */

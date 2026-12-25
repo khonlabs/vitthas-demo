@@ -17,27 +17,33 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { AI_PROVIDERS } from '~/lib/ai-providers'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
+import { useOrganization } from '~/lib/scope'
 
 const PROVIDERS = Object.keys(AI_PROVIDERS) as AiProvider[]
 
 /** หน้าปัญหาบอกว่าเชื่อมต่อกับอะไรอยู่ จึงต้องโหลดใหม่ด้วย */
-function useConnectionChange() {
+function useConnectionChange(organizationId: string) {
   const client = useQueryClient()
   return () =>
     Promise.all([
-      client.invalidateQueries(queries.aiSetting()),
+      client.invalidateQueries(queries.aiSetting(organizationId)),
       client.invalidateQueries({ queryKey: ['explanation'] }),
     ])
 }
 
 export function AiSettingsPage() {
-  const { connected } = useSuspenseQuery(queries.aiSetting()).data
+  const { id, name } = useOrganization()
+  const { connected } = useSuspenseQuery(queries.aiSetting(id)).data
   return (
-    <>
-      <PageHeader title="AI" note="ให้ AI สรุปสาเหตุของปัญหาจากหลักฐานที่ระบบวัดได้ ไม่ตั้งค่านี้ก็ใช้ส่วนอื่นได้ครบ" />
+    // A key typed halfway belongs to the previous organization
+    <div key={id}>
+      <PageHeader
+        title="AI"
+        note={`Let AI explain issues in ${name} from the evidence Vitthas measured. It uses your own API key, which other organizations can't see or use. Everything else works without it.`}
+      />
       <div className="space-y-14">
-        {connected && <Connected setting={connected} />}
-        <Connect key={connected?.provider} connected={connected} />
+        {connected && <Connected organizationId={id} setting={connected} />}
+        <Connect key={connected?.provider} organizationId={id} connected={connected} />
         <Section title="ข้อมูลที่ส่งออกไป" note="ส่งเมื่อมีคนกดขอคำอธิบายเท่านั้น และส่งเฉพาะหลักฐานของปัญหานั้น">
           <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
             <div>
@@ -56,14 +62,16 @@ export function AiSettingsPage() {
           </dl>
         </Section>
       </div>
-    </>
+    </div>
   )
 }
 
-function Connected({ setting: { provider, model, baseUrl } }: { setting: AiSettingView }) {
-  const changed = useConnectionChange()
+type ConnectedProps = { organizationId: string; setting: AiSettingView }
+
+function Connected({ organizationId, setting: { provider, model, baseUrl } }: ConnectedProps) {
+  const changed = useConnectionChange(organizationId)
   const remove = useMutation({
-    mutationFn: api.removeAiSetting,
+    mutationFn: () => api.removeAiSetting(organizationId),
     onSuccess: async () => {
       await changed()
       toast.success('ยกเลิกการเชื่อมต่อแล้ว')
@@ -103,10 +111,12 @@ function valuesFor(provider: AiProvider, connected: AiSettingView | null): SaveA
     : { provider, model, baseUrl, apiKey: '' }
 }
 
-function Connect({ connected }: { connected: AiSettingView | null }) {
-  const changed = useConnectionChange()
+type ConnectProps = { organizationId: string; connected: AiSettingView | null }
+
+function Connect({ organizationId, connected }: ConnectProps) {
+  const changed = useConnectionChange(organizationId)
   const save = useMutation({
-    mutationFn: api.saveAiSetting,
+    mutationFn: (input: SaveAiSettingInput) => api.saveAiSetting(organizationId, input),
     onSuccess: async () => {
       await changed()
       form.setFieldValue('apiKey', '')

@@ -11,8 +11,7 @@ import { api } from '~/lib/api'
 import { MIN } from '~/lib/duration'
 import { ago, dateTime } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import { useScope } from '~/lib/scope'
-import { useCurrentUser } from '~/lib/session'
+import { useOrganization, useScope } from '~/lib/scope'
 import { Citations } from './citations'
 import { Prose } from './prose'
 
@@ -74,9 +73,9 @@ export function ExplanationSection({ issueId, className }: { issueId: string; cl
   )
 }
 
-/** ไม่ตั้งค่าก็ใช้ส่วนอื่นได้ครบ จึงบอกเฉพาะคนที่ตั้งได้ */
+/** Everything else works without it, so only the people who can connect it are told. */
 function NotConnected({ className }: { className?: string }) {
-  if (!useCurrentUser().isAdmin) return null
+  if (useOrganization().role !== 'owner') return null
   return (
     <p className={className}>
       <span className="text-muted-foreground">ให้ AI ช่วยสรุปสาเหตุจากหลักฐานได้</span>{' '}

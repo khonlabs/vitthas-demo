@@ -162,5 +162,6 @@ export const queries = {
     }),
 
   emailSettings: () => queryOptions({ queryKey: ['email-settings'], queryFn: api.emailSettings }),
-  aiSetting: () => queryOptions({ queryKey: ['ai-setting'], queryFn: api.aiSetting }),
+  aiSetting: (organization: string) =>
+    queryOptions({ queryKey: ['ai-setting', organization], queryFn: () => api.aiSetting(organization) }),
 }
