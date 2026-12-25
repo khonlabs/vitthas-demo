@@ -46,7 +46,7 @@ export async function storeTraces(
   traces: TraceSpans[],
   { sampled = true } = {},
 ) {
-  const assembled = traces.map(assembleTrace)
+  const assembled = traces.map((spans) => assembleTrace(spans))
   const rows = assembled.map((trace) =>
     toRows(projectId, trace, sampled ? { keep: true, reason: 'baseline' } : { keep: false, reason: null }),
   )
