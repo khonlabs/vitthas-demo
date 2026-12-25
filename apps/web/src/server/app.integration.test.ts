@@ -66,16 +66,18 @@ describe('ติดตั้งครั้งแรก', () => {
     expect(data).toMatchObject({ needsOwner: false, user: { role: 'owner' } })
   })
 
-  test('บัญชีใหม่เกิดจากการสมัครเองไม่ได้ และเว็บอื่นสั่งเข้าสู่ระบบแทนไม่ได้', async () => {
+  test('บัญชีใหม่เกิดจากการสมัครเองไม่ได้', async () => {
     expect((await post('/auth/sign-up/email', OWNER)).status).toBe(400)
     const [owner] = await db.postgres.select().from(schema.user)
     const credentials = { email: owner!.email, password: OWNER.password }
     expect((await post('/auth/sign-in/email', credentials)).status).toBe(200)
-    const foreign = await post('/auth/sign-in/email', credentials, {
-      cookie,
-      origin: 'https://evil.example',
-    })
-    expect(foreign.status).toBe(403)
+  })
+
+  test('แอปอื่นบนเครื่องเดียวกันสั่งแก้ข้อมูลแทนผู้ใช้ไม่ได้ แม้ browser แนบ cookie ไปด้วย', async () => {
+    const project = { name: 'จากที่อื่น' }
+    const foreign = await post('/projects', project, { cookie, origin: 'http://vitthas.lan:8080' })
+    expect([foreign.status, await foreign.json()]).toMatchObject([403, { detail: expect.any(String) }])
+    expect(await db.postgres.$count(schema.project)).toBe(0)
   })
 })
 

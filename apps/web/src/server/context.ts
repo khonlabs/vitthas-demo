@@ -10,6 +10,8 @@ export type Context = {
   clickhouse: ClickHouse
   auth: Auth
   log: Logger
+  /** ที่อยู่ของหน้าเว็บเมื่ออยู่หลัง reverse proxy */
+  publicUrl?: string
   /** ที่อยู่ของตัวรับ OTLP ที่ผู้ใช้ต้องนำไปตั้งในแอป */
   ingestEndpoint: (host: string | null) => string
 }
@@ -39,6 +41,7 @@ export async function connectContext(): Promise<Context> {
     clickhouse: connectClickHouse(clickHouseOptions(env)),
     auth: createAuth(postgres, { secret: await readSecret(env), publicUrl: PUBLIC_URL }),
     log: createLogger('web'),
+    publicUrl: PUBLIC_URL,
     ingestEndpoint: createIngestEndpoint({ port: INGEST_PORT, publicUrl: PUBLIC_INGEST_URL }),
   }
 }

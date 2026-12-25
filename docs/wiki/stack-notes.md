@@ -26,7 +26,7 @@
 ## Better Auth
 
 - ใช้ relations v2 ของ Drizzle ได้ผ่าน adapter และให้ฐานข้อมูลสร้าง id ด้วย `generateId: false`
-- `NODE_ENV=test` ปิดการตรวจ origin เอง เทสต์ที่พิสูจน์เรื่องนี้ต้องตั้ง `disableOriginCheck: false`
+- ตรวจ origin เฉพาะ route ของตัวเอง และปิดการตรวจเมื่อ `NODE_ENV=test` ทั้ง API จึงใช้ `apps/web/src/server/origin.ts` แทน
 - ห้ามตั้ง `allowedHosts: ['*']` เพราะเปิดทางให้ปลอม host
 
 ## Drizzle v1 RC

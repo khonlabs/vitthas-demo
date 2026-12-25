@@ -6,6 +6,10 @@ export class NotFoundError extends HTTPError.id('not-found', 404) {
   readonly detail = 'ไม่พบสิ่งที่คุณเปิด ลิงก์อาจพิมพ์ผิดหรือข้อมูลหมดอายุไปแล้ว'
 }
 
+export class ForeignOriginError extends HTTPError.id('foreign-origin', 403) {
+  readonly detail = 'คำขอนี้มาจากที่อยู่อื่นจึงไม่ทำให้ ถ้า Vitthas อยู่หลัง reverse proxy ให้ตั้ง PUBLIC_URL เป็นที่อยู่ที่คุณเปิด'
+}
+
 export class OwnerExistsError extends HTTPError.id('owner-exists', 409) {
   readonly detail = 'ระบบนี้มีเจ้าของแล้ว ให้เข้าสู่ระบบ หรือขอลิงก์เชิญจากเจ้าของ'
 }

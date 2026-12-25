@@ -2,11 +2,13 @@ import { openapi } from '@elysia/openapi'
 import { Elysia, ElysiaError, HTTPError, problem } from 'elysia'
 import { z } from 'zod'
 import type { Context } from './context'
+import { ForeignOriginError } from './errors'
 import { account } from './modules/account'
 import { connection } from './modules/connection'
 import { planned } from './modules/planned'
 import { projects } from './modules/projects'
 import { telemetry } from './modules/telemetry'
+import { isForeignWrite } from './origin'
 
 /** API ทั้งหมดของหน้าเว็บ type ของแอปนี้คือสิ่งที่ client ใช้ จึงไม่ต้องสร้างโค้ดหรือเขียน type ซ้ำ */
 export const createApp = (context: Context) =>
@@ -15,6 +17,9 @@ export const createApp = (context: Context) =>
       if (error instanceof HTTPError || error instanceof ElysiaError) return
       context.log.error('API ทำงานไม่สำเร็จ', { error })
       return problem(500, { detail: 'ระบบมีปัญหา ลองใหม่อีกครั้ง ถ้ายังไม่หายให้ดู log ของ web' })
+    })
+    .onRequest(({ request }) => {
+      if (isForeignWrite(request, context.publicUrl)) throw new ForeignOriginError()
     })
     .use(
       openapi({
