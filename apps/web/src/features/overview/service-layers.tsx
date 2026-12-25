@@ -1,11 +1,11 @@
+import type { LayerTimes, Stats } from '@vitthas/contracts'
 import { ServiceTag } from '~/components/badges'
 import { LayerBar, LayerLegend } from '~/components/layers'
 import { Section } from '~/components/page'
 import { int, ms, percent } from '~/lib/format'
 import { totalOf } from '~/lib/layers'
-import type { LayerTimes, ServiceId, Stats } from '~/schemas'
 
-type ServiceSummary = Stats & { service: ServiceId; version: string; layers: LayerTimes }
+type ServiceSummary = Stats & { service: string; version: string; layers: LayerTimes }
 
 export function ServiceLayers({ services }: { services: ServiceSummary[] }) {
   const max = Math.max(...services.map((s) => totalOf(s.layers)))

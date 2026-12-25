@@ -31,7 +31,7 @@ const jsonBody = (span = {}) => ({
               endTimeUnixNano: String(START + 25_500_000n),
               attributes: [
                 attribute('fw.name', 'fastify'),
-                { key: 'http.response.status_code', value: { intValue: '500' } },
+                { key: 'http.status_code', value: { intValue: '500' } },
               ],
               status: { code: 2 },
               events: [
@@ -138,7 +138,7 @@ function setup({ full = false } = {}) {
 }
 
 describe('POST /v1/traces', () => {
-  test('protobuf, JSON และ gzip ได้ span เดียวกัน', async () => {
+  test('protobuf, JSON ที่ใช้ชื่อ attribute รุ่นเก่า และ gzip ได้ span เดียวกัน', async () => {
     const { received, send } = setup()
     const protobuf = { 'content-type': 'application/x-protobuf' }
     const responses = await Promise.all([

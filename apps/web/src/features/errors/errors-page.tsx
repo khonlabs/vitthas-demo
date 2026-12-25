@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import { type ErrorGroup, type IssueStatus, IssueStatusSchema } from '@vitthas/contracts'
 import { Check, CircleCheck, RotateCcw } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
 import type { MouseEvent } from 'react'
@@ -13,12 +14,11 @@ import { focusHeading } from '~/lib/focus'
 import { ago, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import { type ErrorGroup, type ErrorStatus, ErrorStatusSchema } from '~/schemas'
 import { STATUS_LABEL, useErrorStatus } from './use-error-status'
 
-const pageRoute = getRouteApi('/errors/')
+const pageRoute = getRouteApi('/_app/errors/')
 
-const EMPTY: Record<ErrorStatus, string> = {
+const EMPTY: Record<IssueStatus, string> = {
   open: 'ไม่มีข้อผิดพลาดค้างอยู่',
   resolved: 'ยังไม่มีข้อผิดพลาดที่แก้แล้ว',
   ignored: 'ไม่มีข้อผิดพลาดที่เลิกติดตาม',
@@ -55,7 +55,7 @@ export function ErrorsPage() {
             resetScroll: false,
           })
         }
-        options={ErrorStatusSchema.options.map((value) => ({
+        options={IssueStatusSchema.options.map((value) => ({
           value,
           label: `${STATUS_LABEL[value]} ${byStatus[value]?.length ?? 0}`,
         }))}

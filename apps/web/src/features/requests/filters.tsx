@@ -1,7 +1,7 @@
 import { RouteSelect } from '~/components/route-select'
 import { SearchInput } from '~/components/search-input'
 import { Segmented } from '~/components/segmented'
-import type { RequestsSearch } from '~/schemas'
+import type { RequestsSearch } from '~/lib/search'
 
 type FiltersProps = { search: RequestsSearch; onChange: (patch: RequestsSearch) => void }
 

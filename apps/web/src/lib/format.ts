@@ -1,4 +1,5 @@
-import { MIN, NOW } from './clock'
+import type { Range } from '@vitthas/contracts'
+import { MIN } from './duration'
 
 /* จัดรูปแบบเองด้วยเวลาไทย (UTC+7) เพื่อให้ server กับ browser ได้ข้อความเดียวกัน */
 
@@ -24,11 +25,12 @@ export const timeSec = (ts: number) => `${time(ts)}:${p2(bkk(ts).getUTCSeconds()
 export const day = (ts: number) => `${bkk(ts).getUTCDate()} ${MONTHS[bkk(ts).getUTCMonth()]}`
 export const dateTime = (ts: number) => `${day(ts)} ${time(ts)}`
 
-export function ago(ts: number) {
-  const m = Math.floor((NOW - ts) / MIN)
+export function ago(ts: number, now = Date.now()) {
+  const m = Math.floor((now - ts) / MIN)
   if (m < 1) return 'เมื่อสักครู่'
   if (m < 60) return `${m} นาทีที่แล้ว`
-  return `${Math.floor(m / 60)} ชม.ที่แล้ว`
+  if (m < 24 * 60) return `${Math.floor(m / 60)} ชม.ที่แล้ว`
+  return `${Math.floor(m / (24 * 60))} วันที่แล้ว`
 }
 
 export const int = (n: number) =>
@@ -45,5 +47,10 @@ export function ms(n: number) {
 
 export const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio > 0 && ratio < 0.1 ? 1 : 0)}%`
 export const times = (ratio: number) => `${ratio.toFixed(1)} เท่า`
+export const RANGE_LABELS: Record<Range, string> = {
+  '1h': '1 ชั่วโมงล่าสุด',
+  '6h': '6 ชั่วโมงล่าสุด',
+  '24h': '24 ชั่วโมงล่าสุด',
+}
 export const minutes = (m: number) => (m % 60 === 0 ? `${m / 60} ชั่วโมง` : `${Math.round(m)} นาที`)
 export const signedMs = (n: number) => `${n > 0 ? '+' : '−'}${ms(Math.abs(n))}`

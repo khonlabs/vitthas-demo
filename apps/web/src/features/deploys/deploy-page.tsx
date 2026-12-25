@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
+import type { Deploy, DeployDetail, RouteCompare } from '@vitthas/contracts'
 import { FileCode2 } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { LayerLegend } from '~/components/layers'
@@ -8,13 +9,12 @@ import { byImpact, describeChange, LayerCompare } from '~/components/route-chang
 import { dateTime, int, minutes, percent, signedMs } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { DeployDetail, RouteCompare } from '~/schemas'
 import { CompareChart } from './compare-chart'
 import { changedRoutes } from './impact'
 
 export function DeployPage() {
   const { project } = useScope()
-  const { deployId } = useParams({ from: '/deploys/$deployId' })
+  const { deployId } = useParams({ from: '/_app/deploys/$deployId' })
   const { data } = useSuspenseQuery(queries.deploy(project, deployId))
   const { deploy: d, routes, newErrors, windowMinutes, afterMinutes } = data
   const retimed = changedRoutes(data).filter((r) => r.verdict !== 'errors')
@@ -25,25 +25,13 @@ export function DeployPage() {
         title={headline(data)}
         note={
           <>
-            <ServiceTag service={d.service} /> {d.version} แทน {d.previousVersion} เมื่อ {dateTime(d.ts)} น. โดย{' '}
-            {d.author}
+            <ServiceTag service={d.service} /> {d.version}
+            {d.previousVersion && ` แทน ${d.previousVersion}`} เมื่อ {dateTime(d.ts)} น.
+            {d.author && ` โดย ${d.author}`}
           </>
         }
       />
-      <div className="mb-10 rounded-xl bg-muted px-4 py-3">
-        <p className="font-medium break-words">
-          {d.message}{' '}
-          <span className="font-mono text-[13px] font-normal text-muted-foreground">{d.commit}</span>
-        </p>
-        <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-0.5 font-mono text-[13px] text-muted-foreground">
-          {d.filesChanged.map((f) => (
-            <li key={f} className="flex min-w-0 items-center gap-1.5">
-              <FileCode2 className="size-3.5 shrink-0" aria-hidden />
-              <span className="break-all">{f}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <Change deploy={d} />
       <Section
         title="p95 ก่อนและหลัง"
         note={`เทียบ ${minutes(windowMinutes)}ก่อน deploy กับ ${minutes(afterMinutes)}หลัง deploy ของทุก route ที่ผ่าน ${d.service} วงโปร่งคือก่อน วงทึบคือหลัง`}
@@ -87,6 +75,32 @@ export function DeployPage() {
         </Section>
       )}
     </>
+  )
+}
+
+/** สิ่งที่เปลี่ยนใน deploy นี้ มีเฉพาะที่ CI แจ้งมา */
+function Change({ deploy: d }: { deploy: Deploy }) {
+  if (d.source === 'detected')
+    return (
+      <p className="mb-10 rounded-xl bg-muted px-4 py-3 text-muted-foreground">
+        ระบบเห็นเวอร์ชันนี้จาก trace เอง ให้ CI แจ้งตอน deploy แล้วจะเห็น commit และไฟล์ที่แก้ด้วย
+      </p>
+    )
+  return (
+    <div className="mb-10 rounded-xl bg-muted px-4 py-3">
+      <p className="font-medium break-words">
+        {d.message}{' '}
+        <span className="font-mono text-[13px] font-normal text-muted-foreground">{d.commit}</span>
+      </p>
+      <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-0.5 font-mono text-[13px] text-muted-foreground">
+        {d.filesChanged.map((f) => (
+          <li key={f} className="flex min-w-0 items-center gap-1.5">
+            <FileCode2 className="size-3.5 shrink-0" aria-hidden />
+            <span className="break-all">{f}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 

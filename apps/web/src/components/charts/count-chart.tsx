@@ -1,8 +1,8 @@
+import type { Deploy } from '@vitthas/contracts'
 import { useState } from 'react'
 import { useWidth } from '~/hooks/use-width'
 import { day, int, time } from '~/lib/format'
 import { barPath, linear, niceMax, timeTicks } from '~/lib/scale'
-import type { Deploy } from '~/schemas'
 import { DeployMarkers } from './deploy-markers'
 import { Tip } from './tip'
 

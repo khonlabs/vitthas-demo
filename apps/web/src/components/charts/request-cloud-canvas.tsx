@@ -1,6 +1,6 @@
+import type { Points } from '@vitthas/contracts'
 import { useLayoutEffect, useRef } from 'react'
 import { useIsDark } from '~/hooks/use-is-dark'
-import type { Points } from '~/schemas'
 
 /** จุดที่วาดไว้ล่วงหน้าหนึ่งแบบ แล้วประทับซ้ำ เร็วพอสำหรับหมื่นจุดต่อเฟรม */
 function stamp(color: string, radius: number, alpha: number, dpr: number) {
@@ -51,7 +51,7 @@ export function RequestCloudCanvas({ points, x, y, width, height, focusRoute }: 
       ctx.drawImage(dot, x(points.ts[i]) * dpr - half, y(points.duration[i]) * dpr - half)
     for (let i = 0; i < points.ts.length; i++) {
       const own = points.route[i] === focus
-      if (points.status[i] >= 500) later.push([i, dimmed && !own ? failedDim : failed])
+      if (points.failed[i]) later.push([i, dimmed && !own ? failedDim : failed])
       else if (own) later.push([i, focused])
       else put(i, normal)
     }

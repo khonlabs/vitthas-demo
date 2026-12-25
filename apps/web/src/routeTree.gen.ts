@@ -9,295 +9,428 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AlertsRouteImport } from './routes/alerts'
-import { Route as ProjectsRouteImport } from './routes/projects'
-import { Route as RequestsRouteImport } from './routes/requests'
-import { Route as SetupRouteImport } from './routes/setup'
-import { Route as DeploysIndexRouteImport } from './routes/deploys.index'
-import { Route as DeploysDeployIdRouteImport } from './routes/deploys.$deployId'
-import { Route as ErrorsIndexRouteImport } from './routes/errors.index'
-import { Route as ErrorsFingerprintRouteImport } from './routes/errors.$fingerprint'
-import { Route as RoutesIndexRouteImport } from './routes/routes.index'
-import { Route as RoutesRouteIdRouteImport } from './routes/routes.$routeId'
-import { Route as TracesTraceIdRouteImport } from './routes/traces.$traceId'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as FocusRouteImport } from './routes/_focus'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as AppAlertsRouteImport } from './routes/_app/alerts'
+import { Route as AppConnectRouteImport } from './routes/_app/connect'
+import { Route as AppRequestsRouteImport } from './routes/_app/requests'
+import { Route as FocusLoginRouteImport } from './routes/_focus/login'
+import { Route as FocusSetupRouteImport } from './routes/_focus/setup'
+import { Route as ApiSplatRouteImport } from './routes/api.$'
+import { Route as AppDeploysIndexRouteImport } from './routes/_app/deploys.index'
+import { Route as AppDeploysDeployIdRouteImport } from './routes/_app/deploys.$deployId'
+import { Route as AppErrorsIndexRouteImport } from './routes/_app/errors.index'
+import { Route as AppErrorsFingerprintRouteImport } from './routes/_app/errors.$fingerprint'
+import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects.index'
+import { Route as AppRoutesIndexRouteImport } from './routes/_app/routes.index'
+import { Route as AppRoutesRouteIdRouteImport } from './routes/_app/routes.$routeId'
+import { Route as AppTracesTraceIdRouteImport } from './routes/_app/traces.$traceId'
+import { Route as FocusProjectsNewRouteImport } from './routes/_focus/projects.new'
 
-const IndexRoute = IndexRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FocusRoute = FocusRouteImport.update({
+  id: '/_focus',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const AlertsRoute = AlertsRouteImport.update({
+const AppAlertsRoute = AppAlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ProjectsRoute = ProjectsRouteImport.update({
-  id: '/projects',
-  path: '/projects',
-  getParentRoute: () => rootRouteImport,
+const AppConnectRoute = AppConnectRouteImport.update({
+  id: '/connect',
+  path: '/connect',
+  getParentRoute: () => AppRoute,
 } as any)
-const RequestsRoute = RequestsRouteImport.update({
+const AppRequestsRoute = AppRequestsRouteImport.update({
   id: '/requests',
   path: '/requests',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const SetupRoute = SetupRouteImport.update({
+const FocusLoginRoute = FocusLoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => FocusRoute,
+} as any)
+const FocusSetupRoute = FocusSetupRouteImport.update({
   id: '/setup',
   path: '/setup',
+  getParentRoute: () => FocusRoute,
+} as any)
+const ApiSplatRoute = ApiSplatRouteImport.update({
+  id: '/api/$',
+  path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const DeploysIndexRoute = DeploysIndexRouteImport.update({
+const AppDeploysIndexRoute = AppDeploysIndexRouteImport.update({
   id: '/deploys/',
   path: '/deploys/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const DeploysDeployIdRoute = DeploysDeployIdRouteImport.update({
+const AppDeploysDeployIdRoute = AppDeploysDeployIdRouteImport.update({
   id: '/deploys/$deployId',
   path: '/deploys/$deployId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ErrorsIndexRoute = ErrorsIndexRouteImport.update({
+const AppErrorsIndexRoute = AppErrorsIndexRouteImport.update({
   id: '/errors/',
   path: '/errors/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ErrorsFingerprintRoute = ErrorsFingerprintRouteImport.update({
+const AppErrorsFingerprintRoute = AppErrorsFingerprintRouteImport.update({
   id: '/errors/$fingerprint',
   path: '/errors/$fingerprint',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const RoutesIndexRoute = RoutesIndexRouteImport.update({
+const AppProjectsIndexRoute = AppProjectsIndexRouteImport.update({
+  id: '/projects/',
+  path: '/projects/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppRoutesIndexRoute = AppRoutesIndexRouteImport.update({
   id: '/routes/',
   path: '/routes/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const RoutesRouteIdRoute = RoutesRouteIdRouteImport.update({
+const AppRoutesRouteIdRoute = AppRoutesRouteIdRouteImport.update({
   id: '/routes/$routeId',
   path: '/routes/$routeId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const TracesTraceIdRoute = TracesTraceIdRouteImport.update({
+const AppTracesTraceIdRoute = AppTracesTraceIdRouteImport.update({
   id: '/traces/$traceId',
   path: '/traces/$traceId',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any)
+const FocusProjectsNewRoute = FocusProjectsNewRouteImport.update({
+  id: '/projects/new',
+  path: '/projects/new',
+  getParentRoute: () => FocusRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/alerts': typeof AlertsRoute
-  '/projects': typeof ProjectsRoute
-  '/requests': typeof RequestsRoute
-  '/setup': typeof SetupRoute
-  '/deploys/$deployId': typeof DeploysDeployIdRoute
-  '/errors/$fingerprint': typeof ErrorsFingerprintRoute
-  '/routes/$routeId': typeof RoutesRouteIdRoute
-  '/traces/$traceId': typeof TracesTraceIdRoute
-  '/deploys/': typeof DeploysIndexRoute
-  '/errors/': typeof ErrorsIndexRoute
-  '/routes/': typeof RoutesIndexRoute
+  '/': typeof AppIndexRoute
+  '/alerts': typeof AppAlertsRoute
+  '/connect': typeof AppConnectRoute
+  '/requests': typeof AppRequestsRoute
+  '/login': typeof FocusLoginRoute
+  '/setup': typeof FocusSetupRoute
+  '/api/$': typeof ApiSplatRoute
+  '/deploys/$deployId': typeof AppDeploysDeployIdRoute
+  '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
+  '/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/traces/$traceId': typeof AppTracesTraceIdRoute
+  '/projects/new': typeof FocusProjectsNewRoute
+  '/deploys/': typeof AppDeploysIndexRoute
+  '/errors/': typeof AppErrorsIndexRoute
+  '/projects/': typeof AppProjectsIndexRoute
+  '/routes/': typeof AppRoutesIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/alerts': typeof AlertsRoute
-  '/projects': typeof ProjectsRoute
-  '/requests': typeof RequestsRoute
-  '/setup': typeof SetupRoute
-  '/deploys/$deployId': typeof DeploysDeployIdRoute
-  '/errors/$fingerprint': typeof ErrorsFingerprintRoute
-  '/routes/$routeId': typeof RoutesRouteIdRoute
-  '/traces/$traceId': typeof TracesTraceIdRoute
-  '/deploys': typeof DeploysIndexRoute
-  '/errors': typeof ErrorsIndexRoute
-  '/routes': typeof RoutesIndexRoute
+  '/': typeof AppIndexRoute
+  '/alerts': typeof AppAlertsRoute
+  '/connect': typeof AppConnectRoute
+  '/requests': typeof AppRequestsRoute
+  '/login': typeof FocusLoginRoute
+  '/setup': typeof FocusSetupRoute
+  '/api/$': typeof ApiSplatRoute
+  '/deploys/$deployId': typeof AppDeploysDeployIdRoute
+  '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
+  '/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/traces/$traceId': typeof AppTracesTraceIdRoute
+  '/projects/new': typeof FocusProjectsNewRoute
+  '/deploys': typeof AppDeploysIndexRoute
+  '/errors': typeof AppErrorsIndexRoute
+  '/projects': typeof AppProjectsIndexRoute
+  '/routes': typeof AppRoutesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/alerts': typeof AlertsRoute
-  '/projects': typeof ProjectsRoute
-  '/requests': typeof RequestsRoute
-  '/setup': typeof SetupRoute
-  '/deploys/$deployId': typeof DeploysDeployIdRoute
-  '/errors/$fingerprint': typeof ErrorsFingerprintRoute
-  '/routes/$routeId': typeof RoutesRouteIdRoute
-  '/traces/$traceId': typeof TracesTraceIdRoute
-  '/deploys/': typeof DeploysIndexRoute
-  '/errors/': typeof ErrorsIndexRoute
-  '/routes/': typeof RoutesIndexRoute
+  '/_app': typeof AppRouteWithChildren
+  '/_focus': typeof FocusRouteWithChildren
+  '/_app/alerts': typeof AppAlertsRoute
+  '/_app/connect': typeof AppConnectRoute
+  '/_app/requests': typeof AppRequestsRoute
+  '/_focus/login': typeof FocusLoginRoute
+  '/_focus/setup': typeof FocusSetupRoute
+  '/api/$': typeof ApiSplatRoute
+  '/_app/': typeof AppIndexRoute
+  '/_app/deploys/$deployId': typeof AppDeploysDeployIdRoute
+  '/_app/errors/$fingerprint': typeof AppErrorsFingerprintRoute
+  '/_app/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/_app/traces/$traceId': typeof AppTracesTraceIdRoute
+  '/_focus/projects/new': typeof FocusProjectsNewRoute
+  '/_app/deploys/': typeof AppDeploysIndexRoute
+  '/_app/errors/': typeof AppErrorsIndexRoute
+  '/_app/projects/': typeof AppProjectsIndexRoute
+  '/_app/routes/': typeof AppRoutesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/alerts'
-    | '/projects'
+    | '/connect'
     | '/requests'
+    | '/login'
     | '/setup'
+    | '/api/$'
     | '/deploys/$deployId'
     | '/errors/$fingerprint'
     | '/routes/$routeId'
     | '/traces/$traceId'
+    | '/projects/new'
     | '/deploys/'
     | '/errors/'
+    | '/projects/'
     | '/routes/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/alerts'
-    | '/projects'
+    | '/connect'
     | '/requests'
+    | '/login'
     | '/setup'
+    | '/api/$'
     | '/deploys/$deployId'
     | '/errors/$fingerprint'
     | '/routes/$routeId'
     | '/traces/$traceId'
+    | '/projects/new'
     | '/deploys'
     | '/errors'
+    | '/projects'
     | '/routes'
   id:
     | '__root__'
-    | '/'
-    | '/alerts'
-    | '/projects'
-    | '/requests'
-    | '/setup'
-    | '/deploys/$deployId'
-    | '/errors/$fingerprint'
-    | '/routes/$routeId'
-    | '/traces/$traceId'
-    | '/deploys/'
-    | '/errors/'
-    | '/routes/'
+    | '/_app'
+    | '/_focus'
+    | '/_app/alerts'
+    | '/_app/connect'
+    | '/_app/requests'
+    | '/_focus/login'
+    | '/_focus/setup'
+    | '/api/$'
+    | '/_app/'
+    | '/_app/deploys/$deployId'
+    | '/_app/errors/$fingerprint'
+    | '/_app/routes/$routeId'
+    | '/_app/traces/$traceId'
+    | '/_focus/projects/new'
+    | '/_app/deploys/'
+    | '/_app/errors/'
+    | '/_app/projects/'
+    | '/_app/routes/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  AlertsRoute: typeof AlertsRoute
-  ProjectsRoute: typeof ProjectsRoute
-  RequestsRoute: typeof RequestsRoute
-  SetupRoute: typeof SetupRoute
-  DeploysDeployIdRoute: typeof DeploysDeployIdRoute
-  ErrorsFingerprintRoute: typeof ErrorsFingerprintRoute
-  RoutesRouteIdRoute: typeof RoutesRouteIdRoute
-  TracesTraceIdRoute: typeof TracesTraceIdRoute
-  DeploysIndexRoute: typeof DeploysIndexRoute
-  ErrorsIndexRoute: typeof ErrorsIndexRoute
-  RoutesIndexRoute: typeof RoutesIndexRoute
+  AppRoute: typeof AppRouteWithChildren
+  FocusRoute: typeof FocusRouteWithChildren
+  ApiSplatRoute: typeof ApiSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_focus': {
+      id: '/_focus'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof FocusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/alerts': {
-      id: '/alerts'
+    '/_app/alerts': {
+      id: '/_app/alerts'
       path: '/alerts'
       fullPath: '/alerts'
-      preLoaderRoute: typeof AlertsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppAlertsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/projects': {
-      id: '/projects'
-      path: '/projects'
-      fullPath: '/projects'
-      preLoaderRoute: typeof ProjectsRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_app/connect': {
+      id: '/_app/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof AppConnectRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/requests': {
-      id: '/requests'
+    '/_app/requests': {
+      id: '/_app/requests'
       path: '/requests'
       fullPath: '/requests'
-      preLoaderRoute: typeof RequestsRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppRequestsRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/setup': {
-      id: '/setup'
+    '/_focus/login': {
+      id: '/_focus/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof FocusLoginRouteImport
+      parentRoute: typeof FocusRoute
+    }
+    '/_focus/setup': {
+      id: '/_focus/setup'
       path: '/setup'
       fullPath: '/setup'
-      preLoaderRoute: typeof SetupRouteImport
+      preLoaderRoute: typeof FocusSetupRouteImport
+      parentRoute: typeof FocusRoute
+    }
+    '/api/$': {
+      id: '/api/$'
+      path: '/api/$'
+      fullPath: '/api/$'
+      preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/deploys/': {
-      id: '/deploys/'
+    '/_app/deploys/': {
+      id: '/_app/deploys/'
       path: '/deploys'
       fullPath: '/deploys/'
-      preLoaderRoute: typeof DeploysIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppDeploysIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/deploys/$deployId': {
-      id: '/deploys/$deployId'
+    '/_app/deploys/$deployId': {
+      id: '/_app/deploys/$deployId'
       path: '/deploys/$deployId'
       fullPath: '/deploys/$deployId'
-      preLoaderRoute: typeof DeploysDeployIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppDeploysDeployIdRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/errors/': {
-      id: '/errors/'
+    '/_app/errors/': {
+      id: '/_app/errors/'
       path: '/errors'
       fullPath: '/errors/'
-      preLoaderRoute: typeof ErrorsIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppErrorsIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/errors/$fingerprint': {
-      id: '/errors/$fingerprint'
+    '/_app/errors/$fingerprint': {
+      id: '/_app/errors/$fingerprint'
       path: '/errors/$fingerprint'
       fullPath: '/errors/$fingerprint'
-      preLoaderRoute: typeof ErrorsFingerprintRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppErrorsFingerprintRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/routes/': {
-      id: '/routes/'
+    '/_app/projects/': {
+      id: '/_app/projects/'
+      path: '/projects'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof AppProjectsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/routes/': {
+      id: '/_app/routes/'
       path: '/routes'
       fullPath: '/routes/'
-      preLoaderRoute: typeof RoutesIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppRoutesIndexRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/routes/$routeId': {
-      id: '/routes/$routeId'
+    '/_app/routes/$routeId': {
+      id: '/_app/routes/$routeId'
       path: '/routes/$routeId'
       fullPath: '/routes/$routeId'
-      preLoaderRoute: typeof RoutesRouteIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppRoutesRouteIdRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/traces/$traceId': {
-      id: '/traces/$traceId'
+    '/_app/traces/$traceId': {
+      id: '/_app/traces/$traceId'
       path: '/traces/$traceId'
       fullPath: '/traces/$traceId'
-      preLoaderRoute: typeof TracesTraceIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppTracesTraceIdRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_focus/projects/new': {
+      id: '/_focus/projects/new'
+      path: '/projects/new'
+      fullPath: '/projects/new'
+      preLoaderRoute: typeof FocusProjectsNewRouteImport
+      parentRoute: typeof FocusRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppAlertsRoute: typeof AppAlertsRoute
+  AppConnectRoute: typeof AppConnectRoute
+  AppRequestsRoute: typeof AppRequestsRoute
+  AppIndexRoute: typeof AppIndexRoute
+  AppDeploysDeployIdRoute: typeof AppDeploysDeployIdRoute
+  AppErrorsFingerprintRoute: typeof AppErrorsFingerprintRoute
+  AppRoutesRouteIdRoute: typeof AppRoutesRouteIdRoute
+  AppTracesTraceIdRoute: typeof AppTracesTraceIdRoute
+  AppDeploysIndexRoute: typeof AppDeploysIndexRoute
+  AppErrorsIndexRoute: typeof AppErrorsIndexRoute
+  AppProjectsIndexRoute: typeof AppProjectsIndexRoute
+  AppRoutesIndexRoute: typeof AppRoutesIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAlertsRoute: AppAlertsRoute,
+  AppConnectRoute: AppConnectRoute,
+  AppRequestsRoute: AppRequestsRoute,
+  AppIndexRoute: AppIndexRoute,
+  AppDeploysDeployIdRoute: AppDeploysDeployIdRoute,
+  AppErrorsFingerprintRoute: AppErrorsFingerprintRoute,
+  AppRoutesRouteIdRoute: AppRoutesRouteIdRoute,
+  AppTracesTraceIdRoute: AppTracesTraceIdRoute,
+  AppDeploysIndexRoute: AppDeploysIndexRoute,
+  AppErrorsIndexRoute: AppErrorsIndexRoute,
+  AppProjectsIndexRoute: AppProjectsIndexRoute,
+  AppRoutesIndexRoute: AppRoutesIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
+interface FocusRouteChildren {
+  FocusLoginRoute: typeof FocusLoginRoute
+  FocusSetupRoute: typeof FocusSetupRoute
+  FocusProjectsNewRoute: typeof FocusProjectsNewRoute
+}
+
+const FocusRouteChildren: FocusRouteChildren = {
+  FocusLoginRoute: FocusLoginRoute,
+  FocusSetupRoute: FocusSetupRoute,
+  FocusProjectsNewRoute: FocusProjectsNewRoute,
+}
+
+const FocusRouteWithChildren = FocusRoute._addFileChildren(FocusRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AlertsRoute: AlertsRoute,
-  ProjectsRoute: ProjectsRoute,
-  RequestsRoute: RequestsRoute,
-  SetupRoute: SetupRoute,
-  DeploysDeployIdRoute: DeploysDeployIdRoute,
-  ErrorsFingerprintRoute: ErrorsFingerprintRoute,
-  RoutesRouteIdRoute: RoutesRouteIdRoute,
-  TracesTraceIdRoute: TracesTraceIdRoute,
-  DeploysIndexRoute: DeploysIndexRoute,
-  ErrorsIndexRoute: ErrorsIndexRoute,
-  RoutesIndexRoute: RoutesIndexRoute,
+  AppRoute: AppRouteWithChildren,
+  FocusRoute: FocusRouteWithChildren,
+  ApiSplatRoute: ApiSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }

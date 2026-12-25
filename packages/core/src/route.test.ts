@@ -19,5 +19,5 @@ test.each([
   ['/products/thai-silk-scarf', '/products/thai-silk-scarf'],
   ['/', '/'],
 ])('ไม่มี http.route จึงเดาจาก URL %s', (url, path) =>
-  expect(routeOf(entry({ 'http.method': 'GET', 'http.target': url })).path).toBe(path),
+  expect(routeOf(entry({ 'http.request.method': 'GET', 'url.path': url })).path).toBe(path),
 )

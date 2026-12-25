@@ -1,12 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { toRows } from '@vitthas/clickhouse'
+import type { ProjectConnection } from '@vitthas/contracts'
 import { assembleTrace, keepEverything, type Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
 import { createTestDatabases } from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
+import { createIngestEndpoint } from './context'
 
 /* ทดสอบผ่าน HTTP ของแอปจริงกับฐานข้อมูลจริง ลำดับของเทสต์คือลำดับที่ผู้ใช้ติดตั้งครั้งแรก */
 
@@ -26,6 +28,8 @@ const post = (path: string, body: unknown, headers: Record<string, string> = {})
       body: JSON.stringify(body),
     }),
   )
+const get = (path: string) =>
+  app.fetch(new Request(`${ORIGIN}/api${path}`, { headers: { cookie, host: 'vitthas.lan:3000' } }))
 const cookieOf = (response: Response) =>
   response.headers
     .getSetCookie()
@@ -35,7 +39,12 @@ const cookieOf = (response: Response) =>
 beforeAll(async () => {
   db = await createTestDatabases()
   const auth = createAuth(db.postgres, { secret: 'integration-test-secret-0123456789' })
-  app = createApp({ ...db, auth, log: createLogger('test') })
+  app = createApp({
+    ...db,
+    auth,
+    log: createLogger('test'),
+    ingestEndpoint: createIngestEndpoint({ port: 4318 }),
+  })
 })
 afterAll(() => db.drop())
 
@@ -84,6 +93,21 @@ describe('โปรเจกต์', () => {
     const { data } = await api().projects({ project: 'talad-shop' }).activity.get()
     expect(data).toEqual({ firstTrace: null, lastSeenAt: null })
     expect((await api().projects({ project: 'nope' }).activity.get()).status).toBe(404)
+  })
+
+  test('สร้างและยกเลิก API key ได้ และที่อยู่ของตัวรับตรงกับเครื่องที่เปิดหน้าเว็บ', async () => {
+    const project = api().projects({ project: 'talad-shop' })
+    const { data: created } = await project['api-keys'].post({ name: 'production' })
+    const response = await get('/projects/talad-shop/connection')
+    const { endpoint, apiKeys } = (await response.json()) as ProjectConnection
+    expect(endpoint).toBe('http://vitthas.lan:4318')
+    expect(apiKeys.map((key) => key.name)).toEqual(['คีย์แรก', 'production'])
+    expect(JSON.stringify(apiKeys)).not.toContain(created!.secret)
+
+    const other = api().projects({ project: 'talad-shop-2' })
+    expect((await other['api-keys']({ key: created!.id }).delete()).status).toBe(404)
+    expect((await project['api-keys']({ key: created!.id }).delete()).status).toBe(204)
+    expect((await project.connection.get()).data?.apiKeys).toHaveLength(1)
   })
 })
 

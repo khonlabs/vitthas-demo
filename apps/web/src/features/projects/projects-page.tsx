@@ -1,5 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import type { Project, ProjectSummary, Range } from '@vitthas/contracts'
+import { frameworkLabel } from '@vitthas/semantics'
 import { ToneBadge } from '~/components/badges'
 import { SparkLine } from '~/components/charts/spark'
 import { PageHeader } from '~/components/page'
@@ -8,10 +10,8 @@ import { describeChange } from '~/components/route-change'
 import { PageSkeleton, Stale } from '~/components/states'
 import { Badge } from '~/components/ui/badge'
 import { int, ms, percent } from '~/lib/format'
-import { FRAMEWORKS } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
 import { scopeSearch, useProjects, useScope } from '~/lib/scope'
-import type { Project, ProjectSummary, Range } from '~/schemas'
 
 export function ProjectsPage() {
   const { range } = useScope()
@@ -30,7 +30,7 @@ export function ProjectsPage() {
           <ProjectRow
             key={project.id}
             project={project}
-            summary={data.find((s) => s.id === project.id)!}
+            summary={data.find((s) => s.slug === project.slug)!}
             range={range}
           />
         ))}
@@ -58,13 +58,15 @@ function ProjectRow({
             <h2 className="text-lg leading-tight font-semibold">
               <Link
                 to="/"
-                search={scopeSearch({ project: project.id, range, service: 'all' })}
+                search={scopeSearch({ project: project.slug, range, service: 'all' })}
                 className="row-link"
               >
                 {project.name}
               </Link>
             </h2>
-            <p className="text-[13px] text-muted-foreground">{project.description}</p>
+            <p className="text-[13px] text-muted-foreground">
+              {project.isSample ? 'ข้อมูลตัวอย่าง' : project.slug}
+            </p>
           </div>
         </div>
         <ul className="mt-4 flex flex-wrap gap-2">
@@ -72,7 +74,7 @@ function ProjectRow({
             <li key={s.id}>
               <Badge variant="outline" className="h-7 gap-1.5 rounded-md px-2.5 text-[13px] font-normal">
                 {s.id}
-                <span className="font-medium">{FRAMEWORKS[s.framework].label}</span>
+                <span className="font-medium">{frameworkLabel(s.framework)}</span>
               </Badge>
             </li>
           ))}

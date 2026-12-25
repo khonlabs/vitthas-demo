@@ -1,8 +1,9 @@
-import { useQueryErrorResetBoundary } from '@tanstack/react-query'
-import { useRouter } from '@tanstack/react-router'
+import { type UseQueryResult, useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { type ErrorComponentProps, useRouter } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { type LucideIcon, Unplug } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Compass, Hammer, type LucideIcon, Unplug } from 'lucide-react'
+import { type ReactNode, useEffect } from 'react'
+import { TextLink } from '~/components/page'
 import { Button } from '~/components/ui/button'
 import {
   Empty,
@@ -13,6 +14,7 @@ import {
   EmptyTitle,
 } from '~/components/ui/empty'
 import { Skeleton } from '~/components/ui/skeleton'
+import { ApiError, isNotBuilt } from '~/lib/api-error'
 
 type EmptyStateProps = { icon: LucideIcon; title: ReactNode; children?: ReactNode; action?: ReactNode }
 
@@ -31,10 +33,32 @@ export function EmptyState({ icon: Icon, title, children, action }: EmptyStatePr
   )
 }
 
+/** หน้าที่อยู่ในเมนูแสดงแทนเฉพาะส่วนเนื้อหา ผู้ใช้จึงไปที่อื่นต่อได้ */
+export function NotFound() {
+  useEffect(() => {
+    document.title = 'ไม่พบหน้า | Vitthas'
+  }, [])
+  return (
+    <EmptyState
+      icon={Compass}
+      title={<h1>ไม่พบสิ่งที่คุณเปิด</h1>}
+      action={<TextLink to="/">กลับไปหน้าภาพรวม</TextLink>}
+    >
+      ลิงก์อาจพิมพ์ผิดหรือข้อมูลถูกลบไปแล้ว
+    </EmptyState>
+  )
+}
+
 /** โหลดหน้าไม่สำเร็จ เมนูยังอยู่ จึงลองใหม่หรือไปหน้าอื่นได้ */
-export function PageError() {
+export function PageError({ error }: ErrorComponentProps) {
   const router = useRouter()
   const { reset } = useQueryErrorResetBoundary()
+  if (isNotBuilt(error))
+    return (
+      <EmptyState icon={Hammer} title={<h1>{error.message}</h1>}>
+        หน้าจอพร้อมแล้ว รอการคำนวณข้อมูลฝั่งเซิร์ฟเวอร์
+      </EmptyState>
+    )
   const retry = () => {
     reset()
     void router.invalidate()
@@ -49,8 +73,22 @@ export function PageError() {
         </Button>
       }
     >
-      โหลดข้อมูลไม่สำเร็จ
+      {error instanceof ApiError ? error.message : 'หน้าจอทำงานผิดพลาด'}
     </EmptyState>
+  )
+}
+
+/** โหลดบางส่วนของหน้าไม่สำเร็จ ส่วนอื่นยังใช้งานได้ตามปกติ */
+export function SectionError({ query }: { query: Pick<UseQueryResult, 'error' | 'refetch' | 'isFetching'> }) {
+  if (isNotBuilt(query.error))
+    return <p className="rounded-xl border border-dashed p-5 text-muted-foreground">{query.error?.message}</p>
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed p-5">
+      <p>{query.error?.message}</p>
+      <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
+        ลองอีกครั้ง
+      </Button>
+    </div>
   )
 }
 

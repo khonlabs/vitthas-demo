@@ -1,6 +1,7 @@
-import { generateApiKey } from './api-key'
+import { and, eq } from 'drizzle-orm'
+import { createApiKey } from './api-key'
 import type { Database } from './client'
-import { apiKey, project, samplingPolicy } from './schema'
+import { project, samplingPolicy } from './schema'
 
 type NewProject = { name: string; createdBy?: string; isSample?: boolean }
 
@@ -13,6 +14,12 @@ const slugOf = (name: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 48) || 'project'
 
+/** โปรเจกต์ตัวอย่างชื่อเดียวกันมีได้หนึ่งเดียว สร้างใหม่แล้วของเดิมหายไป ข้อมูลของสองรอบจึงไม่ปนกัน */
+export async function recreateSampleProject(db: Database, name: string) {
+  await db.delete(project).where(and(eq(project.name, name), eq(project.isSample, true)))
+  return createProject(db, { name, isSample: true })
+}
+
 /** โปรเจกต์ที่ใช้งานได้ทันทีต้องมีนโยบาย sampling และ API key ตั้งแต่แรก จึงสร้างพร้อมกันหรือไม่สร้างเลย */
 export const createProject = (db: Database, { name, createdBy, isSample }: NewProject) =>
   db.transaction(async (tx) => {
@@ -24,10 +31,6 @@ export const createProject = (db: Database, { name, createdBy, isSample }: NewPr
     for (let n = 2; !created; n++) [created] = await insert(`${base}-${n}`)
 
     await tx.insert(samplingPolicy).values({ projectId: created.id })
-    const { secret, ...stored } = generateApiKey()
-    const [key] = await tx
-      .insert(apiKey)
-      .values({ projectId: created.id, name: 'คีย์แรก', createdBy, ...stored })
-      .returning()
-    return { project: created, apiKey: { ...key!, secret } }
+    const apiKey = await createApiKey(tx, { projectId: created.id, name: 'คีย์แรก', createdBy })
+    return { project: created, apiKey }
   })

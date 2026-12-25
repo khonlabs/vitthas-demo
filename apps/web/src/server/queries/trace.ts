@@ -38,10 +38,12 @@ async function spansOf({ query }: ClickHouse, projectId: string, traceId: string
       .execute(),
   ])
   const start = spans[0]?.micros ?? 0
+  const received = new Set(spans.map((span) => span.span_id))
   const errorOf = new Map(exceptions.map(({ span_id, ...error }) => [span_id, error]))
   return spans.map((span) => ({
     id: span.span_id,
-    parentId: span.parent_span_id || null,
+    // แม่ที่มาไม่ถึงถือว่าไม่มี span จะได้ไม่หายไปจากลำดับการทำงาน
+    parentId: received.has(span.parent_span_id) ? span.parent_span_id : null,
     service: span.service,
     framework: span.framework,
     name: span.name,

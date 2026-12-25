@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import type { Layer, Span } from '~/schemas'
+import type { Layer, Span } from '@vitthas/contracts'
 import {
   allRows,
   closestRow,
@@ -23,7 +23,7 @@ const span = (id: string, parentId: string | null, layer: Layer, self = 1, sql?:
   duration: self,
   failed: false,
   error: null,
-  attributes: sql ? { 'db.statement': sql } : {},
+  attributes: sql ? { 'db.query.text': sql } : {},
 })
 
 const repeated = [

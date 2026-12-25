@@ -6,6 +6,7 @@ import { z } from 'zod'
  */
 
 export const LayerSchema = z.enum(LAYERS)
+export type Layer = z.infer<typeof LayerSchema>
 
 /** รหัสเฟรมเวิร์กที่ adapter ส่งมา ไม่จำกัดชุดเพื่อให้เพิ่ม adapter ใหม่ได้โดยไม่ต้องแก้ระบบ */
 export const FrameworkSchema = z.string()

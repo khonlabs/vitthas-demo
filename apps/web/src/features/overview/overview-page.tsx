@@ -1,14 +1,14 @@
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import type { Insight } from '@vitthas/contracts'
 import { Fragment, useState } from 'react'
 import { RequestChart } from '~/components/charts/request-chart'
 import { PageHeader, TextLink } from '~/components/page'
 import { describeChange } from '~/components/route-change'
 import { StatRow } from '~/components/stat-row'
 import { PageSkeleton, Stale } from '~/components/states'
-import { time } from '~/lib/format'
+import { int, RANGE_LABELS, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { Insight } from '~/schemas'
 import { InsightList, insightKey } from './insight-list'
 import { OpenErrors } from './open-errors'
 import { ServiceLayers } from './service-layers'
@@ -16,21 +16,17 @@ import { ServiceLayers } from './service-layers'
 export function OverviewPage() {
   const scope = useScope()
   const { data, isPlaceholderData } = useQuery(queries.overview(scope))
+  const { data: insights } = useQuery({ ...queries.insights(scope), throwOnError: false })
   const [picked, setPicked] = useState<string>()
   if (!data) return <PageSkeleton />
-  const { insights } = data
-  const focused = insights.find((i) => insightKey(i) === picked) ?? insights[0]
+  const focused = insights?.find((i) => insightKey(i) === picked) ?? insights?.[0]
   return (
     <Stale active={isPlaceholderData}>
-      <Headline insights={insights} />
+      <Headline insights={insights} count={data.stats.count} />
       <StatRow now={data.stats} before={data.previous} />
-      <div
-        className={
-          insights.length > 0 ? 'mt-8 grid gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]' : 'mt-8'
-        }
-      >
+      <div className={focused ? 'mt-8 grid gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]' : 'mt-8'}>
         <RequestChart title="ทุกคำขอในช่วงนี้" scope={scope} focusRoute={focused?.route.routeId} height={400} />
-        {focused && (
+        {insights && focused && (
           <InsightList items={insights} focused={focused} onFocus={(i) => setPicked(insightKey(i))} />
         )}
       </div>
@@ -46,12 +42,27 @@ const HEADLINE_MAX = 2
 
 const phrase = ({ route }: Insight) => `${route.method} ${route.path} ${describeChange(route)}`
 
+/** `insights` ไม่มีค่าเมื่อยังไม่รู้ผลการเทียบก่อนและหลัง deploy */
+type HeadlineProps = { insights?: Insight[]; count: number }
+
 /** ประโยคเดียวที่ตอบว่าตอนนี้ระบบเป็นอย่างไร */
-function Headline({ insights }: { insights: Insight[] }) {
-  const { project } = useScope()
-  const { data: alerts } = useSuspenseQuery(queries.alerts(project))
-  const firing = alerts.filter((a) => a.firing).length
+function Headline({ insights, count }: HeadlineProps) {
+  const { project, range } = useScope()
+  const { data: alerts } = useQuery({ ...queries.alerts(project), throwOnError: false })
+  const firing = alerts?.filter((a) => a.firing).length ?? 0
   const alerting = firing > 0 && <TextLink to="/alerts">กำลังแจ้งเตือนอยู่ {firing} กฎ</TextLink>
+  // ยังไม่รู้ว่ามีอะไรแย่ลงหรือไม่ จึงบอกเฉพาะสิ่งที่วัดได้แล้ว
+  if (!insights)
+    return (
+      <PageHeader
+        title="ภาพรวม"
+        note={
+          <>
+            {int(count)} คำขอใน {RANGE_LABELS[range]} {alerting}
+          </>
+        }
+      />
+    )
   if (insights.length === 0)
     return firing > 0 ? (
       <PageHeader

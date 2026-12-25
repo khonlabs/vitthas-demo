@@ -42,6 +42,15 @@ describe('assembleTrace', () => {
     expect(requests[0]?.layers).toEqual({ request: 20, handler: 30, db: 50 })
   })
 
+  test('คำขอได้ชื่อเฟรมเวิร์กจาก span อื่นของบริการเดียวกัน ไม่ใช่ของบริการอื่น', () => {
+    const { requests } = assembleTrace([
+      request('gateway', null, { service: 'gateway', framework: '' }),
+      span('middleware', 'gateway', { service: 'gateway', framework: 'express' }),
+      request('orders', 'middleware', { service: 'orders', framework: '' }),
+    ])
+    expect(requests.map((r) => r.entry.framework)).toEqual(['express', ''])
+  })
+
   test('query ที่ทำพร้อมกันไม่ถูกหักซ้ำจาก self time ของแม่', () => {
     const { spans } = assembleTrace([
       request('root', null, { startMs: 0, durationMs: 100 }),

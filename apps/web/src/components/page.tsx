@@ -41,7 +41,9 @@ export function PageHeader({ title, note, back, actions }: PageHeaderProps) {
           >
             {title}
           </h1>
-          {note && <div className="mt-1 max-w-[80ch] text-[15px] text-muted-foreground">{note}</div>}
+          {note && (
+            <div className="mt-1 max-w-[80ch] text-[15px] text-pretty text-muted-foreground">{note}</div>
+          )}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>

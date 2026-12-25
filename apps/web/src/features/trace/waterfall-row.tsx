@@ -1,3 +1,4 @@
+import type { Layer } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { ChevronRight, CircleAlert } from 'lucide-react'
 import { m } from 'motion/react'
@@ -6,7 +7,6 @@ import { ms } from '~/lib/format'
 import { LAYERS } from '~/lib/layers'
 import type { Domain } from '~/lib/scale'
 import type { Row } from '~/lib/span-tree'
-import type { Layer } from '~/schemas'
 
 /** จอแคบวางชื่อไว้เหนือแถบเวลา ทั้งสองอย่างจึงได้ความกว้างเต็ม */
 export const ROW_GRID =

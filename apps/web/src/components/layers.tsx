@@ -1,9 +1,9 @@
+import { type Layer, LayerSchema, type LayerTimes } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { m } from 'motion/react'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import { ms, percent } from '~/lib/format'
 import { LAYERS, presentLayers, totalOf } from '~/lib/layers'
-import { type Layer, LayerSchema, type LayerTimes } from '~/schemas'
 
 export function LayerDot({ layer, className }: { layer: Layer; className?: string }) {
   return (
@@ -47,7 +47,7 @@ type LayerBarProps = {
 export function LayerBar({ layers, max, className }: LayerBarProps) {
   const total = totalOf(layers)
   const parts = presentLayers(layers)
-  const summary = parts.map((l) => `${l} ${ms(layers[l])}`).join(', ')
+  const summary = parts.map(({ layer, time }) => `${layer} ${ms(time)}`).join(', ')
   return (
     <Tooltip>
       <TooltipTrigger
@@ -59,23 +59,23 @@ export function LayerBar({ layers, max, className }: LayerBarProps) {
           transition={{ duration: 0.45, ease: [0.25, 1, 0.5, 1] }}
           className={cn('flex h-2 gap-0.5 overflow-hidden rounded-[3px]', className)}
         >
-          {parts.map((l) => (
+          {parts.map(({ layer, time }) => (
             <span
-              key={l}
+              key={layer}
               className="min-w-px transition-[flex-grow] duration-500 ease-out-quart"
-              style={{ background: LAYERS[l].color, flex: `${layers[l]} 0 0` }}
+              style={{ background: LAYERS[layer].color, flex: `${time} 0 0` }}
             />
           ))}
         </m.div>
       </TooltipTrigger>
       <TooltipContent className="block w-52 p-2.5">
-        {parts.map((l) => (
-          <div key={l} className="flex items-center justify-between gap-3 py-0.5">
-            <LayerTag layer={l} />
+        {parts.map(({ layer, time }) => (
+          <div key={layer} className="flex items-center justify-between gap-3 py-0.5">
+            <LayerTag layer={layer} />
             <span className="tabular-nums">
-              <span className="font-medium">{ms(layers[l])}</span>{' '}
+              <span className="font-medium">{ms(time)}</span>{' '}
               <span className="inline-block w-9 text-right text-muted-foreground">
-                {percent(layers[l] / total)}
+                {percent(time / total)}
               </span>
             </span>
           </div>

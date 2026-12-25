@@ -137,7 +137,7 @@ function sumLayers(root: Node, include: (node: Node) => boolean): LayerTimes {
 
 function statusCodeOf({ attributes: a, layer }: Span) {
   if (layer === 'job') return null
-  const code = Number(a['http.response.status_code'] ?? a['http.status_code'])
+  const code = Number(a['http.response.status_code'])
   return Number.isInteger(code) && code > 0 ? code : null
 }
 
@@ -173,9 +173,18 @@ const isWithin = (node: Node, ancestor: Node) => {
   return false
 }
 
+/**
+ * span ของคำขอ HTTP และฐานข้อมูลมาจาก instrumentation ที่ไม่รู้ว่าแอปใช้เฟรมเวิร์กอะไร
+ * แต่บริการหนึ่งใช้เฟรมเวิร์กเดียว จึงใช้ค่าที่ span อื่นของบริการเดียวกันบอกไว้
+ */
+function withFramework(spans: Span[]) {
+  const known = new Map(spans.filter((s) => s.framework).map((s) => [s.service, s.framework]))
+  return spans.map((s) => (s.framework ? s : { ...s, framework: known.get(s.service) ?? '' }))
+}
+
 /** ประกอบ span ของ trace เดียวกันเป็นคำขอและข้อผิดพลาด รองรับ trace ที่ span มาไม่ครบ */
 export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
-  const nodes = buildNodes(spans)
+  const nodes = buildNodes(withFramework(spans))
   const exceptions = collectExceptions(nodes)
   const requests = nodes
     .filter((node) => node.isEntry)

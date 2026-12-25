@@ -9,7 +9,7 @@ import {
   Route as RouteIcon,
 } from 'lucide-react'
 
-type NavTarget = '/' | '/routes' | '/requests' | '/errors' | '/deploys' | '/alerts' | '/setup'
+type NavTarget = '/' | '/routes' | '/requests' | '/errors' | '/deploys' | '/alerts' | '/connect'
 
 export const NAV: { to: NavTarget; label: string; Icon: LucideIcon }[] = [
   { to: '/', label: 'ภาพรวม', Icon: LayoutDashboard },
@@ -18,5 +18,5 @@ export const NAV: { to: NavTarget; label: string; Icon: LucideIcon }[] = [
   { to: '/errors', label: 'ข้อผิดพลาด', Icon: Bug },
   { to: '/deploys', label: 'Deploy', Icon: Rocket },
   { to: '/alerts', label: 'การแจ้งเตือน', Icon: BellRing },
-  { to: '/setup', label: 'การเชื่อมต่อ', Icon: PlugZap },
+  { to: '/connect', label: 'การเชื่อมต่อ', Icon: PlugZap },
 ]

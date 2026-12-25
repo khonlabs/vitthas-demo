@@ -1,4 +1,4 @@
-import { HOUR, MIN } from './clock'
+import { HOUR, MIN } from './duration'
 
 export type Domain = readonly [from: number, to: number]
 

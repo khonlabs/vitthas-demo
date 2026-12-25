@@ -1,5 +1,5 @@
+import type { AlertCondition, AlertMetric } from '@vitthas/contracts'
 import { minutes, ms } from '~/lib/format'
-import type { AlertCondition, AlertMetric } from '~/schemas'
 
 type Metric = {
   label: string

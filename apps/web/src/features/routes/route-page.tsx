@@ -15,7 +15,7 @@ import { useScope } from '~/lib/scope'
 
 export function RoutePage() {
   const scope = useScope()
-  const { routeId } = useParams({ from: '/routes/$routeId' })
+  const { routeId } = useParams({ from: '/_app/routes/$routeId' })
   const { data, isPlaceholderData } = useQuery(queries.route(scope.project, routeId, scope.range))
   if (!data) return <PageSkeleton />
   const { route, slowest, failed } = data

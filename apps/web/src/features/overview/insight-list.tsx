@@ -1,11 +1,11 @@
 import { Link } from '@tanstack/react-router'
+import type { Insight, RouteCompare } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { ArrowRight } from 'lucide-react'
 import { RouteName } from '~/components/badges'
 import { describeChange, LayerCompare } from '~/components/route-change'
 import { buttonVariants } from '~/components/ui/button'
 import { ms, percent, signedMs, time } from '~/lib/format'
-import type { Insight, RouteCompare } from '~/schemas'
 
 type InsightListProps = { items: Insight[]; focused: Insight; onFocus: (item: Insight) => void }
 

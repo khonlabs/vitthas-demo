@@ -12,24 +12,13 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from '~/components/ui/sidebar'
-import { NOW } from '~/lib/clock'
-import { dateTime } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
+import { AccountMenu } from './account-menu'
+import { BrandMark } from './brand-mark'
 import { NAV } from './nav'
 import { ProjectMenu } from './project-menu'
 import { ThemeMenu } from './theme-menu'
-
-/** ช่วงเวลาซ้อนกันแบบ waterfall */
-const Mark = () => (
-  <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden className="shrink-0 text-sidebar-primary">
-    <g fill="currentColor">
-      <rect y={1} width={20} height={4} rx={1.5} />
-      <rect x={3} y={8} width={9} height={4} rx={1.5} opacity={0.6} />
-      <rect x={9} y={15} width={8} height={4} rx={1.5} />
-    </g>
-  </svg>
-)
 
 function useAttentionCounts() {
   const { project } = useScope()
@@ -53,7 +42,7 @@ export function AppSidebar() {
           onClick={() => setOpenMobile(false)}
           className="flex items-center gap-2.5 rounded-md text-lg font-semibold text-sidebar-accent-foreground outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
-          <Mark />
+          <BrandMark />
           <span className="group-data-[collapsible=icon]:hidden">Vitthas</span>
         </Link>
       </SidebarHeader>
@@ -99,11 +88,9 @@ export function AppSidebar() {
           </nav>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="gap-3 pb-4">
-        <p className="px-2 text-[13px] text-sidebar-foreground/80 group-data-[collapsible=icon]:hidden">
-          ข้อมูลจำลอง ณ {dateTime(NOW)} น.
-        </p>
+      <SidebarFooter className="gap-1 pb-4">
         <ThemeMenu />
+        <AccountMenu />
       </SidebarFooter>
     </Sidebar>
   )

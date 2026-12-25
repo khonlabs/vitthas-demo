@@ -1,8 +1,8 @@
+import type { Layer, LayerTimes } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { LayerDot } from '~/components/layers'
 import { ms, percent } from '~/lib/format'
 import { LAYERS, presentLayers, totalOf } from '~/lib/layers'
-import type { Layer, LayerTimes } from '~/schemas'
 
 type LayerBreakdownProps = {
   layers: LayerTimes
@@ -23,7 +23,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
         {active ? 'กดที่ชั้นเพื่อเน้นเฉพาะขั้นตอนของชั้นนั้น' : 'ข้อมูลนี้มาจาก adapter ของเฟรมเวิร์ก'}
       </p>
       <div aria-hidden className={cn('flex h-7 overflow-hidden rounded-lg', active && 'gap-0.5')}>
-        {parts.map((l) => (
+        {parts.map(({ layer: l, time }) => (
           <button
             key={l}
             type="button"
@@ -35,7 +35,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
               'min-w-0.5 transition-[opacity,background-color] duration-300',
               focus && focus !== l && 'opacity-25',
             )}
-            style={{ background: active ? LAYERS[l].color : 'var(--bar)', flex: `${layers[l]} 0 0` }}
+            style={{ background: active ? LAYERS[l].color : 'var(--bar)', flex: `${time} 0 0` }}
           />
         ))}
       </div>
@@ -43,7 +43,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
         {!active && <p className="self-center text-[13px]">ไม่มีข้อมูลชั้น รู้เพียงเวลารวม {ms(total)}</p>}
         {/* ซ่อนแต่ยังกินที่ เนื้อหาข้างล่างจึงไม่ขยับเมื่อสลับมุมมอง */}
         <ul className={cn('-ml-2 flex flex-wrap gap-x-1', !active && 'invisible')}>
-          {parts.map((l) => (
+          {parts.map(({ layer: l, time }) => (
             <li key={l}>
               <button
                 type="button"
@@ -54,8 +54,8 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
               >
                 <LayerDot layer={l} />
                 <span className="font-mono">{l}</span>
-                <span className="font-medium tabular-nums">{ms(layers[l])}</span>
-                <span className="text-muted-foreground tabular-nums">{percent(layers[l] / total)}</span>
+                <span className="font-medium tabular-nums">{ms(time)}</span>
+                <span className="text-muted-foreground tabular-nums">{percent(time / total)}</span>
               </button>
             </li>
           ))}

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import type { Bucket, RequestFilter } from '@vitthas/contracts'
 import { ChartScatter, Table2 } from 'lucide-react'
 import { type ReactNode, useState } from 'react'
 import { Button } from '~/components/ui/button'
@@ -8,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~
 import { int, ms, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { scopeSearch } from '~/lib/scope'
-import type { Bucket, RequestFilter, Scope } from '~/schemas'
+import type { Scope } from '~/lib/search'
 import { type Region, RequestCloud } from './request-cloud'
 
 type RequestChartProps = {

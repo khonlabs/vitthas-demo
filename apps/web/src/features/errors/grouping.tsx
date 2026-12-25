@@ -1,6 +1,6 @@
+import { messageParts } from '@vitthas/core/message'
 import { Fragment } from 'react'
 import { Section } from '~/components/page'
-import { messageParts } from '~/lib/fingerprint'
 import { int } from '~/lib/format'
 
 type GroupingProps = { count: number; messages: string[]; input: string[] }

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
+import type { Deploy } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { time } from '~/lib/format'
-import type { Deploy } from '~/schemas'
 
 type DeployMarkersProps = {
   deploys: Deploy[]

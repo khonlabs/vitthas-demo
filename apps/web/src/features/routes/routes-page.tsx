@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
+import type { RouteStats } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { Route as RouteIcon } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
@@ -13,9 +14,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~
 import { int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { RouteStats, RoutesSearch } from '~/schemas'
+import type { RoutesSearch } from '~/lib/search'
 
-const pageRoute = getRouteApi('/routes/')
+const pageRoute = getRouteApi('/_app/routes/')
 
 /** เกิน 4% ถือว่าผู้ใช้เริ่มรู้สึก */
 const ERROR_NOTABLE = 0.04

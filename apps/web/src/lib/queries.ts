@@ -1,13 +1,6 @@
 import { keepPreviousData, type Query, queryOptions, skipToken } from '@tanstack/react-query'
-import {
-  type AlertCondition,
-  type Range,
-  type RequestFilter,
-  type RequestsSearch,
-  RequestsSearchSchema,
-  type SamplingPolicy,
-  type Scope,
-} from '~/schemas'
+import type { AlertCondition, Range, RequestFilter, SamplingPolicy } from '@vitthas/contracts'
+import { type RequestsSearch, RequestsSearchSchema, type Scope } from '~/lib/search'
 import { api } from './api'
 
 /** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง แต่ไม่ข้ามไปใช้ของโปรเจกต์อื่น */
@@ -21,9 +14,14 @@ const filterOf = ({ q, status, route }: RequestFilter): RequestFilter => ({ q, s
 
 /** key เป็น [ชนิด, โปรเจกต์, ...] จึง invalidate ทั้งกลุ่มหรือเฉพาะโปรเจกต์ได้ */
 export const queries = {
-  /** รายชื่อโปรเจกต์ บริการ และ route เปลี่ยนน้อยมาก โหลดครั้งเดียวที่ root */
-  projects: () =>
-    queryOptions({ queryKey: ['projects'], queryFn: api.projects, staleTime: Number.POSITIVE_INFINITY }),
+  /** เปลี่ยนเมื่อเข้าหรือออกจากระบบเท่านั้น ซึ่งโหลดใหม่ทั้งหน้าอยู่แล้ว */
+  session: () =>
+    queryOptions({ queryKey: ['session'], queryFn: api.session, staleTime: Number.POSITIVE_INFINITY }),
+  projects: () => queryOptions({ queryKey: ['projects'], queryFn: api.projects }),
+  activity: (project: string) =>
+    queryOptions({ queryKey: ['activity', project], queryFn: () => api.activity(project) }),
+  connection: (project: string) =>
+    queryOptions({ queryKey: ['connection', project], queryFn: () => api.connection(project) }),
   projectSummaries: (range: Range) =>
     queryOptions({
       queryKey: ['project-summaries', range],
@@ -35,6 +33,12 @@ export const queries = {
     queryOptions({
       queryKey: ['overview', scope.project, scope],
       queryFn: () => api.overview(scope),
+      ...keepWithin(scope.project),
+    }),
+  insights: (scope: Scope) =>
+    queryOptions({
+      queryKey: ['insights', scope.project, scope],
+      queryFn: () => api.insights(scope),
       ...keepWithin(scope.project),
     }),
   timeline: (scope: Scope, filter: RequestFilter = {}) =>
@@ -106,7 +110,7 @@ export const queries = {
   sampling: (project: string, policy: SamplingPolicy) =>
     queryOptions({
       queryKey: ['sampling', project, policy],
-      queryFn: () => api.sampling(project, policy),
+      queryFn: () => api.previewSampling(project, policy),
       ...keepWithin(project),
     }),
 }

@@ -1,5 +1,5 @@
+import type { StackFrame } from '@vitthas/contracts'
 import { cn } from 'cn'
-import type { StackFrame } from '~/schemas'
 
 /** เฟรมของแอปเด่น เฟรมของไลบรารีจาง */
 export function StackTrace({ frames, className }: { frames: StackFrame[]; className?: string }) {

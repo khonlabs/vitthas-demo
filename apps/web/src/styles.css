@@ -47,6 +47,7 @@
 
   /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
   --l-request: #86938f;
+  --l-job: #5f7da8;
   --l-middleware: #257de0;
   --l-guard: #e8621d;
   --l-pipe: #00a283;
@@ -88,6 +89,7 @@
   --bar: #5d7570;
 
   --l-request: #6f7f7c;
+  --l-job: #7f9bc4;
   --l-middleware: #338ced;
   --l-guard: #e76624;
   --l-pipe: #00a888;

@@ -14,9 +14,9 @@ const templatePath = (path: string) =>
     .join('/') || '/'
 
 const nameOf = ({ attributes: a, layer, name }: Span): Omit<Route, 'id'> => {
-  const method = a['http.request.method'] ?? a['http.method']
+  const method = a['http.request.method']
   if (method && layer !== 'job') {
-    const path = a['http.route'] ?? templatePath(a['url.path'] ?? a['http.target'] ?? '/')
+    const path = a['http.route'] ?? templatePath(a['url.path'] ?? '/')
     return { method: method.toUpperCase(), path }
   }
   return { method: 'JOB', path: a['messaging.destination.name'] ?? name }

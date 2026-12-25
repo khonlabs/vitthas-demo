@@ -3,6 +3,7 @@ import { Elysia, ElysiaError, HTTPError, problem } from 'elysia'
 import { z } from 'zod'
 import type { Context } from './context'
 import { account } from './modules/account'
+import { connection } from './modules/connection'
 import { planned } from './modules/planned'
 import { projects } from './modules/projects'
 import { telemetry } from './modules/telemetry'
@@ -24,6 +25,7 @@ export const createApp = (context: Context) =>
     .get('/health', () => ({ status: 'ok' }))
     .use(account(context))
     .use(projects(context))
+    .use(connection(context))
     .use(telemetry(context))
     .use(planned(context))
 

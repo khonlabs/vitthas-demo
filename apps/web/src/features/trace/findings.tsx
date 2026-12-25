@@ -1,10 +1,10 @@
+import type { Deploy, Span, TraceSummary } from '@vitthas/contracts'
 import { CircleAlert, type LucideIcon, Repeat2, Rocket, Timer } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { TextLink } from '~/components/page'
 import { Button } from '~/components/ui/button'
-import { ms, percent, time } from '~/lib/format'
+import { dateTime, ms, percent } from '~/lib/format'
 import { type NPlusOne, withoutAdapter } from '~/lib/span-tree'
-import type { Deploy, Span, TraceSummary } from '~/schemas'
 
 type FindingsProps = {
   trace: TraceSummary
@@ -97,7 +97,8 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
           title={`รันบน ${deploy.service} ${deploy.version}`}
         >
           <p>
-            Deploy เมื่อ {time(deploy.ts)} น. โดย {deploy.author}: <Code>{deploy.message}</Code>
+            Deploy เมื่อ {dateTime(deploy.ts)} น.
+            {deploy.author && ` โดย ${deploy.author}`} {deploy.message && <Code>{deploy.message}</Code>}
           </p>
           <Actions>
             <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>

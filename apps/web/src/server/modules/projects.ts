@@ -10,6 +10,7 @@ import { z } from 'zod'
 import type { Context } from '../context'
 import { guards } from '../guards'
 import { activityOf, listCatalog } from '../queries/catalog'
+import { toApiKey } from './connection'
 
 export const projects = (context: Context) =>
   new Elysia({ name: 'projects', prefix: '/projects' })
@@ -29,7 +30,7 @@ export const projects = (context: Context) =>
         return {
           slug: project.slug,
           name: project.name,
-          apiKey: { ...apiKey, createdAt: apiKey.createdAt.getTime(), lastUsedAt: null },
+          apiKey: { ...toApiKey(apiKey), secret: apiKey.secret },
         }
       },
     )

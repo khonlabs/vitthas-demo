@@ -1,4 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
+import {
+  AlertConditionSchema,
+  AlertInputSchema,
+  type AlertMetric,
+  AlertMetricSchema,
+} from '@vitthas/contracts'
 import { type ChangeEvent, type FormEvent, type ReactNode, useId, useState } from 'react'
 import { RouteSelect } from '~/components/route-select'
 import { Segmented } from '~/components/segmented'
@@ -12,7 +18,6 @@ import { useDebounced } from '~/hooks/use-debounced'
 import { minutes } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import { AlertConditionSchema, AlertInputSchema, type AlertMetric, AlertMetricSchema } from '~/schemas'
 import { METRICS } from './metrics'
 import { RuleChart } from './rule-chart'
 import { useCreateAlert } from './use-alert-mutations'

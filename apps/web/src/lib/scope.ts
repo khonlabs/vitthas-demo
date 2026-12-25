@@ -1,24 +1,25 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { rootRouteId, useNavigate, useSearch } from '@tanstack/react-router'
-import type { Scope, ScopeSearch } from '~/schemas'
+import { useNavigate, useSearch } from '@tanstack/react-router'
 import { queries } from './queries'
+import type { Scope, ScopeSearch } from './search'
 
-const DEFAULT: Scope = { project: 'talad-shop', range: '6h', service: 'all' }
+const DEFAULT = { range: '6h', service: 'all' } as const
 
-export const scopeOf = ({ project, range, service }: ScopeSearch): Scope => ({
-  project: project ?? DEFAULT.project,
+/** route `_app` รับรองแล้วว่า URL ระบุโปรเจกต์เสมอ */
+export const scopeOf = ({ project = '', range, service }: ScopeSearch): Scope => ({
+  project,
   range: range ?? DEFAULT.range,
   service: service ?? DEFAULT.service,
 })
 
 /** ค่าที่ต้องใส่ใน URL ค่าเริ่มต้นละไว้ให้ลิงก์สั้น */
 export const scopeSearch = (scope: Scope): ScopeSearch => ({
-  project: scope.project === DEFAULT.project ? undefined : scope.project,
+  project: scope.project,
   range: scope.range === DEFAULT.range ? undefined : scope.range,
   service: scope.service === DEFAULT.service ? undefined : scope.service,
 })
 
-export const useScope = () => scopeOf(useSearch({ from: rootRouteId }))
+export const useScope = () => scopeOf(useSearch({ from: '/_app' }))
 
 /** เปลี่ยนตัวกรองโดยอยู่หน้าเดิม พื้นที่ที่ลากเลือกและเลขหน้าเป็นของช่วงเดิม จึงล้างไปด้วย */
 const RESET = { page: undefined, from: undefined, to: undefined, min: undefined, max: undefined }
@@ -47,8 +48,8 @@ export function useSwitchProject() {
 
 export const useProjects = () => useSuspenseQuery(queries.projects()).data
 
-/** โปรเจกต์ที่กำลังดู root loader รับรองแล้วว่ามีอยู่จริง */
+/** โปรเจกต์ที่กำลังดู route `_app` รับรองแล้วว่ามีอยู่จริง */
 export function useProject() {
   const { project } = useScope()
-  return useProjects().find((p) => p.id === project)!
+  return useProjects().find((p) => p.slug === project)!
 }

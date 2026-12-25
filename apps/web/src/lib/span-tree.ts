@@ -1,4 +1,4 @@
-import type { Span } from '~/schemas'
+import type { Span } from '@vitthas/contracts'
 
 type Place = { key: string; depth: number /** key ของแถวแม่ */; parent: string | null }
 
@@ -33,7 +33,7 @@ export function findNPlusOne(spans: Span[]): NPlusOne | null {
   return {
     key,
     spans: run,
-    statement: String(run[0].attributes['db.statement']),
+    statement: String(run[0].attributes['db.query.text']),
     caller: spans.find((s) => s.id === parent)!,
     total: sumDuration(run),
   }
@@ -106,8 +106,8 @@ function runsOf(spans: Span[]) {
   const runs: Span[][] = []
   for (const span of spans) {
     const run = runs.at(-1)
-    const statement = span.attributes['db.statement']
-    if (run && statement && run[0].attributes['db.statement'] === statement) run.push(span)
+    const statement = span.attributes['db.query.text']
+    if (run && statement && run[0].attributes['db.query.text'] === statement) run.push(span)
     else runs.push([span])
   }
   return runs

@@ -71,8 +71,8 @@ function Palette({ close }: { close: () => void }) {
   const project = useProject()
   const projects = useProjects()
   const switchProject = useSwitchProject()
-  const errors = useQuery({ ...queries.errors(project.id), throwOnError: false })
-  const deploys = useQuery({ ...queries.deploys(project.id), throwOnError: false })
+  const errors = useQuery({ ...queries.errors(project.slug), throwOnError: false })
+  const deploys = useQuery({ ...queries.deploys(project.slug), throwOnError: false })
   const setTheme = useUi((s) => s.setTheme)
   const run = (action: () => void) => () => {
     close()
@@ -145,7 +145,7 @@ function Palette({ close }: { close: () => void }) {
           {deploys.data?.map(({ deploy: d }) => (
             <CommandItem
               key={d.id}
-              value={`${d.service} ${d.version} ${d.commit} ${d.message}`}
+              value={[d.service, d.version, d.commit, d.message].filter(Boolean).join(' ')}
               onSelect={run(() => navigate({ to: '/deploys/$deployId', params: { deployId: d.id } }))}
             >
               <Rocket aria-hidden /> {d.service} {d.version}
@@ -155,9 +155,13 @@ function Palette({ close }: { close: () => void }) {
         </CommandGroup>
         <CommandGroup heading="สลับโปรเจกต์">
           {projects
-            .filter((p) => p.id !== project.id)
+            .filter((p) => p.slug !== project.slug)
             .map((p) => (
-              <CommandItem key={p.id} value={`${p.name} ${p.id}`} onSelect={run(() => switchProject(p.id))}>
+              <CommandItem
+                key={p.slug}
+                value={`${p.name} ${p.slug}`}
+                onSelect={run(() => switchProject(p.slug))}
+              >
                 <Boxes aria-hidden /> {p.name}
                 <Aside>{frameworksOf(p)}</Aside>
               </CommandItem>

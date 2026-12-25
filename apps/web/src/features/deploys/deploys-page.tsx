@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
+import type { DeployDetail } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { Rocket } from 'lucide-react'
 import { PageHeader } from '~/components/page'
@@ -7,7 +8,6 @@ import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { ago, day, minutes, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { DeployDetail } from '~/schemas'
 import { changedRoutes, Impact } from './impact'
 
 const isHarmful = (d: DeployDetail) =>

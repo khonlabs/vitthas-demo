@@ -11,10 +11,10 @@ import { Button } from '~/components/ui/button'
 import { int, ms, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { RequestsSearch } from '~/schemas'
+import type { RequestsSearch } from '~/lib/search'
 import { Filters } from './filters'
 
-const pageRoute = getRouteApi('/requests')
+const pageRoute = getRouteApi('/_app/requests')
 
 const NO_REGION = { from: undefined, to: undefined, min: undefined, max: undefined }
 

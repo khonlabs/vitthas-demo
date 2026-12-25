@@ -1,13 +1,14 @@
 import { useMatches } from '@tanstack/react-router'
+import type { Range } from '@vitthas/contracts'
+import { frameworkLabel } from '@vitthas/semantics'
 import { Search } from 'lucide-react'
 import { Segmented } from '~/components/segmented'
 import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
 import { SidebarTrigger } from '~/components/ui/sidebar'
-import { FRAMEWORKS } from '~/lib/frameworks'
 import { useProject, useScope, useSetScope } from '~/lib/scope'
-import type { Range, Scope } from '~/schemas'
+import type { Scope } from '~/lib/search'
 import { useUi } from '~/stores/ui'
 
 /** หน้าที่ใช้ตัวกรองร่วมประกาศไว้ใน staticData ของ route แถบบนจึงแสดงเฉพาะที่มีผลจริง */
@@ -25,7 +26,9 @@ const RANGES: { value: Range; label: string }[] = [
 
 export function Topbar() {
   const setCommandOpen = useUi((s) => s.setCommandOpen)
-  const controls = useMatches({ select: (matches) => matches.at(-1)?.staticData.scope })
+  const declared = useMatches({ select: (matches) => matches.at(-1)?.staticData.scope })
+  // ยังไม่มีข้อมูลก็ไม่มีอะไรให้กรอง
+  const controls = useProject().services.length > 0 ? declared : undefined
   const scope = useScope()
   const setScope = useSetScope()
   return (
@@ -80,7 +83,7 @@ function ServiceSelect({
         </SelectItem>
         {services.map((s) => (
           <SelectItem key={s.id} value={s.id} className="h-9">
-            {s.id} <span className="text-muted-foreground">{FRAMEWORKS[s.framework].label}</span>
+            {s.id} <span className="text-muted-foreground">{frameworkLabel(s.framework)}</span>
           </SelectItem>
         ))}
       </SelectContent>

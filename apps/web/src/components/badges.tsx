@@ -1,10 +1,10 @@
+import type { TraceSummary } from '@vitthas/contracts'
+import { frameworkLabel } from '@vitthas/semantics'
 import { cn } from 'cn'
 import { CircleAlert, CircleCheck, type LucideIcon, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge } from '~/components/ui/badge'
-import { FRAMEWORKS } from '~/lib/frameworks'
 import { useProject } from '~/lib/scope'
-import type { ServiceId } from '~/schemas'
 
 const TONES: Record<Tone, { className: string; Icon?: LucideIcon }> = {
   critical: { className: 'bg-critical-soft text-critical-ink', Icon: CircleAlert },
@@ -33,14 +33,17 @@ export function ToneBadge({
   )
 }
 
-type StatusCodeProps = { method: string; status: number }
+type StatusCodeProps = Pick<TraceSummary, 'status' | 'failed'>
 
 /** งานเบื้องหลังไม่มีรหัส HTTP จึงบอกแค่ผล */
-export function StatusCode({ method, status }: StatusCodeProps) {
-  const tone = status >= 500 ? 'critical' : status >= 400 ? 'warn' : 'neutral'
+export const statusLabel = ({ status, failed }: StatusCodeProps) =>
+  status === null ? (failed ? 'ล้มเหลว' : 'สำเร็จ') : String(status)
+
+export function StatusCode({ status, failed }: StatusCodeProps) {
+  const tone = failed ? 'critical' : (status ?? 0) >= 400 ? 'warn' : 'neutral'
   return (
     <ToneBadge tone={tone} className="font-mono">
-      {method === 'JOB' ? (status >= 500 ? 'ล้มเหลว' : 'สำเร็จ') : status}
+      {statusLabel({ status, failed })}
     </ToneBadge>
   )
 }
@@ -53,11 +56,11 @@ export function RouteName({ method, path, className }: { method: string; path: s
   )
 }
 
-export function ServiceTag({ service }: { service: ServiceId }) {
-  const { framework } = useProject().services.find((s) => s.id === service)!
+export function ServiceTag({ service }: { service: string }) {
+  const framework = useProject().services.find((s) => s.id === service)?.framework ?? ''
   return (
     <span className="whitespace-nowrap">
-      {service} <span className="text-[13px] text-muted-foreground">{FRAMEWORKS[framework].label}</span>
+      {service} <span className="text-[13px] text-muted-foreground">{frameworkLabel(framework)}</span>
     </span>
   )
 }

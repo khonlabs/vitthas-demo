@@ -3,21 +3,26 @@ import { Link } from '@tanstack/react-router'
 import { CircleCheck } from 'lucide-react'
 import { ToneBadge } from '~/components/badges'
 import { Section, TextLink } from '~/components/page'
-import { EmptyState } from '~/components/states'
+import { EmptyState, SectionError } from '~/components/states'
+import { Skeleton } from '~/components/ui/skeleton'
 import { ago, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import type { Scope } from '~/schemas'
+import type { Scope } from '~/lib/search'
 
 export function OpenErrors({ scope }: { scope: Scope }) {
-  const { data } = useQuery(queries.errors(scope.project, scope.service))
-  const open = data?.filter((e) => e.status === 'open') ?? []
+  const errors = useQuery({ ...queries.errors(scope.project, scope.service), throwOnError: false })
+  const open = errors.data?.filter((e) => e.status === 'open')
   return (
     <Section
       title="ข้อผิดพลาดที่ยังไม่แก้"
       note="นับย้อนหลัง 24 ชั่วโมง"
       actions={<TextLink to="/errors">ดูทั้งหมด</TextLink>}
     >
-      {open.length === 0 ? (
+      {errors.isError ? (
+        <SectionError query={errors} />
+      ) : !open ? (
+        <Skeleton className="h-40 rounded-xl" />
+      ) : open.length === 0 ? (
         <EmptyState icon={CircleCheck} title="ไม่มีข้อผิดพลาดค้างอยู่" />
       ) : (
         <ul className="divide-y border-y">

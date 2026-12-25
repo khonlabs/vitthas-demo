@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { AlertInput, AlertRule } from '@vitthas/contracts'
 import { toast } from 'sonner'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { AlertInput, AlertRule } from '~/schemas'
 
 export function useCreateAlert(onCreated: () => void) {
   const { project } = useScope()

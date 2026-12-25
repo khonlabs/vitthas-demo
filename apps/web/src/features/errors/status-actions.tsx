@@ -1,12 +1,12 @@
+import type { ErrorGroup, IssueStatus } from '@vitthas/contracts'
 import { Check, EyeOff, RotateCcw } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { focusHeading } from '~/lib/focus'
-import type { ErrorGroup, ErrorStatus } from '~/schemas'
 import { useErrorStatus } from './use-error-status'
 
 export function StatusActions({ group }: { group: ErrorGroup }) {
   const setStatus = useErrorStatus()
-  const change = (status: ErrorStatus) => {
+  const change = (status: IssueStatus) => {
     // ปุ่มชุดนี้จะถูกแทนที่ทันที
     focusHeading()
     setStatus(group, status)

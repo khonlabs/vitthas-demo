@@ -1,7 +1,7 @@
+import type { Span } from '@vitthas/contracts'
 import { type PointerEvent, useRef, useState } from 'react'
 import { LAYERS } from '~/lib/layers'
 import type { Domain } from '~/lib/scale'
-import type { Span } from '~/schemas'
 import { clampWindow, isZoomed } from './time-window'
 
 const HEIGHT = 44

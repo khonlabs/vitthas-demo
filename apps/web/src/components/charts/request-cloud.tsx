@@ -1,4 +1,5 @@
 import { useNavigate } from '@tanstack/react-router'
+import type { Bucket, Deploy, Points } from '@vitthas/contracts'
 import { type PointerEvent, useCallback, useMemo, useRef, useState } from 'react'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
 import { useWidth } from '~/hooks/use-width'
@@ -14,7 +15,6 @@ import {
   timeTicks,
 } from '~/lib/scale'
 import { useProject } from '~/lib/scope'
-import type { Bucket, Deploy, Points } from '~/schemas'
 import { DeployMarkers } from './deploy-markers'
 import { RequestCloudCanvas } from './request-cloud-canvas'
 import { Tip } from './tip'
@@ -313,9 +313,10 @@ function PointTip({
   width: number
 }) {
   const { routes } = useProject()
-  const route = routes.find((r) => r.id === points.routes[points.route[index]])!
+  // route ที่เพิ่งถูกเรียกครั้งแรกอาจยังไม่อยู่ในรายชื่อที่โหลดไว้
+  const route = routes.find((r) => r.id === points.routes[points.route[index]])
   const [px, py] = [x(points.ts[index]), y(points.duration[index])]
-  const failed = points.status[index] >= 500
+  const failed = points.failed[index]
   return (
     <>
       <span
@@ -323,15 +324,10 @@ function PointTip({
         style={{ left: px, top: py }}
       />
       <Tip x={px} y={py} width={width}>
-        <p className="font-mono font-medium">
-          {route.method} {route.path}
-        </p>
+        <p className="font-mono font-medium">{route ? `${route.method} ${route.path}` : 'route ใหม่'}</p>
         <p>
           <span className="font-medium">{ms(points.duration[index])}</span>{' '}
-          <span className={failed ? 'text-critical-ink' : 'text-muted-foreground'}>
-            {points.status[index]}
-            {failed && ' ล้มเหลว'}
-          </span>{' '}
+          {failed && <span className="text-critical-ink">ล้มเหลว </span>}
           <span className="text-muted-foreground">{timeSec(points.ts[index])} น.</span>
         </p>
       </Tip>

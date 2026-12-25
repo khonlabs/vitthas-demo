@@ -1,10 +1,10 @@
+import type { Span } from '@vitthas/contracts'
+import { frameworkLabel } from '@vitthas/semantics'
 import type { ReactNode } from 'react'
 import { LayerDot } from '~/components/layers'
 import { StackTrace } from '~/components/stack-trace'
 import { ms, percent } from '~/lib/format'
-import { FRAMEWORKS } from '~/lib/frameworks'
 import { type Row, sumDuration } from '~/lib/span-tree'
-import type { Span } from '~/schemas'
 
 type StepDetailProps = { row: Row; total: number; plain: boolean }
 
@@ -34,17 +34,16 @@ function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; p
           <Figure label="เฉลี่ยครั้งละ" value={ms(sum / spans.length)} />
         </dl>
       </div>
-      <Statement sql={first.attributes['db.statement']} />
+      <Statement sql={first.attributes['db.query.text']} />
     </div>
   )
 }
 
 function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: boolean }) {
-  const sql = span.attributes['db.statement']
+  const sql = span.attributes['db.query.text']
   const attributes = Object.entries(span.attributes).filter(
-    ([key]) => key !== 'db.statement' && !(plain && key.startsWith('fw.')),
+    ([key]) => key !== 'db.query.text' && !(plain && key.startsWith('fw.')),
   )
-  const fromFramework = span.layer !== 'db' && span.layer !== 'external'
   return (
     <div className="divide-y">
       <div className="p-4">
@@ -53,7 +52,8 @@ function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: 
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <LayerDot layer={span.layer} />
             {span.layer}
-            {fromFramework && ` คือ ${span.native} ของ ${FRAMEWORKS[span.framework].label}`}
+            {/* มีเฉพาะขั้นตอนที่ adapter บอกชื่อเรียกในเฟรมเวิร์กนั้นมา */}
+            {span.native && ` คือ ${span.native} ของ ${frameworkLabel(span.framework)}`}
           </p>
         )}
         <Timing span={span} total={total} />

@@ -1,6 +1,6 @@
+import type { DeployDetail } from '@vitthas/contracts'
 import { RouteName, ToneBadge } from '~/components/badges'
 import { byImpact, ChangeBadge } from '~/components/route-change'
-import type { DeployDetail } from '~/schemas'
 
 /** route ที่เปลี่ยนไปจริง เรียงจากที่ต้องดูก่อน */
 export const changedRoutes = ({ routes }: DeployDetail) =>

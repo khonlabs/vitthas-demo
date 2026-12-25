@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
+import type { ErrorGroup } from '@vitthas/contracts'
 import { Rocket } from 'lucide-react'
 import { RouteName, ServiceTag, ToneBadge } from '~/components/badges'
 import { CountChart } from '~/components/charts/count-chart'
@@ -9,14 +10,13 @@ import { TraceList } from '~/components/trace-list'
 import { ago, dateTime, int, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { ErrorGroup } from '~/schemas'
 import { Grouping } from './grouping'
 import { StatusActions } from './status-actions'
 import { STATUS_LABEL } from './use-error-status'
 
 export function ErrorPage() {
   const { project } = useScope()
-  const { fingerprint } = useParams({ from: '/errors/$fingerprint' })
+  const { fingerprint } = useParams({ from: '/_app/errors/$fingerprint' })
   const { data } = useSuspenseQuery(queries.error(project, fingerprint))
   const { group, stack, rawMessages, fingerprintInput, buckets, bucketMs, traces } = data
   return (

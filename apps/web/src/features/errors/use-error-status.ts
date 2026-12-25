@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import type { ErrorGroup, IssueStatus } from '@vitthas/contracts'
 import { toast } from 'sonner'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
-import type { ErrorGroup, ErrorStatus } from '~/schemas'
 
-export const STATUS_LABEL: Record<ErrorStatus, string> = {
+export const STATUS_LABEL: Record<IssueStatus, string> = {
   open: 'ยังไม่แก้',
   resolved: 'แก้แล้ว',
   ignored: 'เลิกติดตาม',
@@ -14,7 +14,7 @@ export const STATUS_LABEL: Record<ErrorStatus, string> = {
 /** นานพอให้อ่านแล้วกดเลิกทำทัน */
 const UNDO_MS = 10_000
 
-type Change = { group: ErrorGroup; status: ErrorStatus }
+type Change = { group: ErrorGroup; status: IssueStatus }
 
 /** เปลี่ยนสถานะโดยแสดงผลทันที แล้วให้ย้อนกลับได้จาก toast */
 export function useErrorStatus() {
@@ -52,7 +52,7 @@ export function useErrorStatus() {
       ]),
   })
 
-  function setStatus(group: ErrorGroup, status: ErrorStatus): void {
+  function setStatus(group: ErrorGroup, status: IssueStatus): void {
     mutate({ group, status })
   }
   return setStatus

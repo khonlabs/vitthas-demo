@@ -1,6 +1,7 @@
-import { inferLayer, type RawException, type Span, type SpanKind } from '@vitthas/core'
+import { inferFramework, inferLayer, type RawException, type Span, type SpanKind } from '@vitthas/core'
 import { FW } from '@vitthas/semantics'
 import type { Attributes, OtlpEvent, OtlpResourceSpans, OtlpSpan } from './message'
+import { stableName } from './semconv'
 
 /** ค่าตาม enum SpanKind และ StatusCode ของ OTLP */
 const KINDS: SpanKind[] = ['internal', 'internal', 'server', 'client', 'producer', 'consumer']
@@ -21,11 +22,11 @@ const MAX_AHEAD = HOUR
 
 const nanoToMs = (nano: bigint) => Number(nano / 1000n) / 1000
 
-const trimAttributes = (attributes: Attributes): Attributes =>
+const cleanAttributes = (attributes: Attributes): Attributes =>
   Object.fromEntries(
     Object.entries(attributes)
       .slice(0, MAX_ATTRIBUTES)
-      .map(([key, value]) => [key, value.slice(0, MAX_VALUE)]),
+      .map(([key, value]) => [stableName(key), value.slice(0, MAX_VALUE)]),
   )
 
 const exceptionsOf = (events: OtlpEvent[]): RawException[] =>
@@ -47,7 +48,7 @@ function normalizeSpan(resource: Attributes, span: OtlpSpan, now: number): Span 
     startMs < now + MAX_AHEAD
   if (!valid) return null
   const kind = KINDS[span.kind] ?? 'internal'
-  const attributes = trimAttributes(span.attributes)
+  const attributes = cleanAttributes(span.attributes)
   return {
     traceId: span.traceId,
     spanId: span.spanId,
@@ -59,7 +60,7 @@ function normalizeSpan(resource: Attributes, span: OtlpSpan, now: number): Span 
     service: resource['service.name'] || 'unknown_service',
     serviceVersion: resource['service.version'] ?? '',
     environment: resource['deployment.environment.name'] || resource['deployment.environment'] || 'default',
-    framework: attributes[FW.name] || resource[FW.name] || '',
+    framework: inferFramework(attributes) || resource[FW.name] || '',
     layer: inferLayer(kind, attributes),
     native: attributes[FW.native] ?? '',
     failed: span.statusCode === STATUS_ERROR,

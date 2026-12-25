@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import type { RouteCompare } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { ArrowRight } from 'lucide-react'
 import { m } from 'motion/react'
@@ -6,7 +7,6 @@ import { RouteName } from '~/components/badges'
 import { ChangeBadge } from '~/components/route-change'
 import { int, ms, percent } from '~/lib/format'
 import { LATENCY_TICKS, log } from '~/lib/scale'
-import type { RouteCompare } from '~/schemas'
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_9rem]'
 

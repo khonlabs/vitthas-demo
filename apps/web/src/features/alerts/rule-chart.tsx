@@ -1,7 +1,7 @@
+import type { AlertCondition, AlertPreview } from '@vitthas/contracts'
 import { CountChart } from '~/components/charts/count-chart'
 import { ThresholdChart } from '~/components/charts/threshold-chart'
-import { MIN } from '~/lib/clock'
-import type { AlertCondition, AlertPreview } from '~/schemas'
+import { MIN } from '~/lib/duration'
 import { METRICS } from './metrics'
 
 type RuleChartProps = { rule: AlertCondition; series: AlertPreview['series']; height?: number }

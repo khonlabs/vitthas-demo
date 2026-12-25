@@ -1,8 +1,8 @@
+import type { Stats } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { AnimatedNumber } from '~/components/animated-number'
 import { int, ms, percent } from '~/lib/format'
-import type { Stats } from '~/schemas'
 
 const ITEMS: { key: keyof Stats; label: string; format: (n: number) => string; upIsBad: boolean }[] = [
   { key: 'p95', label: 'p95 คำขอ 95% เสร็จภายใน', format: ms, upIsBad: true },

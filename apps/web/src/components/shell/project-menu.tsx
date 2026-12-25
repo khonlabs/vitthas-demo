@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { ChevronsUpDown, LayoutGrid } from 'lucide-react'
+import { ChevronsUpDown, LayoutGrid, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { ProjectMark } from '~/components/project-mark'
 import {
@@ -49,16 +49,16 @@ export function ProjectMenu() {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
             <DropdownMenuRadioGroup
-              value={project.id}
-              onValueChange={(id: string) => {
+              value={project.slug}
+              onValueChange={(slug: string) => {
                 setOpenMobile(false)
-                switchProject(id)
+                switchProject(slug)
               }}
             >
               {projects.map((p) => {
-                const open = summaries.data?.find((s) => s.id === p.id)?.openErrors
+                const open = summaries.data?.find((s) => s.slug === p.slug)?.openErrors
                 return (
-                  <DropdownMenuRadioItem key={p.id} value={p.id} closeOnClick className="gap-3 py-2">
+                  <DropdownMenuRadioItem key={p.slug} value={p.slug} closeOnClick className="gap-3 py-2">
                     <ProjectMark name={p.name} className="bg-accent text-primary" />
                     <span className="grid min-w-0 flex-1 leading-snug">
                       <span className="font-medium">{p.name}</span>
@@ -77,6 +77,12 @@ export function ProjectMenu() {
               render={<Link to="/projects" onClick={() => setOpenMobile(false)} />}
             >
               <LayoutGrid aria-hidden /> ดูทุกโปรเจกต์
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className="h-9"
+              render={<Link to="/projects/new" onClick={() => setOpenMobile(false)} />}
+            >
+              <Plus aria-hidden /> สร้างโปรเจกต์
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

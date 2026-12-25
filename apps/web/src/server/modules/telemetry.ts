@@ -39,7 +39,7 @@ export const telemetry = (context: Context) => {
             services: query.service ? [query.service] : undefined,
           }),
         ])
-        return { buckets, bucketMs: window.bucketMs, deploys }
+        return { buckets, bucketMs: window.bucketMs, deploys: deploys.toReversed() }
       },
     )
     .get(
