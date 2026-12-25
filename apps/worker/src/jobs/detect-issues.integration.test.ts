@@ -30,6 +30,7 @@ type Call = {
   orders?: string
   gatewayMs?: number
   failed?: boolean
+  path?: string
 }
 
 /** A project where gateway calls orders on every request */
@@ -53,15 +54,17 @@ async function createShop() {
 
   const spansOf = (
     minutesAgo: number,
-    { ms, gateway = '1', orders = '1', gatewayMs = 5, failed = false }: Call,
+    { ms, gateway = '1', orders = '1', gatewayMs = 5, failed = false, path = '/orders' }: Call,
   ): [Span, Span] => {
     const startMs = NOW - minutesAgo * MINUTE
+    const attributes = { 'http.route': path }
     const root = requestSpan({
       startMs,
       failed,
       durationMs: gatewayMs + ms,
       service: 'gateway',
       serviceVersion: gateway,
+      attributes,
     })
     const inner = requestSpan({
       traceId: root.traceId,
@@ -71,6 +74,7 @@ async function createShop() {
       durationMs: ms,
       service: 'orders',
       serviceVersion: orders,
+      attributes,
       exceptions: failed ? [exceptionIn('save')] : [],
     })
     return [root, inner]
@@ -147,6 +151,19 @@ test('when several services deploy together, the one where the errors happen is 
       { id: 'E3', type: 'exception', exceptionType: 'TypeError', count: 20, stack: [{ fn: 'save' }] },
     ],
   })
+})
+
+test('a health check that got slower is not an issue, and one that started to fail is', async () => {
+  const shop = await createShop()
+  await shop.deploy('orders', '2', DEPLOYED)
+  await shop.traffic(60, 150, DEPLOYED, { ms: 50, path: '/health' })
+  await shop.traffic(60, DEPLOYED - 5, 40, { ms: 200, orders: '2', path: '/health' })
+  expect(await shop.detect()).toEqual([])
+
+  await shop.traffic(60, 38, 5, { ms: 50, orders: '2', path: '/health', failed: true })
+  expect(await shop.detect()).toMatchObject([
+    { kind: 'error_rate_regression', suspectDeployment: { service: 'orders', version: '2' } },
+  ])
 })
 
 test('too few requests to conclude anything do not become an issue', async () => {

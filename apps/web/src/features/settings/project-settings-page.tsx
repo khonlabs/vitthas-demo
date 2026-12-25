@@ -8,6 +8,7 @@ import { useDeleteProject } from '~/features/projects/use-delete-project'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useOrganization, useProject } from '~/lib/scope'
+import { HealthChecks } from './health-checks'
 
 export function ProjectSettingsPage() {
   const project = useProject()
@@ -15,9 +16,10 @@ export function ProjectSettingsPage() {
   return (
     // A half-typed name belongs to the previous project
     <div key={project.id}>
-      <PageHeader title="This project" note="Its name, and how to delete it." />
+      <PageHeader title="This project" note="Its name, which requests count, and how to delete it." />
       <div className="space-y-14">
         <RenameProject project={project} />
+        <HealthChecks project={project.slug} />
         {(role === 'owner' || project.sample) && <DeleteProject project={project} />}
       </div>
     </div>

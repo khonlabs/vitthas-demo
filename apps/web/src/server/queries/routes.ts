@@ -1,4 +1,4 @@
-import { type ClickHouse, instant, rawAs } from '@vitthas/clickhouse'
+import { type ClickHouse, type CountedProject, healthChecksOf, instant, rawAs } from '@vitthas/clickhouse'
 import type { Range, RouteDetail, RouteStats, ScopeQuery } from '@vitthas/contracts'
 import { averageLayers, selectRequests, STATS, summariesOf, toStats } from './requests'
 import { slotOf, type TimeBuckets, windowOf } from './window'
@@ -14,7 +14,7 @@ async function statsIn(
   projectId: string,
   { service, route }: Selection,
   window: TimeBuckets,
-): Promise<RouteStats[]> {
+): Promise<Omit<RouteStats, 'healthCheck'>[]> {
   let rows = query
     .table('requests')
     .where('project_id', 'eq', projectId)
@@ -51,15 +51,26 @@ async function statsIn(
   }))
 }
 
-export const listRoutes = (clickhouse: ClickHouse, projectId: string, { range, service }: ScopeQuery) =>
-  statsIn(clickhouse, projectId, { service }, windowOf(range))
+export async function listRoutes(
+  clickhouse: ClickHouse,
+  project: CountedProject,
+  { range, service }: ScopeQuery,
+): Promise<RouteStats[]> {
+  const window = windowOf(range)
+  const [routes, healthChecks] = await Promise.all([
+    statsIn(clickhouse, project.id, { service }, window),
+    healthChecksOf(clickhouse, project, { from: window.from, service }),
+  ])
+  const isHealthCheck = new Set(healthChecks.map(({ id }) => id))
+  return routes.map((route) => ({ ...route, healthCheck: isHealthCheck.has(route.id) }))
+}
 
 /** A route that has been seen before but had no calls in the selected range. */
 async function quietRoute(
   { query }: ClickHouse,
   projectId: string,
   route: string,
-): Promise<RouteStats | null> {
+): Promise<Omit<RouteStats, 'healthCheck'> | null> {
   const [known] = await query
     .table('request_stats_1m')
     .select(['service', 'framework', 'method', 'route'])
@@ -75,21 +86,22 @@ async function quietRoute(
 
 export async function routeDetailOf(
   clickhouse: ClickHouse,
-  projectId: string,
+  project: CountedProject,
   routeId: string,
   range: Range,
 ): Promise<RouteDetail | null> {
   const window = windowOf(range)
-  const [[active], all, failures] = await Promise.all([
-    statsIn(clickhouse, projectId, { route: routeId }, window),
-    selectRequests(clickhouse, projectId, { route: routeId }, window),
-    selectRequests(clickhouse, projectId, { route: routeId, status: 'error' }, window),
+  const [[active], [healthCheck], all, failures] = await Promise.all([
+    statsIn(clickhouse, project.id, { route: routeId }, window),
+    healthChecksOf(clickhouse, project, { route: routeId }),
+    selectRequests(clickhouse, project, { route: routeId }, window),
+    selectRequests(clickhouse, project, { route: routeId, status: 'error' }, window),
   ])
-  const route = active ?? (await quietRoute(clickhouse, projectId, routeId))
+  const route = active ?? (await quietRoute(clickhouse, project.id, routeId))
   if (!route) return null
   const [slowest, failed] = await Promise.all([
     summariesOf(all, { sort: 'duration', order: 'desc', limit: EXAMPLES }),
     summariesOf(failures, { sort: 'time', order: 'desc', limit: EXAMPLES }),
   ])
-  return { route, slowest, failed }
+  return { route: { ...route, healthCheck: !!healthCheck }, slowest, failed }
 }

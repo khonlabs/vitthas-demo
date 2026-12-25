@@ -1,6 +1,7 @@
 import {
   type ClickHouse,
   count,
+  type CountedProject,
   type DeployTarget,
   entriesThrough,
   instant,
@@ -19,7 +20,7 @@ const CAUSES = 3
 /** The same query with different values is one step, and user values are not kept in the evidence */
 export const STATEMENT = "normalizeQuery(attributes['db.query.text'])"
 
-type Subject = { clickhouse: ClickHouse; projectId: string; deploy: DeployTarget; impact: RouteImpact }
+type Subject = { clickhouse: ClickHouse; project: CountedProject; deploy: DeployTarget; impact: RouteImpact }
 
 /** One step in one trace, summed over every time it was called */
 type Step = {
@@ -34,8 +35,8 @@ type Step = {
   longest_ms: number
 }
 
-async function stepsOf({ clickhouse, projectId, deploy, impact }: Subject, side: Side) {
-  const traces = await entriesThrough(clickhouse, projectId, deploy, side)
+async function stepsOf({ clickhouse, project, deploy, impact }: Subject, side: Side) {
+  const traces = await entriesThrough(clickhouse, project.id, deploy, side)
     .where('route_id', 'eq', impact.routeId)
     .where('sampled', 'eq', true)
     .where('failed', 'eq', false)
@@ -58,7 +59,7 @@ async function stepsOf({ clickhouse, projectId, deploy, impact }: Subject, side:
       rawAs<string, 'span_id'>('argMax(spans.span_id, duration_ms)', 'span_id'),
       rawAs<number, 'longest_ms'>('max(duration_ms)', 'longest_ms'),
     ])
-    .where('project_id', 'eq', projectId)
+    .where('project_id', 'eq', project.id)
     .where('trace_id', 'in', ids)
     .groupBy(['trace_id', 'service', 'layer', 'is_query', 'step'])
     .execute()
@@ -92,8 +93,8 @@ export async function slowerStep(subject: Subject) {
     : { type: 'span' as const, traceId, spanId, label: step, durationMs: longest_ms }
 }
 
-function failuresOf({ clickhouse, projectId, deploy, impact }: Subject, side: Side) {
-  const failed = entriesThrough(clickhouse, projectId, deploy, side)
+function failuresOf({ clickhouse, project, deploy, impact }: Subject, side: Side) {
+  const failed = entriesThrough(clickhouse, project.id, deploy, side)
     .where('route_id', 'eq', impact.routeId)
     .where('failed', 'eq', true)
     .select(['trace_id', 'sampled'])
@@ -101,7 +102,7 @@ function failuresOf({ clickhouse, projectId, deploy, impact }: Subject, side: Si
     .table('exceptions')
     .withCTE('failures', failed)
     .innerJoin('failures', 'trace_id', 'failures.trace_id')
-    .where('project_id', 'eq', projectId)
+    .where('project_id', 'eq', project.id)
     .where('time', 'gte', instant(side.from))
     .select([
       'fingerprint',

@@ -12,7 +12,7 @@ export async function summariesOfProjects(
 ): Promise<ProjectSummary[]> {
   const window = windowOf(range)
   const projects = await postgres.query.project.findMany({
-    columns: { id: true, slug: true },
+    columns: { id: true, slug: true, healthCheckPaths: true },
     where: { organizationId },
   })
   const openErrorsOf = await openErrorCounts(
@@ -20,18 +20,18 @@ export async function summariesOfProjects(
     projects.map(({ id }) => id),
   )
   return Promise.all(
-    projects.map(async ({ id, slug }) => {
-      const rows = await selectRequests(clickhouse, id, {}, window)
+    projects.map(async (project) => {
+      const rows = await selectRequests(clickhouse, project, {}, window)
       const [stats, buckets, insights] = await Promise.all([
         statsOf(rows),
         bucketsOf(rows, window),
-        insightsOf({ clickhouse, postgres }, id, window),
+        insightsOf({ clickhouse, postgres }, project, window),
       ])
       return {
-        slug,
+        slug: project.slug,
         stats,
         trend: buckets.map((bucket) => bucket.p95),
-        openErrors: openErrorsOf(id),
+        openErrors: openErrorsOf(project.id),
         insights,
       }
     }),

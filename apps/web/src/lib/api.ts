@@ -10,6 +10,7 @@ import type {
   ChangePasswordInput,
   CreateApiKeyInput,
   CreateProjectInput,
+  HealthCheckSettings,
   InviteInput,
   IssueStatus,
   OrganizationInput,
@@ -191,6 +192,12 @@ export const api = {
     read(client().projects({ project }).alerts({ alert }).patch({ enabled })),
   deleteAlert: (project: string, alert: string) =>
     read(client().projects({ project }).alerts({ alert }).delete()),
+
+  healthCheckSettings: (project: string) => read(client().projects({ project })['health-checks'].get()),
+  saveHealthCheckSettings: (project: string, settings: HealthCheckSettings) =>
+    read(client().projects({ project })['health-checks'].put(settings)),
+  previewHealthChecks: (project: string, settings: HealthCheckSettings) =>
+    read(client().projects({ project })['health-checks'].preview.post(settings)),
 
   samplingPolicy: (project: string) => read(client().projects({ project }).sampling.get()),
   saveSamplingPolicy: (project: string, policy: SamplingPolicy) =>
