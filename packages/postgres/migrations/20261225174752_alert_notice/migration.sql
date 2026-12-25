@@ -1,0 +1,1 @@
+ALTER TABLE "notification_delivery" ADD COLUMN "notice" jsonb NOT NULL;

@@ -2,31 +2,7 @@ import type { Range } from '@vitthas/contracts'
 import { ms } from '@vitthas/core/format'
 import { MIN } from './duration'
 
-export { ms, percent } from '@vitthas/core/format'
-
-/* จัดรูปแบบเองด้วยเวลาไทย (UTC+7) เพื่อให้ server กับ browser ได้ข้อความเดียวกัน */
-
-const MONTHS = [
-  'ม.ค.',
-  'ก.พ.',
-  'มี.ค.',
-  'เม.ย.',
-  'พ.ค.',
-  'มิ.ย.',
-  'ก.ค.',
-  'ส.ค.',
-  'ก.ย.',
-  'ต.ค.',
-  'พ.ย.',
-  'ธ.ค.',
-]
-const p2 = (n: number) => String(n).padStart(2, '0')
-const bkk = (ts: number) => new Date(ts + 7 * 3_600_000)
-
-export const time = (ts: number) => `${p2(bkk(ts).getUTCHours())}:${p2(bkk(ts).getUTCMinutes())}`
-export const timeSec = (ts: number) => `${time(ts)}:${p2(bkk(ts).getUTCSeconds())}`
-export const day = (ts: number) => `${bkk(ts).getUTCDate()} ${MONTHS[bkk(ts).getUTCMonth()]}`
-export const dateTime = (ts: number) => `${day(ts)} ${time(ts)}`
+export { dateTime, day, minutes, ms, percent, time, timeSec } from '@vitthas/core/format'
 
 export function ago(ts: number, now = Date.now()) {
   const m = Math.floor((now - ts) / MIN)
@@ -47,5 +23,4 @@ export const RANGE_LABELS: Record<Range, string> = {
   '6h': '6 ชั่วโมงล่าสุด',
   '24h': '24 ชั่วโมงล่าสุด',
 }
-export const minutes = (m: number) => (m % 60 === 0 ? `${m / 60} ชั่วโมง` : `${Math.round(m)} นาที`)
 export const signedMs = (n: number) => `${n > 0 ? '+' : '−'}${ms(Math.abs(n))}`

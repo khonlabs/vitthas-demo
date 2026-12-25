@@ -15,6 +15,7 @@ x-app: &app
     DATABASE_URL: postgres://vitthas:vitthas@postgres:5432/vitthas
     CLICKHOUSE_URL: http://clickhouse:8123
     VITTHAS_SECRET: ${VITTHAS_SECRET:-}
+    PUBLIC_URL: ${PUBLIC_URL:-}
     RETENTION_DAYS: ${RETENTION_DAYS:-}
     METRIC_RETENTION_DAYS: ${METRIC_RETENTION_DAYS:-}
   depends_on: &after-migrate
@@ -28,7 +29,6 @@ services:
     ports: ["${WEB_PORT:-3000}:3000"]
     environment:
       <<: *env
-      PUBLIC_URL: ${PUBLIC_URL:-}
       PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:-}
       INGEST_PORT: ${INGEST_PORT:-}
     healthcheck: &healthcheck
@@ -53,6 +53,8 @@ services:
   worker:
     <<: *app
     command: ["bun", "apps/worker/dist/main.js"]
+    # ข้อความแจ้งเตือนที่กำลังส่งต้องรู้ผลก่อนปิด ไม่อย่างนั้นอาจถูกส่งซ้ำ
+    stop_grace_period: 30s
 
   # เตรียมฐานข้อมูลและ secret แล้วจบ บริการข้างบนรอขั้นนี้
   migrate:
