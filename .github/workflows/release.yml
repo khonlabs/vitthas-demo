@@ -8,8 +8,9 @@ on:
 permissions:
   contents: read
 
+# The image has the name of the repository, and so does the line in docker-compose.yml
 env:
-  IMAGE: ghcr.io/khonlabs/vitthas-demo
+  IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
   check:

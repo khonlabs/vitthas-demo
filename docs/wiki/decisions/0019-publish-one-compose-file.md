@@ -10,6 +10,7 @@ Installing used to mean cloning the repository and building the image. The targe
 
 - Every release has one file, `docker-compose.yml`, with the version of the image written in it. Installing is downloading that file and running `docker compose up -d`. Updating is doing the same thing again.
 - The image is `ghcr.io/khonlabs/vitthas-demo`, one image for all processes as in [ADR 0002](0002-one-image-three-processes.md), for `linux/amd64` and `linux/arm64`. It is published on GitHub Container Registry only, where the workflow signs in with its own token and there is no second account to manage.
+- The image has the same name as the repository. This one is a demo, and the product will get a repository of its own. Moving means replacing `khonlabs/vitthas-demo` in the files that `git grep` lists. The workflow needs no change.
 - Pushing a tag such as `v0.1.0` is the only way to publish. `.github/workflows/release.yml` repeats every CI check, pushes the image, installs from the finished file without signing in, and only then creates the release.
 - The ClickHouse settings are inline in `docker-compose.yml`. A second file would have to be downloaded and kept in step.
 - `docker-compose.override.yml` exists only in the repository. Compose merges it by itself, so a clone builds its own source code with the same command.
