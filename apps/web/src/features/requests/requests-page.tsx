@@ -91,7 +91,7 @@ export function RequestsPage() {
             </Button>
           }
         >
-          Try a longer time range or clear the filters.
+          Try a longer time range or clear the filters. Health checks only show when you pick their route.
         </EmptyState>
       ) : (
         <Stale active={isPlaceholderData}>

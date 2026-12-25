@@ -6,7 +6,7 @@ Vitthas tells small teams without DevOps why their backend broke. It knows the s
 
 - **Works right away.** One command installs it. An app with only standard OpenTelemetry can connect, and an adapter adds more detail.
 - **Answers before data.** Every page starts with a measured conclusion, then gives the charts and lists to check it.
-- **Numbers you can trust.** They always count every request, no matter how many traces sampling keeps.
+- **Numbers you can trust.** They always count every request, no matter how many traces sampling keeps. Health checks are the only ones left out, and pages say how many.
 - **Say so when we don't know.** Too little data, or something not computed yet, must never look like all is well.
 
 ## Where the Deep Tech is
@@ -30,6 +30,7 @@ The status of each part is in the [plan](plan.md).
 | Service | One app, by its `service.name`. Vitthas finds it in traces, with no registration |
 | Service map | The services of a project and which calls which, read from traces that were kept. Includes the data stores each one uses |
 | Request | One entry span: an HTTP request or a job that one service received. Pages only count the ones that start a trace |
+| Health check | A request from a machine that only asks whether a service is up. Kept, but not counted with the other requests. Each project lists its paths. See [ADR 0021](decisions/0021-hide-health-checks-when-reading.md) |
 | Layer | A shared step that every framework maps to, such as `guard`, `handler` or `db` |
 | Native name | What a framework itself calls that step, such as `beforeHandle` |
 | Self time | The time of a span that is not inside its child spans. All layers add up to the time of the request |

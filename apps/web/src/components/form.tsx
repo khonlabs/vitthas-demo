@@ -6,6 +6,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from '~/components/ui
 import { Input } from '~/components/ui/input'
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from '~/components/ui/input-group'
 import { Slider } from '~/components/ui/slider'
+import { Textarea } from '~/components/ui/textarea'
 
 const { fieldContext, formContext, useFieldContext, useFormContext } = createFormHookContexts()
 
@@ -74,6 +75,26 @@ function NumberField({ label, hint, unit, ...props }: FrameProps & InputProps & 
             </InputGroupAddon>
           )}
         </InputGroup>
+      )}
+    </FieldFrame>
+  )
+}
+
+type LinesProps = Omit<ComponentProps<'textarea'>, 'value' | 'onChange'>
+
+/** A list with one item per line. Empty lines stay while typing, so the schema has to drop them. */
+function LinesField({ label, hint, className, ...props }: FrameProps & LinesProps) {
+  const field = useFieldContext<string[]>()
+  return (
+    <FieldFrame label={label} hint={hint}>
+      {(control) => (
+        <Textarea
+          {...props}
+          {...control}
+          value={field.state.value.join('\n')}
+          onChange={(event) => field.handleChange(event.target.value.split('\n'))}
+          className={cn('font-mono', className)}
+        />
       )}
     </FieldFrame>
   )
@@ -156,7 +177,7 @@ function SubmitButton({ disabled, className, children }: SubmitButtonProps) {
 export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,
-  fieldComponents: { TextField, NumberField, SliderField },
+  fieldComponents: { TextField, NumberField, LinesField, SliderField },
   formComponents: { FormBody, SubmitButton },
 })
 export const validateOnSubmit = revalidateLogic()

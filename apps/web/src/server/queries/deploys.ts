@@ -1,4 +1,4 @@
-import { type ClickHouse, compareDeploy, type RouteImpact } from '@vitthas/clickhouse'
+import { type ClickHouse, compareDeploy, type CountedProject, type RouteImpact } from '@vitthas/clickhouse'
 import type { Deploy, DeployDetail, RouteCompare } from '@vitthas/contracts'
 import { COMPARE_MS } from '@vitthas/core'
 import { type Database, listDeployments } from '@vitthas/postgres'
@@ -20,11 +20,11 @@ const toRouteCompare = (impact: RouteImpact): RouteCompare => {
 /** What a deploy did to every route through its service. Computed live, with the same logic the worker uses to raise issues. */
 export async function routesAfter(
   { clickhouse, postgres }: Stores,
-  projectId: string,
+  project: CountedProject,
   deploy: Deploy,
 ): Promise<RouteCompare[]> {
-  const nearby = await listDeployments(postgres, projectId, { from: deploy.ts - DAY, to: deploy.ts + DAY })
-  const impacts = await compareDeploy(clickhouse, projectId, deploy, {
+  const nearby = await listDeployments(postgres, project.id, { from: deploy.ts - DAY, to: deploy.ts + DAY })
+  const impacts = await compareDeploy(clickhouse, project, deploy, {
     neighbours: nearby.map(({ ts }) => ts),
     now: Date.now(),
   })
@@ -56,10 +56,14 @@ async function newErrorsAfter(postgres: Database, projectId: string, deployIds: 
     )
 }
 
-async function detailsOf(stores: Stores, projectId: string, deploys: Deploy[]): Promise<DeployDetail[]> {
+async function detailsOf(
+  stores: Stores,
+  project: CountedProject,
+  deploys: Deploy[],
+): Promise<DeployDetail[]> {
   const newErrorsOf = await newErrorsAfter(
     stores.postgres,
-    projectId,
+    project.id,
     deploys.map(({ id }) => id),
   )
   return Promise.all(
@@ -67,23 +71,23 @@ async function detailsOf(stores: Stores, projectId: string, deploys: Deploy[]): 
       deploy,
       windowMinutes: COMPARE_MS / MINUTE,
       afterMinutes: Math.min(COMPARE_MS, Date.now() - deploy.ts) / MINUTE,
-      routes: await routesAfter(stores, projectId, deploy),
+      routes: await routesAfter(stores, project, deploy),
       newErrors: newErrorsOf(deploy.id),
     })),
   )
 }
 
-export async function listDeployDetails(stores: Stores, projectId: string, service?: string) {
-  const deploys = await listDeployments(stores.postgres, projectId, {
+export async function listDeployDetails(stores: Stores, project: CountedProject, service?: string) {
+  const deploys = await listDeployments(stores.postgres, project.id, {
     services: service ? [service] : undefined,
     from: Date.now() - LISTED_MS,
     limit: LISTED,
   })
-  return detailsOf(stores, projectId, deploys)
+  return detailsOf(stores, project, deploys)
 }
 
-export async function deployDetailOf(stores: Stores, projectId: string, id: string) {
-  const deploys = await listDeployments(stores.postgres, projectId, { ids: [id] })
-  const [detail] = await detailsOf(stores, projectId, deploys)
+export async function deployDetailOf(stores: Stores, project: CountedProject, id: string) {
+  const deploys = await listDeployments(stores.postgres, project.id, { ids: [id] })
+  const [detail] = await detailsOf(stores, project, deploys)
   return detail ?? null
 }

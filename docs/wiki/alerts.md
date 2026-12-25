@@ -11,6 +11,7 @@ People set rules per project. The worker evaluates them every 30 seconds and sen
 | `newError` | At least that many new errors appear | None |
 
 - A window is 15, 30 or 60 minutes and moves a minute at a time. Values come from `request_stats_1m`, which counts every request, so they don't change with the [sampling policy](sampling.md)
+- A rule for all routes leaves out [health checks](decisions/0021-hide-health-checks-when-reading.md), which would keep the failure rate low while users see errors. A rule for the route of a health check works like any other
 - An incident ends when the value stays below the limit for 5 minutes, so a value hovering around the limit gives a single message
 - Too little data doesn't mean all is well, so it neither opens nor closes an incident. After 3 hours without data the incident closes quietly, without saying that things are back to normal
 - `newError` can't go back to normal. When it ends, another message is only sent if other new errors appeared after the first one

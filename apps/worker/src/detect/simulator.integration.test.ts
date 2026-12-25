@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import type { CountedProject } from '@vitthas/clickhouse'
 import { schema } from '@vitthas/postgres'
 import { type Scenario, SCENARIOS, simulate } from '@vitthas/simulator'
 import { createTestDatabases, createTestProject, startIngest } from '@vitthas/testing'
@@ -18,7 +19,12 @@ const NOW = Math.floor(Date.now() / HOUR) * HOUR - 30 * MINUTE
 /** Users can keep fewer traces in the settings. The result must not change. */
 const KEPT_PERCENTS = [100, 5]
 const CASES = KEPT_PERCENTS.flatMap((percent) =>
-  SCENARIOS.map((scenario) => ({ name: scenario.name, percent, scenario, projectId: '' })),
+  SCENARIOS.map((scenario) => ({
+    name: scenario.name,
+    percent,
+    scenario,
+    project: undefined as CountedProject | undefined,
+  })),
 )
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
@@ -30,7 +36,7 @@ beforeAll(async () => {
     CASES.map(async (testCase) => {
       const { scenario, percent } = testCase
       const { project, apiKey } = await createTestProject(db.postgres, scenario.name)
-      testCase.projectId = project.id
+      testCase.project = project
       await db.postgres
         .update(schema.samplingPolicy)
         .set({ baselinePercent: percent })
@@ -56,7 +62,7 @@ const isExpected = (scenario: Scenario, finding: Finding) =>
 
 describe.each(CASES)('$name when $percent% of normal requests are kept', (testCase) => {
   const { scenario } = testCase
-  const findAt = (now: number) => findIssues(db, testCase.projectId, now)
+  const findAt = (now: number) => findIssues(db, testCase.project!, now)
 
   test('finds every hidden issue, with evidence and the deploy that caused it', async () => {
     const found = await findAt(NOW)

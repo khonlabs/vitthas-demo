@@ -49,6 +49,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [0018 Organizations bring their own AI key](decisions/0018-organizations-bring-their-own-ai-key.md)
 - [0019 Publish one compose file that names its own version](decisions/0019-publish-one-compose-file.md)
 - [0020 Keep every published SDK file](decisions/0020-keep-every-sdk-file.md)
+- [0021 Hide health checks when reading, never drop them](decisions/0021-hide-health-checks-when-reading.md)
 
 ## History and sources
 

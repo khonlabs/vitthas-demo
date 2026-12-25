@@ -25,7 +25,19 @@ export function RoutePage() {
         title={
           <RouteName method={route.method} path={route.path} className="text-[1.375rem] whitespace-normal" />
         }
-        note={<ServiceTag service={route.service} />}
+        note={
+          <>
+            <ServiceTag service={route.service} />
+            {route.healthCheck && (
+              <p className="mt-1">
+                This is a health check, so its requests are not counted on other pages.{' '}
+                <TextLink to="/settings/project" hash="health-checks">
+                  Change
+                </TextLink>
+              </p>
+            )}
+          </>
+        }
       />
       <StatRow now={route} />
       <div className="mt-8">

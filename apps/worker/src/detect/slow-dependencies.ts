@@ -1,4 +1,4 @@
-import { count, epochMs, instant, quantile, rawAs } from '@vitthas/clickhouse'
+import { count, epochMs, instant, isCounted, quantile, rawAs } from '@vitthas/clickhouse'
 import { chanceOf, ms, routeLabel, shortHash } from '@vitthas/core'
 import { suspectDeployOf } from '../suspect-deploy'
 import { type DetectContext, type Finding, numbered, type Window } from './finding'
@@ -21,13 +21,14 @@ const WAIT = "service_layers['external']"
 
 type Hour = Awaited<ReturnType<typeof hoursOf>>[number]
 
-function hoursOf({ clickhouse: { query }, projectId, slowMs }: DetectContext, { from, to }: Window) {
+function hoursOf({ clickhouse: { query }, project, slowMs }: DetectContext, { from, to }: Window) {
   const slow = `${WAIT} >= ${Number(slowMs)}`
   return query
     .table('requests')
-    .where('project_id', 'eq', projectId)
+    .where('project_id', 'eq', project.id)
     .where('start_time', 'gte', instant(from))
     .where('start_time', 'lt', instant(to))
+    .where(isCounted(project.healthCheckPaths))
     .select([
       'service',
       'route_id',
@@ -55,13 +56,13 @@ const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor
 
 /** The dependency that the latest slow request waited for the longest. Null when sampling kept none. */
 async function targetOf(
-  { clickhouse: { query }, projectId, slowMs }: DetectContext,
+  { clickhouse: { query }, project, slowMs }: DetectContext,
   { service, route_id, last_ms }: Hour,
 ) {
   const traces = await query
     .table('requests')
     .select(['trace_id'])
-    .where('project_id', 'eq', projectId)
+    .where('project_id', 'eq', project.id)
     .where('start_time', 'gte', instant(last_ms - HOUR))
     .where('start_time', 'lte', instant(last_ms))
     .where('route_id', 'eq', route_id)
@@ -80,7 +81,7 @@ async function targetOf(
       ),
       rawAs<number, 'waited_ms'>('sum(self_ms)', 'waited_ms'),
     ])
-    .where('project_id', 'eq', projectId)
+    .where('project_id', 'eq', project.id)
     .where(
       'trace_id',
       'in',

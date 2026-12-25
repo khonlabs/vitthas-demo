@@ -4,7 +4,7 @@
  *
  *   bun run eval:regressions
  */
-import { compareDeploy, sampleRoutes, sidesOf } from '@vitthas/clickhouse'
+import { compareDeploy, type CountedProject, sampleRoutes, sidesOf } from '@vitthas/clickhouse'
 import type { Deploy } from '@vitthas/contracts'
 import { COMPARE_MS, type CompareWindow, routeLabel, type Sample } from '@vitthas/core'
 import { listDeployments } from '@vitthas/postgres'
@@ -18,7 +18,7 @@ const NOW = Math.floor(Date.now() / HOUR) * HOUR - HOUR / 2
 
 type Kind = 'latency_regression' | 'error_rate_regression'
 type Claim = { kind: Kind; service: string; version: string; route: string }
-type Run = { scenario: Scenario; projectId: string }
+type Run = { scenario: Scenario; project: CountedProject }
 
 const REGRESSIONS: readonly string[] = ['latency_regression', 'error_rate_regression'] satisfies Kind[]
 
@@ -33,7 +33,7 @@ async function simulateDays() {
         const { project, apiKey } = await createTestProject(db.postgres, `${scenario.name} ${day}`)
         const seed = scenario.seed + day
         await simulate({ scenario, endpoint, apiKey: apiKey.secret, seed, now: NOW })
-        runs.push({ scenario, projectId: project.id })
+        runs.push({ scenario, project })
       }),
     )
   await stop()
@@ -54,9 +54,9 @@ const worseKinds = (before: Sample, after: Sample): Kind[] => [
 ]
 
 /** Compares the two hours before and after directly and reports anything over the limit, like a plain alert rule */
-async function thresholdClaims(projectId: string, deploy: Deploy, { minimum, byVersion }: Rule) {
+async function thresholdClaims(project: CountedProject, deploy: Deploy, { minimum, byVersion }: Rule) {
   const { clickhouse } = db
-  const routes = await compareDeploy(clickhouse, projectId, deploy, { neighbours: [], now: NOW })
+  const routes = await compareDeploy(clickhouse, project, deploy, { neighbours: [], now: NOW })
   const window: CompareWindow = {
     from: deploy.ts - COMPARE_MS,
     deployedAt: deploy.ts,
@@ -70,7 +70,7 @@ async function thresholdClaims(projectId: string, deploy: Deploy, { minimum, byV
     [sides.before, sides.after].map((side) =>
       sampleRoutes(
         clickhouse,
-        projectId,
+        project.id,
         deploy,
         routes.map(({ routeId }) => routeId),
         side,
@@ -85,13 +85,13 @@ async function thresholdClaims(projectId: string, deploy: Deploy, { minimum, byV
   })
 }
 
-const threshold = (rule: Rule) => async (projectId: string) => {
-  const deploys = await listDeployments(db.postgres, projectId, { from: NOW - 24 * HOUR, to: NOW })
-  return (await Promise.all(deploys.map((deploy) => thresholdClaims(projectId, deploy, rule)))).flat()
+const threshold = (rule: Rule) => async (project: CountedProject) => {
+  const deploys = await listDeployments(db.postgres, project.id, { from: NOW - 24 * HOUR, to: NOW })
+  return (await Promise.all(deploys.map((deploy) => thresholdClaims(project, deploy, rule)))).flat()
 }
 
-async function vitthas(projectId: string) {
-  const findings = await findIssues(db, projectId, NOW)
+async function vitthas(project: CountedProject) {
+  const findings = await findIssues(db, project, NOW)
   return findings.flatMap(({ kind, suspect, evidence }): Claim[] => {
     const metric = evidence.find((item) => item.type === 'metric')
     if (!REGRESSIONS.includes(kind) || !suspect || !metric) return []
@@ -109,14 +109,14 @@ const METHODS = {
 
 const keyOf = ({ kind, service, version, route }: Claim) => [kind, service, version, route].join(' ')
 
-async function score(runs: Run[], claimsOf: (projectId: string) => Promise<Claim[]>) {
+async function score(runs: Run[], claimsOf: (project: CountedProject) => Promise<Claim[]>) {
   let [injected, found, right, wrong] = [0, 0, 0, 0]
-  for (const { scenario, projectId } of runs) {
+  for (const { scenario, project } of runs) {
     const problems = scenario.problems.filter(({ kind }) => REGRESSIONS.includes(kind))
     const answers = new Set(problems.map((problem) => keyOf(problem as Claim)))
     // Very mild planted issues may or may not be found, so they do not count as required
     const expected = problems.filter(({ faint }) => !faint).map((problem) => keyOf(problem as Claim))
-    const claimed = new Set((await claimsOf(projectId)).map(keyOf))
+    const claimed = new Set((await claimsOf(project)).map(keyOf))
     const correct = [...claimed].filter((key) => answers.has(key)).length
     injected += expected.length
     found += expected.filter((key) => claimed.has(key)).length

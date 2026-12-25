@@ -15,6 +15,8 @@ They are in `apps/worker/src/detect`. Each one reads the last 24 hours again on 
 
 Latency only counts successful requests. Failed ones tend to end early or wait until they time out, so counting them would make a new error look like a faster route.
 
+Nobody waits for a [health check](decisions/0021-hide-health-checks-when-reading.md), so its speed and its queries never become an issue. One that starts to fail after a deploy does.
+
 ## Comparing before and after a deploy
 
 `compareDeploy` in `packages/clickhouse` serves both the worker and the deploy page. The verdict is in `packages/core/src/compare.ts`.

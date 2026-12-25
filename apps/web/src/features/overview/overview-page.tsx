@@ -10,6 +10,7 @@ import { PageSkeleton, Stale } from '~/components/states'
 import { count, RANGE_LABELS, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
+import { HealthChecksNote } from './health-checks-note'
 import { insightKey, InsightList } from './insight-list'
 import { NextSteps } from './next-steps'
 import { OpenIssues } from './open-issues'
@@ -37,6 +38,7 @@ export function OverviewPage() {
       <ServiceMap scope={scope} open={open} />
       <div className="mt-4">
         <StatRow now={data.stats} before={data.previous} />
+        <HealthChecksNote {...data.healthChecks} />
       </div>
       <div className={focused ? 'mt-4 grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_21rem]' : 'mt-4'}>
         <RequestChart

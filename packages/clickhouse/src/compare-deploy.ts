@@ -9,6 +9,7 @@ import {
 } from '@vitthas/core'
 import type { ClickHouse } from './client'
 import { count, epochMs, instant, rawAs } from './expressions'
+import { type CountedProject, healthChecksOf } from './health-checks'
 
 type RouteSample = Sample & {
   routeId: string
@@ -177,8 +178,27 @@ type CompareOptions = {
 /**
  * Compares every route through the deployed service between the previous version and the new one.
  * Starts with the period close to the deploy. Only routes with too few requests look at a wider one.
+ *
+ * Nobody waits for a health check, so its speed says nothing. One that starts to fail is worth knowing, so only that is reported.
  */
 export async function compareDeploy(
+  clickhouse: ClickHouse,
+  project: CountedProject,
+  deploy: DeployTarget & Pick<Deploy, 'ts'>,
+  options: CompareOptions,
+): Promise<RouteImpact[]> {
+  const [impacts, healthChecks] = await Promise.all([
+    compareRoutes(clickhouse, project.id, deploy, options),
+    healthChecksOf(clickhouse, project, { from: deploy.ts }),
+  ])
+  const isHealthCheck = new Set(healthChecks.map(({ id }) => id))
+  return impacts.flatMap((impact) => {
+    if (!isHealthCheck.has(impact.routeId)) return [impact]
+    return impact.errors === 'more' ? [{ ...impact, latency: 'same' as const }] : []
+  })
+}
+
+async function compareRoutes(
   clickhouse: ClickHouse,
   projectId: string,
   deploy: DeployTarget & Pick<Deploy, 'ts'>,

@@ -91,7 +91,7 @@ async function failing(context: DetectContext, deploy: Deploy, impact: RouteImpa
 
 /** The last time it was still worse than before the deploy. Null when never seen in the checked period. */
 async function lastSeenOf(
-  { clickhouse, projectId, deploys }: DetectContext,
+  { clickhouse, project, deploys }: DetectContext,
   deploy: Deploy,
   impacts: RouteImpact[],
   { from, to }: Window,
@@ -100,7 +100,7 @@ async function lastSeenOf(
   const current = deploys.find((d) => d.service === deploy.service && d.environment === deploy.environment)
   const since = Math.max(from, to - COMPARE_MS, current?.ts ?? 0)
   const routes = impacts.map((impact) => impact.routeId)
-  const recent = await sampleRoutes(clickhouse, projectId, deploy, routes, { from: since, to })
+  const recent = await sampleRoutes(clickhouse, project.id, deploy, routes, { from: since, to })
   return (kind: Kind, { routeId, baseline, lastAt }: RouteImpact) => {
     const sample = recent.get(routeId)
     if (sample && STILL_WORSE[kind](baseline, sample)) return sample.lastAt
@@ -109,8 +109,8 @@ async function lastSeenOf(
 }
 
 async function regressionsOf(context: DetectContext, deploy: Deploy, window: Window): Promise<Regression[]> {
-  const { clickhouse, projectId, deploys } = context
-  const impacts = await compareDeploy(clickhouse, projectId, deploy, {
+  const { clickhouse, project, deploys } = context
+  const impacts = await compareDeploy(clickhouse, project, deploy, {
     neighbours: deploys.map(({ ts }) => ts),
     now: window.to,
   })

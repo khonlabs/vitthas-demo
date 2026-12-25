@@ -1,4 +1,9 @@
-import { DEFAULT_SAMPLING_POLICY, DeploySourceSchema, SampleStatusSchema } from '@vitthas/contracts'
+import {
+  DEFAULT_HEALTH_CHECK_PATHS,
+  DEFAULT_SAMPLING_POLICY,
+  DeploySourceSchema,
+  SampleStatusSchema,
+} from '@vitthas/contracts'
 import { sql } from 'drizzle-orm'
 import {
   boolean,
@@ -29,6 +34,8 @@ export const project = snakeCase.table(
     name: text().notNull(),
     /** Set for sample data. The worker fills projects that are still `preparing`. */
     sample: sampleStatus(),
+    /** Requests to these paths are not counted. Applied when reading, so a change also covers the past. */
+    healthCheckPaths: text().array().notNull().default(DEFAULT_HEALTH_CHECK_PATHS),
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

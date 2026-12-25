@@ -1,4 +1,13 @@
-import { type ClickHouse, count, epochMs, instant, quantile, rawAs } from '@vitthas/clickhouse'
+import {
+  type ClickHouse,
+  count,
+  type CountedProject,
+  epochMs,
+  instant,
+  isCounted,
+  quantile,
+  rawAs,
+} from '@vitthas/clickhouse'
 import type {
   Bucket,
   LayerTimes,
@@ -14,6 +23,7 @@ import { slotOf, type TimeBuckets, type Window } from './window'
 const PAGE_SIZE = 25
 /** With more than this the browser gets slower and nobody can see the difference. */
 const MAX_POINTS = 20_000
+const TRACE_ID = /^[0-9a-f]{32}$/i
 
 type Selection = RequestFilter & { service?: string }
 
@@ -33,23 +43,26 @@ async function isWorker({ query }: ClickHouse, projectId: string, service: strin
  *
  * Normally a request counts where it enters the system. With a service or route selected, every call to it counts, including calls from other services.
  * Background jobs are slow by nature and would hide slow HTTP requests, so they only show when selected.
+ * Health checks are fast, frequent and called by no user, so they only show with their route selected or when searching for a trace ID.
  */
 export async function selectRequests(
   clickhouse: ClickHouse,
-  projectId: string,
+  { id, healthCheckPaths }: CountedProject,
   { service, route, status, q }: Selection,
   { from, to }: Window,
 ) {
-  const jobs = !!route || (!!service && (await isWorker(clickhouse, projectId, service)))
+  const healthChecks = !!route || TRACE_ID.test(q ?? '')
+  const jobs = !!route || (!!service && (await isWorker(clickhouse, id, service)))
   return () => {
     let rows = clickhouse.query
       .table('requests')
-      .where('project_id', 'eq', projectId)
+      .where('project_id', 'eq', id)
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
     if (!service && !route) rows = rows.where('is_root', 'eq', true)
     if (service) rows = rows.where('service', 'eq', service)
     if (!jobs) rows = rows.where('method', 'neq', 'JOB')
+    if (!healthChecks) rows = rows.where(isCounted(healthCheckPaths))
     if (route) rows = rows.where('route_id', 'eq', route)
     if (status === 'error') rows = rows.where('failed', 'eq', true)
     if (status === '4xx') rows = rows.where('status_code', 'gte', 400).where('status_code', 'lt', 500)
