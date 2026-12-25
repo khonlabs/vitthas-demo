@@ -28,14 +28,14 @@ function connectionFrom(input: SaveAiSettingInput, saved: AiConnection | null): 
 export const aiSettings = (context: Context) =>
   new Elysia({ name: 'ai-settings', prefix: '/settings/ai' })
     .use(guards(context))
-    .get('/', { owner: true, response: AiSettingStateSchema }, async () => {
+    .get('/', { admin: true, response: AiSettingStateSchema }, async () => {
       const saved = await context.settings.read(AiSetting)
       return { connected: saved && viewOf(saved) }
     })
-    // ลองเรียกจริงก่อนบันทึก เจ้าของจึงรู้ทันทีว่าค่าไหนผิด ไม่ใช่ตอนที่คนในทีมกดขอคำอธิบาย
+    // ลองเรียกจริงก่อนบันทึก ผู้ดูแลจึงรู้ทันทีว่าค่าไหนผิด ไม่ใช่ตอนที่คนในทีมกดขอคำอธิบาย
     .put(
       '/',
-      { owner: true, body: SaveAiSettingInputSchema, response: AiSettingViewSchema },
+      { admin: true, body: SaveAiSettingInputSchema, response: AiSettingViewSchema },
       async ({ body }) => {
         const connection = connectionFrom(body, await context.settings.read(AiSetting))
         await checkConnection(connection).catch((error) => {
@@ -45,7 +45,7 @@ export const aiSettings = (context: Context) =>
         return viewOf(connection)
       },
     )
-    .delete('/', { owner: true }, async ({ status }) => {
+    .delete('/', { admin: true }, async ({ status }) => {
       await context.settings.remove(AiSetting)
       return status(204)
     })

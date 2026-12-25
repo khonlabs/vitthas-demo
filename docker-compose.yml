@@ -33,6 +33,7 @@ services:
     environment:
       <<: *env
       PUBLIC_URL: ${PUBLIC_URL:-}
+      WEB_PORT: ${WEB_PORT:-}
       PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:-}
       INGEST_PORT: ${INGEST_PORT:-}
     healthcheck: &healthcheck
@@ -57,6 +58,9 @@ services:
   worker:
     <<: [*app, *reach-host]
     command: ["bun", "apps/worker/dist/main.js"]
+    environment:
+      <<: *env
+      INGEST_URL: http://ingest:4318
 
   # เตรียมฐานข้อมูลและ secret แล้วจบ บริการข้างบนรอขั้นนี้
   migrate:

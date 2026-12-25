@@ -1,8 +1,5 @@
-import { UserRoleSchema } from '@vitthas/contracts'
-import { boolean, index, pgEnum, snakeCase, text, uuid } from 'drizzle-orm/pg-core'
+import { boolean, index, snakeCase, text, uuid } from 'drizzle-orm/pg-core'
 import { createdAt, id, time, updatedAt } from './columns'
-
-export const userRole = pgEnum('user_role', UserRoleSchema.enum)
 
 /* user, session, account และ verification เป็นรูปแบบที่ Better Auth กำหนด */
 
@@ -12,7 +9,8 @@ export const user = snakeCase.table('user', {
   email: text().notNull().unique(),
   emailVerified: boolean().notNull().default(false),
   image: text(),
-  role: userRole().notNull().default('member'),
+  /** คนที่ติดตั้ง ตั้งค่าที่ทุกองค์กรใช้ร่วมกันได้ */
+  isAdmin: boolean().notNull().default(false),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
@@ -68,16 +66,3 @@ export const verification = snakeCase.table(
   },
   (table) => [index().on(table.identifier)],
 )
-
-/** ลิงก์เชิญเข้าทีม ใช้ได้ครั้งเดียว จึงไม่บังคับให้ตั้งค่าอีเมลก่อนชวนคน */
-export const invitation = snakeCase.table('invitation', {
-  id: id(),
-  tokenHash: text().notNull().unique(),
-  role: userRole().notNull().default('member'),
-  email: text(),
-  createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
-  acceptedBy: uuid().references(() => user.id, { onDelete: 'set null' }),
-  acceptedAt: time(),
-  expiresAt: time().notNull(),
-  createdAt: createdAt(),
-})

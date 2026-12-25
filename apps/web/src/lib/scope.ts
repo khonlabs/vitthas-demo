@@ -1,11 +1,11 @@
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { type QueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { queries } from './queries'
 import type { Scope, ScopeSearch } from './search'
 
 const DEFAULT = { range: '6h', service: 'all' } as const
 
-/** route `_app` รับรองแล้วว่า URL ระบุโปรเจกต์เสมอ */
+/** route `_app` รับรองแล้วว่า URL ระบุโปรเจกต์เสมอ ยกเว้นในองค์กรที่ยังไม่มีโปรเจกต์ */
 export const scopeOf = ({ project = '', range, service }: ScopeSearch): Scope => ({
   project,
   range: range ?? DEFAULT.range,
@@ -43,13 +43,39 @@ export function useSetScope() {
 export function useSwitchProject() {
   const navigate = useNavigate()
   const { range } = useScope()
-  return (project: string) => navigate({ to: '/', search: scopeSearch({ project, range, service: 'all' }) })
+  return (project: string) =>
+    navigate({
+      to: '/',
+      search: { ...scopeSearch({ project, range, service: 'all' }), organization: undefined },
+    })
 }
 
+/** โปรเจกต์ของทุกองค์กรที่ผู้ใช้อยู่ */
 export const useProjects = () => useSuspenseQuery(queries.projects()).data
 
-/** โปรเจกต์ที่กำลังดู route `_app` รับรองแล้วว่ามีอยู่จริง */
-export function useProject() {
+export const useProjectsIn = (organizationId: string) =>
+  useProjects().filter((project) => project.organizationId === organizationId)
+
+/** ใช้ในส่วนที่แสดงแม้องค์กรยังไม่มีโปรเจกต์ เช่น เมนู */
+export function useProjectIfAny() {
   const { project } = useScope()
-  return useProjects().find((p) => p.slug === project)!
+  return useProjects().find((p) => p.slug === project)
+}
+
+/** โปรเจกต์ที่กำลังดู route `_app` รับรองแล้วว่ามีอยู่จริงในทุกหน้าที่แสดงข้อมูล */
+export const useProject = () => useProjectIfAny()!
+
+export const useOrganizations = () => useSuspenseQuery(queries.organizations()).data
+
+/** องค์กรของโปรเจกต์ที่กำลังดู หรือองค์กรใน URL เมื่อยังไม่มีโปรเจกต์ */
+export function useOrganization() {
+  const { organization } = useSearch({ from: '/_app' })
+  const id = useProjectIfAny()?.organizationId ?? organization
+  return useOrganizations().find((o) => o.id === id)!
+}
+
+/** เหมือน `useOrganization` แต่ใช้ใน loader */
+export async function loadOrganizationId(client: QueryClient, { project, organization }: ScopeSearch) {
+  const projects = await client.ensureQueryData(queries.projects())
+  return projects.find((p) => p.slug === project)?.organizationId ?? organization ?? ''
 }

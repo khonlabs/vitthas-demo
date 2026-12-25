@@ -1,21 +1,20 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useSearch } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
+import { useSearch } from '@tanstack/react-router'
 import { SignInInputSchema } from '@vitthas/contracts'
+import { CodeBlock } from '~/components/code-block'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { PageHeader } from '~/components/page'
 import { api } from '~/lib/api'
-import { queries } from '~/lib/queries'
+import { useSignedIn } from './use-signed-in'
+
+const RESET_COMMAND = 'docker compose exec web bun apps/web/dist/reset-password.js you@example.com'
 
 export function LoginPage() {
   const { next = '/' } = useSearch({ from: '/_focus/login' })
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const onSignedIn = useSignedIn()
   const signIn = useMutation({
     mutationFn: api.signIn,
-    onSuccess: async () => {
-      queryClient.removeQueries(queries.session())
-      await navigate({ href: next })
-    },
+    onSuccess: () => onSignedIn(next),
   })
   const form = useAppForm({
     defaultValues: { email: '', password: '' },
@@ -37,6 +36,21 @@ export function LoginPage() {
           <form.SubmitButton>เข้าสู่ระบบ</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
+      <ForgotPassword />
     </div>
   )
 }
+
+/** ไม่ต้องพึ่ง SMTP คนที่เข้าถึงเครื่องที่ติดตั้งได้คือผู้ดูแลระบบตัวจริง */
+const ForgotPassword = () => (
+  <details className="mt-8 text-[15px] text-muted-foreground">
+    <summary className="cursor-pointer rounded-md font-medium text-primary outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      ลืมรหัสผ่าน
+    </summary>
+    <div className="mt-3 space-y-3">
+      <p>ขอลิงก์ตั้งรหัสผ่านใหม่จากผู้ดูแลระบบ คือคนที่ติดตั้ง Vitthas</p>
+      <p>ถ้าคุณเป็นผู้ดูแล รันคำสั่งนี้ในโฟลเดอร์ที่ติดตั้ง แล้วเปิดหรือส่งต่อลิงก์ที่ได้</p>
+      <CodeBlock title="Terminal" code={RESET_COMMAND} />
+    </div>
+  </details>
+)

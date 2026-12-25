@@ -37,7 +37,10 @@ type SimulateOptions = Target & {
   now?: number
 }
 
-/** ส่งระบบจำลองเข้ามาทางเดียวกับแอปจริง คือ OTLP และการแจ้ง deploy ไม่เขียนลงฐานข้อมูลเอง */
+/**
+ * ส่งระบบจำลองเข้ามาทางเดียวกับแอปจริง คือ OTLP และการแจ้ง deploy ไม่เขียนลงฐานข้อมูลเอง
+ * คืนจำนวน trace ย้อนหลังที่ส่ง ผู้เรียกใช้รู้ได้ว่าตัวรับเขียนครบแล้วหรือยัง
+ */
 export async function simulate({
   scenario,
   requests = scenario.requests,
@@ -70,4 +73,5 @@ export async function simulate({
     owed -= traces.length
     if (traces.length) await post(target, '/v1/traces', toOtlp(scenario, traces, shift))
   }
+  return times.length
 }

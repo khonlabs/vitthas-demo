@@ -37,7 +37,7 @@
 
 ## ผู้ให้บริการ
 
-Anthropic, OpenAI, Google และเซิร์ฟเวอร์ใด ๆ ที่มี API แบบ OpenAI เช่น Ollama หรือ vLLM ทั้งหมดเรียกผ่าน AI SDK ใน `packages/ai/src/model.ts` เจ้าของระบบตั้งในหน้า `/settings/ai` ซึ่งลองเรียกจริงก่อนบันทึก API key เข้ารหัสในฐานข้อมูลและไม่ส่งกลับมาที่หน้าเว็บ วิธีตั้ง Ollama อยู่ใน [ติดตั้งและดูแลระบบ](operations.md#ai)
+Anthropic, OpenAI, Google และเซิร์ฟเวอร์ใด ๆ ที่มี API แบบ OpenAI เช่น Ollama หรือ vLLM ทั้งหมดเรียกผ่าน AI SDK ใน `packages/ai/src/model.ts` ผู้ดูแลระบบตั้งในหน้า `/settings/ai` ซึ่งลองเรียกจริงก่อนบันทึก API key เข้ารหัสในฐานข้อมูลและไม่ส่งกลับมาที่หน้าเว็บ วิธีตั้ง Ollama อยู่ใน [ติดตั้งและดูแลระบบ](operations.md#ai)
 
 เพิ่มผู้ให้บริการ: เพิ่มค่าใน `AiProviderSchema`, หนึ่ง `case` ใน `connectModel` และหนึ่งรายการใน `apps/web/src/lib/ai-providers.ts` ถ้าลืมตัวใดตัวหนึ่ง typecheck จะไม่ผ่าน
 

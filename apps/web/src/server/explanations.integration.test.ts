@@ -1,14 +1,19 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { AiSetting, type Evidence, type SaveAiSettingInput } from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, startAiServer, TEST_SECRET } from '@vitthas/testing'
+import { createTestDatabases, createTestProject, startAiServer, TEST_SECRET } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 
-const OWNER = { name: 'Dev', email: 'dev@example.com', password: 'correct-horse-battery' }
+const ADMIN = {
+  name: 'Dev',
+  email: 'dev@example.com',
+  password: 'correct-horse-battery',
+  organization: 'Backend',
+}
 const QUERY: Evidence = {
   id: 'E1',
   type: 'repeated_query',
@@ -48,13 +53,13 @@ beforeAll(async () => {
     log: createLogger('test'),
     ingestEndpoint: () => '',
   })
-  const { response } = await api().setup.post(OWNER)
+  const { response } = await api().setup.post(ADMIN)
   cookie = response.headers
     .getSetCookie()
     .map((value) => value.split(';')[0])
     .join('; ')
-  const { project } = await createProject(db.postgres, { name: 'Shop' })
-  await createProject(db.postgres, { name: 'Other' })
+  const { project } = await createTestProject(db.postgres, 'Shop')
+  await createTestProject(db.postgres, 'Other')
   const [issue] = await db.postgres
     .insert(schema.issue)
     .values({
@@ -118,14 +123,14 @@ describe('ตั้งค่า AI', () => {
     await api().settings.ai.put(COMPATIBLE)
   })
 
-  test('สมาชิกที่ไม่ใช่เจ้าของเห็นและแก้การเชื่อมต่อไม่ได้', async () => {
-    const asRole = (role: 'owner' | 'member') =>
-      db.postgres.update(schema.user).set({ role }).where(eq(schema.user.email, OWNER.email))
-    await asRole('member')
+  test('คนที่ไม่ใช่ผู้ดูแลระบบเห็นและแก้การเชื่อมต่อไม่ได้', async () => {
+    const asAdmin = (isAdmin: boolean) =>
+      db.postgres.update(schema.user).set({ isAdmin }).where(eq(schema.user.email, ADMIN.email))
+    await asAdmin(false)
     expect((await api().settings.ai.get()).status).toBe(403)
     expect((await api().settings.ai.put(COMPATIBLE)).status).toBe(403)
     expect((await api().settings.ai.delete()).status).toBe(403)
-    await asRole('owner')
+    await asAdmin(true)
   })
 })
 

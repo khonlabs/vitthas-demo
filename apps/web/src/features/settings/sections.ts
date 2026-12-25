@@ -1,21 +1,28 @@
-import type { UserRole } from '@vitthas/contracts'
-import { Boxes, type LucideIcon, Sparkles } from 'lucide-react'
+import { Boxes, Building2, CircleUser, type LucideIcon, Sparkles, Users } from 'lucide-react'
 
-type SettingsTarget = '/settings/project' | '/settings/ai'
+type SettingsTarget =
+  '/settings/project' | '/settings/organization' | '/settings/members' | '/settings/account' | '/settings/ai'
 
 type SettingsSection = {
   to: SettingsTarget
   label: string
   Icon: LucideIcon
-  /** การตั้งค่าของทั้งระบบ API ต้องใช้ guard `owner` ด้วย */
-  ownerOnly?: true
+  /** การตั้งค่าที่ทุกองค์กรใช้ร่วมกัน API ต้องใช้ guard `admin` ด้วย */
+  adminOnly?: true
 }
 
 /** เมนูของหน้าตั้งค่า เพิ่มส่วนใหม่ด้วยหนึ่งบรรทัดที่นี่กับไฟล์ `routes/_app/settings.<ชื่อ>.tsx` */
 const SECTIONS: SettingsSection[] = [
   { to: '/settings/project', label: 'โปรเจกต์นี้', Icon: Boxes },
-  { to: '/settings/ai', label: 'AI', Icon: Sparkles, ownerOnly: true },
+  { to: '/settings/organization', label: 'องค์กร', Icon: Building2 },
+  { to: '/settings/members', label: 'สมาชิก', Icon: Users },
+  { to: '/settings/account', label: 'บัญชีของฉัน', Icon: CircleUser },
+  { to: '/settings/ai', label: 'AI', Icon: Sparkles, adminOnly: true },
 ]
 
-export const sectionsFor = (role: UserRole) =>
-  SECTIONS.filter(({ ownerOnly }) => !ownerOnly || role === 'owner')
+type Viewer = { isAdmin: boolean; hasProject: boolean }
+
+export const sectionsFor = ({ isAdmin, hasProject }: Viewer) =>
+  SECTIONS.filter(
+    ({ to, adminOnly }) => (!adminOnly || isAdmin) && (hasProject || to !== '/settings/project'),
+  )

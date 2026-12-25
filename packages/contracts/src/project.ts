@@ -18,12 +18,18 @@ export const RouteRefSchema = z.object({
 })
 export type RouteRef = z.infer<typeof RouteRefSchema>
 
+/** ข้อมูลตัวอย่างใช้เวลาเตรียมหลายวินาที หน้าจอรอจนเป็น `ready` จึงแสดง */
+export const SampleStatusSchema = z.enum(['preparing', 'ready'])
+export type SampleStatus = z.infer<typeof SampleStatusSchema>
+
 export const ProjectSchema = z.object({
   id: z.string(),
+  organizationId: z.string(),
   /** ใช้ใน URL ของหน้าเว็บและ API */
   slug: z.string(),
   name: z.string(),
-  isSample: z.boolean(),
+  /** null คือโปรเจกต์จริง */
+  sample: SampleStatusSchema.nullable(),
   services: z.array(ServiceSchema),
   routes: z.array(RouteRefSchema),
 })
@@ -69,6 +75,10 @@ export const CreatedProjectSchema = z.object({
   apiKey: CreatedApiKeySchema,
 })
 export type CreatedProject = z.infer<typeof CreatedProjectSchema>
+
+/** ชื่อระบบจำลองที่ผู้ใช้ใหม่ได้ลอง มีครบทุกเรื่อง: deploy ที่ทำให้ช้า, query ซ้ำ และข้อผิดพลาดใหม่ */
+export const SAMPLE_PROJECT = 'Talad Shop'
+export const CreatedSampleSchema = CreatedProjectSchema.pick({ slug: true })
 
 /** หน้า onboarding ใช้รอ trace แรก */
 export const ProjectActivitySchema = z.object({

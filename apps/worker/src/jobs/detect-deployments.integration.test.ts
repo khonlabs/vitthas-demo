@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, requestSpan, storeTrace } from '@vitthas/testing'
+import { createTestDatabases, createTestProject, requestSpan, storeTrace } from '@vitthas/testing'
 import { detectDeployments } from './detect-deployments'
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
@@ -16,7 +16,7 @@ const run = () =>
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  projectId = (await createProject(db.postgres, { name: 'Shop' })).project.id
+  projectId = (await createTestProject(db.postgres, 'Shop')).project.id
 })
 afterAll(() => db.drop())
 

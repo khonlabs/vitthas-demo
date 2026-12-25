@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { connectClickHouse } from '@vitthas/clickhouse'
 import { migrateClickHouse } from '@vitthas/clickhouse/migrate'
-import { connectPostgres, createSettings } from '@vitthas/postgres'
+import { connectPostgres, createProject, createSettings, type Database, schema } from '@vitthas/postgres'
 import { migratePostgres } from '@vitthas/postgres/migrate'
 import { createSealer } from '@vitthas/runtime'
 import { sql } from 'drizzle-orm'
@@ -51,4 +51,13 @@ export async function createTestDatabases() {
       await Promise.all([adminPostgres.close(), adminClickHouse.close()])
     },
   }
+}
+
+/** โปรเจกต์ในองค์กรแรก สร้างองค์กรให้เมื่อเทสต์นั้นไม่มีผู้ใช้ */
+export async function createTestProject(postgres: Database, name = 'Shop') {
+  const existing = await postgres.query.organization.findFirst({ orderBy: { createdAt: 'asc' } })
+  const [created] = existing
+    ? [existing]
+    : await postgres.insert(schema.organization).values({ name: 'Test' }).returning()
+  return createProject(postgres, { organizationId: created!.id, name })
 }

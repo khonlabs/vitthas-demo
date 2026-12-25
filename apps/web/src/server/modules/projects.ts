@@ -1,13 +1,5 @@
-import {
-  CreatedProjectSchema,
-  CreateProjectInputSchema,
-  ProjectActivitySchema,
-  ProjectSchema,
-  ProjectSummarySchema,
-  RenameProjectInputSchema,
-  ScopeQuerySchema,
-} from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
+import { ProjectActivitySchema, ProjectSchema, RenameProjectInputSchema } from '@vitthas/contracts'
+import { schema } from '@vitthas/postgres'
 import { eq } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
@@ -15,36 +7,28 @@ import type { Context } from '../context'
 import { OwnerOnlyError } from '../errors'
 import { guards } from '../guards'
 import { activityOf, listCatalog } from '../queries/catalog'
-import { summariesOfProjects } from '../queries/summaries'
-import { toApiKey } from './connection'
 
 export const projects = (context: Context) =>
   new Elysia({ name: 'projects', prefix: '/projects' })
     .use(guards(context))
-    .get('/', { user: true, response: z.array(ProjectSchema) }, async () => {
+    /** โปรเจกต์ของทุกองค์กรที่ผู้ใช้อยู่ */
+    .get('/', { user: true, response: z.array(ProjectSchema) }, async ({ user }) => {
       const [rows, catalog] = await Promise.all([
-        context.postgres.query.project.findMany({ orderBy: { createdAt: 'asc' } }),
+        context.postgres.query.project.findMany({
+          where: { organization: { members: { userId: user.id } } },
+          orderBy: { createdAt: 'asc' },
+        }),
         listCatalog(context.clickhouse),
       ])
-      return rows.map(({ id, slug, name, isSample }) => ({ id, slug, name, isSample, ...catalog.of(id) }))
+      return rows.map(({ id, organizationId, slug, name, sample }) => ({
+        id,
+        organizationId,
+        slug,
+        name,
+        sample,
+        ...catalog.of(id),
+      }))
     })
-    .post(
-      '/',
-      { user: true, body: CreateProjectInputSchema, response: CreatedProjectSchema },
-      async ({ body, user }) => {
-        const { project, apiKey } = await createProject(context.postgres, { ...body, createdBy: user.id })
-        return {
-          slug: project.slug,
-          name: project.name,
-          apiKey: { ...toApiKey(apiKey), secret: apiKey.secret },
-        }
-      },
-    )
-    .get(
-      '/summaries',
-      { user: true, query: ScopeQuerySchema.pick({ range: true }), response: z.array(ProjectSummarySchema) },
-      ({ query }) => summariesOfProjects(context, query.range),
-    )
     .get('/:project/activity', { project: true, response: ProjectActivitySchema }, ({ project }) =>
       activityOf(context.clickhouse, project.id),
     )
@@ -56,9 +40,9 @@ export const projects = (context: Context) =>
         return status(204)
       },
     )
-    .delete('/:project', { project: true }, async ({ project, user, status }) => {
+    .delete('/:project', { project: true }, async ({ project, role, status }) => {
       // ข้อมูลของทุกคนหายไปด้วย จึงให้เจ้าของเท่านั้น ยกเว้นข้อมูลตัวอย่างที่สร้างใหม่ได้เสมอ
-      if (!project.isSample && user.role !== 'owner') throw new OwnerOnlyError()
+      if (!project.sample && role !== 'owner') throw new OwnerOnlyError()
       await context.postgres.delete(schema.project).where(eq(schema.project.id, project.id))
       return status(204)
     })

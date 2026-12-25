@@ -16,12 +16,11 @@ import {
 } from '~/components/ui/command'
 import { Kbd } from '~/components/ui/kbd'
 import { time } from '~/lib/format'
-import { frameworksOf } from '~/lib/frameworks'
 import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
-import { useProject, useProjects, useSwitchProject } from '~/lib/scope'
+import { useOrganizations, useProjectIfAny, useProjects, useSwitchProject } from '~/lib/scope'
 import { useUi } from '~/stores/ui'
-import { NAV } from './nav'
+import { navFor } from './nav'
 import { THEMES } from './theme-menu'
 
 const TRACE_ID = /^[0-9a-f]{32}$/i
@@ -69,12 +68,15 @@ function MatchCount() {
 function Palette({ close }: { close: () => void }) {
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
-  const project = useProject()
+  const project = useProjectIfAny()
   const projects = useProjects()
+  const organizations = useOrganizations()
   const switchProject = useSwitchProject()
-  const issues = useQuery({ ...queries.issues(project.slug), throwOnError: false })
-  const errors = useQuery({ ...queries.errors(project.slug), throwOnError: false })
-  const deploys = useQuery({ ...queries.deploys(project.slug), throwOnError: false })
+  const slug = project?.slug ?? ''
+  const options = { enabled: project !== undefined, throwOnError: false }
+  const issues = useQuery({ ...queries.issues(slug), ...options })
+  const errors = useQuery({ ...queries.errors(slug), ...options })
+  const deploys = useQuery({ ...queries.deploys(slug), ...options })
   const setTheme = useUi((s) => s.setTheme)
   const run = (action: () => void) => () => {
     close()
@@ -111,14 +113,14 @@ function Palette({ close }: { close: () => void }) {
           <CommandEmpty>ไม่พบสิ่งที่ตรงกับ “{query}”</CommandEmpty>
         )}
         <CommandGroup heading="ไปที่หน้า">
-          {NAV.map(({ to, label, Icon }) => (
+          {navFor(project).map(({ to, label, Icon }) => (
             <CommandItem key={to} value={`${label} ${to}`} onSelect={run(() => navigate({ to }))}>
               <Icon aria-hidden /> {label}
             </CommandItem>
           ))}
         </CommandGroup>
         <CommandGroup heading="Routes">
-          {project.routes.map((r) => (
+          {project?.routes.map((r) => (
             <CommandItem
               key={r.id}
               value={`${r.method} ${r.path} ${r.service}`}
@@ -174,15 +176,15 @@ function Palette({ close }: { close: () => void }) {
         </CommandGroup>
         <CommandGroup heading="สลับโปรเจกต์">
           {projects
-            .filter((p) => p.slug !== project.slug)
+            .filter((p) => p.slug !== slug)
             .map((p) => (
               <CommandItem
                 key={p.slug}
-                value={`${p.name} ${p.slug}`}
+                value={`${p.name} ${p.slug} ${organizations.find((o) => o.id === p.organizationId)?.name}`}
                 onSelect={run(() => switchProject(p.slug))}
               >
                 <Boxes aria-hidden /> {p.name}
-                <Aside>{frameworksOf(p)}</Aside>
+                <Aside>{organizations.find((o) => o.id === p.organizationId)?.name}</Aside>
               </CommandItem>
             ))}
         </CommandGroup>

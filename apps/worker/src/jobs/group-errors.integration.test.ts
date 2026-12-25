@@ -1,7 +1,13 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTrace } from '@vitthas/testing'
+import {
+  createTestDatabases,
+  createTestProject,
+  exceptionIn,
+  requestSpan,
+  storeTrace,
+} from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { groupErrors } from './group-errors'
 
@@ -42,7 +48,7 @@ const change = (id: string, set: Partial<typeof schema.issue.$inferInsert>) =>
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  projectId = (await createProject(db.postgres, { name: 'Shop' })).project.id
+  projectId = (await createTestProject(db.postgres, 'Shop')).project.id
   // เวอร์ชันแรกเริ่มส่งข้อมูลก่อนเหตุการณ์ในเทสต์ทั้งหมด
   await storeTrace(db.clickhouse, projectId, [requestSpan({ startMs: NOW - 600 * MINUTE })])
 })

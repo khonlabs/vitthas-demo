@@ -113,7 +113,7 @@ export const IssueExplanationSchema = z.object({
 export type IssueExplanation = z.infer<typeof IssueExplanationSchema>
 
 export const ExplanationStateSchema = z.object({
-  /** AI ที่จะได้รับหลักฐานเมื่อกดขอ null คือเจ้าของระบบยังไม่ได้เชื่อมต่อ */
+  /** AI ที่จะได้รับหลักฐานเมื่อกดขอ null คือผู้ดูแลระบบยังไม่ได้เชื่อมต่อ */
   ai: AiSetting.schema.pick({ provider: true, model: true }).nullable(),
   /** ล่าสุดที่ผ่านการตรวจกับหลักฐาน */
   explanation: IssueExplanationSchema.nullable(),

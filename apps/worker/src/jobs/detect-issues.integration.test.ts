@@ -1,8 +1,14 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { Span } from '@vitthas/core'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTraces } from '@vitthas/testing'
+import {
+  createTestDatabases,
+  createTestProject,
+  exceptionIn,
+  requestSpan,
+  storeTraces,
+} from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { detectIssues } from './detect-issues'
 
@@ -28,7 +34,7 @@ type Call = {
 
 /** โปรเจกต์ที่ gateway เรียก orders ทุกคำขอ */
 async function createShop() {
-  const { project } = await createProject(db.postgres, { name: 'Shop' })
+  const { project } = await createTestProject(db.postgres, 'Shop')
 
   const deploy = async (service: string, version: string, minutesAgo: number) => {
     const [row] = await db.postgres

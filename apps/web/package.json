@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite dev",
-    "build": "bun --bun vite build && bun build src/main.ts --target bun --sourcemap=linked --outdir dist",
+    "build": "bun --bun vite build && bun build src/main.ts src/reset-password.ts --target bun --sourcemap=linked --outdir dist",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

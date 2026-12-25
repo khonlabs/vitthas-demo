@@ -1,15 +1,17 @@
 import { Link } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
+import { useProjectIfAny } from '~/lib/scope'
 import { useCurrentUser } from '~/lib/session'
 import { sectionsFor } from './sections'
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
-  const { role } = useCurrentUser()
+  const { isAdmin } = useCurrentUser()
+  const hasProject = useProjectIfAny() !== undefined
   return (
     <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[12rem_minmax(0,42rem)]">
       <nav aria-label="ตั้งค่า" className="-mx-1 overflow-x-auto px-1 lg:sticky lg:top-20 lg:self-start">
         <ul className="flex gap-1 lg:flex-col">
-          {sectionsFor(role).map(({ to, label, Icon }) => (
+          {sectionsFor({ isAdmin, hasProject }).map(({ to, label, Icon }) => (
             <li key={to}>
               <Link
                 to={to}

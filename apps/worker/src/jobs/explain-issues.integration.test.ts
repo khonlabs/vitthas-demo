@@ -1,8 +1,8 @@
 import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
 import { AiSetting, type Evidence } from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
+import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, startAiServer } from '@vitthas/testing'
+import { createTestDatabases, createTestProject, startAiServer } from '@vitthas/testing'
 import { explainIssues } from './explain-issues'
 
 const EVIDENCE: Evidence[] = [
@@ -24,7 +24,7 @@ let ai: ReturnType<typeof startAiServer> | undefined
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  const { project } = await createProject(db.postgres, { name: 'Shop' })
+  const { project } = await createTestProject(db.postgres)
   const [issue] = await db.postgres
     .insert(schema.issue)
     .values({

@@ -65,7 +65,7 @@ export const explainIssues: Job = {
               model: connection.model,
               ...(await explainOne(request, connection, context)),
             }
-          : { status: 'failed', error: 'เจ้าของระบบยกเลิกการเชื่อมต่อ AI ไปแล้ว' }
+          : { status: 'failed', error: 'ผู้ดูแลระบบยกเลิกการเชื่อมต่อ AI ไปแล้ว' }
         await postgres
           .update(issueExplanation)
           .set({ ...outcome, completedAt: new Date() })

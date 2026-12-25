@@ -76,8 +76,7 @@ export function ExplanationSection({ issueId, className }: { issueId: string; cl
 
 /** ไม่ตั้งค่าก็ใช้ส่วนอื่นได้ครบ จึงบอกเฉพาะคนที่ตั้งได้ */
 function NotConnected({ className }: { className?: string }) {
-  const { role } = useCurrentUser()
-  if (role !== 'owner') return null
+  if (!useCurrentUser().isAdmin) return null
   return (
     <p className={className}>
       <span className="text-muted-foreground">ให้ AI ช่วยสรุปสาเหตุจากหลักฐานได้</span>{' '}

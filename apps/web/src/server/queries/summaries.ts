@@ -7,11 +7,12 @@ import { windowOf } from './window'
 
 export async function summariesOfProjects(
   { clickhouse, postgres }: Pick<Context, 'clickhouse' | 'postgres'>,
+  organizationId: string,
   range: Range,
 ): Promise<ProjectSummary[]> {
   const window = windowOf(range)
   const [projects, openErrorsOf] = await Promise.all([
-    postgres.query.project.findMany({ columns: { id: true, slug: true } }),
+    postgres.query.project.findMany({ columns: { id: true, slug: true }, where: { organizationId } }),
     openErrorCounts({ clickhouse, postgres }),
   ])
   return Promise.all(
