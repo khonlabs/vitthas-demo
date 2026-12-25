@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/khonlabs/vitthas
+  IMAGE: ghcr.io/khonlabs/vitthas-demo
 
 jobs:
   check:

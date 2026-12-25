@@ -13,7 +13,7 @@ Open `http://localhost:3000` and create your account right away. The first perso
 
 In Windows PowerShell, write `curl.exe` instead of `curl`. You can also download the file in a browser.
 
-That one file is the whole installation. It names the exact version of the image it needs, and Docker pulls that image from [GitHub Container Registry](https://github.com/khonlabs/vitthas-demo/pkgs/container/vitthas). Inside a clone of the repository, `docker compose up -d` builds the source code instead. See [ADR 0019](decisions/0019-publish-one-compose-file.md).
+That one file is the whole installation. It names the exact version of the image it needs, and Docker pulls that image from [GitHub Container Registry](https://github.com/khonlabs/vitthas-demo/pkgs/container/vitthas-demo). Inside a clone of the repository, `docker compose up -d` builds the source code instead. See [ADR 0019](decisions/0019-publish-one-compose-file.md).
 
 ## Settings
 

@@ -11,7 +11,7 @@ name: vitthas
 
 # Each release ships this file with its own version instead of `latest`
 x-app: &app
-  image: ghcr.io/khonlabs/vitthas:latest
+  image: ghcr.io/khonlabs/vitthas-demo:latest
   restart: unless-stopped
   read_only: true
   tmpfs: [/tmp]
