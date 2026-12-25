@@ -70,6 +70,8 @@ const keyOf = ({ service, layer, step }: Step) => [service, layer, step].join('\
 export async function slowerStep(subject: Subject) {
   const sides = sidesOf(subject.deploy, subject.impact.window)
   const [before, after] = await Promise.all([stepsOf(subject, sides.before), stepsOf(subject, sides.after)])
+  // sampling อาจเก็บเฉพาะคำขอช้าหลัง deploy ขั้นตอนที่นานที่สุดในนั้นอาจนานเท่านี้มาตลอด
+  if (before.traces === 0) return null
   const change = new Map<string, number>()
   for (const [{ steps, traces }, sign] of [
     [before, -1],
