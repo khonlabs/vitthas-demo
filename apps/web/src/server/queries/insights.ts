@@ -36,7 +36,9 @@ export async function insightsOf(
       return routes.flatMap((route) => {
         // route เดียวกันอาจทั้งช้าลงและล้มเหลวบ่อยขึ้น แสดงครั้งเดียวด้วยผลที่กระทบผู้ใช้มากกว่า
         const evidence = own.filter((issue) => issue.routeId === route.routeId).flatMap((i) => i.evidence)
-        if (evidence.length === 0) return []
+        // คำขอที่มาทีหลังอาจทำให้เห็นว่าที่แจ้งไว้เป็นแค่ช่วงสั้น ๆ
+        const stillWorse = route.verdict === 'errors' || route.verdict === 'slower'
+        if (evidence.length === 0 || !stillWorse) return []
         const example = evidence.find((item) => 'traceId' in item)
         return [{ deploy, route, sampleTraceId: example?.traceId ?? null }]
       })
