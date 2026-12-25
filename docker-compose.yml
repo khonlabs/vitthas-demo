@@ -9,8 +9,8 @@
 # All settings: https://github.com/khonlabs/vitthas-demo/blob/main/docs/wiki/operations.md
 name: vitthas
 
+# Each release ships this file with its own version instead of `latest`
 x-app: &app
-  # Each release ships this file with its own version instead of `latest`
   image: ghcr.io/khonlabs/vitthas:latest
   restart: unless-stopped
   read_only: true
@@ -109,7 +109,7 @@ services:
 
   # The databases publish no ports. Only the services in this file can reach them.
   postgres:
-    image: postgres:18-alpine
+    image: postgres:19.0-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: vitthas
@@ -124,7 +124,7 @@ services:
       start_interval: 1s
 
   clickhouse:
-    image: clickhouse/clickhouse-server:26.8-alpine
+    image: clickhouse/clickhouse-server:26.12.7-alpine
     restart: unless-stopped
     environment:
       CLICKHOUSE_USER: vitthas
