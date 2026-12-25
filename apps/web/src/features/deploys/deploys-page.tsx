@@ -3,9 +3,10 @@ import { Link } from '@tanstack/react-router'
 import type { DeployDetail } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { Rocket } from 'lucide-react'
+import { Ago } from '~/components/ago'
 import { PageHeader } from '~/components/page'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { ago, count, day, minutes, time } from '~/lib/format'
+import { count, day, minutes, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { changedRoutes, Impact } from './impact'
@@ -52,7 +53,9 @@ function Entry({ detail }: { detail: DeployDetail }) {
         <p className="text-[13px] text-muted-foreground">
           {day(d.ts)}
           <span className="sm:hidden">, </span>
-          <span className="sm:block">{ago(d.ts)}</span>
+          <span className="sm:block">
+            <Ago ts={d.ts} />
+          </span>
         </p>
       </div>
       <span
@@ -66,7 +69,7 @@ function Entry({ detail }: { detail: DeployDetail }) {
           isHarmful(detail) ? 'bg-critical' : 'bg-axis',
         )}
       />
-      <div className="relative mt-2 grid gap-x-8 gap-y-3 rounded-xl border p-4 transition-[border-color,box-shadow] duration-200 hover:border-primary/60 hover:shadow-md sm:mt-0 sm:ml-5 lg:grid-cols-2">
+      <div className="relative mt-2 grid gap-x-8 gap-y-3 rounded-xl border p-4 transition-colors hover:bg-muted/60 sm:mt-0 sm:ml-5 lg:grid-cols-2">
         <div className="min-w-0">
           <Link
             to="/deploys/$deployId"

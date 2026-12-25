@@ -8,7 +8,7 @@ export const TextLink = createLink(({ className, children, ...props }: Component
   <a
     {...props}
     className={cn(
-      'font-medium text-primary underline-offset-4 hover:underline focus-visible:underline',
+      'font-medium text-foreground underline decoration-muted-foreground/60 underline-offset-4 transition-colors hover:decoration-current focus-visible:decoration-current',
       className,
     )}
   >
@@ -39,7 +39,7 @@ export function PageHeader({ title, note, back, actions }: PageHeaderProps) {
         <div className="min-w-0">
           <h1
             tabIndex={-1}
-            className="outline-none text-[1.625rem] leading-[1.3] font-semibold tracking-[-0.01em] break-words"
+            className="outline-none text-[1.625rem] leading-[1.25] font-bold tracking-[-0.02em] break-words"
           >
             {title}
           </h1>
@@ -64,7 +64,7 @@ export function Section({ title, note, actions, className, children, ...props }:
     <section className={cn('min-w-0', className)} {...props}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
-          <h2 className="text-[17px] leading-snug font-semibold">{title}</h2>
+          <h2 className="text-[17px] leading-snug font-bold">{title}</h2>
           {note && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{note}</p>}
         </div>
         {actions}

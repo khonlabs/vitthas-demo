@@ -44,6 +44,14 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Loaders of a parent and a child route start together. Redirecting to the right project is therefore in `beforeLoad` of `_app`, or child pages would fetch before the project is known
 - The static handler of srvx doesn't send `Cache-Control`, so we have our own `apps/web/src/main.ts`
 
+## React Compiler
+
+- It runs as Rust code from `oxc-transform-react`, turned on with `compiler` in `apps/web/vite.config.ts`. The React plugin still calls this experimental. If a release breaks it, remove the option and the app works the same, only with more rendering
+- A component it can't compile is skipped, not broken. The build prints a warning with the reason, because `logDiagnostics` is on
+- It reuses a result until its inputs change. A helper that reads the clock keeps its first answer, and there is no warning for it. That is why times such as "5m ago" go through `<Ago>`
+- Only the code for the browser is compiled. The server renders each page once, so there is nothing to reuse
+- The JavaScript grew from 487 to 551 KB compressed, over all pages. Moving through a trace of 1,000 steps with the arrow keys took 72 ms for each key and not 90 ms
+
 ## Better Auth
 
 - It works with Drizzle's relations v2 through the adapter. The database creates IDs with `generateId: false`

@@ -11,5 +11,5 @@ export const useIsDark = () =>
   useSyncExternalStore(
     subscribe,
     () => document.documentElement.dataset.theme === 'dark',
-    () => false,
+    () => true,
   )

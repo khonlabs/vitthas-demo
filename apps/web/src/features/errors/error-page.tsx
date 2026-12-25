@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import type { ErrorGroup } from '@vitthas/contracts'
+import { Ago } from '~/components/ago'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { CountChart } from '~/components/charts/count-chart'
 import { Fact, Facts } from '~/components/facts'
@@ -10,7 +11,7 @@ import { StackTrace } from '~/components/stack-trace'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
 import { TraceList } from '~/components/trace-list'
 import { ExplanationSection } from '~/features/explanation/explanation-section'
-import { ago, count, dateTime } from '~/lib/format'
+import { count } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { Grouping } from './grouping'
@@ -65,7 +66,7 @@ const ErrorFacts = ({ group }: { group: ErrorGroup }) => (
   <Facts>
     <Fact label="Last 24 hours">{count(group.count, 'time')}</Fact>
     <Fact label="Last seen">
-      <span title={dateTime(group.lastSeen)}>{ago(group.lastSeen)}</span>
+      <Ago ts={group.lastSeen} />
     </Fact>
     <Fact label="Service">
       <ServiceTag service={group.service} />

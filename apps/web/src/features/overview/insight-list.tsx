@@ -19,7 +19,7 @@ export const insightKey = ({ deploy, route }: Insight) => `${deploy.id} ${route.
 export function InsightList({ items, focused, onFocus }: InsightListProps) {
   return (
     <section aria-label="Routes that got worse after a deploy">
-      <h2 className="mb-3 text-[17px] leading-snug font-semibold">Worse after a deploy</h2>
+      <h2 className="mb-3 text-[17px] leading-snug font-bold">Worse after a deploy</h2>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-1">
         {items.map((item, index) => {
           const { route: r, deploy, sampleTraceId } = item
@@ -44,9 +44,7 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                 />
                 <RouteName method={r.method} path={r.path} />
               </div>
-              <p
-                className={cn('mt-2 font-semibold first-letter:uppercase', compact ? 'text-base' : 'text-xl')}
-              >
+              <p className={cn('mt-2 font-bold first-letter:uppercase', compact ? 'text-base' : 'text-xl')}>
                 {describeChange(r)}
               </p>
               {!compact && <Finding route={r} />}
@@ -62,7 +60,6 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                       buttonVariants({
                         size: compact ? 'default' : 'lg',
                         variant: compact ? 'outline' : 'default',
-                        className: 'px-3',
                       }),
                     )}
                   >

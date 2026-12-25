@@ -22,7 +22,7 @@ type UiState = {
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
-      theme: 'light',
+      theme: 'dark',
       traceView: 'framework',
       sidebarOpen: true,
       nextStepsHidden: false,

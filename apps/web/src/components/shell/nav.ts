@@ -25,23 +25,32 @@ type NavTarget =
   | '/connect'
   | '/settings'
 
-type NavItem = { to: NavTarget; label: string; Icon: LucideIcon }
+type NavItem = {
+  to: NavTarget
+  label: string
+  Icon: LucideIcon
+  /** Also in the bar at the bottom of small screens, which has room for four. */
+  pinned?: boolean
+}
 
 const SETTINGS: NavItem = { to: '/settings', label: 'Settings', Icon: Settings }
 
 const PROJECT_NAV: NavItem[] = [
-  { to: '/', label: 'Overview', Icon: LayoutDashboard },
-  { to: '/issues', label: 'Issues', Icon: CircleAlert },
-  { to: '/requests', label: 'Requests', Icon: ListTree },
+  { to: '/', label: 'Overview', Icon: LayoutDashboard, pinned: true },
+  { to: '/issues', label: 'Issues', Icon: CircleAlert, pinned: true },
+  { to: '/requests', label: 'Requests', Icon: ListTree, pinned: true },
   { to: '/routes', label: 'Routes', Icon: RouteIcon },
   { to: '/errors', label: 'Errors', Icon: Bug },
   { to: '/deploys', label: 'Deploys', Icon: Rocket },
-  { to: '/alerts', label: 'Alerts', Icon: BellRing },
+  { to: '/alerts', label: 'Alerts', Icon: BellRing, pinned: true },
   { to: '/connect', label: 'Connect', Icon: PlugZap },
   SETTINGS,
 ]
 
 /** An organization without projects only has the project and settings pages. */
-const EMPTY_NAV: NavItem[] = [{ to: '/projects', label: 'Projects', Icon: LayoutGrid }, SETTINGS]
+const EMPTY_NAV: NavItem[] = [
+  { to: '/projects', label: 'Projects', Icon: LayoutGrid, pinned: true },
+  SETTINGS,
+]
 
 export const navFor = (project: Project | undefined) => (project ? PROJECT_NAV : EMPTY_NAV)

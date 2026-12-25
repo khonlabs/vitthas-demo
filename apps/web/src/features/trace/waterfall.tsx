@@ -2,7 +2,7 @@ import type { Layer, Span } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { Minus, Plus, ScanSearch } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
@@ -46,9 +46,8 @@ export function Waterfall({
   const [view, setView] = useState<Domain>([0, total])
   const domain = useAnimatedDomain(view[0], view[1])
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
-  const rows = useMemo(() => toRows(spans, toggled), [spans, toggled])
-
-  const all = useMemo(() => allRows(spans), [spans])
+  const rows = toRows(spans, toggled)
+  const all = allRows(spans)
   const deep = all.some((row) => row.depth > DEEP)
   const selected = closestRow(selectedKey, all, rows)
   const current = rows.indexOf(selected)
@@ -120,7 +119,7 @@ export function Waterfall({
     <section aria-label="Timeline" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-[17px] leading-snug font-semibold">Timeline</h2>
+          <h2 className="text-[17px] leading-snug font-bold">Timeline</h2>
           <p className="text-[13px] text-muted-foreground">
             {plain
               ? 'Only HTTP and database steps, as in a trace without an adapter.'

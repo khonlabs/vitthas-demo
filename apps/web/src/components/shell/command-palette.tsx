@@ -21,7 +21,7 @@ import { queries } from '~/lib/queries'
 import { useOrganizations, useProjectIfAny, useProjects, useSwitchProject } from '~/lib/scope'
 import { useUi } from '~/stores/ui'
 import { navFor } from './nav'
-import { THEMES } from './theme-menu'
+import { THEMES } from './themes'
 
 const TRACE_ID = /^[0-9a-f]{32}$/i
 

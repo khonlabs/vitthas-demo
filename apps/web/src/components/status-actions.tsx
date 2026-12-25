@@ -34,7 +34,7 @@ export function StatusActions({ status, onChange }: StatusProps) {
     )
   return (
     <>
-      <Button variant="ghost" size="lg" onClick={() => change('ignored')}>
+      <Button variant="outline" size="lg" onClick={() => change('ignored')}>
         <EyeOff aria-hidden /> Ignore
       </Button>
       <Button size="lg" onClick={() => change('resolved')}>
