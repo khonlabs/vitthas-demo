@@ -3,13 +3,13 @@ import { and, desc, eq, gte, inArray, isNotNull, lte, or, type SQL, sql } from '
 import type { Database } from './client'
 import { deployment } from './schema'
 
-type DeployFilter = { services?: string[]; from?: number; to?: number; limit?: number }
+type DeployFilter = { ids?: string[]; services?: string[]; from?: number; to?: number; limit?: number }
 
 /** deploy ของโปรเจกต์จากใหม่ไปเก่า พร้อมเวอร์ชันก่อนหน้าของบริการเดียวกัน */
 export async function listDeployments(
   db: Database,
   projectId: string,
-  { services, from, to, limit }: DeployFilter,
+  { ids, services, from, to, limit }: DeployFilter,
 ): Promise<Deploy[]> {
   const previousVersion = sql<string | null>`lag(${deployment.version}) over (
     partition by ${deployment.service}, ${deployment.environment} order by ${deployment.deployedAt}
@@ -36,6 +36,7 @@ export async function listDeployments(
   const conditions: (SQL | undefined)[] = [
     // เวอร์ชันแรกที่ระบบเห็นเองคือตอนเริ่มต่อเข้ามา ไม่ใช่การ deploy
     or(eq(versions.source, 'reported'), isNotNull(versions.previousVersion)),
+    ids && inArray(versions.id, ids),
     services && inArray(versions.service, services),
     from === undefined ? undefined : gte(versions.deployedAt, new Date(from)),
     to === undefined ? undefined : lte(versions.deployedAt, new Date(to)),

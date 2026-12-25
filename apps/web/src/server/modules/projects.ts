@@ -3,6 +3,8 @@ import {
   CreateProjectInputSchema,
   ProjectActivitySchema,
   ProjectSchema,
+  ProjectSummarySchema,
+  ScopeQuerySchema,
 } from '@vitthas/contracts'
 import { createProject } from '@vitthas/postgres'
 import { Elysia } from 'elysia'
@@ -10,6 +12,7 @@ import { z } from 'zod'
 import type { Context } from '../context'
 import { guards } from '../guards'
 import { activityOf, listCatalog } from '../queries/catalog'
+import { summariesOfProjects } from '../queries/summaries'
 import { toApiKey } from './connection'
 
 export const projects = (context: Context) =>
@@ -33,6 +36,11 @@ export const projects = (context: Context) =>
           apiKey: { ...toApiKey(apiKey), secret: apiKey.secret },
         }
       },
+    )
+    .get(
+      '/summaries',
+      { user: true, query: ScopeQuerySchema.pick({ range: true }), response: z.array(ProjectSummarySchema) },
+      ({ query }) => summariesOfProjects(context, query.range),
     )
     .get('/:project/activity', { project: true, response: ProjectActivitySchema }, ({ project }) =>
       activityOf(context.clickhouse, project.id),

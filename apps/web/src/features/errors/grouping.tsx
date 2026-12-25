@@ -1,40 +1,47 @@
+import type { ErrorDetail } from '@vitthas/contracts'
 import { messageParts } from '@vitthas/core/message'
 import { Fragment } from 'react'
 import { Section } from '~/components/page'
 import { int } from '~/lib/format'
 
-type GroupingProps = { count: number; messages: string[]; input: string[] }
-
 /** อธิบายว่าทำไมหลายข้อความจึงเป็นปัญหาเดียวกัน ให้ผู้ใช้ตรวจการจัดกลุ่มเองได้ */
-export function Grouping({ count, messages, input }: GroupingProps) {
-  const [type, message, ...frames] = input
-  const varies = messages.some((m) => messageParts(m).some((part) => part.kind))
+export function Grouping({ group, grouping, rawMessages }: ErrorDetail) {
+  const { type, message, place, route } = grouping
+  const varies = rawMessages.length > 1 || messageParts(group.message).some((part) => part.kind)
   return (
     <Section
-      title={count > 1 ? `ทำไม ${int(count)} ครั้งนี้เป็นปัญหาเดียวกัน` : 'ใช้อะไรจัดกลุ่ม'}
+      title={group.count > 1 ? `ทำไม ${int(group.count)} ครั้งนี้เป็นปัญหาเดียวกัน` : 'ใช้อะไรจัดกลุ่ม'}
       note={
-        varies ? 'ส่วนที่เน้นไว้เป็นค่าที่ต่างกันได้ในแต่ละครั้ง จึงไม่นำมาใช้จัดกลุ่ม' : 'ข้อความเหมือนกันทุกครั้ง และเกิดจากโค้ดจุดเดียวกัน'
+        message === null
+          ? 'ข้อความเปลี่ยนตามข้อมูลที่ได้รับ จึงดูจากชนิดและจุดที่เกิดเท่านั้น'
+          : varies
+            ? 'ส่วนที่เน้นไว้เป็นค่าที่ต่างกันได้ในแต่ละครั้ง จึงไม่นำมาใช้จัดกลุ่ม'
+            : 'ข้อความเหมือนกันทุกครั้ง'
       }
     >
       {varies && (
         <ul className="divide-y rounded-t-xl border border-b-0">
-          {messages.map((m) => (
-            <li key={m} className="px-4 py-2.5 font-mono text-[13px] break-words">
-              <Message text={m} />
+          {rawMessages.map((text) => (
+            <li key={text} className="px-4 py-2.5 font-mono text-[13px] break-words">
+              {message === null ? text : <Message text={text} />}
             </li>
           ))}
         </ul>
       )}
       <dl className="grid gap-2 rounded-xl border bg-muted p-4 text-[13px] [ul+&]:rounded-t-none">
+        <Key label="บริการ">{group.service}</Key>
         <Key label="ชนิด">{type}</Key>
-        <Key label="ข้อความ">{message}</Key>
-        <Key label="โค้ดของแอป">
-          {frames.map((f) => (
-            <span key={f} className="block">
-              {f}
-            </span>
-          ))}
-        </Key>
+        {message !== null && <Key label="ข้อความ">{message}</Key>}
+        {place.length > 0 && (
+          <Key label="โค้ดของแอป">
+            {place.map((name) => (
+              <span key={name} className="block">
+                {name}
+              </span>
+            ))}
+          </Key>
+        )}
+        {route && <Key label="Route">{route}</Key>}
       </dl>
     </Section>
   )

@@ -40,9 +40,9 @@ export function useErrorStatus() {
         action: { label: 'เลิกทำ', onClick: () => setStatus({ ...group, status }, group.status) },
       })
     },
-    onError: (_error, _change, context) => {
+    onError: (error, _change, context) => {
       for (const [key, data] of context?.previous ?? []) client.setQueryData(key, data)
-      toast.error('เปลี่ยนสถานะไม่สำเร็จ')
+      toast.error(error.message)
     },
     onSettled: () =>
       Promise.all([
