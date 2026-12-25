@@ -28,6 +28,7 @@ import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { Interval, ScheduleModule } from '@nestjs/schedule'
 import { VitthasModule } from '@vitthas/nestjs'
 import { defer, delay, map, type Observable, Subject } from 'rxjs'
+import { AccountModule } from './account-module'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -71,10 +72,17 @@ class OrdersService {
 
 @Injectable({ scope: Scope.REQUEST })
 class CartService {
+  constructor(@Inject('SESSION') private readonly session: { items: number }) {}
+
   async load() {
     await wait(2)
-    return { items: 1 }
+    return this.session
   }
+}
+
+async function readSession() {
+  await wait(2)
+  return { items: 1 }
 }
 
 @Injectable()
@@ -198,12 +206,13 @@ class CartController {
 }
 
 @Module({
-  imports: [VitthasModule.forRoot(), ScheduleModule.forRoot()],
+  imports: [VitthasModule.forRoot(), ScheduleModule.forRoot(), AccountModule],
   controllers: [OrdersController, CartController],
   providers: [
     BankClient,
     OrdersService,
     CartService,
+    { provide: 'SESSION', scope: Scope.REQUEST, useFactory: readSession },
     StockService,
     CleanupService,
     { provide: APP_INTERCEPTOR, useClass: TimingInterceptor },

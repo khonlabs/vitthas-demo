@@ -8,6 +8,8 @@ An adapter gives spans three shared attributes. Everything else follows the Open
 | `fw.layer` | `guard` | The shared layer, one of `LAYERS` in `packages/semantics` |
 | `fw.native` | `beforeHandle` | What the framework itself calls this step |
 
+Two more are optional. `fw.module` is the module or plugin a step comes from, such as `OrdersModule`. `fw.invalid` lists the declared fields that failed validation and the rules they broke, such as `body.amount: isInt`, and never the value.
+
 The names each framework uses are in `NATIVE` in `packages/semantics/src/frameworks.ts`, shown on the Connect page.
 
 ## Two levels of connecting
@@ -27,6 +29,8 @@ new Elysia().use(vitthas())
 
 Nothing has to be passed in. The adapter reads the standard OpenTelemetry variables from `.env`, the same ones the Connect page gives to copy. The values that can be overridden are in `packages/sdk/src/options.ts`.
 
+The version of the app is `version` or `service.version` when the app sets it, then the commit that the host deployed, then the version in `package.json`. `packages/sdk/src/version.ts` lists the hosts, and reads the commit of a git checkout in production. A deploy shows up without any setup this way.
+
 NestJS finds every provider on its own. Elysia has no service classes, so users wrap theirs with `traceService(OrderService)`. Background jobs outside NestJS use `traceJob(name, run)`.
 
 ## How it works inside
@@ -35,7 +39,23 @@ NestJS finds every provider on its own. Elysia has no service classes, so users 
 | --- | --- |
 | `packages/sdk` | Starts OpenTelemetry, creates steps, records errors, times database and outgoing HTTP calls, removes personal data, sends OTLP |
 | `packages/sdk-elysia` | Turns the events of Elysia's `.trace()` into steps |
-| `packages/sdk-nestjs` | Wraps guards, pipes and interceptors at NestJS's central call sites, so it works with both Express and Fastify |
+| `packages/sdk-nestjs` | Wraps what NestJS runs at its central call sites, so it works with both Express and Fastify, and with every kind of handler |
+
+### NestJS
+
+| What | Where it is wrapped |
+| --- | --- |
+| Controllers, providers and jobs from decorators | On their class, in `classes.ts`, right before NestJS creates anything |
+| `useFactory`, `useValue` and `send = async () => {}` in a class | On the instance, in `instances.ts`, because there is no class to wrap |
+| Guards, interceptors, pipes, filters and param decorators | Where NestJS calls them, in `enhancers.ts` and `middleware.ts` |
+| Microservices, WebSocket gateways and GraphQL | The function NestJS builds for each handler, in `messages.ts` and `graphql.ts`, so the step or trace starts before the guards |
+| `ClientProxy`, `ClientGrpc` and BullMQ queues | Where they send, in `clients.ts` and `queues.ts`. They pass the trace on, see [ADR 0022](decisions/0022-link-queued-work-but-measure-it-apart.md) |
+
+`@nestjs/microservices`, `websockets` and `graphql` are not in every app, so `optional.ts` looks them up from where `@nestjs/core` is. Every GraphQL request has the same URL, so its operation is the route.
+
+An object from a factory may be of any library. `source.ts` reads the source of its class to only replace functions where nobody can notice: not a class or callback that it was given, and not a method that it passes to `on()` and later to `off()`.
+
+### Databases
 
 These databases show up without any setup, and so do ORMs built on them, such as Drizzle and TypeORM.
 
@@ -49,9 +69,10 @@ These databases show up without any setup, and so do ORMs built on them, such as
 
 Rules that are on purpose and not obvious from the code:
 
-- Small steps that end within 1 ms, don't fail and call nothing else are not sent. This only covers providers, body parsing and middleware without a name
+- Small steps that end within 1 ms, don't fail and call nothing else are not sent. This only covers providers, fields of GraphQL, param decorators, body parsing and middleware without a name. Their span is only made when something needs it, because an app has far more of these than of all other steps
 - Steps go at most 100 deep. A loop that calls itself, such as polling with `setTimeout`, puts every round inside the one before it, and would fill the memory
-- An error records its deepest cause, but the stack is joined up to the app's own code. A 4xx response the app meant to send is not an error
+- An error records its deepest cause, but the stack is joined up to the app's own code. A 4xx response the app meant to send is not an error, and neither are `RpcException`, `WsException` and `GraphQLError`
+- Outside HTTP there is no status, so a message fails when an error reaches the end and no filter for that kind of error caught it
 - Express and NestJS don't say which middleware checks permissions, so we go by its name. The `layers` option corrects it
 - In an app that already sets up OpenTelemetry, the SDK only adds framework steps, and sends them where the app already sends
 
@@ -60,7 +81,7 @@ Rules that are on purpose and not obvious from the code:
 - Bun comes first, and it must also run on supported Node.js versions (22.15 and later, as OpenTelemetry requires). Parts that use Bun's API have to skip themselves without Bun
 - The only dependencies are OpenTelemetry and `packages/semantics`, because it is installed in users' apps. `scripts/pack-sdk.ts` fails if any other gets in
 - If the SDK fails or the destination doesn't answer, the app must not slow down or break. Code that runs inside the app's calls goes through `safely()` in `packages/sdk`, so a mistake in it costs one measurement and nothing else
-- An app answers the same with and without the SDK, byte for byte, and its errors reach it as they were thrown
+- An app answers the same with and without the SDK, byte for byte, and its errors reach it as they were thrown. An error keeps its list of callers, which `chain()` in `packages/sdk` takes care of, because `.then` cuts it on Bun
 - Bodies, headers, query strings and values in SQL are never collected. `packages/sdk/src/processor.ts` only sends attributes on its list
 - Every trace is sent. The SDK doesn't sample, because the receiver decides. See [ADR 0004](decisions/0004-count-every-request.md)
 - Tests with the real frameworks check the layers and order of spans on both Bun and Node.js

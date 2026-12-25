@@ -17,6 +17,7 @@ async function spansOf({ query }: ClickHouse, projectId: string, traceId: string
         'service',
         'framework',
         'name',
+        'kind',
         'layer',
         'native',
         rawAs<number, 'micros'>('toUnixTimestamp64Micro(start_time)', 'micros'),
@@ -48,6 +49,7 @@ async function spansOf({ query }: ClickHouse, projectId: string, traceId: string
     name: span.name,
     layer: isLayer(span.layer) ? span.layer : 'provider',
     native: span.native,
+    queued: span.kind === 'consumer' && received.has(span.parent_span_id),
     start: (span.micros - start) / 1000,
     duration: span.duration_ms,
     self: span.self_ms,
@@ -70,6 +72,8 @@ export async function traceOf(
     .where('project_id', 'eq', projectId)
     .where('trace_id', 'eq', traceId)
     .orderBy('is_root', 'DESC')
+    // Sampling can keep a failed job and drop the request that queued it. The page is about what was kept.
+    .orderBy('sampled', 'DESC')
     .orderBy('start_time')
     .limit(1)
     .execute()

@@ -17,6 +17,7 @@ import { warn } from './log'
 import { hasApiKey, packageInfo, tracesUrl, type VitthasOptions } from './options'
 import { CleaningProcessor } from './processor'
 import { getRuntime, setRuntime } from './runtime'
+import { deployedCommit } from './version'
 
 const EXPORT = {
   /** The first trace should show up as soon as the user tries a request */
@@ -38,7 +39,7 @@ function describeApp(framework: KnownFramework, { service, version, environment 
   const app = packageInfo()
   const guessed = {
     'service.name': app.name,
-    'service.version': app.version,
+    'service.version': deployedCommit() ?? app.version,
     'deployment.environment.name': process.env.NODE_ENV,
   }
   const declared = {

@@ -16,6 +16,8 @@ const ALLOWED = new Set([
   'db.response.status_code',
   'db.system.name',
   'error.type',
+  'graphql.operation.name',
+  'graphql.operation.type',
   'http.request.method',
   'http.response.status_code',
   'http.route',

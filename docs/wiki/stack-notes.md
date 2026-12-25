@@ -44,6 +44,13 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Function middleware is wrapped in a class with a random name. Read the name at `MiddlewareBuilder.apply`
 - A middleware class may have no `use` on its prototype, because `use = (req, res, next) => {}` is made with every instance. `ClsMiddleware` of nestjs-cls is one. Ask `isMiddlewareClass` of NestJS whether something is a class, and never call it as a function
 - A guard, pipe, interceptor or filter can be any object, even one without a `constructor`
+- `mixin()` gives a class a random name on every start, so `AuthGuard('jwt')` never has the same name twice. The source of the class still has the written one
+- NestJS leaves filters out for GraphQL fields, unless `fieldResolverEnhancers` has them. An error of a field goes straight into the answer, which has status 200
+- NestJS before 12.0.4 cannot carry metadata over TCP, Redis and the like, so the service that answers gets a trace of its own
+- A TypeORM repository keeps its entity class in a property, and other clients keep callbacks and listeners. Replacing one of those breaks the library, often in a place far away
+- Pass a method on before it is wrapped, as in `emitter.on('paid', this.send)` in a constructor, and `emitter.off` does not find it later. So wrap a class before anything is created from it
+- BullMQ asks `opts.telemetry` for a tracer when it adds a job, and saves what `getMetadata` returns with the job. `bullmq-otel` uses the same format
+- BullMQ 6 needs `ioredis` next to it. Without it, the app uses a whole CPU and says nothing
 
 ## TanStack Start
 

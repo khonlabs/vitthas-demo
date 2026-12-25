@@ -88,6 +88,19 @@ test('a downstream service that sends late is not counted as a new request, and 
   expect(written.spans).toHaveLength(2)
 })
 
+test('a job from a queue may arrive before the request that queued it, and both count as a start', async () => {
+  const { pipeline, written } = setup()
+  pipeline.accept('p', [span('a', 2, 1, { kind: 'consumer', layer: 'job', service: 'mailer' })])
+  await settle()
+  const queued = span('a', 1, 3, { kind: 'producer', layer: 'external' })
+  pipeline.accept('p', [span('a', 3, 9, { kind: 'server', layer: 'request' }), queued])
+  await pipeline.stop()
+  expect(written.requests.map((r) => [r.service, r.is_root])).toEqual([
+    ['mailer', true],
+    ['api', true],
+  ])
+})
+
 test('when the database stops until the backlog is full it stops accepting, and after it comes back everything accepted is there and it accepts again', async () => {
   const { pipeline, written, setOnline } = setup({}, 20_000)
   setOnline(false)

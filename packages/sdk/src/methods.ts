@@ -3,7 +3,7 @@ import { NOTABLE_MS, startJob, startStep, traceCall } from './step'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- wraps user functions without knowing their types
 export type AnyFunction = (...args: any[]) => any
 
-const wrapped = new WeakSet<object>()
+const originals = new WeakMap<AnyFunction, AnyFunction>()
 
 /** `call` runs the original function with the original arguments, or with new ones passed to it. `self` is its `this`. */
 export type Around<F extends AnyFunction> = (
@@ -12,12 +12,15 @@ export type Around<F extends AnyFunction> = (
   self: unknown,
 ) => ReturnType<F>
 
+/** For code that times the call itself, so the same work does not show up twice */
+export const originalOf = <F extends AnyFunction>(fn: F) => (originals.get(fn) as F | undefined) ?? fn
+
 /**
  * A Proxy keeps the name, the argument count and any properties that other libraries put on the function.
  * It also keeps the source text, which Elysia reads to see what a handler needs.
  */
 export function wrapFunction<F extends AnyFunction>(original: F, around: Around<F>): F {
-  if (wrapped.has(original)) return original
+  if (originals.has(original)) return original
   const wrapper = new Proxy(original, {
     apply: (fn, self, args) =>
       around(
@@ -27,7 +30,7 @@ export function wrapFunction<F extends AnyFunction>(original: F, around: Around<
       ),
     get: (fn, key) => (key === 'toString' ? () => fn.toString() : Reflect.get(fn, key)),
   })
-  wrapped.add(wrapper)
+  originals.set(wrapper, original)
   return wrapper
 }
 
