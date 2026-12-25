@@ -21,6 +21,7 @@ export const OverviewSearchSchema = z.object({
 })
 
 export const RoutesSearchSchema = z.object({
+  show: z.literal('healthChecks').optional().catch(undefined),
   q: z.string().optional().catch(undefined),
   sort: z.enum(['count', 'p50', 'p95', 'errorRate']).optional().catch(undefined),
   order: z.literal('asc').optional().catch(undefined),

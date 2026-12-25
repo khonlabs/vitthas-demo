@@ -99,10 +99,14 @@ function startExporting(framework: KnownFramework, options: VitthasOptions) {
     // The receiver is not answering anyway, so do not make the app wait
     if (exporter.failing) return
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, EXIT_TIMEOUT_MS).unref())
-    await Promise.race([provider.forceFlush().catch(() => {}), timeout])
+    const sent = provider.forceFlush().then(() => exporter.forceFlush())
+    await Promise.race([sent.catch(() => {}), timeout])
   }
   setRuntime({ framework, ownsProvider, layers: options.layers ?? {}, flush })
-  flushOnExit(flush)
+  flushOnExit(() => {
+    exporter.close()
+    return flush()
+  })
 }
 
 /** Bun reads `.env` by itself, Node.js has to be told */

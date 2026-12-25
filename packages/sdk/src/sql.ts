@@ -21,9 +21,13 @@ const MYSQL = tokens({
   lineComment: String.raw`(?:--|#)[^\n]*`,
 })
 
+/** Longer text is an insert of many rows, or has a file in it. The rest would only cost time, and is not kept anyway. */
+const MAX_LENGTH = 16_384
+
 /** Replaces every value in a query with `?`, leaving only its shape. Comments are removed because apps often put data in them. */
 export const sanitizeSql = (sql: string, system: string) =>
   sql
+    .slice(0, MAX_LENGTH)
     .replace(system === 'mysql' ? MYSQL : STANDARD, (token, ...match) => {
       const { kept, comment } = match.at(-1) as Record<string, string | undefined>
       if (kept !== undefined) return token

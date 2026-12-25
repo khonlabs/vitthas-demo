@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-floating-promises -- Elysia's trace listeners return a promise for when that phase starts, and we only need the callback */
-import { layerOf, NOTABLE_MS, type RequestLayer, type StepOptions } from '@vitthas/sdk'
+import { layerOf, NOTABLE_MS, type RequestLayer, safely, type StepOptions } from '@vitthas/sdk'
 import { NATIVE } from '@vitthas/semantics'
 import type { InternalRoute, TraceHandler } from 'elysia'
 import type { RequestTrace } from './request'
@@ -8,8 +8,12 @@ type Lifecycle = Parameters<TraceHandler>[0]
 type Phase = Parameters<NonNullable<Parameters<Lifecycle['onHandle']>[0]>>[0]
 type Hook = Parameters<NonNullable<Parameters<Phase['onEvent']>[0]>>[0]
 
-/** With at least one hook of this kind, Elysia puts the handler's answer in `context.response` as soon as it has it */
-export function keepResponse() {}
+/**
+ * With at least one hook of this kind, Elysia puts the handler's answer in `context.response` as soon as it has it.
+ * It has to be async. In an app that signs its cookies, Elysia writes `await` into the code of every route that has a hook,
+ * and without an async one the code does not compile, which ends the app at the first request.
+ */
+export async function keepResponse() {}
 
 /** These two kinds of hook replace the context with a new object that `.trace()` never gets, so the old context cannot tell who answered */
 const REPLACES_CONTEXT = ['mapDerive', 'mapResolve']
@@ -52,6 +56,12 @@ export function routeIndex(routes: () => InternalRoute[]) {
   }
 }
 
+/** Elysia calls listeners in the middle of a request, so an error in one would become the answer of the app */
+const quietly =
+  <Args extends unknown[]>(listen: (...args: Args) => unknown) =>
+  (...args: Args) =>
+    void safely(() => listen(...args))
+
 /** Turns the Elysia lifecycle into the common layers */
 export function traceLifecycle(
   { cursor, stream }: RequestTrace,
@@ -67,65 +77,80 @@ export function traceLifecycle(
   })
 
   /** An error during a phase belongs to the step that is open. Elysia reports phases that already ended again with the same error. */
-  const watch = (phase: Phase) => phase.onStop(({ error }) => error && cursor.leave(error))
-  const eachHook = (describe: (hook: Hook) => StepOptions) => (phase: Phase) => {
-    phase.onEvent((hook) => {
-      if (hook.name === keepResponse.name) return
-      cursor.enter(describe(hook))
-      hook.onStop(({ error }) => cursor.leave(error ?? undefined))
+  const watch = (phase: Phase) => phase.onStop(quietly(({ error }) => error && cursor.leave(error)))
+  const eachHook = (describe: (hook: Hook) => StepOptions) =>
+    quietly((phase: Phase) => {
+      phase.onEvent(
+        quietly((hook) => {
+          if (hook.name === keepResponse.name) return
+          cursor.enter(describe(hook))
+          hook.onStop(quietly(({ error }) => cursor.leave(error ?? undefined)))
+        }),
+      )
+      watch(phase)
     })
-    watch(phase)
-  }
   const middleware = (native: string) => eachHook(({ name }) => stepOf(name, 'middleware', native))
 
   lifecycle.onRequest(middleware('onRequest hook'))
 
-  lifecycle.onParse((phase) => {
-    cursor.enter({ name: 'parse body', layer: 'pipe', native: 'onParse', notableMs: NOTABLE_MS })
-    phase.onStop(({ error }) => cursor.leave(error ?? undefined))
-  })
+  lifecycle.onParse(
+    quietly((phase) => {
+      cursor.enter({ name: 'parse body', layer: 'pipe', native: 'onParse', notableMs: NOTABLE_MS })
+      phase.onStop(quietly(({ error }) => cursor.leave(error ?? undefined)))
+    }),
+  )
 
-  lifecycle.onTransform((phase) => {
-    eachHook(({ name, index }) => {
-      const isDerive = /derive/i.test(route()?.hooks.transform?.[index]?.subType ?? '')
-      return isDerive
-        ? stepOf(name, 'middleware', NATIVE.elysia.interceptor)
-        : stepOf(name, 'pipe', 'transform')
-    })(phase)
-    // Elysia checks the schema right after this phase without reporting it. The next phase or an error closes it.
-    let done = false
-    phase.onStop(({ error }) => {
-      const registered = done || error ? undefined : route()
-      done = true
-      const parts = registered ? schemasOf(registered) : []
-      if (parts.length > 0) {
-        cursor.enter({ name: `validate ${parts.join(', ')}`, layer: 'pipe', native: NATIVE.elysia.pipe })
-      }
-    })
-  })
+  lifecycle.onTransform(
+    quietly((phase) => {
+      eachHook(({ name, index }) => {
+        const isDerive = /derive/i.test(route()?.hooks.transform?.[index]?.subType ?? '')
+        return isDerive
+          ? stepOf(name, 'middleware', NATIVE.elysia.interceptor)
+          : stepOf(name, 'pipe', 'transform')
+      })(phase)
+      // Elysia checks the schema right after this phase without reporting it. The next phase or an error closes it.
+      let done = false
+      phase.onStop(
+        quietly(({ error }) => {
+          const registered = done || error ? undefined : route()
+          done = true
+          const parts = registered ? schemasOf(registered) : []
+          if (parts.length > 0) {
+            cursor.enter({ name: `validate ${parts.join(', ')}`, layer: 'pipe', native: NATIVE.elysia.pipe })
+          }
+        }),
+      )
+    }),
+  )
 
-  lifecycle.onBeforeHandle((phase) => {
-    cursor.leave()
-    eachHook(({ name, index }) => {
-      const isResolve = /resolve/i.test(route()?.hooks.beforeHandle?.[index]?.subType ?? '')
-      return stepOf(name, 'guard', isResolve ? 'resolve' : NATIVE.elysia.guard)
-    })(phase)
-  })
+  lifecycle.onBeforeHandle(
+    quietly((phase) => {
+      cursor.leave()
+      eachHook(({ name, index }) => {
+        const isResolve = /resolve/i.test(route()?.hooks.beforeHandle?.[index]?.subType ?? '')
+        return stepOf(name, 'guard', isResolve ? 'resolve' : NATIVE.elysia.guard)
+      })(phase)
+    }),
+  )
 
-  lifecycle.onHandle((phase) => {
-    stream.start()
-    cursor.enter({
-      name: nameOr(phase.name, `${context.request.method} ${context.route}`),
-      layer: 'handler',
-      native: NATIVE.elysia.handler,
-    })
-    phase.onStop(({ error }) => {
-      stream.stop()
-      const registered = route()
-      if (!error && registered && answeredByGuard(registered, context)) cursor.discard()
-      else cursor.leave(error ?? undefined)
-    })
-  })
+  lifecycle.onHandle(
+    quietly((phase) => {
+      stream.start()
+      cursor.enter({
+        name: nameOr(phase.name, `${context.request.method} ${context.route}`),
+        layer: 'handler',
+        native: NATIVE.elysia.handler,
+      })
+      phase.onStop(
+        quietly(({ error }) => {
+          stream.stop()
+          const registered = route()
+          if (!error && registered && answeredByGuard(registered, context)) cursor.discard()
+          else cursor.leave(error ?? undefined)
+        }),
+      )
+    }),
+  )
 
   lifecycle.onAfterHandle(middleware('onAfterHandle hook'))
   lifecycle.onMapResponse(middleware('mapResponse hook'))

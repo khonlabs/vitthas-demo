@@ -10,6 +10,7 @@ import { connection } from './modules/connection'
 import { deploys } from './modules/deploys'
 import { emailSettings } from './modules/email-settings'
 import { errors } from './modules/errors'
+import { healthChecks } from './modules/health-checks'
 import { issues } from './modules/issues'
 import { organizations } from './modules/organizations'
 import { projects } from './modules/projects'
@@ -42,6 +43,7 @@ export const createApp = (context: Context) =>
     .use(aiSettings(context))
     .use(projects(context))
     .use(connection(context))
+    .use(healthChecks(context))
     .use(sampling(context))
     .use(telemetry(context))
     .use(errors(context))

@@ -108,6 +108,19 @@ describe.each([
     },
   )
 
+  test.concurrent(
+    'a guard without a class and a middleware class with an arrow function work as they do without the SDK',
+    async () => {
+      const { status, headers } = await fetch(`${app.url}/cart`)
+      expect([status, headers.get('x-arrow')]).toEqual([200, 'yes'])
+    },
+  )
+
+  test.concurrent('a method that a constructor listens with can be taken off again later', async () => {
+    const response = await fetch(`${app.url}/cart/listeners`)
+    expect(await response.json()).toEqual({ left: 0 })
+  })
+
   test.concurrent('every run of a scheduled job is its own trace', async () => {
     const [job] = await app.collector.waitFor((spans) => spans.filter((span) => span.layer === 'job'))
     expect(job).toMatchObject({

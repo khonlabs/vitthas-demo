@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bec274e2-a283-4a96-92be-f56169b64ab4",
+  "prevIds": [
+    "74f5eaef-5dcd-418b-ac56-57819e2df23f"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project",
+        "health_check_paths"
+      ],
+      "writes": [
+        "s|col|public.project.health_check_paths",
+        "n|col|public.project.health_check_paths",
+        "e|col|public.project.health_check_paths"
+      ],
+      "reads": [
+        "n|tbl|public.project",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project",
+        "name": "health_check_paths",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 1,
+        "default": "'{*/health,*/healthz,*/healthcheck,*/health-check,*/health/live,*/health/liveness,*/health/ready,*/health/readiness,*/livez,*/readyz,*/ping,/live,/ready,/alive,/up}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

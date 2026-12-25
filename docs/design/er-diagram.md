@@ -76,6 +76,7 @@ erDiagram
     text slug UK
     text name
     sample_status sample
+    text_array health_check_paths
     uuid created_by FK
     timestamptz created_at
     timestamptz updated_at

@@ -9,6 +9,8 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Bun reads `experimentalDecorators` from the `tsconfig.json` in the folder it runs in, not the folder of the file. A NestJS app has to be started from its own folder
 - Methods of `Bun.RedisClient.prototype` can be replaced, but `configurable` is false. Wrapping them with `Object.defineProperty` has to keep the original attributes
 - Errors from `Bun.sql` have no stack, so use the stack of the caller
+- A query of `Bun.sql` or postgres.js is a `Promise` that starts at the first `.then()`. A part of a larger query must never start, so the SDK may only wait for one together with the app
+- On Bun, a `.then`, `.catch` or `.finally` removes every async caller from the error's stack. Awaiting inside an async function keeps them. On Node.js it is the other way round: `.then` keeps them without adding a line of its own. The SDK does one on Bun and the other on Node.js
 - Bun stacks have no class names and leave out functions that end with `return other()`. Messages differ from Node.js too, such as `undefined is not an object (evaluating 'a.b')`
 - `Bun.Glob` doesn't support `/` inside braces
 - `fetch` cuts a connection that is silent for 5 minutes, even with a longer `signal`. Turn that off with `timeout: false`, which the types don't know
@@ -34,12 +36,17 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - `mapDerive` and `mapResolve` replace the context with a new object, while `.trace()` keeps the old one
 - An error in `onRequest` gets an HTTP 200 response. That is how Elysia itself behaves
 - With `.trace()` on, a handler's stream is copied three ways to time it. The copy loses its type, so with headers set the answer becomes `{}`, or misses its first chunk in 1.4.20. An error halfway also reaches the two copies nobody reads, which ends the process. `packages/sdk-elysia/src/stream.ts` keeps Elysia from copying
+- In an app that signs its cookies, Elysia writes `await` into the code of every route that has a hook or `.trace()`. When nothing on the route is async, that code does not compile and Elysia ends the process at the first request. The SDK's own hook is async for this reason
+- With `.trace()` on, `@elysiajs/node` sends a `ReadableStream` as `text/plain` in place of `text/event-stream` if no header is set, and an error before the first part of a stream becomes JSON in place of text. The SDK undoes both
+- `request.url` is no address when the caller sends no `Host`, as old load balancers do with HTTP/1.0, or a wrong one. Elysia still answers, so never pass it to `new URL()`
 
 ## NestJS (adapter only)
 
 - A class that NestJS injects has to be imported as a value. With `import type` the app still compiles, then fails to start because the type is gone at run time
 - Decorators store their data on the function. After wrapping a method, copy its metadata, or its route disappears
 - Function middleware is wrapped in a class with a random name. Read the name at `MiddlewareBuilder.apply`
+- A middleware class may have no `use` on its prototype, because `use = (req, res, next) => {}` is made with every instance. `ClsMiddleware` of nestjs-cls is one. Ask `isMiddlewareClass` of NestJS whether something is a class, and never call it as a function
+- A guard, pipe, interceptor or filter can be any object, even one without a `constructor`
 
 ## TanStack Start
 

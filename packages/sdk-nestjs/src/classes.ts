@@ -1,6 +1,16 @@
 import type { Type } from '@nestjs/common'
-import { ModuleRef, type ModulesContainer, Reflector } from '@nestjs/core'
-import { type AnyFunction, NOTABLE_MS, replaceMethods, startJob, startStep, traceCall } from '@vitthas/sdk'
+import { ModuleRef, Reflector } from '@nestjs/core'
+import { InstanceLoader } from '@nestjs/core/injector/instance-loader.js'
+import type { Module } from '@nestjs/core/injector/module.js'
+import {
+  type AnyFunction,
+  NOTABLE_MS,
+  replaceMethods,
+  startJob,
+  startStep,
+  traceCall,
+  wrapFunction,
+} from '@vitthas/sdk'
 import { NATIVE } from '@vitthas/semantics'
 import { wrapMethod } from './methods'
 import { endWithResult } from './observable'
@@ -58,9 +68,7 @@ function traceClass(type: Type, trace: (method: AnyFunction, name: string) => An
 /** NestJS classes that every module has */
 const BUILT_IN: unknown[] = [ModuleRef, Reflector]
 
-/** Wraps the classes of every module before NestJS binds the routes, so it works for every scope without changing the app */
-export function traceModules(container: ModulesContainer) {
-  const modules = [...container.values()]
+function traceModules(modules: Module[]) {
   // Guards, pipes, interceptors and filters are already recorded as their own steps
   const enhancers = new Set(
     modules.flatMap(({ injectables }) => [...injectables.values()].map((i) => i.metatype)),
@@ -78,4 +86,23 @@ export function traceModules(container: ModulesContainer) {
       traceClass(metatype as Type, traceProvider)
     }
   }
+}
+
+type Modules = Map<string, Module>
+type Loader = { container: { getModules(): Modules } }
+
+/**
+ * Wraps the classes of modules right before NestJS creates anything from them, so it works for every scope without changing the app.
+ * Later is too late: `emitter.on('paid', this.send)` in a constructor would keep a method that `emitter.off` no longer finds.
+ */
+export function traceClasses() {
+  replaceMethods(InstanceLoader.prototype, (name, original) =>
+    name === 'createInstancesOfDependencies'
+      ? wrapFunction(original, (call, [modules], loader) => {
+          const created: Modules = modules ?? (loader as Loader).container.getModules()
+          traceModules([...created.values()])
+          return call()
+        })
+      : undefined,
+  )
 }

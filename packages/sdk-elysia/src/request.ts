@@ -9,7 +9,7 @@ import {
   trace,
 } from '@opentelemetry/api'
 import { getRPCMetadata, type RPCMetadata } from '@opentelemetry/core'
-import { getRuntime, now, SCOPE, startStep, type Step, type StepOptions } from '@vitthas/sdk'
+import { getRuntime, now, safely, SCOPE, startStep, type Step, type StepOptions } from '@vitthas/sdk'
 import { FW, NATIVE, SDK_VERSION } from '@vitthas/semantics'
 import { StreamGuard } from './stream'
 
@@ -64,8 +64,20 @@ const fromHeaders: TextMapGetter<Headers> = {
   keys: (headers) => [...headers.keys()],
 }
 
+/** A load balancer may send no `Host`, and anyone can send one that is not an address. Elysia only reads the path, so the app answers these too. */
+function addressOf(url: string) {
+  const address = URL.parse(url)
+  if (!address) return { 'url.path': /^(?:\w+:\/\/[^/]*)?([^?#]*)/.exec(url)?.[1] }
+  const { protocol, hostname, port, pathname } = address
+  return {
+    'url.scheme': protocol.slice(0, -1),
+    'url.path': pathname,
+    'server.address': hostname,
+    'server.port': port ? Number(port) : undefined,
+  }
+}
+
 function startRequestSpan(request: Request) {
-  const { protocol, hostname, port, pathname } = new URL(request.url)
   return trace.getTracer(SCOPE, SDK_VERSION).startSpan(
     request.method,
     {
@@ -76,14 +88,19 @@ function startRequestSpan(request: Request) {
         [FW.layer]: 'request',
         [FW.native]: NATIVE.elysia.request,
         'http.request.method': request.method,
-        'url.scheme': protocol.slice(0, -1),
-        'url.path': pathname,
-        'server.address': hostname,
-        'server.port': port ? Number(port) : undefined,
+        ...addressOf(request.url),
       },
     },
     propagation.extract(context.active(), request.headers, fromHeaders),
   )
+}
+
+/** Parts of the Elysia context. The route and the error are known only after the request has started. */
+type Observed = {
+  route?: string
+  error?: unknown
+  response?: unknown
+  set?: { status?: number | string; headers: Record<string, unknown> }
 }
 
 /** One request, from when Elysia receives it until the answer is sent */
@@ -93,20 +110,39 @@ export class RequestTrace {
   /** Missing when the app runs on `node:http`, where the standard instrumentation has already opened the request span */
   readonly #span: Span | undefined
   readonly #metadata: RPCMetadata | undefined
-  readonly #method: string
-  /** The Elysia context has the route and error, which are known only after the request has started */
-  #elysia: { route?: string; error?: unknown } = {}
+  readonly method: string
+  #elysia: Observed = {}
 
   constructor(request: Request) {
     const outer = context.active()
-    this.#method = request.method
+    this.method = request.method
     this.#metadata = getRPCMetadata(outer)
     this.#span = this.#metadata ? undefined : startRequestSpan(request)
     this.cursor = new RequestCursor(this.#span ? trace.setSpan(outer, this.#span) : outer)
   }
 
-  observe(elysia: { route?: string; error?: unknown }) {
+  observe(elysia: Observed) {
     this.#elysia = elysia
+  }
+
+  /** Elysia writes an error in another format once it has seen an answer, which it does not without hooks or `.trace()` */
+  forgetAnswer() {
+    this.#elysia.response = undefined
+  }
+
+  /**
+   * `@elysiajs/node` sends a `ReadableStream` as events, which `EventSource` in a browser insists on.
+   * But with `.trace()` on, it sends one as text if no hook has set a header.
+   */
+  keepStreamType(answer: unknown) {
+    const { set } = this.#elysia
+    if (!(answer instanceof ReadableStream) || set?.status !== 200) return
+    if (Object.keys(set.headers).length === 0)
+      set.headers['content-type'] = 'text/event-stream; charset=utf-8'
+  }
+
+  get route() {
+    return this.#elysia.route
   }
 
   run<T>(handle: () => T): T {
@@ -129,12 +165,16 @@ export class RequestTrace {
   }
 
   #end(response: unknown) {
+    safely(() => this.#close(response))
+  }
+
+  #close(response: unknown) {
     const { route, error } = this.#elysia
     // The step still open is the one that answered the request, or an `onRequest` that threw, which Elysia does not report through trace
     this.cursor.leave(error instanceof Error ? error : undefined)
     if (route && this.#metadata) this.#metadata.route = route
     if (!this.#span) return
-    if (route) this.#span.setAttribute('http.route', route).updateName(`${this.#method} ${route}`)
+    if (route) this.#span.setAttribute('http.route', route).updateName(`${this.method} ${route}`)
     if (response instanceof Response) {
       this.#span.setAttribute('http.response.status_code', response.status)
       if (response.status >= 500) this.#span.setStatus({ code: SpanStatusCode.ERROR })

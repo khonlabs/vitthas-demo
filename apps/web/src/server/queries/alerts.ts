@@ -1,4 +1,5 @@
 import { type AlertStores, measureAlert, startOfMinute } from '@vitthas/alerts'
+import type { CountedProject } from '@vitthas/clickhouse'
 import type { AlertCondition, AlertDelivery, AlertInput, AlertPreview, AlertRule } from '@vitthas/contracts'
 import { incidentsOf } from '@vitthas/core'
 import { type Database, schema } from '@vitthas/postgres'
@@ -19,7 +20,7 @@ type Chart = Pick<AlertRule, 'current' | 'series'>
  */
 async function chartOf(
   stores: AlertStores,
-  projectId: string,
+  project: CountedProject,
   condition: AlertCondition,
   now: number,
 ): Promise<Chart> {
@@ -31,12 +32,12 @@ async function chartOf(
   const shift = metric === 'newError' ? stepMs - MINUTE : 0
   const to = startOfMinute(now)
   const [points, [latest]] = await Promise.all([
-    measureAlert(stores, projectId, condition, {
+    measureAlert(stores, project, condition, {
       from: lastStep + shift - DAY + (metric === 'newError' ? stepMs : 0),
       to: lastStep + shift,
       stepMinutes,
     }),
-    measureAlert(stores, projectId, condition, { from: to, to, stepMinutes: 1 }),
+    measureAlert(stores, project, condition, { from: to, to, stepMinutes: 1 }),
   ])
   const series = points.map(({ ts, value }) => ({ ts: ts - shift, value }))
   if (metric !== 'newError' && to > lastStep) series.push(latest!)
@@ -46,14 +47,14 @@ async function chartOf(
 /** What this rule would have done over the last 24 hours, evaluated every minute with the worker's own logic. */
 export async function previewAlert(
   stores: AlertStores,
-  projectId: string,
+  project: CountedProject,
   condition: AlertCondition,
   now = Date.now(),
 ): Promise<AlertPreview> {
   const to = startOfMinute(now)
   const [chart, points] = await Promise.all([
-    chartOf(stores, projectId, condition, now),
-    measureAlert(stores, projectId, condition, { from: to - DAY, to, stepMinutes: 1 }),
+    chartOf(stores, project, condition, now),
+    measureAlert(stores, project, condition, { from: to - DAY, to, stepMinutes: 1 }),
   ])
   const incidents = incidentsOf(points, condition).reverse()
   return { condition, ...chart, incidents, firing: incidents[0]?.end === null }
@@ -72,11 +73,11 @@ const toDelivery = ({ event, status, sentAt, nextAttemptAt, lastError }: SavedDe
 /** The project's rules, newest first, with past values and the incidents that were really alerted. */
 export async function listAlerts(
   stores: AlertStores,
-  projectId: string,
+  project: CountedProject,
   now = Date.now(),
 ): Promise<AlertRule[]> {
   const rules = await stores.postgres.query.alertRule.findMany({
-    where: { projectId },
+    where: { projectId: project.id },
     orderBy: { createdAt: 'desc' },
     with: {
       incidents: {
@@ -109,7 +110,7 @@ export async function listAlerts(
           channel,
           target,
           enabled,
-          ...(await chartOf(stores, projectId, condition, now)),
+          ...(await chartOf(stores, project, condition, now)),
           firing: incidents.some((incident) => incident.endedAt === null),
           incidents: incidents.map(({ startedAt, endedAt, peakValue }) => ({
             start: startedAt.getTime(),

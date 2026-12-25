@@ -1,4 +1,10 @@
-import { type ClickHouse, compiled, param } from '@vitthas/clickhouse'
+import {
+  type ClickHouse,
+  compiled,
+  type CountedProject,
+  healthCheckPattern,
+  param,
+} from '@vitthas/clickhouse'
 import type { AlertCondition } from '@vitthas/contracts'
 import { type AlertPoint, alertValue } from '@vitthas/core'
 import { type Database, schema } from '@vitthas/postgres'
@@ -25,11 +31,11 @@ type WindowRow = { moment: number; total: number; failures: number; p95: number 
 
 /**
  * The value at a minute covers that minute and the ones before it until the window is full. It reads per-minute stats, so no request is scanned.
- * "All routes" counts requests where they enter the system and leaves out background jobs, like the numbers on the overview.
+ * "All routes" counts requests where they enter the system and leaves out background jobs and health checks, like the numbers on the overview.
  */
 const windowsOf = (
   { query }: ClickHouse,
-  projectId: string,
+  { id, healthCheckPaths }: CountedProject,
   { routeId, windowMinutes }: AlertCondition,
   { from, to, stepMinutes }: Moments,
 ) =>
@@ -46,12 +52,12 @@ const windowsOf = (
         sum(request_stats_1m.failures) AS minute_failures,
         quantilesTDigestMergeState(0.5, 0.95, 0.99)(duration) AS minute_duration
       FROM request_stats_1m
-      WHERE project_id = ${param('UUID', projectId)}
+      WHERE project_id = ${param('UUID', id)}
         AND minute > fromUnixTimestamp(${param('Int64', from / 1000 - windowMinutes * 60)})
         AND minute <= fromUnixTimestamp(${param('Int64', to / 1000)})
         AND if(
           ${param('String', routeId ?? '')} = '',
-          is_root AND method != 'JOB',
+          is_root AND method != 'JOB' AND NOT match(lower(route), ${param('String', healthCheckPattern(healthCheckPaths))}),
           route_id = ${param('String', routeId ?? '')}
         )
       GROUP BY at
@@ -101,7 +107,7 @@ export async function newErrorsSince(
 /** The value of a rule at each moment, oldest first */
 export async function measureAlert(
   { clickhouse, postgres }: AlertStores,
-  projectId: string,
+  project: CountedProject,
   condition: AlertCondition,
   range: Moments,
 ): Promise<AlertPoint[]> {
@@ -109,13 +115,13 @@ export async function measureAlert(
   const moments = momentsOf(range)
   if (metric === 'newError') {
     const windowMs = windowMinutes * MINUTE
-    const errors = await newErrorsSince(postgres, projectId, routeId, range.from + MINUTE - windowMs)
+    const errors = await newErrorsSince(postgres, project.id, routeId, range.from + MINUTE - windowMs)
     return moments.map((ts) => {
       const end = ts + MINUTE
       return { ts, value: errors.filter(({ at }) => at >= end - windowMs && at < end).length }
     })
   }
-  const windows = await windowsOf(clickhouse, projectId, condition, range)
+  const windows = await windowsOf(clickhouse, project, condition, range)
   const at = new Map(windows.map((row) => [row.moment, row]))
   return moments.map((ts) => {
     const window = at.get(ts)

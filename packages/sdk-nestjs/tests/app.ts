@@ -1,4 +1,6 @@
 import 'reflect-metadata'
+import { EventEmitter } from 'node:events'
+import type { ServerResponse } from 'node:http'
 import {
   type CallHandler,
   type CanActivate,
@@ -76,6 +78,22 @@ class CartService {
 }
 
 @Injectable()
+class StockService {
+  private readonly sales = new EventEmitter()
+
+  constructor() {
+    this.sales.on('sale', this.count)
+  }
+
+  count() {}
+
+  close() {
+    this.sales.off('sale', this.count)
+    return this.sales.listenerCount('sale')
+  }
+}
+
+@Injectable()
 class CleanupService {
   @Interval(100)
   async removeExpired() {
@@ -117,6 +135,17 @@ class LocaleMiddleware implements NestMiddleware {
   }
 }
 
+/** The way `ClsMiddleware` of nestjs-cls is written */
+@Injectable()
+class ArrowMiddleware implements NestMiddleware {
+  use = (_: unknown, response: ServerResponse, next: () => void) => {
+    response.setHeader('x-arrow', 'yes')
+    next()
+  }
+}
+
+const guardWithoutClass: CanActivate = Object.assign(Object.create(null), { canActivate: () => true })
+
 function requestId(_: unknown, __: unknown, next: () => void) {
   next()
 }
@@ -151,9 +180,18 @@ class OrdersController {
 
 @Controller('cart')
 class CartController {
-  constructor(@Inject(CartService) private readonly cart: CartService) {}
+  constructor(
+    @Inject(CartService) private readonly cart: CartService,
+    @Inject(StockService) private readonly stock: StockService,
+  ) {}
+
+  @Get('listeners')
+  listeners() {
+    return { left: this.stock.close() }
+  }
 
   @Get()
+  @UseGuards(guardWithoutClass)
   load() {
     return this.cart.load()
   }
@@ -166,6 +204,7 @@ class CartController {
     BankClient,
     OrdersService,
     CartService,
+    StockService,
     CleanupService,
     { provide: APP_INTERCEPTOR, useClass: TimingInterceptor },
   ],
@@ -173,6 +212,7 @@ class CartController {
 class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
     consumer.apply(LocaleMiddleware, requestId).exclude('cart').forRoutes('*path')
+    consumer.apply(ArrowMiddleware).forRoutes('cart')
   }
 }
 
