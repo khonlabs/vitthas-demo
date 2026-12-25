@@ -24,7 +24,7 @@ export function IssuePage() {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/issues">ปัญหา</BackLink>}
+        back={<BackLink to="/issues">Issues</BackLink>}
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {issue.title}
@@ -35,26 +35,29 @@ export function IssuePage() {
       />
       <Origin issue={issue} />
       <Facts>
-        <Fact label="ชนิดของปัญหา">{KINDS[issue.kind].label}</Fact>
-        <Fact label="พบล่าสุด">
-          <span title={`${dateTime(issue.lastSeen)} น.`}>{ago(issue.lastSeen)}</span>
+        <Fact label="Type">{KINDS[issue.kind].label}</Fact>
+        <Fact label="Last seen">
+          <span title={dateTime(issue.lastSeen)}>{ago(issue.lastSeen)}</span>
         </Fact>
-        <Fact label="บริการ">
+        <Fact label="Service">
           <ServiceTag service={issue.service} />
         </Fact>
         <Fact label="Route">
           {issue.routeId ? (
             <TextLink to="/routes/$routeId" params={{ routeId: issue.routeId }}>
-              ดูทุกคำขอของ route นี้
+              See all requests to this route
             </TextLink>
           ) : (
-            'เกิดนอกคำขอ'
+            'Outside a request'
           )}
         </Fact>
       </Facts>
       <ExplanationSection issueId={issue.id} className="mt-10" />
       <div className="mt-10 grid items-start gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Section title="หลักฐาน" note="ค่าที่วัดได้ตอนตรวจพบล่าสุด เก็บไว้ให้อ่านได้แม้ trace จะหมดอายุแล้ว">
+        <Section
+          title="Evidence"
+          note="Measured when this was last detected. It stays here after the traces expire."
+        >
           <EvidenceList evidence={issue.evidence} />
         </Section>
         <NextStep issue={issue} />
@@ -63,18 +66,18 @@ export function IssuePage() {
   )
 }
 
-/** คำแนะนำเริ่มต้นตามต้นเหตุที่พบ */
+/** First advice for the cause that was found */
 function NextStep({ issue: { kind, evidence } }: { issue: Issue }) {
   const repeated = evidence.find((item) => item.type === 'repeated_query')
-  // route ที่ช้าลงเพราะ query ซ้ำ แก้แบบเดียวกับปัญหา query ซ้ำ
+  // A route that got slower because of repeated queries is fixed the same way as repeated queries
   const { advice } = KINDS[repeated ? 'repeated_query' : kind]
   if (!advice) return null
   const statement = repeated?.statement ?? ''
   const batched = batchedQuery(statement)
   return (
-    <Section title="เริ่มแก้จากตรงไหน">
+    <Section title="Where to start">
       <p className="text-pretty">{advice}</p>
-      {/* query ที่ไม่ได้หาด้วยค่าเดียวไม่มีรูปแบบรวมที่เดาได้ */}
+      {/* A query that does not look up a single value has no batched form we can guess */}
       {batched !== statement && <CodeText className="mt-3">{batched}</CodeText>}
     </Section>
   )

@@ -10,7 +10,7 @@ import { StackTrace } from '~/components/stack-trace'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
 import { TraceList } from '~/components/trace-list'
 import { ExplanationSection } from '~/features/explanation/explanation-section'
-import { ago, dateTime, int } from '~/lib/format'
+import { ago, count, dateTime } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { Grouping } from './grouping'
@@ -25,7 +25,7 @@ export function ErrorPage() {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/errors">ข้อผิดพลาด</BackLink>}
+        back={<BackLink to="/errors">Errors</BackLink>}
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             {group.type}
@@ -38,23 +38,23 @@ export function ErrorPage() {
       <Origin issue={group} />
       <ErrorFacts group={group} />
       {issueId && <ExplanationSection issueId={issueId} className="mt-10" />}
-      <Section className="mt-10" title="เกิดขึ้นเมื่อไร">
+      <Section className="mt-10" title="When it happened">
         <CountChart
           buckets={buckets}
           bucketMs={bucketMs}
           deploys={group.suspectDeploy ? [group.suspectDeploy] : []}
-          label={`จำนวนครั้งของ ${group.type} ใน 24 ชั่วโมง`}
+          label={`${group.type} count over the last 24 hours`}
         />
       </Section>
       <div className="mt-10 grid items-start gap-x-10 gap-y-12 xl:grid-cols-2">
-        <Section title="Stack trace" note={`เกิดที่ ${group.thrownIn} ในชั้น ${group.layer}`}>
+        <Section title="Stack trace" note={`Thrown in ${group.thrownIn}, in the ${group.layer} layer`}>
           <Panel>
             <StackTrace frames={stack} />
           </Panel>
         </Section>
         <Grouping {...data} />
       </div>
-      <Section className="mt-12" title="คำขอล่าสุดที่พบข้อผิดพลาดนี้">
+      <Section className="mt-12" title="Recent requests with this error">
         <TraceList traces={traces} />
       </Section>
     </>
@@ -63,11 +63,11 @@ export function ErrorPage() {
 
 const ErrorFacts = ({ group }: { group: ErrorGroup }) => (
   <Facts>
-    <Fact label="ใน 24 ชั่วโมงล่าสุด">{int(group.count)} ครั้ง</Fact>
-    <Fact label="ล่าสุด">
-      <span title={`${dateTime(group.lastSeen)} น.`}>{ago(group.lastSeen)}</span>
+    <Fact label="Last 24 hours">{count(group.count, 'time')}</Fact>
+    <Fact label="Last seen">
+      <span title={dateTime(group.lastSeen)}>{ago(group.lastSeen)}</span>
     </Fact>
-    <Fact label="บริการ">
+    <Fact label="Service">
       <ServiceTag service={group.service} />
     </Fact>
     <Fact label="Route">
@@ -76,7 +76,7 @@ const ErrorFacts = ({ group }: { group: ErrorGroup }) => (
           <RouteName method={group.method} path={group.path} />
         </TextLink>
       ) : (
-        'เกิดนอกคำขอ'
+        'Outside a request'
       )}
     </Fact>
   </Facts>

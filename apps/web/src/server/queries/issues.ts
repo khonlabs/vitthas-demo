@@ -4,12 +4,12 @@ import { and, EmptyFilter, eq, type SQL } from 'drizzle-orm'
 
 const { issue } = schema
 
-/** มากกว่านี้ผู้ใช้ไล่ดูทีละเรื่องไม่ไหวแล้ว */
+/** Nobody can go through more than this one by one */
 const LISTED = 500
 
 type Selection = { id?: string; service?: string }
 
-/** ปัญหาของโปรเจกต์จากที่เจอล่าสุดไปเก่าสุด */
+/** Issues of a project, most recently seen first */
 export async function listIssues(
   postgres: Database,
   projectId: string,
@@ -42,7 +42,7 @@ export async function listIssues(
 
 type Change = { status: IssueStatus; userId: string }
 
-/** เปลี่ยนสถานะของปัญหาที่ตรงเงื่อนไข ได้ `false` เมื่อโปรเจกต์นี้ไม่มีปัญหานั้น */
+/** Changes the status of matching issues. Returns `false` when the project has no such issue. */
 export async function setIssueStatus(
   postgres: Database,
   projectId: string,

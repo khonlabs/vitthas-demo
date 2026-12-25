@@ -49,7 +49,7 @@ async function countIn(table: 'requests' | 'spans' | 'service_versions', project
   return Number(row!.rows)
 }
 
-test('ตัวรับยังไม่พร้อม โปรเจกต์ตัวอย่างรอต่อ แล้วรอบถัดไปได้ข้อมูลครบพร้อมปัญหาที่ตรวจพบ', async () => {
+test('when the receiver is not ready the sample project waits, and the next round fills it with data and detected issues', async () => {
   const id = await createSample()
   await expect(prepareSamples('http://localhost:1').run(context())).rejects.toThrow()
   expect(await statusOf(id)).toBe('preparing')
@@ -63,7 +63,7 @@ test('ตัวรับยังไม่พร้อม โปรเจกต�
     )
 }, 60_000)
 
-test('รอบก่อนหยุดกลางคัน ทำใหม่แล้วได้ข้อมูลชุดเดียว', async () => {
+test('when the previous round stopped halfway, doing it again leaves one set of data', async () => {
   const id = await createSample()
   await prepareSamples(ingest.endpoint).run(context())
   const requests = await countIn('requests', id)
@@ -74,7 +74,7 @@ test('รอบก่อนหยุดกลางคัน ทำใหม่�
   expect(await countIn('requests', id)).toBe(requests)
 }, 60_000)
 
-test('ลบ telemetry ของโปรเจกต์ที่ถูกลบ โดยไม่แตะโปรเจกต์อื่น', async () => {
+test('deletes telemetry of deleted projects without touching the others', async () => {
   const deleted = (await createTestProject(db.postgres, 'Old')).project.id
   const kept = (await createTestProject(db.postgres, 'Kept')).project.id
   for (const id of [deleted, kept]) await storeTrace(db.clickhouse, id, [requestSpan()])

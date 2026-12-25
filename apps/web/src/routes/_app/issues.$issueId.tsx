@@ -7,7 +7,7 @@ export const Route = createFileRoute('/_app/issues/$issueId')({
   loaderDeps: ({ search }) => ({ project: scopeOf(search).project }),
   loader: async ({ context, params, deps }) => {
     const issue = await context.queryClient.ensureQueryData(queries.issue(deps.project, params.issueId))
-    // ข้อผิดพลาดมีหน้าของตัวเองที่เห็น stack trace และจำนวนครั้ง
+    // Errors have their own page with the stack trace and the count
     if (issue.kind === 'error')
       throw redirect({
         to: '/errors/$fingerprint',
@@ -15,10 +15,10 @@ export const Route = createFileRoute('/_app/issues/$issueId')({
         search: true,
         replace: true,
       })
-    // โหลดไม่สำเร็จก็ยังเปิดหน้าได้ ส่วนนั้นรายงานเอง
+    // The page still opens when this fails. That section reports the problem itself.
     await context.queryClient.prefetchQuery(queries.explanation(deps.project, issue.id))
     return { title: issue.title }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? 'ปัญหา'} | Vitthas` }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? 'Issue'} | Vitthas` }] }),
   component: IssuePage,
 })

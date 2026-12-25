@@ -7,15 +7,15 @@ export type JobContext = {
   clickhouse: ClickHouse
   settings: Settings
   log: Logger
-  /** worker กำลังปิด งานที่รอบริการภายนอกต้องหยุดรอ */
+  /** The worker is shutting down. Jobs waiting for an external service must stop waiting. */
   signal: AbortSignal
-  /** ที่อยู่ของหน้าเว็บสำหรับใส่ลิงก์ในข้อความแจ้งเตือน */
+  /** Address of the web app, used for links in alert messages */
   publicUrl?: string
 }
 
 /**
- * งานเบื้องหลังหนึ่งอย่าง
- * trace มาถึงช้าและ process หยุดกลางคันได้ แต่ละรอบจึงอ่านข้อมูลซ้ำช่วงเดิมได้โดยผลต้องเหมือนเดิม
+ * One background job.
+ * Traces arrive late and the process can stop halfway, so each run may read the same period again and must get the same result.
  */
 export type Job = {
   name: string

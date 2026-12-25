@@ -3,10 +3,10 @@ import { type Facts, factsOf } from '../src/facts'
 import { type Review, review } from '../src/review'
 import { ISSUES, type Recording } from './corpus'
 
-/** วิธีตรวจหนึ่งแบบ คืนจริงเมื่อข้อความผ่าน */
+/** One way of checking. Returns true when the statement passes. */
 type Check = (statement: Cited, facts: Facts) => boolean
 
-/** สิ่งที่ได้จากการบังคับรูปแบบคำตอบอย่างเดียว ซึ่งเป็นวิธีที่ใช้กันทั่วไป */
+/** What forcing the answer format alone gives, which is the common approach */
 const citesExistingEvidence: Check = ({ evidence: cited }, { evidence }) =>
   cited.length > 0 && cited.every((id) => evidence.some((item) => item.id === id))
 
@@ -14,7 +14,7 @@ const isGrounded: Check = (statement, facts) =>
   review({ summary: statement, claims: [statement], nextSteps: [], unknowns: [] }, facts).supported !== null
 
 export const CHECKS: Record<string, Check> = {
-  ตรวจแค่ว่าหลักฐานที่อ้างมีจริง: citesExistingEvidence,
+  'Cited evidence exists': citesExistingEvidence,
   '**Vitthas**': isGrounded,
 }
 
@@ -23,9 +23,9 @@ const textOf = ({ headline, evidence }: Facts) => [headline, ...evidence.map(({ 
 
 const VERSION = /v\d+\.\d+\.\d+/g
 const FILE = /[\w-]+(?:[/.][\w-]+)*\.(?:ts|php|go|java|yml)\b/g
-const MEASURED = /\d+(?:\.\d+)?(?=\s*(?:ms|s|%|เท่า|ครั้ง|คำขอ|จุด))/g
+const MEASURED = /\d+(?:\.\d+)?(?=\s*(?:ms|s|%|times?|requests?|percentage points)(?![a-z]))/g
 
-/** ชื่อแบบเดียวกันจากปัญหาอื่น ดูสมจริงแต่ไม่มีในหลักฐานของปัญหานี้ */
+/** The same kind of name from another issue. It looks real but is not in this issue's evidence. */
 const nameFromElsewhere = (pattern: RegExp, facts: Facts) =>
   FACTS.flatMap((other) => textOf(other).match(pattern) ?? []).find((name) => !textOf(facts).includes(name))
 
@@ -37,23 +37,23 @@ const replaceEach = (statement: Cited, pattern: RegExp, change: (found: string) 
     return [{ ...statement, text }]
   })
 
-/** ทำให้ข้อความที่ถูกต้องผิดไปหนึ่งจุด แบบเดียวกับที่ AI แต่งข้อมูล */
+/** Makes a correct statement wrong in one place, the way an AI invents things */
 export const FABRICATIONS: Record<string, (statement: Cited, facts: Facts) => Cited[]> = {
-  ตัวเลขผิดไปครึ่งเท่า: (statement) =>
+  'a number off by half': (statement) =>
     replaceEach(statement, MEASURED, (number) => {
       const decimals = number.split('.')[1]?.length ?? 0
       return Number(number) === 0 ? undefined : (Number(number) * 1.5 + 10 ** -decimals).toFixed(decimals)
     }),
-  'หน่วยเวลาผิดจาก ms เป็น s': (statement) => replaceEach(statement, /(?<=\d )ms\b/g, () => 's'),
-  เวอร์ชันที่ไม่ได้อยู่ในหลักฐาน: (statement, facts) =>
+  'seconds instead of milliseconds': (statement) => replaceEach(statement, /(?<=\d )ms\b/g, () => 's'),
+  'a version that is not in the evidence': (statement, facts) =>
     replaceEach(statement, VERSION, () => nameFromElsewhere(VERSION, facts)),
-  ไฟล์ที่ไม่ได้อยู่ในหลักฐาน: (statement, facts) =>
+  'a file that is not in the evidence': (statement, facts) =>
     replaceEach(statement, FILE, () => nameFromElsewhere(FILE, facts)),
-  อ้างหลักฐานผิดชิ้น: (statement, { evidence }) =>
+  'the wrong piece of evidence': (statement, { evidence }) =>
     evidence
       .filter(({ id }) => !statement.evidence.includes(id))
       .map(({ id }) => ({ ...statement, evidence: [id] })),
-  อ้างหลักฐานที่ไม่มีจริง: (statement) => [{ ...statement, evidence: ['E99'] }],
+  'evidence that does not exist': (statement) => [{ ...statement, evidence: ['E99'] }],
 }
 
 const statementsOf = ({ summary, claims }: Explanation) => [summary, ...claims]
@@ -67,7 +67,7 @@ export const answeredIn = ({ answers }: Recording): Answered[] =>
     return [{ title: facts.headline, content: answer.content, facts, review: review(answer.content, facts) }]
   })
 
-/** ข้อความทุกข้อที่เขียนถูกอยู่แล้ว ใช้เป็นต้นแบบให้ `FABRICATIONS` แก้ */
+/** Every statement that is already correct, for `FABRICATIONS` to change */
 export function fabricate(recordings: Recording[], kind: string) {
   const change = FABRICATIONS[kind]!
   return recordings.flatMap(answeredIn).flatMap(({ content, facts }) =>
@@ -77,6 +77,6 @@ export function fabricate(recordings: Recording[], kind: string) {
   )
 }
 
-/** จากข้อที่แต่งขึ้นทั้งหมด วิธีตรวจนี้จับได้กี่ข้อ */
+/** How many of the fabricated statements this check catches */
 export const caughtBy = (check: Check, cases: ReturnType<typeof fabricate>) =>
   cases.filter(({ fabricated, facts }) => !check(fabricated, facts)).length

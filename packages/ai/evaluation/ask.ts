@@ -5,13 +5,13 @@ import { answerSchema, INSTRUCTIONS, questionOf } from '../src/prompt'
 import { ISSUES, recordingOf, saveRecording } from './corpus'
 
 /**
- * ถามครั้งเดียวและไม่แก้คำตอบ เพื่อให้เห็นว่าโมเดลแต่งข้อมูลบ่อยแค่ไหนก่อนผ่านตัวตรวจ
- * ถามเฉพาะเรื่องที่ยังไม่มีคำตอบ หยุดกลางคันแล้วรันต่อได้
+ * Asks once and does not fix the answer, to show how often the model invents things before the check.
+ * Only asks about issues without an answer, so it can be stopped and continued.
  */
 export async function recordAnswers(connection: AiConnection) {
   const model = connectModel(connection)
   const recording = recordingOf(connection.model)
-  // เซิร์ฟเวอร์ที่รันเองตอบทีละเรื่อง
+  // A self-hosted server answers one at a time
   const atOnce = connection.provider === 'compatible' ? 1 : 4
   const waiting = [...ISSUES.entries()].filter(([index]) => !recording.answers[index]).values()
 
@@ -30,9 +30,9 @@ export async function recordAnswers(connection: AiConnection) {
         const { inputTokens = 0, outputTokens = 0 } = usage
         recording.answers[index] = { content: output, inputTokens, outputTokens, tookMs }
         saveRecording(recording)
-        console.error(`${label} ใช้ ${Math.round(tookMs / 1000)} s`)
+        console.error(`${label} took ${Math.round(tookMs / 1000)} s`)
       } catch (error) {
-        console.error(`${label} ไม่สำเร็จ`, error)
+        console.error(`${label} failed`, error)
       }
     }
   }

@@ -93,7 +93,7 @@ describe('connecting AI', () => {
 
   test('values that do not work are not saved, and the answer says what to fix', async () => {
     const failed = await connection().put({ ...COMPATIBLE, model: 'gone' })
-    expect([failed.status, detailOf(failed.error)]).toEqual([422, expect.any(String)])
+    expect([failed.status, detailOf(failed.error)]).toEqual([422, expect.stringContaining('model')])
     const noKey = await connection().put({ ...COMPATIBLE, provider: 'openai', apiKey: '' })
     expect([noKey.status, detailOf(noKey.error)]).toEqual([422, expect.stringContaining('API key')])
     const noAddress = await connection().put({ ...COMPATIBLE, baseUrl: 'localhost:11434' })

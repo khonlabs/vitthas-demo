@@ -20,7 +20,7 @@ type Regression = {
   kind: Kind
   deploy: Deploy
   impact: RouteImpact
-  /** บริการที่ deploy เกี่ยวข้องมากแค่ไหน ใช้เทียบเมื่อหลายบริการ deploy ไล่เลี่ยกัน */
+  /** How strongly the deploy is tied to the service. Decides between services deployed close together. */
   blame: number
   title: string
   evidence: Evidence[]
@@ -39,7 +39,7 @@ async function slower(context: DetectContext, deploy: Deploy, impact: RouteImpac
   return {
     kind: 'latency_regression' as const,
     blame: impact.ownDelta,
-    title: `${routeLabel(impact)} ช้าลงจาก ${ms(before.p95)} เป็น ${ms(after.p95)}`,
+    title: `${routeLabel(impact)} slowed from ${ms(before.p95)} to ${ms(after.p95)}`,
     evidence: numbered([
       { type: 'deployment', deploy },
       {
@@ -72,7 +72,7 @@ async function failing(context: DetectContext, deploy: Deploy, impact: RouteImpa
   return {
     kind: 'error_rate_regression' as const,
     blame: own.reduce((sum, cause) => sum + cause.evidence.count, 0),
-    title: `${routeLabel(impact)} ล้มเหลวเพิ่มจาก ${percent(before.errorRate)} เป็น ${percent(after.errorRate)}`,
+    title: `${routeLabel(impact)} failures rose from ${percent(before.errorRate)} to ${percent(after.errorRate)}`,
     evidence: numbered([
       { type: 'deployment', deploy },
       {
@@ -89,14 +89,14 @@ async function failing(context: DetectContext, deploy: Deploy, impact: RouteImpa
   }
 }
 
-/** ล่าสุดที่ยังแย่กว่าก่อน deploy null เมื่อไม่พบเลยในช่วงที่ตรวจ */
+/** The last time it was still worse than before the deploy. Null when never seen in the checked period. */
 async function lastSeenOf(
   { clickhouse, projectId, deploys }: DetectContext,
   deploy: Deploy,
   impacts: RouteImpact[],
   { from, to }: Window,
 ) {
-  // deploy ถัดไปของบริการเดียวกันอาจเป็นตัวแก้ จึงดูเฉพาะเวอร์ชันที่ใช้อยู่ตอนนี้
+  // The next deploy of the same service may be the fix, so only look at the version running now
   const current = deploys.find((d) => d.service === deploy.service && d.environment === deploy.environment)
   const since = Math.max(from, to - COMPARE_MS, current?.ts ?? 0)
   const routes = impacts.map((impact) => impact.routeId)
@@ -132,14 +132,14 @@ async function regressionsOf(context: DetectContext, deploy: Deploy, window: Win
   })
 }
 
-/** deploy อีกตัวที่ใกล้กันอธิบายปัญหาเดียวกันได้ดีกว่า */
+/** Another deploy close by explains the same issue better */
 const isBlamedOn = (a: Regression, b: Regression) =>
   a.kind === b.kind &&
   a.impact.routeId === b.impact.routeId &&
   Math.abs(a.deploy.ts - b.deploy.ts) < COMPARE_MS &&
   b.blame > a.blame
 
-/** route ที่ช้าลงหรือล้มเหลวบ่อยขึ้นหลัง deploy */
+/** Routes that got slower or failed more often after a deploy */
 export async function detectRegressions(context: DetectContext, window: Window): Promise<Finding[]> {
   const regressions: Regression[] = []
   for (const deploy of context.deploys)

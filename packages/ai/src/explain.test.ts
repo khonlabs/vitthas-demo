@@ -24,20 +24,20 @@ const evidence: Evidence[] = [
     totalMs: 1230,
   },
 ]
-const subject = { kind: 'latency_regression' as const, title: 'POST /orders ช้าลง', evidence }
+const subject = { kind: 'latency_regression' as const, title: 'POST /orders got slower', evidence }
 
 const grounded: Explanation = {
-  claims: [{ evidence: ['E2'], text: 'คำขอเดียวส่ง query เดียวกัน 41 ครั้ง' }],
-  summary: { evidence: ['E1', 'E2'], text: 'p95 ขึ้นเป็น 1.48 s เพราะส่ง query ซ้ำ 41 ครั้ง' },
-  nextSteps: [{ evidence: ['E2'], text: 'รวมเป็น query เดียวด้วย `WHERE id IN (...)`' }],
-  unknowns: ['ยังไม่รู้ว่าตารางมี index หรือไม่'],
+  claims: [{ evidence: ['E2'], text: 'One request runs the same query 41 times' }],
+  summary: { evidence: ['E1', 'E2'], text: 'The p95 rose to 1.48 s because a query repeats 41 times' },
+  nextSteps: [{ evidence: ['E2'], text: 'Combine them into one query with `WHERE id IN (...)`' }],
+  unknowns: ['Whether the table has an index'],
 }
 const invented: Explanation = {
   ...grounded,
-  summary: { evidence: ['E1'], text: 'p95 ขึ้นเป็น 3.2 s เพราะ `redis-cache` ล่ม' },
+  summary: { evidence: ['E1'], text: 'The p95 rose to 3.2 s because `redis-cache` went down' },
 }
 
-/** โมเดลที่ตอบตามลำดับที่กำหนด */
+/** A model that gives these answers in order */
 const modelAnswering = (...answers: Explanation[]) =>
   new MockLanguageModelV4({
     doGenerate: answers.map((answer) => ({
@@ -54,7 +54,7 @@ const modelAnswering = (...answers: Explanation[]) =>
 const conversation = (model: MockLanguageModelV4, call: number) =>
   JSON.stringify(model.doGenerateCalls[call]!.prompt)
 
-test('คำอธิบายที่หลักฐานรองรับทุกข้อผ่านในครั้งเดียว', async () => {
+test('an explanation with evidence for every statement passes the first time', async () => {
   const model = modelAnswering(grounded)
   expect(await explain(model, subject)).toEqual({
     content: grounded,
@@ -64,13 +64,13 @@ test('คำอธิบายที่หลักฐานรองรับ�
   })
 })
 
-test('โมเดลถูกบังคับให้อ้างได้เฉพาะรหัสหลักฐานของปัญหานี้', async () => {
+test('the model can only cite evidence ids of this issue', async () => {
   const model = modelAnswering(grounded)
   await explain(model, subject)
   expect(JSON.stringify(model.doGenerateCalls[0]!.responseFormat)).toContain('"enum":["E1","E2"]')
 })
 
-test('คำตอบที่แต่งขึ้นถูกส่งกลับไปแก้พร้อมบอกว่าอะไรไม่มีในหลักฐาน', async () => {
+test('an invented answer is sent back with what is missing from the evidence', async () => {
   const model = modelAnswering(invented, grounded)
   const explained = await explain(model, subject)
   expect(conversation(model, 1)).toContain('redis-cache, 3.2 s')
@@ -78,12 +78,12 @@ test('คำตอบที่แต่งขึ้นถูกส่งกล�
   expect(explained).toMatchObject({ inputTokens: 200, outputTokens: 100 })
 })
 
-test('แต่งขึ้นซ้ำสองครั้งไม่ได้คำอธิบาย', async () => {
+test('inventing twice gives no explanation', async () => {
   expect(explain(modelAnswering(invented, invented), subject)).rejects.toBeInstanceOf(UngroundedError)
 })
 
-test('ข้อที่แต่งขึ้นถูกตัดออกโดยข้ออื่นยังอยู่', async () => {
-  const extra = { evidence: ['E1'], text: 'มีคำขอเข้ามา 12,000 ครั้ง' }
+test('an invented statement is dropped and the others stay', async () => {
+  const extra = { evidence: ['E1'], text: 'There were 12,000 requests' }
   const model = modelAnswering({ ...grounded, claims: [...grounded.claims, extra] })
   const { content, problems } = await explain(model, subject)
   expect(content.claims).toEqual(grounded.claims)

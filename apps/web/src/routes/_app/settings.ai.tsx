@@ -8,6 +8,6 @@ export const Route = createFileRoute('/_app/settings/ai')({
   loaderDeps: ({ search: { project, organization } }) => ({ project, organization }),
   loader: async ({ context: { queryClient }, deps }) =>
     queryClient.ensureQueryData(queries.aiSetting(await loadOrganizationId(queryClient, deps))),
-  head: () => ({ meta: [{ title: 'ตั้งค่า AI | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'AI settings | Vitthas' }] }),
   component: AiSettingsPage,
 })

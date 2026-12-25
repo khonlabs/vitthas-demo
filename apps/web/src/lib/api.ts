@@ -30,18 +30,18 @@ import { ApiError } from './api-error'
 import type { RequestsSearch, Scope } from './search'
 
 /*
- * จุดเดียวที่หน้าจอคุยกับข้อมูล ตอน render บน server เรียกแอปในหน่วยความจำโดยตรง ใน browser ยิงผ่าน HTTP
- * ข้อความที่หน้าตาเหมือนวันที่ต้องยังเป็นข้อความ จึงปิด parseDate
+ * The only place where the UI talks to data. Rendering on the server calls the app in memory, the browser goes over HTTP.
+ * Text that looks like a date must stay text, so parseDate is off.
  */
 const client = createIsomorphicFn()
   .server(() => {
-    // API ต้องรู้ว่าใครเปิดและเปิดจากที่อยู่ไหน เหมือนตอนที่ browser เรียกเอง
+    // The API needs to know who is asking and from which address, as when the browser calls it directly
     const headers = { cookie: getRequestHeader('cookie') ?? '', host: getRequestHeader('host') ?? '' }
     return treaty(app, { parseDate: false, headers }).api
   })
   .client(() => treaty<App>(window.location.origin, { parseDate: false }).api)
 
-const OFFLINE = 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจการเชื่อมต่อแล้วลองใหม่'
+const OFFLINE = "Can't reach the server. Check your connection and try again."
 
 type Reply<T> = { data: T; error: null } | { data: null; error: { status: unknown; value: unknown } }
 
@@ -55,11 +55,11 @@ async function read<T>(reply: Promise<Reply<T>>): Promise<T> {
 }
 
 const SIGN_IN_ERRORS: Record<number, string> = {
-  401: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-  429: 'ลองหลายครั้งเกินไป รอหนึ่งนาทีแล้วลองใหม่',
+  401: 'Wrong email or password.',
+  429: 'Too many attempts. Wait a minute and try again.',
 }
 
-/** endpoint ของ Better Auth อยู่นอก type ของแอป เรียกจาก browser เท่านั้นเพราะต้องรับ cookie กลับมา */
+/** Better Auth endpoints are not in the app's types. Only called from the browser, because the cookie has to come back. */
 async function authenticate(action: 'sign-in/email' | 'sign-out', body: object) {
   const response = await fetch(`/api/auth/${action}`, {
     method: 'POST',

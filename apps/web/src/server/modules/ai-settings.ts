@@ -14,13 +14,13 @@ import { guards } from '../guards'
 
 const viewOf = ({ apiKey, ...rest }: AiConnection) => ({ ...rest, hasApiKey: apiKey !== null })
 
-/** key เดิมใช้ต่อได้เฉพาะกับปลายทางเดิม key ของผู้ให้บริการหนึ่งจึงไม่ถูกส่งไปให้อีกที่ */
+/** The saved key is reused only for the same destination, so one provider's key is never sent to another */
 function connectionFrom(input: SaveAiSettingInput, saved: AiConnection | null): AiConnection {
   const { provider, model } = input
   const baseUrl = provider === 'compatible' ? input.baseUrl : null
   const savedKey = saved?.provider === provider && saved.baseUrl === baseUrl ? saved.apiKey : null
   const apiKey = input.apiKey || savedKey
-  if (!apiKey && provider !== 'compatible') throw new AiConnectionError('ใส่ API key ของผู้ให้บริการนี้')
+  if (!apiKey && provider !== 'compatible') throw new AiConnectionError('Enter an API key for this provider.')
   return { provider, model, apiKey, baseUrl }
 }
 
@@ -40,7 +40,7 @@ export const aiSettings = (context: Context) =>
         const store = context.settings.of(organizationId)
         const connection = connectionFrom(body, await store.read(AiSetting))
         await checkConnection(connection).catch((error) => {
-          throw new AiConnectionError(failureMessage(error) ?? 'เชื่อมต่อ AI ไม่สำเร็จ ลองใหม่อีกครั้ง')
+          throw new AiConnectionError(failureMessage(error) ?? "Couldn't connect to the AI. Try again.")
         })
         await store.save(AiSetting, connection)
         return viewOf(connection)

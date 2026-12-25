@@ -24,7 +24,7 @@ import { deployment, project } from './project'
 export const issueKind = pgEnum('issue_kind', IssueKindSchema.enum)
 export const issueStatus = pgEnum('issue_status', IssueStatusSchema.enum)
 
-/** ปัญหาหนึ่งเรื่อง ทั้ง error ที่จัดกลุ่มแล้วและปัญหา performance ที่ระบบตรวจพบ ใช้ขั้นตอนจัดการเดียวกัน */
+/** One issue, either a group of errors or a performance issue found by the system. All are handled the same way. */
 export const issue = snakeCase.table(
   'issue',
   {
@@ -44,7 +44,7 @@ export const issue = snakeCase.table(
     lastSeenAt: time().notNull(),
     resolvedAt: time(),
     resolvedBy: uuid().references(() => user.id, { onDelete: 'set null' }),
-    /** เวลาที่ปัญหาซึ่งแก้แล้วกลับมาเกิดอีก */
+    /** When a resolved issue happened again */
     reopenedAt: time(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -68,7 +68,7 @@ export const issueExplanation = snakeCase.table(
     status: explanationStatus().notNull().default('pending'),
     provider: text().notNull(),
     model: text().notNull(),
-    /** สำเนาของหลักฐานตอนที่ขอ รหัสที่ `content` อ้างจึงชี้ค่าเดิมเสมอแม้หลักฐานของปัญหาเปลี่ยนไป */
+    /** A copy of the evidence at the time of the request, so ids in `content` keep their values when the issue changes */
     evidence: jsonb().$type<Evidence[]>().notNull(),
     content: jsonb().$type<Explanation>(),
     error: text(),
@@ -80,7 +80,7 @@ export const issueExplanation = snakeCase.table(
   },
   (table) => [
     index().on(table.issueId, table.createdAt),
-    // หลายคนกดขอพร้อมกันได้คำอธิบายเดียว และ worker หางานที่รออยู่ได้โดยไม่อ่านทั้งตาราง
+    // People asking at the same time share one explanation, and the worker finds waiting requests without reading the whole table
     uniqueIndex('issue_explanation_pending').on(table.issueId).where(sql`${table.status} = 'pending'`),
   ],
 )

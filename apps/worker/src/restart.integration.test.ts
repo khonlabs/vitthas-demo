@@ -3,14 +3,14 @@ import { join } from 'node:path'
 import { schema } from '@vitthas/postgres'
 import { createTestDatabases, createTestProject, requestSpan, storeTraces } from '@vitthas/testing'
 
-/* ปิด worker ตัวจริงกลางคัน แล้วเปิดตัวใหม่ต่อจากฐานข้อมูลเดิม */
+/* Stops a real worker halfway, then starts a new one on the same databases */
 
 const { jobState, notificationDelivery } = schema
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let workers: Bun.Subprocess[]
 let received: { id: string; body: string }[]
-/** ปลายทางรับข้อความแล้วแต่ยังไม่ตอบจนกว่าจะปล่อย */
+/** The receiver has the message but does not answer until released */
 let answer: PromiseWithResolvers<void>
 let receiver: ReturnType<typeof startReceiver>
 
@@ -41,13 +41,13 @@ async function until<T>(check: () => T | Promise<T>): Promise<NonNullable<T>> {
     if (value) return value
     await Bun.sleep(10)
   }
-  throw new Error('รอนานเกินไป')
+  throw new Error('Waited too long')
 }
 
 const delivery = async () => (await db.postgres.select().from(notificationDelivery))[0]
 const sent = () => until(async () => (await delivery())?.status === 'sent')
 
-/** worker ที่เพิ่งเปิดตรวจรายการที่ต้องส่งครบแล้วอย่างน้อยหนึ่งรอบ */
+/** A worker that just started has checked every pending delivery at least once */
 async function checkedAfter(started: Date) {
   await until(async () => {
     const jobs = await db.postgres.select().from(jobState)
@@ -71,7 +71,7 @@ beforeEach(async () => {
   )
   await db.postgres.insert(schema.alertRule).values({
     projectId: project.id,
-    name: 'ล้มเหลวบ่อย',
+    name: 'Failing often',
     metric: 'errorRate',
     threshold: 5,
     windowMinutes: 15,
@@ -86,7 +86,7 @@ afterEach(async () => {
   await db.drop()
 })
 
-test('ถูกบังคับปิดหลังพบเหตุการณ์แต่ก่อนส่ง ตัวใหม่ส่งให้ครั้งเดียว', async () => {
+test('killed after finding the event but before sending, the new worker sends it once', async () => {
   answer.resolve()
   const first = startWorker()
   await until(delivery)
@@ -102,7 +102,7 @@ test('ถูกบังคับปิดหลังพบเหตุกา�
   expect(await db.postgres.$count(schema.alertIncident)).toBe(1)
 }, 30_000)
 
-test('ถูกสั่งปิดระหว่างส่ง รอผลก่อนปิด ตัวใหม่จึงไม่ส่งซ้ำ', async () => {
+test('told to stop while sending, it waits for the result, so the new worker does not send again', async () => {
   const first = startWorker()
   await until(() => received.length)
   first.kill('SIGTERM')
@@ -118,7 +118,7 @@ test('ถูกสั่งปิดระหว่างส่ง รอผล�
   expect(received).toHaveLength(1)
 }, 30_000)
 
-test('ถูกบังคับปิดระหว่างรอคำตอบ ส่งใหม่ด้วยรหัสและข้อความเดิมเพื่อให้ปลายทางตัดซ้ำได้', async () => {
+test('killed while waiting for the answer, it sends again with the same id and body so the receiver can drop the duplicate', async () => {
   const first = startWorker()
   await until(() => received.length)
   first.kill('SIGKILL')
@@ -128,7 +128,7 @@ test('ถูกบังคับปิดระหว่างรอคำต�
   const restarted = new Date()
   startWorker()
   await checkedAfter(restarted)
-  // ยังไม่ส่งซ้ำจนกว่าจะแน่ใจว่าตัวเดิมหยุดไปแล้ว
+  // Not sent again until the old worker has certainly stopped
   expect(received).toHaveLength(1)
   await db.postgres.update(notificationDelivery).set({ nextAttemptAt: new Date() })
   await sent()

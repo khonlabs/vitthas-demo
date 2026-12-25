@@ -21,7 +21,7 @@ import { useOrganization } from '~/lib/scope'
 
 const PROVIDERS = Object.keys(AI_PROVIDERS) as AiProvider[]
 
-/** หน้าปัญหาบอกว่าเชื่อมต่อกับอะไรอยู่ จึงต้องโหลดใหม่ด้วย */
+/** The issue page shows what is connected, so it has to reload too */
 function useConnectionChange(organizationId: string) {
   const client = useQueryClient()
   return () =>
@@ -39,24 +39,29 @@ export function AiSettingsPage() {
     <div key={id}>
       <PageHeader
         title="AI"
-        note={`Let AI explain issues in ${name} from the evidence Vitthas measured. It uses your own API key, which other organizations can't see or use. Everything else works without it.`}
+        note={`Let AI summarize the cause of an issue in ${name} from the measured evidence. It uses your own API key, which other organizations can't see or use. Everything else works without it.`}
       />
       <div className="space-y-14">
         {connected && <Connected organizationId={id} setting={connected} />}
         <Connect key={connected?.provider} organizationId={id} connected={connected} />
-        <Section title="ข้อมูลที่ส่งออกไป" note="ส่งเมื่อมีคนกดขอคำอธิบายเท่านั้น และส่งเฉพาะหลักฐานของปัญหานั้น">
+        <Section
+          title="What is sent"
+          note="Only when someone asks for an explanation, and only the evidence of that issue."
+        >
           <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2">
             <div>
-              <dt className="font-medium">ส่ง</dt>
+              <dt className="font-medium">Sent</dt>
               <dd className="mt-1 text-muted-foreground">
-                ชื่อ route และบริการ ค่าที่วัดได้ ชื่อไฟล์และฟังก์ชัน ข้อความ commit รวมถึง query และข้อความผิดพลาดที่ตัดอีเมล IP
-                และเลขตั้งแต่ 6 หลักออกแล้ว ถ้าแอปเขียนชื่อคนลงในข้อความผิดพลาดตรง ๆ ชื่อนั้นจะถูกส่งไปด้วย
+                Route and service names, measurements, file and function names, commit messages, queries, and
+                error messages without emails, IPs and numbers of 6 or more digits. If your app writes a
+                person's name in an error message, that name is sent too.
               </dd>
             </div>
             <div>
-              <dt className="font-medium">ไม่ส่ง</dt>
+              <dt className="font-medium">Not sent</dt>
               <dd className="mt-1 text-muted-foreground">
-                trace ทั้งเส้น ค่าใน query โค้ดในไฟล์ ชื่อคนที่ deploy และ API key ของโปรเจกต์
+                Whole traces, values in queries, your source code, the name of who deployed, and project API
+                keys.
               </dd>
             </div>
           </dl>
@@ -74,7 +79,7 @@ function Connected({ organizationId, setting: { provider, model, baseUrl } }: Co
     mutationFn: () => api.removeAiSetting(organizationId),
     onSuccess: async () => {
       await changed()
-      toast.success('ยกเลิกการเชื่อมต่อแล้ว')
+      toast.success('Disconnected')
     },
     onError: (error) => toast.error(error.message),
   })
@@ -82,7 +87,7 @@ function Connected({ organizationId, setting: { provider, model, baseUrl } }: Co
     <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
-          {AI_PROVIDERS[provider].label} <ToneBadge tone="good">เชื่อมต่ออยู่</ToneBadge>
+          {AI_PROVIDERS[provider].label} <ToneBadge tone="good">Connected</ToneBadge>
         </p>
         <p className="mt-1 font-mono text-[13px] break-all text-muted-foreground">
           {model} {baseUrl}
@@ -92,18 +97,18 @@ function Connected({ organizationId, setting: { provider, model, baseUrl } }: Co
         variant="outline"
         size="lg"
         disabled={remove.isPending}
-        title="ยกเลิกการเชื่อมต่อ AI หรือไม่"
-        description="ระบบลบ API key ที่เก็บไว้ คำอธิบายที่มีอยู่แล้วยังอ่านได้ แต่ขอใหม่ไม่ได้จนกว่าจะเชื่อมต่ออีกครั้ง"
-        action="ยกเลิกการเชื่อมต่อ"
+        title="Disconnect AI?"
+        description="The saved API key is deleted. Existing explanations stay readable, but you can't ask for new ones until you connect again."
+        action="Disconnect"
         onConfirm={() => remove.mutate()}
       >
-        ยกเลิกการเชื่อมต่อ
+        Disconnect
       </ConfirmButton>
     </div>
   )
 }
 
-/** กลับไปที่ผู้ให้บริการที่เชื่อมต่ออยู่ได้ค่าที่บันทึกไว้ ผู้ให้บริการอื่นได้ค่าที่แนะนำ */
+/** Going back to the connected provider restores the saved values. Other providers get the suggested ones. */
 function valuesFor(provider: AiProvider, connected: AiSettingView | null): SaveAiSettingInput {
   const { model, baseUrl } = AI_PROVIDERS[provider]
   return connected?.provider === provider
@@ -120,7 +125,7 @@ function Connect({ organizationId, connected }: ConnectProps) {
     onSuccess: async () => {
       await changed()
       form.setFieldValue('apiKey', '')
-      toast.success('เชื่อมต่อแล้ว เปิดปัญหาแล้วกดขอคำอธิบายได้เลย')
+      toast.success('Connected. Open an issue to ask for an explanation.')
     },
   })
   const form = useAppForm({
@@ -132,15 +137,15 @@ function Connect({ organizationId, connected }: ConnectProps) {
   const providerId = useId()
   return (
     <Section
-      title={connected ? 'เปลี่ยนการเชื่อมต่อ' : 'เชื่อมต่อผู้ให้บริการ'}
-      note="ระบบลองเรียกจริงหนึ่งครั้งก่อนบันทึก และเก็บ key แบบเข้ารหัสโดยไม่แสดงให้เห็นอีก"
+      title={connected ? 'Change connection' : 'Connect a provider'}
+      note="We make one real call before saving. The key is stored encrypted and never shown again."
     >
       <form.AppForm>
         <form.FormBody error={save.error} className="space-y-5">
           <form.AppField name="provider">
             {(field) => (
               <Field className="gap-1.5">
-                <FieldLabel htmlFor={providerId}>ผู้ให้บริการ</FieldLabel>
+                <FieldLabel htmlFor={providerId}>Provider</FieldLabel>
                 <Select
                   value={field.state.value}
                   onValueChange={(next) => {
@@ -172,9 +177,9 @@ function Connect({ organizationId, connected }: ConnectProps) {
                     <form.AppField name="baseUrl">
                       {(field) => (
                         <field.TextField
-                          label="ที่อยู่ของเซิร์ฟเวอร์"
+                          label="Server address"
                           autoComplete="off"
-                          hint={`ใช้ได้กับทุกเซิร์ฟเวอร์ที่มี API แบบ OpenAI ถ้ารัน Ollama บนเครื่องเดียวกับ Vitthas ใช้ ${AI_PROVIDERS.compatible.baseUrl}`}
+                          hint={`Works with any server that has an OpenAI-style API. For Ollama on the same machine as Vitthas, use ${AI_PROVIDERS.compatible.baseUrl}`}
                         />
                       )}
                     </form.AppField>
@@ -185,7 +190,7 @@ function Connect({ organizationId, connected }: ConnectProps) {
                         type="password"
                         label="API key"
                         autoComplete="off"
-                        placeholder={keepsKey ? 'เว้นว่างไว้เพื่อใช้ key เดิม' : undefined}
+                        placeholder={keepsKey ? 'Leave empty to keep the current key' : undefined}
                         hint={
                           keyPage ? (
                             <a
@@ -194,10 +199,10 @@ function Connect({ organizationId, connected }: ConnectProps) {
                               rel="noreferrer"
                               className="inline-flex items-center gap-1"
                             >
-                              สร้าง key ของ {label} <ExternalLink className="size-3.5" aria-hidden />
+                              Create a key for {label} <ExternalLink className="size-3.5" aria-hidden />
                             </a>
                           ) : (
-                            'เว้นว่างได้ถ้าเซิร์ฟเวอร์ของคุณไม่ต้องใช้'
+                            "Leave empty if your server doesn't need one"
                           )
                         }
                       />
@@ -206,14 +211,14 @@ function Connect({ organizationId, connected }: ConnectProps) {
                   <form.AppField name="model">
                     {(field) => (
                       <field.TextField
-                        label="โมเดล"
+                        label="Model"
                         autoComplete="off"
                         spellCheck={false}
-                        placeholder={provider === 'compatible' ? 'เช่น qwen3:8b' : undefined}
+                        placeholder={provider === 'compatible' ? 'e.g. qwen3:8b' : undefined}
                         hint={
                           provider === 'compatible'
-                            ? 'ชื่อโมเดลที่ติดตั้งไว้ โมเดลเล็กสรุปได้ไม่ลึกเท่าโมเดลใหญ่'
-                            : `ใช้รุ่นอื่นของ ${label} ได้ โดยใส่ชื่อตามเอกสารของผู้ให้บริการ`
+                            ? 'The name of a model you have installed. Small models explain in less depth than large ones.'
+                            : `To use another ${label} model, enter its name from the provider's documentation.`
                         }
                       />
                     )}
@@ -223,7 +228,7 @@ function Connect({ organizationId, connected }: ConnectProps) {
             }}
           </form.Subscribe>
           <form.SubmitButton className="w-auto px-5">
-            {save.isPending ? 'กำลังลองเชื่อมต่อ' : 'ลองเชื่อมต่อแล้วบันทึก'}
+            {save.isPending ? 'Testing connection…' : 'Test and save'}
           </form.SubmitButton>
         </form.FormBody>
       </form.AppForm>

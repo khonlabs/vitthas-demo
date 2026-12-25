@@ -10,7 +10,7 @@ import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
 
-/* ทดสอบผ่าน HTTP ของแอปจริงกับฐานข้อมูลจริง ลำดับของเทสต์คือลำดับที่ผู้ใช้ติดตั้งครั้งแรก */
+/* Runs over HTTP against the real app and real databases. The tests follow the order of a first install. */
 
 const ORIGIN = 'http://vitthas.lan:3000'
 const OWNER = {
@@ -54,13 +54,13 @@ beforeAll(async () => {
 })
 afterAll(() => db.drop())
 
-describe('ติดตั้งครั้งแรก', () => {
-  test('ยังไม่มีบัญชี หน้าเว็บรู้ว่าต้องพาไปหน้าติดตั้ง', async () => {
+describe('first install', () => {
+  test('without any account, the web app knows to open the setup page', async () => {
     expect((await api().session.get()).data).toEqual({ needsSetup: true, user: null })
     expect((await api().projects.get()).status).toBe(401)
   })
 
-  test('ส่งฟอร์มพร้อมกันสองคน มีคนเดียวที่ได้เป็นผู้ดูแลระบบ พร้อมองค์กรที่เริ่มใช้ได้ทันที', async () => {
+  test('when two people submit the form at once, only one becomes the admin, with an organization ready to use', async () => {
     const responses = await Promise.all([
       post('/setup', OWNER),
       post('/setup', { ...OWNER, email: 'other@example.com' }),
@@ -75,15 +75,15 @@ describe('ติดตั้งครั้งแรก', () => {
     organization = organizations![0]!.id
   })
 
-  test('บัญชีใหม่เกิดจากการสมัครเองไม่ได้', async () => {
+  test('nobody can create an account by signing up', async () => {
     expect((await post('/auth/sign-up/email', OWNER)).status).toBe(400)
     const [owner] = await db.postgres.select().from(schema.user)
     const credentials = { email: owner!.email, password: OWNER.password }
     expect((await post('/auth/sign-in/email', credentials)).status).toBe(200)
   })
 
-  test('แอปอื่นบนเครื่องเดียวกันสั่งแก้ข้อมูลแทนผู้ใช้ไม่ได้ แม้ browser แนบ cookie ไปด้วย', async () => {
-    const project = { name: 'จากที่อื่น' }
+  test('another app on the same machine cannot change data for the user, even when the browser sends the cookie', async () => {
+    const project = { name: 'From elsewhere' }
     const foreign = await post(`/organizations/${organization}/projects`, project, {
       cookie,
       origin: 'http://vitthas.lan:8080',
@@ -93,8 +93,8 @@ describe('ติดตั้งครั้งแรก', () => {
   })
 })
 
-describe('โปรเจกต์', () => {
-  test('ชื่อซ้ำได้ slug ใหม่ และ API key แสดงครั้งเดียวตอนสร้าง', async () => {
+describe('projects', () => {
+  test('a duplicate name gets a new slug, and the API key is shown once, on creation', async () => {
     const create = () => api().organizations({ organization }).projects.post({ name: 'Talad Shop' })
     const first = await create()
     const second = await create()
@@ -104,19 +104,19 @@ describe('โปรเจกต์', () => {
     expect(JSON.stringify(stored)).not.toContain(first.data!.apiKey.secret)
   })
 
-  test('ยังไม่มี trace บอกว่ากำลังรอ และ slug ที่ไม่มีอยู่ได้ 404', async () => {
+  test('without traces it says it is waiting, and an unknown slug gives 404', async () => {
     const { data } = await api().projects({ project: 'talad-shop' }).activity.get()
     expect(data).toEqual({ firstTrace: null, lastSeenAt: null })
     expect((await api().projects({ project: 'nope' }).activity.get()).status).toBe(404)
   })
 
-  test('สร้างและยกเลิก API key ได้ และที่อยู่ของตัวรับตรงกับเครื่องที่เปิดหน้าเว็บ', async () => {
+  test('API keys can be created and revoked, and the receiver address matches the machine that serves the page', async () => {
     const project = api().projects({ project: 'talad-shop' })
     const { data: created } = await project['api-keys'].post({ name: 'production' })
     const response = await get('/projects/talad-shop/connection')
     const { endpoint, apiKeys } = (await response.json()) as ProjectConnection
     expect(endpoint).toBe('http://vitthas.lan:4318')
-    expect(apiKeys.map((key) => key.name)).toEqual(['คีย์แรก', 'production'])
+    expect(apiKeys.map((key) => key.name)).toEqual(['First key', 'production'])
     expect(JSON.stringify(apiKeys)).not.toContain(created!.secret)
 
     const other = api().projects({ project: 'talad-shop-2' })
@@ -216,7 +216,7 @@ describe('telemetry', () => {
     ])
   })
 
-  test('บริการและ route มาจาก trace โดยไม่ต้องลงทะเบียน', async () => {
+  test('services and routes come from traces without registration', async () => {
     const { data } = await api().projects.get()
     const project = data!.find((p) => p.slug === 'talad-shop')!
     expect(project.services).toEqual([
@@ -227,7 +227,7 @@ describe('telemetry', () => {
     expect(project.routes).toHaveLength(4)
   })
 
-  test('ภาพรวมนับคำขอที่จุดเข้าระบบ ไม่รวมงานเบื้องหลังและบริการที่ถูกเรียกต่อ', async () => {
+  test('the overview counts requests where they enter the system, without background jobs and downstream services', async () => {
     const { data } = await shop().overview.get({ query: { range: '1h' } })
     expect(data?.stats).toMatchObject({ count: 2, errorRate: 0.5 })
     expect(data?.previous).toBeNull()
@@ -239,7 +239,7 @@ describe('telemetry', () => {
     expect(data?.services[0]?.layers).toEqual({ request: 25 })
   })
 
-  test('กราฟ จุด และรายการได้คำขอชุดเดียวกันทุกตัวกรอง', async () => {
+  test('the chart, the dots and the list show the same requests for every filter', async () => {
     const [{ data: all }] = await Promise.all([shop().requests.get({ query: {} })])
     const pay = all!.items.find((r) => r.path === '/pay')!
     const { data: projects } = await api().projects.get()
@@ -268,7 +268,7 @@ describe('telemetry', () => {
     }
   })
 
-  test('เรียงตามความช้า เลือกพื้นที่บนกราฟ และหน้าที่เกินพากลับหน้าสุดท้าย', async () => {
+  test('sorts by slowness, selects an area on the chart, and goes back to the last page when past the end', async () => {
     const slow = await shop().requests.get({ query: { sort: 'slow' } })
     expect(slow.data?.items.map((r) => r.duration)).toEqual([100, 10])
     const region = await shop().requests.get({ query: { from: now - 90_000, to: now, min: 50 } })
@@ -277,7 +277,7 @@ describe('telemetry', () => {
     expect(beyond.data).toMatchObject({ page: 1, total: 2 })
   })
 
-  test('เปิด trace เห็นทุก span ตามเวลา ข้อผิดพลาด และ deploy ที่น่าจะเกี่ยวข้อง', async () => {
+  test('a trace shows every span in time order, the error, and the deploy that is probably related', async () => {
     const { data } = await shop().traces({ trace: root.traceId }).get()
     expect(data?.trace).toMatchObject({ method: 'GET', status: 500, failed: true, sampled: true })
     expect(data?.spans.map((s) => [s.service, s.start, s.self])).toEqual([
@@ -288,7 +288,7 @@ describe('telemetry', () => {
     expect(data?.deploy).toMatchObject({ service: 'gateway', version: '1.1.0', previousVersion: '1.0.0' })
   })
 
-  test('trace ที่ sampling ไม่เก็บยังเปิดดูสรุปได้ ส่วน trace ที่ไม่มีได้ 404', async () => {
+  test('a trace that sampling dropped still shows its summary, and an unknown trace gives 404', async () => {
     const { data } = await shop().traces({ trace: fast.traceId }).get()
     expect(data).toMatchObject({ trace: { sampled: false }, spans: [] })
     expect(
@@ -300,7 +300,7 @@ describe('telemetry', () => {
     ).toBe(404)
   })
 
-  test('เวอร์ชันแรกที่เห็นไม่นับเป็น deploy', async () => {
+  test('the first version seen does not count as a deploy', async () => {
     const { data } = await shop().timeline.get({ query: { range: '6h' } })
     expect(data?.deploys.map((d) => d.version)).toEqual(['1.1.0'])
   })
@@ -310,7 +310,7 @@ describe('sampling', () => {
   const policy: SamplingPolicy = { keepErrors: false, slowMs: 400, baselinePercent: 25 }
   const sampling = () => api().projects({ project: 'talad-shop-2' }).sampling
 
-  test('โปรเจกต์ใหม่เก็บทุก trace บันทึกค่าใหม่แล้วอ่านกลับได้ และไม่กระทบโปรเจกต์อื่น', async () => {
+  test('a new project keeps every trace, saved settings read back, and other projects are not affected', async () => {
     expect((await sampling().get()).data).toEqual(DEFAULT_SAMPLING_POLICY)
     expect((await sampling().put(policy)).status).toBe(204)
     expect((await sampling().get()).data).toEqual(policy)
@@ -319,7 +319,7 @@ describe('sampling', () => {
     expect((await sampling().put({ ...policy, baselinePercent: 101 })).status).toBe(422)
   })
 
-  test('ผลล่วงหน้าตรงกับที่ตัวรับตัดสินจริงทุก trace', async () => {
+  test('the preview matches what the receiver really decides for every trace', async () => {
     const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop-2' } }))!
     const request: Span = {
       traceId: '',
@@ -340,7 +340,7 @@ describe('sampling', () => {
       attributes: {},
       exceptions: [],
     }
-    // ทุก trace ผ่านสองบริการ ความล้มเหลวและความช้าอยู่ที่บริการปลายทาง
+    // Every trace passes two services. The failures and slowness are in the downstream one.
     const traces = Array.from({ length: 2_000 }, (_, i) => {
       const traceId = crypto.randomUUID().replaceAll('-', '')
       const slow = { durationMs: i % 5 === 0 ? 900 : 50, failed: i % 7 === 0 }

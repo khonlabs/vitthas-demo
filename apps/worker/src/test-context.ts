@@ -4,7 +4,7 @@ import type { JobContext } from './job'
 
 type TestDatabases = Awaited<ReturnType<typeof createTestDatabases>>
 
-/** สิ่งที่ scheduler ส่งให้งาน สำหรับเทสต์ที่รันงานทีละรอบเอง */
+/** What the scheduler gives to a job, for tests that run a job one round at a time */
 export const testContext = (
   { postgres, clickhouse, settings }: TestDatabases,
   rest: Partial<JobContext> = {},

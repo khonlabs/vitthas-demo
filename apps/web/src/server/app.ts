@@ -17,13 +17,15 @@ import { sampling } from './modules/sampling'
 import { telemetry } from './modules/telemetry'
 import { isForeignWrite } from './origin'
 
-/** API ทั้งหมดของหน้าเว็บ type ของแอปนี้คือสิ่งที่ client ใช้ จึงไม่ต้องสร้างโค้ดหรือเขียน type ซ้ำ */
+/** The whole API of the web app. The client uses the type of this app, so no code is generated and no type is written twice. */
 export const createApp = (context: Context) =>
   new Elysia({ prefix: '/api' })
     .onError(Error, ({ error }) => {
       if (error instanceof HTTPError || error instanceof ElysiaError) return
-      context.log.error('API ทำงานไม่สำเร็จ', { error })
-      return problem(500, { detail: 'ระบบมีปัญหา ลองใหม่อีกครั้ง ถ้ายังไม่หายให้ดู log ของ web' })
+      context.log.error('API request failed', { error })
+      return problem(500, {
+        detail: 'Something went wrong. Try again. If it keeps failing, check the web log.',
+      })
     })
     .onRequest(({ request }) => {
       if (isForeignWrite(request, context.publicUrl)) throw new ForeignOriginError()

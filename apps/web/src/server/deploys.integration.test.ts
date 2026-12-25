@@ -16,7 +16,7 @@ import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
 
-/* deploy, สิ่งที่แย่ลงหลัง deploy และปัญหา ทดสอบผ่าน API กับฐานข้อมูลจริง */
+/* Deploys, what got worse after them, and issues, tested through the API with real databases */
 
 const MINUTE = 60_000
 const NOW = Date.now()
@@ -33,7 +33,7 @@ let errorFingerprint: string
 
 const shop = () => treaty(app, { headers: { cookie }, parseDate: false }).api.projects({ project: 'shop' })
 
-/** คำขอ `count` ครั้งระหว่าง `from` ถึง `to` นาทีก่อน */
+/** `count` requests between `from` and `to` minutes ago */
 const traffic = (count: number, from: number, to: number, span: Partial<Span>) =>
   storeTraces(
     db.clickhouse,
@@ -45,7 +45,7 @@ const traffic = (count: number, from: number, to: number, span: Partial<Span>) =
 
 type NewIssue = Partial<typeof schema.issue.$inferInsert>
 
-/** ปัญหาที่ worker เคยบันทึกไว้ */
+/** An issue the worker has already saved */
 async function saved(issue: NewIssue) {
   const [row] = await db.postgres
     .insert(schema.issue)
@@ -53,7 +53,7 @@ async function saved(issue: NewIssue) {
       projectId,
       kind: 'latency_regression',
       fingerprint: crypto.randomUUID(),
-      title: 'GET /orders ช้าลง',
+      title: 'GET /orders got slower',
       service: 'shop',
       routeId,
       evidence: [],
@@ -120,7 +120,7 @@ beforeAll(async () => {
 })
 afterAll(() => db.drop())
 
-test('deploy บอกว่า route ไหนช้าลงเท่าไร และข้อผิดพลาดที่เริ่มเกิดหลังจากนั้น', async () => {
+test('a deploy tells which routes got slower and by how much, and which errors started after it', async () => {
   const exception: Evidence = {
     id: 'E1',
     type: 'exception',
@@ -151,7 +151,7 @@ test('deploy บอกว่า route ไหนช้าลงเท่าไร
   expect((await shop().deploys({ deploy: crypto.randomUUID() }).get()).status).toBe(404)
 })
 
-test('ภาพรวมแสดงเฉพาะสิ่งที่ยังแย่อยู่ในช่วงที่ดูและยังไม่มีใครแก้', async () => {
+test('the overview shows only what is still bad in the period and not resolved yet', async () => {
   const insights = async (query = {}) => (await shop().insights.get({ query })).data
   expect(await insights()).toEqual([])
 
@@ -180,7 +180,7 @@ test('ภาพรวมแสดงเฉพาะสิ่งที่ยั�
   expect(await insights()).toEqual([])
 })
 
-test('ปัญหาทุกชนิดอยู่ในรายการเดียว เปลี่ยนสถานะได้ และรู้ว่าใครแก้', async () => {
+test('issues of every kind are in one list, their status can change, and it shows who resolved them', async () => {
   const id = await saved({ kind: 'repeated_query', suspectDeploymentId: null })
   const { data: list } = await shop().issues.get({ query: {} })
   expect(list?.map((issue) => issue.kind).sort()).toEqual(['error', 'latency_regression', 'repeated_query'])
@@ -198,7 +198,7 @@ test('ปัญหาทุกชนิดอยู่ในรายการ�
   })
 })
 
-test('ปัญหาของโปรเจกต์อื่นเปิดดูหรือแก้สถานะไม่ได้', async () => {
+test('issues of another project cannot be opened or changed', async () => {
   const other = (await createTestProject(db.postgres, 'Other')).project.id
   const id = await saved({ projectId: other, suspectDeploymentId: null })
   expect((await shop().issues({ issue: id }).get()).status).toBe(404)
