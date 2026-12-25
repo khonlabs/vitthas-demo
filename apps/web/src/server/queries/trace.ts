@@ -1,8 +1,7 @@
 import { type ClickHouse, instant, quantile, rawAs } from '@vitthas/clickhouse'
 import type { Span, TraceDetail } from '@vitthas/contracts'
-import type { Database } from '@vitthas/postgres'
+import { type Database, listDeployments } from '@vitthas/postgres'
 import { isLayer } from '@vitthas/semantics'
-import { listDeployments } from './deployments'
 import { SUMMARY, toSummary } from './requests'
 
 /** ค่ากลางของ route คิดจากช่วงนี้ก่อนคำขอ นานพอที่ route ที่คนเรียกน้อยยังมีตัวเทียบ */

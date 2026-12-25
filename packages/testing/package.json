@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/core": "workspace:*",
     "@vitthas/postgres": "workspace:*",
     "drizzle-orm": "catalog:"
   },

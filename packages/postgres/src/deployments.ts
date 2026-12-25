@@ -1,8 +1,7 @@
 import type { Deploy } from '@vitthas/contracts'
-import { type Database, schema } from '@vitthas/postgres'
 import { and, desc, eq, gte, inArray, isNotNull, lte, or, type SQL, sql } from 'drizzle-orm'
-
-const { deployment } = schema
+import type { Database } from './client'
+import { deployment } from './schema'
 
 type DeployFilter = { services?: string[]; from?: number; to?: number; limit?: number }
 
