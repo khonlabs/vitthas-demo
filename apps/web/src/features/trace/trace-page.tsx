@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { RouteName, StatusCode } from '~/components/badges'
 import { CopyButton } from '~/components/copy-button'
 import { LayerBar, LayerLegend } from '~/components/layers'
-import { BackLink, PageHeader, Section } from '~/components/page'
+import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState } from '~/components/states'
 import { Button } from '~/components/ui/button'
@@ -71,7 +71,15 @@ const SummaryOnly = ({ trace }: { trace: TraceSummary }) => (
       <LayerBar layers={trace.layers} className="h-7 rounded-lg" />
       <LayerLegend />
     </Section>
-    <EmptyState icon={ListTree} title="เก็บไว้แค่สรุปของคำขอนี้">
+    <EmptyState
+      icon={ListTree}
+      title="เก็บไว้แค่สรุปของคำขอนี้"
+      action={
+        <TextLink to="/connect" hash="sampling">
+          เลือกว่าจะเก็บ trace ไหน
+        </TextLink>
+      }
+    >
       ลำดับการทำงานไม่ได้ถูกเลือกเก็บตามนโยบาย sampling หรือหมดอายุไปแล้ว
     </EmptyState>
   </>
