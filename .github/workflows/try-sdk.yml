@@ -1,0 +1,19 @@
+name: Read the published SDK files
+on:
+  push:
+    branches: [claude/project-thread-aewbrt]
+permissions:
+  contents: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          for platform in linux/amd64 linux/arm64; do
+            docker pull -q --platform $platform ghcr.io/khonlabs/vitthas-demo:0.1.0
+            id=$(docker create --platform $platform ghcr.io/khonlabs/vitthas-demo:0.1.0)
+            docker cp $id:/app/apps/ingest/dist/sdk ./sdk
+            sha256sum sdk/*
+            rm -r sdk; docker rm $id; docker rmi -f ghcr.io/khonlabs/vitthas-demo:0.1.0
+          done
