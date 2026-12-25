@@ -23,7 +23,9 @@ services:
       CLICKHOUSE_PASSWORD: vitthas
       CLICKHOUSE_DB: vitthas
     ports: ["127.0.0.1:8123:8123"]
-    volumes: ["clickhouse:/var/lib/clickhouse"]
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - ./docker/clickhouse.yaml:/etc/clickhouse-server/config.d/vitthas.yaml:ro
     healthcheck:
       # ตัวชั่วคราวของ ClickHouse ฟังแค่ 127.0.0.1 จึงต้องตรวจผ่านชื่อเครื่อง
       test: ["CMD-SHELL", "wget -qO- http://$$(hostname):8123/ping"]

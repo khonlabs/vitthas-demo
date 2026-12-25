@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite dev",
-    "build": "bun --bun vite build",
-    "start": "bun --bun srvx serve --prod --dir dist/server --entry server.js --static ../client",
+    "build": "bun --bun vite build && bun build src/main.ts --target bun --sourcemap=linked --outdir dist",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -24,7 +24,8 @@ export const Route = createFileRoute('/_app')({
   beforeLoad: async ({ context, location }) => {
     const { needsOwner, user } = await context.queryClient.ensureQueryData(queries.session())
     if (needsOwner) throw redirect({ to: '/setup' })
-    if (!user) throw redirect({ to: '/login', search: { next: location.href } })
+    if (!user)
+      throw redirect({ to: '/login', search: { next: location.href === '/' ? undefined : location.href } })
   },
   loaderDeps: ({ search }) => {
     const { project, service } = scopeOf(search)

@@ -33,7 +33,7 @@
     "format": "biome check --write .",
     "test": "bun test packages apps --path-ignore-patterns '**/*.integration.test.ts'",
     "test:integration": "bun test integration",
-    "test:e2e": "bun tests/e2e/first-run.ts",
+    "test:e2e": "bun install --cwd tests/e2e --frozen-lockfile && bun run --cwd tests/e2e test",
     "docs:check": "bun scripts/docs-check.ts",
     "db:generate": "bun run --filter @vitthas/postgres generate",
     "ch:generate": "bun run --filter @vitthas/clickhouse generate"

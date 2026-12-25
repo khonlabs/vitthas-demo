@@ -1,0 +1,100 @@
+# เปิดใช้งาน: docker compose up -d แล้วเปิด http://localhost:3000
+# ไม่ต้องมีไฟล์ .env ค่าที่ปรับได้ทั้งหมดอยู่ใน docs/wiki/operations.md
+name: vitthas
+
+x-app: &app
+  image: vitthas
+  build: .
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  volumes: ["data:/data"]
+  environment: &env
+    DATABASE_URL: postgres://vitthas:vitthas@postgres:5432/vitthas
+    CLICKHOUSE_URL: http://clickhouse:8123
+    VITTHAS_SECRET: ${VITTHAS_SECRET:-}
+    RETENTION_DAYS: ${RETENTION_DAYS:-}
+    METRIC_RETENTION_DAYS: ${METRIC_RETENTION_DAYS:-}
+  depends_on: &after-migrate
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  web:
+    <<: *app
+    command: ["bun", "apps/web/dist/main.js"]
+    ports: ["${WEB_PORT:-3000}:3000"]
+    environment:
+      <<: *env
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:-}
+      INGEST_PORT: ${INGEST_PORT:-}
+    healthcheck: &healthcheck
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      start_period: 30s
+      start_interval: 1s
+
+  ingest:
+    <<: *app
+    command: ["bun", "apps/ingest/dist/main.js"]
+    ports: ["${INGEST_PORT:-4318}:4318"]
+    # trace ที่ยังรอให้ครบต้องมีเวลาเขียนลงฐานข้อมูลก่อนปิด
+    stop_grace_period: 30s
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4318/health"]
+
+  worker:
+    <<: *app
+    command: ["bun", "apps/worker/dist/main.js"]
+
+  # เตรียมฐานข้อมูลและ secret แล้วจบ บริการข้างบนรอขั้นนี้
+  migrate:
+    <<: *app
+    command: ["bun", "apps/migrate/dist/main.js"]
+    restart: on-failure
+    depends_on:
+      postgres: { condition: service_healthy }
+      clickhouse: { condition: service_healthy }
+
+  # ฐานข้อมูลไม่เปิด port ออกมา เข้าถึงได้เฉพาะบริการในไฟล์นี้
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: vitthas
+      POSTGRES_PASSWORD: vitthas
+      POSTGRES_DB: vitthas
+    volumes: ["postgres:/var/lib/postgresql"]
+    healthcheck:
+      # ตอนติดตั้งครั้งแรก image เปิดตัวชั่วคราวที่ไม่รับ TCP จึงต้องตรวจผ่าน TCP
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vitthas -d vitthas"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.8-alpine
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: vitthas
+      CLICKHOUSE_PASSWORD: vitthas
+      CLICKHOUSE_DB: vitthas
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - ./docker/clickhouse.yaml:/etc/clickhouse-server/config.d/vitthas.yaml:ro
+    stop_grace_period: 30s
+    healthcheck:
+      # ตัวชั่วคราวของ ClickHouse ฟังแค่ 127.0.0.1 จึงต้องตรวจผ่านชื่อเครื่อง
+      test: ["CMD-SHELL", "wget -qO- http://$$(hostname):8123/ping"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+
+volumes:
+  data:
+  postgres:
+  clickhouse:
