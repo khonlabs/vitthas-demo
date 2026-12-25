@@ -209,9 +209,12 @@
       "version": "0.0.0",
       "dependencies": {
         "@vitthas/clickhouse": "workspace:*",
+        "@vitthas/contracts": "workspace:*",
         "@vitthas/postgres": "workspace:*",
         "@vitthas/runtime": "workspace:*",
+        "@vitthas/semantics": "workspace:*",
         "@vitthas/simulator": "workspace:*",
+        "@vitthas/testing": "workspace:*",
         "drizzle-orm": "catalog:",
       },
       "devDependencies": {
