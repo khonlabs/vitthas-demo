@@ -1,61 +1,58 @@
-type Next = (...args: unknown[]) => unknown
-type Iterating = { next?: unknown }
+import { safely, startStep, type Step } from '@vitthas/sdk'
 
-const isIterating = (answer: unknown): answer is Iterating =>
+type Method = (...args: unknown[]) => unknown
+type Iterating = { next: Method; return?: Method }
+
+export const isIterating = (answer: unknown): answer is Iterating =>
   typeof answer === 'object' &&
   answer !== null &&
   'next' in answer &&
   typeof answer.next === 'function' &&
   (Symbol.asyncIterator in answer || Symbol.iterator in answer)
 
-/** Tells when the stream fails before its first part. After that the method is the original again. */
-function watchFirst(answer: Iterating, restore: () => void, onFail: () => void) {
-  const fail = (error: unknown) => {
-    onFail()
-    throw error
-  }
-  const next: Next = (...args) => {
-    restore()
-    try {
-      const part = (answer.next as Next)(...args)
-      return part instanceof Promise ? part.catch(fail) : part
-    } catch (error) {
-      return fail(error)
-    }
-  }
-  Object.defineProperty(answer, 'next', { value: next, configurable: true, writable: true })
-}
+const isDone = (result: unknown) => (result as { done?: boolean } | undefined)?.done === true
 
 /**
- * With `.trace()` on, Elysia copies a streamed answer to find out how long it takes. The copy breaks the app in two ways:
- * an answer that also has headers is sent as `{}`, and an error halfway is thrown where nobody can catch it, which ends the process.
- * Elysia tells a stream by its `next` method, so the method is hidden while Elysia looks, and the stream is sent as it is without the SDK.
+ * Runs every read of a streamed answer inside one step, which ends when there is nothing left, it broke, or it was stopped.
+ * Only the methods of this iterator change, because Elysia and the app may keep more on it, such as the mark of `sse()`.
  */
-export class StreamGuard {
-  #looking = false
-  #reveal: (() => void) | undefined
-
-  /** Elysia is about to call the handler */
-  start() {
-    this.#looking = true
-  }
-
-  /** The handler has answered, but Elysia has not looked at the answer yet */
-  hide(answer: unknown, onFail: () => void) {
-    if (!this.#looking || !isIterating(answer)) return
-    const own = Object.getOwnPropertyDescriptor(answer, 'next')
-    if (!Reflect.defineProperty(answer, 'next', { value: undefined, configurable: true })) return
-    const restore = () => {
-      if (own) Object.defineProperty(answer, 'next', own)
-      else delete answer.next
+export function trackIterator(iterator: Iterating, open: () => Step | undefined) {
+  let step: Step | undefined
+  const end = (error?: unknown) => safely(() => step?.end(error))
+  const read = (method: Method, isLast: (result: unknown) => boolean) =>
+    function (this: unknown, ...args: unknown[]) {
+      step ??= safely(open)
+      if (!step) return method.apply(iterator, args)
+      const check = (result: unknown) => {
+        if (isLast(result)) end()
+      }
+      try {
+        const result = step.run(() => method.apply(iterator, args))
+        if (result instanceof Promise) result.then(check, end)
+        else check(result)
+        return result
+      } catch (error) {
+        end(error)
+        throw error
+      }
     }
-    this.#reveal = () => watchFirst(answer, restore, onFail)
-  }
+  const replace = (name: 'next' | 'return', value: Method) =>
+    Reflect.defineProperty(iterator, name, { configurable: true, writable: true, value })
+  const { next, return: stop } = iterator
+  replace('next', read(next, isDone))
+  if (stop)
+    replace(
+      'return',
+      read(stop, () => true),
+    )
+  return end
+}
 
-  /** Elysia has looked, and sends the answer next */
-  stop() {
-    this.#looking = false
-    this.#reveal?.()
-    this.#reveal = undefined
-  }
+/** A stream can stay open for hours after the answer started, so it has a step of its own next to the handler */
+export function traceStream(iterator: Iterating, request: Request) {
+  const end = trackIterator(iterator, () =>
+    startStep({ name: 'stream response', layer: 'handler', native: 'streamed response' }),
+  )
+  // Elysia stops reading when the caller has left, but notices it only at the next part, which may never come
+  request.signal?.addEventListener('abort', () => end(), { once: true })
 }

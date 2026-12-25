@@ -42,6 +42,7 @@ Requests per second when the app has one full CPU, and the share left compared w
 - Users will not notice the added time. The median grows by at most 1.2 ms on every route, and the 95th percentile by 1.5 to 7.5 ms.
 - The CPU cost is real. Each request takes 0.07 to 0.6 ms more CPU, so an app that already runs at full CPU needs more machines. At 400 requests per second the app goes from 12 to 18% of a CPU to 28 to 37%.
 - Most of the cost is tracing itself. Standard OpenTelemetry costs nearly as much. With Vitthas, a request to a route with queries takes 9 to 26% more CPU than with OpenTelemetry. An instant NestJS answer takes 10 to 14% less.
+- These numbers are from SDK 0.2.0. In 0.3.0 the Elysia adapter works in another way ([ADR 0023](decisions/0023-wrap-elysia-instead-of-trace.md)) and most small steps no longer make a span. Without a network or a database around it, the CPU that the SDK adds to a request of an Elysia app went from 65 to 36 microseconds for an instant answer on Bun and from 142 to 45 on Node.js. With two hooks, a guard and a schema it went from 92 to 55 and from 212 to 73. Run `eval:overhead` again before chapter 4 is final
 - A collector that never answers does not slow the app down further. It costs 50 to 66 MB more memory, because the spans wait to be sent.
 
 ## What one ingest can take

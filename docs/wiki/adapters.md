@@ -1,5 +1,11 @@
 # Framework adapters
 
+Every framework gets an adapter of its own, now and later. It follows that one framework as closely as it can and shows as much as it can, instead of one shared adapter that treats all frameworks alike. When two goals conflict, the first one in this list wins. They come from the [project owner](../sources/2026-12-26-adapter-goals.md).
+
+1. **Correct and safe.** The app answers the same as without the SDK, and the SDK never stops it
+2. **Fast.** The SDK takes little CPU and memory. [Evaluation](evaluation.md#sdk-overhead) has the numbers
+3. **Detailed.** Every step that helps to find a cause is there
+
 An adapter gives spans three shared attributes. Everything else follows the OpenTelemetry semantic conventions. The pages don't know any framework by name, so a new framework needs no UI change.
 
 | Attribute | Example | Meaning |
@@ -38,8 +44,21 @@ NestJS finds every provider on its own. Elysia has no service classes, so users 
 | Part | Job |
 | --- | --- |
 | `packages/sdk` | Starts OpenTelemetry, creates steps, records errors, times database and outgoing HTTP calls, removes personal data, sends OTLP |
-| `packages/sdk-elysia` | Turns the events of Elysia's `.trace()` into steps |
+| `packages/sdk-elysia` | Puts the functions that the app gives to Elysia inside ours, so Elysia itself runs unchanged. See [ADR 0023](decisions/0023-wrap-elysia-instead-of-trace.md) |
 | `packages/sdk-nestjs` | Wraps what NestJS runs at its central call sites, so it works with both Express and Fastify, and with every kind of handler |
+
+### Elysia
+
+| What | How it is seen |
+| --- | --- |
+| Hooks, `derive`, `resolve`, macros, parsers and handlers | Wrapped when the app adds a route, in `app.ts` and `hooks.ts`. One without a name of its own is called after its macro, what it adds, or its plugin, in `hook-names.ts` |
+| Schemas, reading the body, cookies and turning the result into an answer | Elysia does these itself, so their time is what lies between two functions of the app, in `request.ts` |
+| Streams | A step next to the handler from the first part to the last, in `stream.ts`. A `ReadableStream` that the app made itself is left alone |
+| WebSocket messages and jobs of `@elysiajs/cron` | A trace of their own, in `background.ts`, because a connection can stay open for hours |
+
+An answer that breaks its own response schema counts as an error of the app, although Elysia answers 422 as if the caller made it.
+
+With the SDK on, Bun no longer answers constant routes by itself, as with any other hook in the app. They lose the `ETag` header that Bun adds, and `304` with it.
 
 ### NestJS
 
@@ -69,7 +88,7 @@ These databases show up without any setup, and so do ORMs built on them, such as
 
 Rules that are on purpose and not obvious from the code:
 
-- Small steps that end within 1 ms, don't fail and call nothing else are not sent. This only covers providers, fields of GraphQL, param decorators, body parsing and middleware without a name. Their span is only made when something needs it, because an app has far more of these than of all other steps
+- Small steps that end within 1 ms, don't fail and call nothing else are not sent. This only covers providers, fields of GraphQL, param decorators, body parsing, what Elysia does itself after the handler, opening and closing a WebSocket, and middleware without a name in NestJS. Their span is only made when something needs it, because an app has far more of these than of all other steps
 - Steps go at most 100 deep. A loop that calls itself, such as polling with `setTimeout`, puts every round inside the one before it, and would fill the memory
 - An error records its deepest cause, but the stack is joined up to the app's own code. A 4xx response the app meant to send is not an error, and neither are `RpcException`, `WsException` and `GraphQLError`
 - Outside HTTP there is no status, so a message fails when an error reaches the end and no filter for that kind of error caught it
@@ -85,6 +104,7 @@ Rules that are on purpose and not obvious from the code:
 - Bodies, headers, query strings and values in SQL are never collected. `packages/sdk/src/processor.ts` only sends attributes on its list
 - Every trace is sent. The SDK doesn't sample, because the receiver decides. See [ADR 0004](decisions/0004-count-every-request.md)
 - Tests with the real frameworks check the layers and order of spans on both Bun and Node.js
+- An adapter works with the oldest version that its `peerDependencies` allow. Only import what that version exports, or the app does not start
 
 ## Changing the SDK
 
