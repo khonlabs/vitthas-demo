@@ -41,7 +41,7 @@
 - [0012 ถือข้อมูลไว้จนกว่าจะเขียนสำเร็จ](decisions/0012-hold-until-written.md)
 - [0013 เทียบก่อนและหลัง deploy ด้วยช่วงความเชื่อมั่น](decisions/0013-compare-deploys-with-confidence.md)
 - [0014 ตัวรับ trace แจก SDK เอง](decisions/0014-serve-sdk-from-ingest.md)
-- [0015 ตรวจคำตอบของ AI กับหลักฐานด้วยโค้ด](decisions/0015-verify-ai-against-evidence.md)
+- [0017 ตรวจคำตอบของ AI กับหลักฐานด้วยโค้ด](decisions/0017-verify-ai-against-evidence.md)
 
 ## ประวัติและต้นฉบับ
 
