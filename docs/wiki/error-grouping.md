@@ -2,6 +2,8 @@
 
 Errors with the same cause become one issue, so the team fixes a thing once and knows if it comes back. The reasons for this method are in [ADR 0010](decisions/0010-group-errors-by-place.md).
 
+An exception behind a 4xx answer is no error. The app told the caller what is wrong with the request, such as a 404 for an order that does not exist, or a 409 after the database refused a duplicate. `isRefused` in `packages/core/src/assemble.ts` decides this from the status of the request, so it holds for every framework. The step still shows as failed in the trace. An app that answers every error with a 4xx hides its own mistakes this way.
+
 ## What decides
 
 `groupingOf` in `packages/core/src/fingerprint.ts` picks the parts, and `fingerprintOf` combines them with the service name into an ID. The page calls the same `groupingOf` to explain a group, so the explanation always matches what the system does.

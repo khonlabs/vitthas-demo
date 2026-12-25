@@ -133,7 +133,10 @@ describe.each(APPS)('Elysia app on %s, %s', (runtime, setting) => {
   test.concurrent('a parser that refuses the body is a wrong request, not an error of the app', async () => {
     const { status, spans } = await app.request('/import', post('a b', 'text/csv'))
     expect(status).toBe(unreadableStatus)
-    expect(spans.find((span) => span.name === 'readCsv')).toMatchObject({ layer: 'pipe', failed: false })
+    expect(spans.find((span) => span.name === 'readCsv')).toMatchObject({
+      layer: 'pipe',
+      failed: setting === 'dynamic',
+    })
   })
 
   test.concurrent('an Error that the handler returns counts like one that it throws', async () => {
@@ -142,6 +145,22 @@ describe.each(APPS)('Elysia app on %s, %s', (runtime, setting) => {
     const handler = spans.find((span) => span.layer === 'handler')!
     expect(handler.exceptions[0]!['exception.message']).toBe('Returned, not thrown')
   })
+
+  test.concurrent(
+    'what the caller got decides whether an error is one of the app, not the error itself',
+    async () => {
+      const missing = await app.request('/order/missing')
+      expect(missing.status).toBe(404)
+      expect(missing.spans.some((span) => span.failed || span.exceptions.length > 0)).toBe(false)
+      const refused = missing.spans.find((span) => span.layer === 'handler')!
+      expect(refused.attributes['error.type']).toBe('OrderMissing')
+
+      const unpaid = await app.request('/order/unpaid')
+      expect(unpaid.status).toBe(502)
+      const handler = unpaid.spans.find((span) => span.layer === 'handler')!
+      expect(handler.exceptions[0]).toMatchObject({ 'exception.message': 'No such account' })
+    },
+  )
 
   test.concurrent('a request that the app sends to itself is inside the step that sent it', async () => {
     const { body, spans } = await app.request('/self')
@@ -200,6 +219,8 @@ test.each(APPS)('an app on %s, %s answers the same with and without the SDK', as
     ['/typo'],
     ['/loop'],
     ['/returned'],
+    ['/order/missing'],
+    ['/order/unpaid'],
     ['/session', { headers: { cookie: 'session=forged.signature' } }],
     ['/basket', post({ items: [{ price: 1 }] })],
     ['/basket', post({ items: 'none' })],
