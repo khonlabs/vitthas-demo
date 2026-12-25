@@ -35,7 +35,7 @@
 - [0008 ยังไม่ใช้ object storage](decisions/0008-no-object-storage-yet.md)
 - [0009 ตรึงเวอร์ชันของ release candidate](decisions/0009-pin-release-candidates.md)
 - [0010 จัดกลุ่มข้อผิดพลาดจากจุดที่เกิด](decisions/0010-group-errors-by-place.md)
-- [0011 เทียบก่อนและหลัง deploy ด้วยช่วงความเชื่อมั่น](decisions/0011-compare-deploys-with-confidence.md)
+- [0013 เทียบก่อนและหลัง deploy ด้วยช่วงความเชื่อมั่น](decisions/0013-compare-deploys-with-confidence.md)
 
 ## ประวัติและต้นฉบับ
 
