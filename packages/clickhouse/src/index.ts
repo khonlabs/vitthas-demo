@@ -1,4 +1,5 @@
 export * from './client'
+export * from './compare-deploy'
 export * from './error-groups'
 export * from './expressions'
 export * from './rows'

@@ -108,6 +108,7 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@vitthas/simulator": "workspace:*",
         "@vitthas/testing": "workspace:*",
         "typescript": "catalog:",
       },
@@ -118,6 +119,7 @@
       "dependencies": {
         "@clickhouse/client": "catalog:",
         "@hypequery/clickhouse": "2.16.0",
+        "@vitthas/contracts": "workspace:*",
         "@vitthas/core": "workspace:*",
       },
       "devDependencies": {
@@ -277,6 +279,7 @@
       "name": "@vitthas/simulator",
       "version": "0.0.0",
       "dependencies": {
+        "@vitthas/contracts": "workspace:*",
         "@vitthas/semantics": "workspace:*",
       },
       "devDependencies": {

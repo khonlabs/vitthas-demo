@@ -1,0 +1,146 @@
+import { useQuery } from '@tanstack/react-query'
+import { getRouteApi } from '@tanstack/react-router'
+import { type Deploy, type Issue, type IssueStatus, IssueStatusSchema } from '@vitthas/contracts'
+import { CircleCheck } from 'lucide-react'
+import { AnimatePresence, m } from 'motion/react'
+import { ServiceTag } from '~/components/badges'
+import { PageHeader, TextLink } from '~/components/page'
+import { Segmented } from '~/components/segmented'
+import { EmptyState, PageSkeleton, Stale } from '~/components/states'
+import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
+import { ago, dateTime } from '~/lib/format'
+import { KINDS } from '~/lib/issue-kinds'
+import { queries } from '~/lib/queries'
+import { useScope } from '~/lib/scope'
+import { causeOf } from './cause'
+import { IssueLink, KindIcon } from './issue-link'
+import { useIssueStatus } from './use-issue-status'
+
+const pageRoute = getRouteApi('/_app/issues/')
+
+const EMPTY: Record<IssueStatus, { title: string; note?: string }> = {
+  open: {
+    title: 'ไม่มีปัญหาค้างอยู่',
+    note: 'ระบบตรวจทุก 1 นาที ถ้าพบข้อผิดพลาดใหม่ คำขอที่ช้าลง หรือ query ที่ซ้ำ จะขึ้นที่นี่เอง',
+  },
+  resolved: { title: 'ยังไม่มีปัญหาที่แก้แล้ว' },
+  ignored: { title: 'ไม่มีปัญหาที่เลิกติดตาม' },
+}
+
+export function IssuesPage() {
+  const { project, service } = useScope()
+  const { status = 'open' } = pageRoute.useSearch()
+  const navigate = pageRoute.useNavigate()
+  const { data, isPlaceholderData } = useQuery(queries.issues(project, service))
+  if (!data) return <PageSkeleton />
+
+  const byStatus = Object.groupBy(data, (issue) => issue.status)
+  const open = byStatus.open ?? []
+  const shown = byStatus[status] ?? []
+  const fromDeploy = open.filter((issue) => issue.suspectDeploy).length
+  return (
+    <>
+      <PageHeader
+        title={
+          open.length
+            ? `ยังไม่แก้ ${open.length} ปัญหา${fromDeploy ? ` โดย ${fromDeploy} เรื่องเริ่มหลัง deploy` : ''}`
+            : EMPTY.open.title
+        }
+        note="ทุกอย่างที่ระบบตรวจพบเอง จัดตาม deploy ที่น่าจะเป็นต้นเหตุ"
+      />
+      <Segmented
+        label="สถานะ"
+        className="mb-6 w-full max-w-md"
+        value={status}
+        onChange={(next) =>
+          navigate({
+            search: (prev) => ({ ...prev, status: next === 'open' ? undefined : next }),
+            replace: true,
+            resetScroll: false,
+          })
+        }
+        options={IssueStatusSchema.options.map((value) => ({
+          value,
+          label: `${STATUS_LABEL[value]} ${byStatus[value]?.length ?? 0}`,
+        }))}
+      />
+      <Stale active={isPlaceholderData} className="space-y-10">
+        {shown.length === 0 ? (
+          <EmptyState icon={CircleCheck} title={EMPTY[status].title}>
+            {EMPTY[status].note}
+          </EmptyState>
+        ) : (
+          groupsOf(shown).map(({ deploy, issues }) => (
+            <section key={deploy?.id ?? 'none'}>
+              <GroupHeading deploy={deploy} />
+              <ul className="border-t">
+                <AnimatePresence initial={false} mode="popLayout">
+                  {issues.map((issue) => (
+                    <m.li
+                      key={issue.id}
+                      layout="position"
+                      exit={{ opacity: 0, x: 24 }}
+                      transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
+                      className="relative flex items-start gap-x-4 border-b bg-background px-2 py-3.5 transition-colors hover:bg-muted/60"
+                    >
+                      <Row issue={issue} />
+                    </m.li>
+                  ))}
+                </AnimatePresence>
+              </ul>
+            </section>
+          ))
+        )}
+      </Stale>
+    </>
+  )
+}
+
+type Group = { deploy: Deploy | null; issues: Issue[] }
+
+/** deploy ล่าสุดอยู่บนสุด เรื่องที่ไม่ได้มาจาก deploy อยู่ท้าย */
+const groupsOf = (issues: Issue[]): Group[] =>
+  [...Map.groupBy(issues, (issue) => issue.suspectDeploy?.id).values()]
+    .map((members) => ({ deploy: members[0]?.suspectDeploy ?? null, issues: members }))
+    .sort((a, b) => (b.deploy?.ts ?? 0) - (a.deploy?.ts ?? 0))
+
+function GroupHeading({ deploy }: { deploy: Deploy | null }) {
+  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-semibold">ไม่ได้เริ่มจาก deploy</h2>
+  return (
+    <div className="mb-3">
+      <h2 className="text-[17px] leading-snug font-semibold">
+        หลัง deploy{' '}
+        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>
+          {deploy.service} {deploy.version}
+        </TextLink>
+      </h2>
+      <p className="text-[13px] break-words text-muted-foreground">
+        {dateTime(deploy.ts)} น. {deploy.message}
+      </p>
+    </div>
+  )
+}
+
+function Row({ issue }: { issue: Issue }) {
+  const setStatus = useIssueStatus()
+  return (
+    <>
+      <KindIcon kind={issue.kind} />
+      <div className="min-w-0 flex-1">
+        <IssueLink issue={issue} className="line-clamp-2 text-[15px] font-semibold break-words" />
+        <p className="truncate font-mono text-[13px]">{causeOf(issue)}</p>
+        <p className="text-[13px] text-muted-foreground">
+          {KINDS[issue.kind].label} ใน <ServiceTag service={issue.service} /> พบล่าสุด {ago(issue.lastSeen)}
+          {issue.reopenedAt && issue.status === 'open' && ' เคยแก้แล้วแต่กลับมาอีก'}
+        </p>
+      </div>
+      <div className="relative shrink-0 max-md:hidden">
+        <StatusToggle
+          status={issue.status}
+          name={issue.title}
+          onChange={(status) => setStatus(issue, status)}
+        />
+      </div>
+    </>
+  )
+}

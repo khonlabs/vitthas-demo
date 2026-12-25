@@ -3,12 +3,7 @@ import {
   AlertInputSchema,
   AlertPreviewSchema,
   AlertRuleSchema,
-  DeployDetailSchema,
-  InsightSchema,
   IssueExplanationSchema,
-  IssueSchema,
-  ScopeQuerySchema,
-  UpdateIssueStatusInputSchema,
 } from '@vitthas/contracts'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
@@ -20,8 +15,6 @@ const notBuilt = () => {
   throw new NotBuiltError()
 }
 
-const ServiceQuerySchema = ScopeQuerySchema.pick({ service: true })
-
 /**
  * endpoint ที่ตกลงรูปแบบข้อมูลแล้วแต่ยังไม่ได้เขียนการทำงาน ใครรับส่วนไหนดู docs/wiki/plan.md
  * ผู้ที่รับไปทำย้าย route ออกจากไฟล์นี้ไปไว้ใน module ของตัวเอง หน้าจอที่เรียกอยู่แล้วจะใช้งานได้ทันที
@@ -29,17 +22,6 @@ const ServiceQuerySchema = ScopeQuerySchema.pick({ service: true })
 export const planned = (context: Context) =>
   new Elysia({ name: 'planned', prefix: '/projects' }).use(guards(context)).group('/:project', (project) =>
     project
-      .get(
-        '/insights',
-        { project: true, query: ScopeQuerySchema, response: z.array(InsightSchema) },
-        notBuilt,
-      )
-      .get(
-        '/deploys',
-        { project: true, query: ServiceQuerySchema, response: z.array(DeployDetailSchema) },
-        notBuilt,
-      )
-      .get('/deploys/:deploy', { project: true, response: DeployDetailSchema }, notBuilt)
       .get('/alerts', { project: true, response: z.array(AlertRuleSchema) }, notBuilt)
       .post('/alerts', { project: true, body: AlertInputSchema }, notBuilt)
       .post(
@@ -49,8 +31,5 @@ export const planned = (context: Context) =>
       )
       .patch('/alerts/:alert', { project: true, body: z.object({ enabled: z.boolean() }) }, notBuilt)
       .delete('/alerts/:alert', { project: true }, notBuilt)
-      .get('/issues', { project: true, response: z.array(IssueSchema) }, notBuilt)
-      .get('/issues/:issue', { project: true, response: IssueSchema }, notBuilt)
-      .patch('/issues/:issue', { project: true, body: UpdateIssueStatusInputSchema }, notBuilt)
       .post('/issues/:issue/explanation', { project: true, response: IssueExplanationSchema }, notBuilt),
   )

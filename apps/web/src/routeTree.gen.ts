@@ -22,6 +22,8 @@ import { Route as AppDeploysIndexRouteImport } from './routes/_app/deploys.index
 import { Route as AppDeploysDeployIdRouteImport } from './routes/_app/deploys.$deployId'
 import { Route as AppErrorsIndexRouteImport } from './routes/_app/errors.index'
 import { Route as AppErrorsFingerprintRouteImport } from './routes/_app/errors.$fingerprint'
+import { Route as AppIssuesIndexRouteImport } from './routes/_app/issues.index'
+import { Route as AppIssuesIssueIdRouteImport } from './routes/_app/issues.$issueId'
 import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects.index'
 import { Route as AppRoutesIndexRouteImport } from './routes/_app/routes.index'
 import { Route as AppRoutesRouteIdRouteImport } from './routes/_app/routes.$routeId'
@@ -91,6 +93,16 @@ const AppErrorsFingerprintRoute = AppErrorsFingerprintRouteImport.update({
   path: '/errors/$fingerprint',
   getParentRoute: () => AppRoute,
 } as any)
+const AppIssuesIndexRoute = AppIssuesIndexRouteImport.update({
+  id: '/issues/',
+  path: '/issues/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppIssuesIssueIdRoute = AppIssuesIssueIdRouteImport.update({
+  id: '/issues/$issueId',
+  path: '/issues/$issueId',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppProjectsIndexRoute = AppProjectsIndexRouteImport.update({
   id: '/projects/',
   path: '/projects/',
@@ -127,11 +139,13 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/deploys/$deployId': typeof AppDeploysDeployIdRoute
   '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
+  '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
   '/traces/$traceId': typeof AppTracesTraceIdRoute
   '/projects/new': typeof FocusProjectsNewRoute
   '/deploys/': typeof AppDeploysIndexRoute
   '/errors/': typeof AppErrorsIndexRoute
+  '/issues/': typeof AppIssuesIndexRoute
   '/projects/': typeof AppProjectsIndexRoute
   '/routes/': typeof AppRoutesIndexRoute
 }
@@ -145,11 +159,13 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/deploys/$deployId': typeof AppDeploysDeployIdRoute
   '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
+  '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
   '/traces/$traceId': typeof AppTracesTraceIdRoute
   '/projects/new': typeof FocusProjectsNewRoute
   '/deploys': typeof AppDeploysIndexRoute
   '/errors': typeof AppErrorsIndexRoute
+  '/issues': typeof AppIssuesIndexRoute
   '/projects': typeof AppProjectsIndexRoute
   '/routes': typeof AppRoutesIndexRoute
 }
@@ -166,11 +182,13 @@ export interface FileRoutesById {
   '/_app/': typeof AppIndexRoute
   '/_app/deploys/$deployId': typeof AppDeploysDeployIdRoute
   '/_app/errors/$fingerprint': typeof AppErrorsFingerprintRoute
+  '/_app/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/_app/routes/$routeId': typeof AppRoutesRouteIdRoute
   '/_app/traces/$traceId': typeof AppTracesTraceIdRoute
   '/_focus/projects/new': typeof FocusProjectsNewRoute
   '/_app/deploys/': typeof AppDeploysIndexRoute
   '/_app/errors/': typeof AppErrorsIndexRoute
+  '/_app/issues/': typeof AppIssuesIndexRoute
   '/_app/projects/': typeof AppProjectsIndexRoute
   '/_app/routes/': typeof AppRoutesIndexRoute
 }
@@ -186,11 +204,13 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/deploys/$deployId'
     | '/errors/$fingerprint'
+    | '/issues/$issueId'
     | '/routes/$routeId'
     | '/traces/$traceId'
     | '/projects/new'
     | '/deploys/'
     | '/errors/'
+    | '/issues/'
     | '/projects/'
     | '/routes/'
   fileRoutesByTo: FileRoutesByTo
@@ -204,11 +224,13 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/deploys/$deployId'
     | '/errors/$fingerprint'
+    | '/issues/$issueId'
     | '/routes/$routeId'
     | '/traces/$traceId'
     | '/projects/new'
     | '/deploys'
     | '/errors'
+    | '/issues'
     | '/projects'
     | '/routes'
   id:
@@ -224,11 +246,13 @@ export interface FileRouteTypes {
     | '/_app/'
     | '/_app/deploys/$deployId'
     | '/_app/errors/$fingerprint'
+    | '/_app/issues/$issueId'
     | '/_app/routes/$routeId'
     | '/_app/traces/$traceId'
     | '/_focus/projects/new'
     | '/_app/deploys/'
     | '/_app/errors/'
+    | '/_app/issues/'
     | '/_app/projects/'
     | '/_app/routes/'
   fileRoutesById: FileRoutesById
@@ -332,6 +356,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppErrorsFingerprintRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/issues/': {
+      id: '/_app/issues/'
+      path: '/issues'
+      fullPath: '/issues/'
+      preLoaderRoute: typeof AppIssuesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/issues/$issueId': {
+      id: '/_app/issues/$issueId'
+      path: '/issues/$issueId'
+      fullPath: '/issues/$issueId'
+      preLoaderRoute: typeof AppIssuesIssueIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/projects/': {
       id: '/_app/projects/'
       path: '/projects'
@@ -377,10 +415,12 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppDeploysDeployIdRoute: typeof AppDeploysDeployIdRoute
   AppErrorsFingerprintRoute: typeof AppErrorsFingerprintRoute
+  AppIssuesIssueIdRoute: typeof AppIssuesIssueIdRoute
   AppRoutesRouteIdRoute: typeof AppRoutesRouteIdRoute
   AppTracesTraceIdRoute: typeof AppTracesTraceIdRoute
   AppDeploysIndexRoute: typeof AppDeploysIndexRoute
   AppErrorsIndexRoute: typeof AppErrorsIndexRoute
+  AppIssuesIndexRoute: typeof AppIssuesIndexRoute
   AppProjectsIndexRoute: typeof AppProjectsIndexRoute
   AppRoutesIndexRoute: typeof AppRoutesIndexRoute
 }
@@ -392,10 +432,12 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppDeploysDeployIdRoute: AppDeploysDeployIdRoute,
   AppErrorsFingerprintRoute: AppErrorsFingerprintRoute,
+  AppIssuesIssueIdRoute: AppIssuesIssueIdRoute,
   AppRoutesRouteIdRoute: AppRoutesRouteIdRoute,
   AppTracesTraceIdRoute: AppTracesTraceIdRoute,
   AppDeploysIndexRoute: AppDeploysIndexRoute,
   AppErrorsIndexRoute: AppErrorsIndexRoute,
+  AppIssuesIndexRoute: AppIssuesIndexRoute,
   AppProjectsIndexRoute: AppProjectsIndexRoute,
   AppRoutesIndexRoute: AppRoutesIndexRoute,
 }

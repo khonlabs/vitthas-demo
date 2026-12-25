@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@vitthas/contracts": "workspace:*",
     "@vitthas/semantics": "workspace:*"
   },
   "devDependencies": {

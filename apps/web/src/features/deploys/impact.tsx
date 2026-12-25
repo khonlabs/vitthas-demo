@@ -6,11 +6,15 @@ import { byImpact, ChangeBadge } from '~/components/route-change'
 export const changedRoutes = ({ routes }: DeployDetail) =>
   routes.filter((r) => r.verdict !== 'same' && r.verdict !== 'unsure').sort(byImpact)
 
+/** คำขอน้อยเกินไปไม่ได้แปลว่าปกติ */
+export const isInconclusive = ({ routes }: DeployDetail) => routes.every((r) => r.verdict === 'unsure')
+
 /** ผลของ deploy แบบย่อ */
 export function Impact({ detail }: { detail: DeployDetail }) {
   const changed = changedRoutes(detail)
   const { newErrors } = detail
-  if (!changed.length && !newErrors.length) return <ToneBadge tone="neutral">ไม่พบผลกระทบ</ToneBadge>
+  if (!changed.length && !newErrors.length)
+    return <ToneBadge tone="neutral">{isInconclusive(detail) ? 'คำขอน้อยเกินสรุป' : 'ไม่พบผลกระทบ'}</ToneBadge>
   return (
     <ul className="space-y-1.5">
       {changed.map((r) => (
