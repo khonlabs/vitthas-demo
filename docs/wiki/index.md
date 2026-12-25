@@ -46,6 +46,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [0016 Organizations decide who sees what](decisions/0016-organizations-own-projects.md)
 - [0017 Check AI answers against the evidence in code](decisions/0017-verify-ai-against-evidence.md)
 - [0018 Organizations bring their own AI key](decisions/0018-organizations-bring-their-own-ai-key.md)
+- [0019 Publish one compose file that names its own version](decisions/0019-publish-one-compose-file.md)
 
 ## History and sources
 

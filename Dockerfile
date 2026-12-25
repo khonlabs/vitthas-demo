@@ -1,20 +1,22 @@
 # syntax=docker/dockerfile:1
 
-# image เดียวมีครบทุก process แต่ละบริการใน docker-compose.yml ต่างกันแค่คำสั่งที่รัน
-FROM oven/bun:1.5.0-alpine AS build
+# One image holds every process. The services in docker-compose.yml differ only in the command they run.
+# The build output is plain JavaScript, so one build on the native platform serves both Intel and ARM.
+FROM --platform=$BUILDPLATFORM oven/bun:1.5.0-alpine AS build
 WORKDIR /app
-# ติดตั้งก่อนคัดลอกโค้ด แก้โค้ดแล้ว build ใหม่จะได้ไม่ต้องโหลด dependency ซ้ำ
+# Install before copying the source, so a code change does not download the dependencies again
 COPY --parents package.json bun.lock apps/*/package.json packages/*/package.json scripts/package.json ./
 RUN bun install --frozen-lockfile
 COPY . .
-RUN bun run build
+RUN bun run build && mkdir /data
 
+# No RUN in this stage: building it for another platform then needs no emulation
 FROM oven/bun:1.5.0-alpine
 WORKDIR /app
 ENV NODE_ENV=production
-# แต่ละแอปรวม dependency ไว้ใน dist แล้ว image จึงไม่ต้องมี node_modules
+# Each app bundles its dependencies into dist, so the image needs no node_modules
 COPY --from=build --parents /app/./apps/*/dist /app/./packages/*/migrations ./
-RUN mkdir /data && chown bun:bun /data
+COPY --from=build --chown=bun:bun /data /data
 VOLUME /data
 USER bun
 EXPOSE 3000 4318

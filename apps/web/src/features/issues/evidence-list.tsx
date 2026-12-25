@@ -132,7 +132,7 @@ function Metric({ item: { metric, label, unit, before, after, sampleSize } }: { 
     >
       <dl className="space-y-1.5 text-[13px] tabular-nums">
         {sides.map(({ side, value, requests, color }) => (
-          <div key={side} className="grid grid-cols-[2rem_minmax(0,1fr)_4rem_6rem] items-center gap-3">
+          <div key={side} className="grid grid-cols-[2.75rem_minmax(0,1fr)_4rem_6rem] items-center gap-3">
             <dt>{side}</dt>
             <dd aria-hidden className="h-2 rounded-[3px] bg-muted">
               <div

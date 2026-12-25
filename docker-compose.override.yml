@@ -1,0 +1,11 @@
+# Docker Compose merges this file into docker-compose.yml by itself. Inside this repository,
+# `docker compose up -d` therefore builds the source code instead of pulling the published image.
+x-source: &source
+  build: .
+  pull_policy: build
+
+services:
+  web: *source
+  ingest: *source
+  worker: *source
+  migrate: *source

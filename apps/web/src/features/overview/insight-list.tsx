@@ -42,7 +42,9 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                 />
                 <RouteName method={r.method} path={r.path} />
               </div>
-              <p className={cn('mt-2 font-semibold', compact ? 'text-base' : 'text-xl')}>
+              <p
+                className={cn('mt-2 font-semibold first-letter:uppercase', compact ? 'text-base' : 'text-xl')}
+              >
                 {describeChange(r)}
               </p>
               {!compact && <Finding route={r} />}
