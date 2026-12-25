@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { toRows } from '@vitthas/clickhouse'
-import { assembleTrace, keepEverything, type Span } from '@vitthas/core'
+import { assembleTrace, type Span } from '@vitthas/core'
 import { createProject, schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
 import { createTestDatabases } from '@vitthas/testing'
@@ -32,7 +32,7 @@ async function receive(project: string, serviceVersion: string, startMs: number)
     exceptions: [],
   }
   const trace = assembleTrace([span])
-  const { requests } = toRows(project, trace, keepEverything(trace, {} as never))
+  const { requests } = toRows(project, trace, { keep: false, reason: null })
   await db.clickhouse.insert('requests', requests)
 }
 const run = () => detectDeployments.run({ ...db, log: createLogger('test') })
