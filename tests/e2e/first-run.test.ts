@@ -164,6 +164,39 @@ test('คำขอที่ล้มเหลวบอกข้อผิดพ�
   expect(await page.getByRole('complementary').innerText()).toContain('src/index.ts')
 })
 
+test('ตั้งกฎจากหน้าจอแล้วปลายทางบนเครื่องเดียวกันได้รับการแจ้งเตือนจริง', async () => {
+  const received: { test: boolean; errors: { title: string }[] }[] = []
+  await using receiver = Bun.serve({
+    port: 4920,
+    async fetch(request) {
+      received.push((await request.json()) as (typeof received)[number])
+      return new Response()
+    },
+  })
+  await page.goto(`${WEB}/alerts`)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'สร้างกฎ' }).click()
+  const form = page.getByRole('dialog')
+  await form.getByLabel('ชื่อกฎ').fill('มีข้อผิดพลาดใหม่')
+  await form.getByRole('button', { name: 'ข้อผิดพลาดใหม่', exact: true }).click()
+  await form.getByLabel('Webhook URL').fill(`http://host.docker.internal:${receiver.port}`)
+  await form.getByRole('button', { name: 'ส่งทดสอบ' }).click()
+  await form.getByText('ส่งแล้ว').waitFor()
+  expect(received).toMatchObject([{ test: true }])
+
+  await form.getByRole('button', { name: 'สร้างกฎ' }).click()
+  // หน้าจอรู้ผลเองโดยไม่ต้องเปิดใหม่ รอ worker ประเมินหนึ่งรอบแล้วรอหน้าจอรีเฟรชอีกหนึ่งรอบ
+  await page
+    .getByRole('article')
+    .getByText(/^แจ้งเตือนล่าสุด/)
+    .waitFor({ timeout: 75_000 })
+  expect(received).toHaveLength(2)
+  expect(received[1]).toMatchObject({
+    test: false,
+    errors: [{ title: expect.stringContaining('TypeError') }],
+  })
+}, 90_000)
+
 test.each(OTHERS)('แอป %s ต่อเพิ่มจากหน้าการเชื่อมต่อ แล้วเห็นขั้นตอนของตัวเอง', async (_, app, steps) => {
   await page.goto(`${WEB}/connect`)
   await page.waitForLoadState('networkidle')
