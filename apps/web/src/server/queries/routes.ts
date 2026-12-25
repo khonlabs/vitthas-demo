@@ -37,6 +37,7 @@ async function statsIn(
       ...STATS,
     ])
     .groupBy(['route_id', 'service', 'method', 'route'])
+    .orderBy('route_id')
     .execute()
   return found.map((row) => ({
     ...toStats(row),

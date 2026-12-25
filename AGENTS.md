@@ -14,6 +14,7 @@
 | `bun run test` | เทสต์ที่ไม่ใช้ฐานข้อมูล |
 | `bun run test:integration` | เทสต์กับ PostgreSQL และ ClickHouse จริง (รัน `bun run infra` ก่อน) |
 | `bun run test:e2e` | ติดตั้งจากศูนย์ด้วย Docker แล้วทำตามหน้าจอในเบราว์เซอร์ |
+| `bun run eval:fingerprint` | วัดความถูกต้องของการจัดกลุ่มข้อผิดพลาด รันทุกครั้งที่แก้ `fingerprint.ts`, `message.ts` หรือ `stack.ts` |
 | `bun run check` และ `bun run typecheck` | lint, รูปแบบโค้ด และ type |
 | `bun run docs:check` | ER Diagram ตรงกับ schema และลิงก์ใน wiki ไม่เสีย |
 | `bun run db:generate` / `bun run ch:generate` | สร้าง migration ของ PostgreSQL / type ของ ClickHouse หลังแก้ schema |

@@ -6,7 +6,7 @@ const MAX_FRAMES = 50
 const V8_FRAME =
   /^\s*at (?:async )?(?:(?<fn>.+?)(?: \[as [^\]]+\])? \()?(?<file>.+?):(?<line>\d+)(?::\d+)?\)?$/
 
-const LIBRARY = /(?:^node:|^bun:|^internal\/|[\\/]node_modules[\\/]|^native$|^<anonymous>$)/
+const LIBRARY = /(?:^node:|^bun:|^internal\/|(?:^|[\\/])node_modules[\\/]|^native$|^<anonymous>$)/
 
 /** ตัด path ของเครื่องออก ติดตั้งคนละที่จึงได้ไฟล์ชื่อเดียวกัน ถ้าไม่พบโฟลเดอร์โค้ดให้เหลือโฟลเดอร์สุดท้าย */
 const relativeFile = (file: string) =>
