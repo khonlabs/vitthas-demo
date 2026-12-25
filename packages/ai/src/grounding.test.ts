@@ -38,6 +38,13 @@ describe('ตัวเลข', () => {
   test('ปัดเศษจนความหมายเปลี่ยนไม่ผ่าน', () => {
     expect(inventedIn('ช้าลง 2 เท่า', 'ช้าลง 1.5 เท่า', { names: 'all' })).toEqual(['2 เท่า'])
   })
+
+  test('บอกว่ามากกว่าเท่าไรได้ ถ้าไม่ต่ำหรือเกินค่าจริงไปมาก', () => {
+    const wrongIn = (text: string) => inventedIn(text, 'ช้าลง 5.6 เท่า', { names: 'all' })
+    expect(wrongIn('ช้าลงมากกว่า 5 เท่า')).toEqual([])
+    expect(wrongIn('ช้าลงมากกว่า 3 เท่า')).toEqual(['กว่า 3 เท่า'])
+    expect(wrongIn('ช้าลงเกิน 7 เท่า')).toEqual(['เกิน 7 เท่า'])
+  })
 })
 
 describe('ชื่อในโค้ด', () => {

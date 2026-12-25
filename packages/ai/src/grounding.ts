@@ -4,7 +4,15 @@
  */
 
 type Unit = 'time' | 'ratio' | 'times' | 'count'
-type Quantity = { text: string; value: number; decimals: number; scale: number; unit: Unit | null }
+type Quantity = {
+  text: string
+  value: number
+  decimals: number
+  scale: number
+  unit: Unit | null
+  /** เขียนว่า "กว่า 5 เท่า" ซึ่งถูกเมื่อค่าจริงคือ 5.6 */
+  atLeast?: boolean
+}
 
 /** หน่วยที่เขียนได้หลายแบบ `scale` แปลงเป็นมิลลิวินาทีเพื่อเทียบข้ามหน่วยเวลา */
 const UNITS: { pattern: string; unit: Unit; scale: number }[] = [
@@ -17,7 +25,7 @@ const UNITS: { pattern: string; unit: Unit; scale: number }[] = [
   { pattern: 'ครั้ง|คำขอ', unit: 'count', scale: 1 },
 ]
 const QUANTITY = new RegExp(
-  String.raw`(?<![\w.,-])(?<number>\d[\d,]*(?:\.\d+)?)\s*(?:${UNITS.map((u) => `(${u.pattern})`).join('|')})?(?![.:/_-]?\w)`,
+  String.raw`(?<atLeast>(?:กว่า|เกิน)\s*)?(?<![\w.,-])(?<number>\d[\d,]*(?:\.\d+)?)\s*(?:${UNITS.map((u) => `(${u.pattern})`).join('|')})?(?![.:/_-]?\w)`,
   'gi',
 )
 /** เลขบรรทัดในตำแหน่งของโค้ด */
@@ -42,13 +50,14 @@ const arabicDigits = (text: string) =>
 function quantitiesIn(text: string): Quantity[] {
   return [...text.matchAll(QUANTITY)].map((match) => {
     const number = match.groups!.number!.replaceAll(',', '')
-    const unit = UNITS.find((_, index) => match[index + 2] !== undefined)
+    const unit = UNITS.find((_, index) => match[index + 3] !== undefined)
     return {
       text: match[0].trim(),
       value: Number(number),
       decimals: number.split('.')[1]?.length ?? 0,
       scale: unit?.scale ?? 1,
       unit: unit?.unit ?? null,
+      atLeast: match.groups!.atLeast !== undefined,
     }
   })
 }
@@ -58,6 +67,7 @@ function matches(claimed: Quantity, known: Quantity) {
   // "จาก 2.1 เป็น 4.8 s" ตัวแรกไม่มีหน่วยติดอยู่ จึงเทียบกับตัวเลขตามที่เขียนไว้
   const actual = claimed.unit === null ? known.value : (known.value * known.scale) / claimed.scale
   if (claimed.unit === null && claimed.decimals === 0) return claimed.value === actual
+  if (claimed.atLeast && Math.floor(actual) === claimed.value) return true
   const off = Math.abs(actual - claimed.value)
   return off <= 0.5 * 10 ** -claimed.decimals + 1e-9 && off <= actual * MAX_ROUNDING + 1e-9
 }
