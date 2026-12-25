@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CircleCheck } from 'lucide-react'
-import { ToneBadge } from '~/components/badges'
 import { Section, TextLink } from '~/components/page'
 import { EmptyState, SectionError } from '~/components/states'
 import { Skeleton } from '~/components/ui/skeleton'
+import { OriginBadge } from '~/features/errors/origin-badge'
 import { ago, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import type { Scope } from '~/lib/search'
@@ -36,7 +36,7 @@ export function OpenErrors({ scope }: { scope: Scope }) {
                 >
                   {e.type}
                 </Link>
-                {e.suspectDeploy && <ToneBadge tone="critical">ใหม่หลัง {e.suspectDeploy.version}</ToneBadge>}
+                <OriginBadge group={e} />
                 <span className="ml-auto shrink-0 font-medium tabular-nums">{int(e.count)} ครั้ง</span>
               </div>
               <div className="flex gap-4 text-[13px] text-muted-foreground">

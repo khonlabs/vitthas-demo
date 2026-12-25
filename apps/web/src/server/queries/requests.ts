@@ -9,7 +9,7 @@ import type {
   Stats,
   TraceSummary,
 } from '@vitthas/contracts'
-import type { TimeBuckets, Window } from './window'
+import { slotOf, type TimeBuckets, type Window } from './window'
 
 const PAGE_SIZE = 25
 /** มากกว่านี้ browser วาดช้าลงโดยที่ตามองไม่เห็นความต่าง */
@@ -74,7 +74,7 @@ export async function selectRequests(
 }
 export type Rows = Awaited<ReturnType<typeof selectRequests>>
 
-const STATS = [
+export const STATS = [
   count('total'),
   count('failures', 'failed'),
   quantile(0.5, 'duration_ms', 'p50'),
@@ -96,19 +96,16 @@ export async function statsOf(rows: Rows) {
 }
 
 /** ช่วงที่ไม่มีคำขอต้องมีแท่งด้วย ไม่อย่างนั้นกราฟจะลากเส้นข้ามช่วงที่ระบบเงียบไป */
-export async function bucketsOf(rows: Rows, { from, bucketMs, buckets }: TimeBuckets): Promise<Bucket[]> {
+export async function bucketsOf(rows: Rows, window: TimeBuckets): Promise<Bucket[]> {
   const found = await rows()
-    .select([
-      rawAs<number, 'slot'>(`intDiv(toUnixTimestamp64Milli(start_time) - ${from}, ${bucketMs})`, 'slot'),
-      ...STATS,
-    ])
+    .select([rawAs<number, 'slot'>(slotOf('start_time', window), 'slot'), ...STATS])
     .groupBy('slot')
     .execute()
   const bySlot = new Map(found.map((row) => [row.slot, row]))
-  return Array.from({ length: buckets }, (_, slot) => {
+  return Array.from({ length: window.buckets }, (_, slot) => {
     const row = bySlot.get(slot)
     return {
-      ts: from + slot * bucketMs,
+      ts: window.from + slot * window.bucketMs,
       count: row?.total ?? 0,
       errors: row?.failures ?? 0,
       p50: row?.p50 ?? null,
@@ -116,6 +113,10 @@ export async function bucketsOf(rows: Rows, { from, bucketMs, buckets }: TimeBuc
     }
   })
 }
+
+/** เวลาเฉลี่ยต่อคำขอของแต่ละชั้น จากผลรวมของทุกคำขอ */
+export const averageLayers = (sums: Record<string, number>, requests: number): LayerTimes =>
+  Object.fromEntries(Object.entries(sums).map(([layer, sum]) => [layer, sum / requests]))
 
 /** คำขอเยอะเกินกว่าจะวาดครบให้สุ่มเก็บ แต่คำขอที่ล้มเหลวและช้าที่สุดต้องอยู่ครบเพราะเป็นสิ่งที่มาหา */
 export async function pointsOf(rows: Rows): Promise<Points> {
@@ -203,6 +204,18 @@ export const toSummary = (row: SummaryRow): TraceSummary => ({
   sampled: row.sampled,
 })
 
+type Slice = { sort: RequestsQuery['sort']; limit: number; offset?: number }
+
+export async function summariesOf(rows: Rows, { sort, limit, offset = 0 }: Slice): Promise<TraceSummary[]> {
+  const found = await rows()
+    .select([...SUMMARY])
+    .orderBy(sort === 'slow' ? 'duration_ms' : 'start_time', 'DESC')
+    .limit(limit)
+    .offset(offset)
+    .execute()
+  return found.map(toSummary)
+}
+
 export async function pageOf(
   rows: Rows,
   { page: requested, sort, min, max }: RequestsQuery,
@@ -219,11 +232,6 @@ export async function pageOf(
   const total = size?.total ?? 0
   // คำขอหมดอายุระหว่างที่เปิดค้างไว้ได้ จึงพากลับมาหน้าสุดท้ายที่ยังมีอยู่
   const page = Math.min(requested, Math.max(1, Math.ceil(total / PAGE_SIZE)))
-  const found = await matching()
-    .select([...SUMMARY])
-    .orderBy(sort === 'slow' ? 'duration_ms' : 'start_time', 'DESC')
-    .limit(PAGE_SIZE)
-    .offset((page - 1) * PAGE_SIZE)
-    .execute()
-  return { total, page, pageSize: PAGE_SIZE, items: found.map(toSummary) }
+  const items = await summariesOf(matching, { sort, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE })
+  return { total, page, pageSize: PAGE_SIZE, items }
 }

@@ -61,7 +61,7 @@ export function RoutesPage() {
         {int(rows.length)} route
       </p>
       {rows.length === 0 ? (
-        <EmptyState icon={RouteIcon} title="ไม่พบ route ที่ตรงกับตัวกรอง" />
+        <EmptyState icon={RouteIcon} title={needle ? 'ไม่พบ route ที่ตรงกับตัวกรอง' : 'ไม่มีคำขอในช่วงเวลานี้'} />
       ) : (
         <Stale active={isPlaceholderData}>
           <Table>
