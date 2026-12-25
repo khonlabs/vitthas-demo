@@ -81,7 +81,7 @@
 - เขียนทีละ trace พร้อมกันหลายร้อยครั้งทำให้ ClickHouse ตัดการเชื่อมต่อ เทสต์จึงใช้ `storeTraces` เขียนเป็นชุด
 - `intDiv` ปัดค่าติดลบเข้าหาศูนย์ ข้อมูลก่อนช่วงเวลาจึงไหลเข้าแท่งแรก ใช้ `slotOf` ใน `queries/window.ts`
 - `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
-- `docker/clickhouse.yaml` ลดหน่วยความจำและปิด system log ให้พอดีกับเครื่องเล็ก
+- The `configs` section of `docker-compose.yml` lowers the memory use of ClickHouse and turns off its system logs, to fit a small machine
 
 ## Browser
 
@@ -91,6 +91,8 @@
 
 - image ของฐานข้อมูลเปิดตัวชั่วคราวระหว่างติดตั้งครั้งแรก healthcheck ต้องต่อผ่าน TCP หรือชื่อเครื่อง ไม่เช่นนั้น `migrate` เริ่มก่อนเวลา
 - อย่าตั้ง `ulimits.nofile` เครื่องที่จำกัดค่าไว้ต่ำกว่าจะเปิด container ไม่ได้
+- Compose does not recreate a container when only the `content` of a config changes. The ClickHouse config is therefore also a label of the service, because a changed label does recreate it
+- With both `build` and `image`, Compose pulls the image before it thinks of building. `docker-compose.override.yml` sets `pull_policy: build`, so a clone always runs its own code
 
 ## OpenTelemetry ของ Node.js
 
