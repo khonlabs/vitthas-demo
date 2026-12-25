@@ -1,0 +1,14 @@
+--- a/catalog/src/products.ts
++++ b/catalog/src/products.ts
+@@ -20,8 +20,9 @@
+ 
+   search(text: string) {
+     return query<Product>(
+-      `SELECT ${COLUMNS} FROM products WHERE lower(name) LIKE $1 ORDER BY lower(name) LIMIT $2`,
+-      [`${text.toLowerCase()}%`, PAGE_SIZE],
++      `SELECT ${COLUMNS} FROM products
++       WHERE lower(name) LIKE $1 OR lower(description) LIKE $2 ORDER BY lower(name) LIMIT $3`,
++      [`${text.toLowerCase()}%`, `%${text.toLowerCase()}%`, PAGE_SIZE],
+     )
+   }
+ 

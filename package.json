@@ -11,7 +11,8 @@
     "packages": [
       "apps/*",
       "packages/*",
-      "scripts"
+      "scripts",
+      "evaluation"
     ],
     "catalog": {
       "@clickhouse/client": "1.26.0",
@@ -45,12 +46,18 @@
     "seed": "bun scripts/seed.ts",
     "load-test": "bun scripts/load-test/main.ts",
     "build": "bun run --filter './apps/*' build",
-    "check": "bun check apps packages scripts",
-    "test": "bun test packages apps --path-ignore-patterns '**/*.integration.test.ts'",
+    "check": "bun check apps packages scripts evaluation",
+    "test": "bun test packages apps evaluation --path-ignore-patterns '**/*.integration.test.ts'",
     "test:integration": "bun test integration",
     "test:e2e": "docker compose build && bun install --cwd tests/e2e --frozen-lockfile && bun run --cwd tests/e2e test",
     "eval:fingerprint": "bun packages/core/evaluation/compare.ts",
     "eval:regressions": "bun apps/worker/evaluation/regressions.ts",
+    "eval:overhead": "bun evaluation/overhead/run.ts",
+    "eval:capacity": "bun evaluation/capacity/run.ts",
+    "eval:detection": "bun evaluation/detection/run.ts",
+    "eval:report": "bun evaluation/report/main.ts",
+    "study": "bun evaluation/root-cause/study.ts",
+    "study:grade": "bun evaluation/root-cause/grade.ts",
     "eval:explanations": "bun packages/ai/evaluation/explanations.ts",
     "sdk:keep": "bun scripts/pack-sdk.ts --keep",
     "docs:check": "bun scripts/docs-check.ts",

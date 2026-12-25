@@ -1,0 +1,10 @@
+--- a/orders/src/main.ts
++++ b/orders/src/main.ts
+@@ -42,6 +42,7 @@
+ class AppModule {}
+ 
+ const app = await NestFactory.create(AppModule, { logger: false })
++app.getHttpAdapter().getInstance().disable('x-powered-by')
+ app.use(requestLog)
+ app.useGlobalFilters(new ErrorLog(app.get(HttpAdapterHost).httpAdapter))
+ await app.listen(Number(process.env.PORT))

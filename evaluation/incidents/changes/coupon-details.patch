@@ -1,0 +1,30 @@
+--- a/orders/src/orders.service.ts
++++ b/orders/src/orders.service.ts
+@@ -38,7 +38,8 @@
+   async create(customerId: number, { items, coupon }: NewOrder) {
+     const prices = await this.catalog.prices(items.map((item) => item.productId))
+     const subtotal = items.reduce((sum, item) => sum + (prices.get(item.productId) ?? 0) * item.quantity, 0)
+-    const total = subtotal - (await this.discountOf(subtotal, coupon))
++    const discount = await this.discountOf(subtotal, coupon)
++    const total = subtotal - discount.amount
+     const charge = await this.payments.charge(total)
+     const [order] = await query<{ id: number }>(
+       "INSERT INTO orders (customer_id, total, status, charge_id) VALUES ($1, $2, 'paid', $3) RETURNING id",
+@@ -49,14 +50,14 @@
+       [order!.id, items.map((item) => item.productId), items.map((item) => item.quantity)],
+     )
+     log.info('order created', { orderId: order!.id, total })
+-    return { id: order!.id, total }
++    return { id: order!.id, total, discount }
+   }
+ 
+   private async discountOf(subtotal: number, code: string | undefined) {
+-    if (!code) return 0
++    if (!code) return { amount: 0 }
+     const [coupon] = await query<Coupon>('SELECT code, discount::float FROM coupons WHERE code = $1 AND expires_at > now()', [
+       code,
+     ])
+-    return coupon ? subtotal * coupon.discount : 0
++    return { code: coupon!.code, amount: subtotal * coupon!.discount }
+   }
+ }

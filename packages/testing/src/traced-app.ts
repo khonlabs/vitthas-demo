@@ -128,7 +128,7 @@ type LaunchOptions = {
 }
 
 /** Node.js cannot read the TypeScript of packages in this repository, so bundle it into one file and leave libraries out */
-async function buildForNode(file: string) {
+async function bundle(file: string) {
   const { outputs } = await Bun.build({
     entrypoints: [file],
     outdir: join(dirname(file), '.built'),
@@ -145,6 +145,15 @@ async function buildForNode(file: string) {
     ],
   })
   return outputs[0]!.path
+}
+
+const bundles = new Map<string, Promise<string>>()
+
+/** Tests start apps at the same time. Bundling again would empty the file that another app is about to read. */
+function buildForNode(file: string) {
+  const built = bundles.get(file) ?? bundle(file)
+  bundles.set(file, built)
+  return built
 }
 
 const API_KEY = 'test-key'

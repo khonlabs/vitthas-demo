@@ -66,11 +66,13 @@ Issues follow the same rules as errors, in `apps/worker/src/issues.ts`. The diff
 
 Splitting by version makes no difference in this table because the simulated systems switch versions instantly. `detect-issues.integration.test.ts` covers two versions running side by side.
 
-**Limits of these numbers.** No false alarm in 30 days means the real rate is probably below 0.1 per system per day, not zero. The simulated systems have steadier traffic than real ones, and the project's authors planted the problems. This has to be measured again on a real system in part H of the [plan](plan.md).
+**Limits of these numbers.** No false alarm in 30 days means the real rate is probably below 0.1 per system per day, not zero. The simulated systems have steadier traffic than real ones, and the project's authors planted the problems. [Evaluation](evaluation.md) measures the same detection on real apps.
 
 ## What it can't find yet
 
 - A route that gets slower without a deploy and without waiting for an external service, such as a table that grows until a query is slow. Use [alerts](alerts.md) for that
+- That an external service is at fault, when it starts to fail or slow down soon after a deploy. The issue is found, but it blames the deploy, because nothing checks whether the first requests after the deploy were still fine
+- A slow external service right away. `slow_dependency` looks at one clock hour at a time and needs half of its requests to be slow, so a problem that starts halfway through an hour takes up to 30 minutes
 - Routes with fewer than 20 requests on each side
 - Apps that don't send `service.version` and have no CI reporting deploys
 
