@@ -25,13 +25,14 @@ function postgresTables(): Tables {
   const tables = Object.values(schema).filter((value) => is(value, PgTable))
   return new Map(
     tables.map((table) => {
-      const { name, columns, foreignKeys } = getTableConfig(table)
+      const { name, columns, foreignKeys, primaryKeys } = getTableConfig(table)
       const references = new Set(foreignKeys.flatMap((key) => key.reference().columns.map((c) => c.name)))
+      const composite = new Set(primaryKeys.flatMap((key) => key.columns.map((c) => c.name)))
       const lines = columns.map((column) => {
         const type = column.getSQLType()
         const suffix = column.dimensions ? '_array' : ''
         const keys = [
-          column.primary && 'PK',
+          (column.primary || composite.has(column.name)) && 'PK',
           references.has(column.name) && 'FK',
           column.isUnique && 'UK',
         ].filter(Boolean)

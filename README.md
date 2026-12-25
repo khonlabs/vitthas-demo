@@ -25,7 +25,7 @@ docker compose up -d
 ```sh
 bun install
 bun run dev     # http://localhost:3000
-bun run seed    # อีกหน้าต่าง: ใส่โปรเจกต์ตัวอย่าง 3 ระบบ
+bun run seed    # อีกหน้าต่าง หลังสร้างบัญชีแรกแล้ว: ใส่โปรเจกต์ตัวอย่าง 3 ระบบ
 ```
 
 | อ่านต่อ | |

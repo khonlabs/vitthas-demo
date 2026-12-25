@@ -4,10 +4,10 @@
 
 ## โครงสร้าง
 
-- `apps/web/src/routes/_app` ทุกหน้าที่ต้องเข้าสู่ระบบ โปรเจกต์ ช่วงเวลา และบริการอยู่ใน URL เสมอ อ่านด้วย `useScope()`
-- `apps/web/src/routes/_focus` หน้าที่ทำทีละเรื่องไม่มีเมนู: ติดตั้ง เข้าสู่ระบบ สร้างโปรเจกต์
+- `apps/web/src/routes/_app` ทุกหน้าที่ต้องเข้าสู่ระบบ โปรเจกต์ ช่วงเวลา และบริการอยู่ใน URL เสมอ อ่านด้วย `useScope()` องค์กรรู้จากโปรเจกต์ อ่านด้วย `useOrganization()` มี `organization` ใน URL เฉพาะองค์กรที่ยังไม่มีโปรเจกต์
+- `apps/web/src/routes/_focus` หน้าที่ทำทีละเรื่องไม่มีเมนู: ติดตั้ง เข้าสู่ระบบ รับคำเชิญ สร้างองค์กรและโปรเจกต์
 - `apps/web/src/features/<เรื่อง>` หน้าจอและส่วนประกอบเฉพาะเรื่อง ส่วนที่ใช้ร่วมอยู่ใน `components`
-- `apps/web/src/lib/queries.ts` query ทุกตัวของ TanStack Query key เป็น `[ชนิด, slug ของโปรเจกต์, ...]`
+- `apps/web/src/lib/queries.ts` query ทุกตัวของ TanStack Query key เป็น `[ชนิด, slug ของโปรเจกต์หรือ id ขององค์กร, ...]`
 - ฟอร์มใช้ `useAppForm` กับ schema เดียวกับ API ฟอร์มเตือนครั้งแรกตอนกดส่ง
 - กราฟเขียนเองด้วย SVG และ canvas ใน `components/charts` วาดได้หลายหมื่นจุดโดยไม่ต้องโหลด library เพิ่ม จึงไม่ใช้ ECharts
 

@@ -38,6 +38,7 @@
 - error จาก loader ที่ข้ามจาก server ไป browser เหลือแค่ `message` `src/start.ts` ลงทะเบียนตัวแปลงของ `ApiError` ไว้แล้ว
 - หน้าที่ query ตอบ error ตอน hydrate มีข้อความ "concurrent rendering" ใน console เกิดเฉพาะส่วนที่ยังตอบ 501
 - Vite ต้องมี `optimizeDeps.exclude: ['bun']` ไม่เช่นนั้นตอน dev จะหา builtin ไม่เจอ
+- loader ของ route แม่และลูกเริ่มพร้อมกัน การพาไปโปรเจกต์ที่ถูกต้องจึงอยู่ใน `beforeLoad` ของ `_app` ไม่อย่างนั้นหน้าลูกดึงข้อมูลโดยยังไม่รู้โปรเจกต์
 - static handler ของ srvx ไม่ส่ง `Cache-Control` จึงมี `apps/web/src/main.ts` ของเราเอง
 
 ## Better Auth
@@ -45,12 +46,14 @@
 - ใช้ relations v2 ของ Drizzle ได้ผ่าน adapter และให้ฐานข้อมูลสร้าง id ด้วย `generateId: false`
 - ตรวจ origin เฉพาะ route ของตัวเอง และปิดการตรวจเมื่อ `NODE_ENV=test` ทั้ง API จึงใช้ `apps/web/src/server/origin.ts` แทน
 - ห้ามตั้ง `allowedHosts: ['*']` เพราะเปิดทางให้ปลอม host
+- เปลี่ยน secret แล้ว session เดิมใช้ไม่ได้ทั้งหมด ลิงก์เชิญของเราเซ็นด้วยตัวเดียวกันจึงใช้ไม่ได้ด้วย
 
 ## Drizzle v1 RC
 
 - ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
 - `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
 - `defaultNow()` ใช้นาฬิกาของฐานข้อมูล ถ้าจะเทียบกับเวลาของ process ให้ใส่ `new Date()` เองตอน insert ไม่เช่นนั้นแถวใหม่อาจดูเหมือนอยู่ในอนาคต
+- `drizzle-kit generate` ถามว่าเปลี่ยนชื่อหรือสร้างใหม่ ถ้ารันโดยไม่มี terminal จะจบด้วย `missing_hints` ตอบได้ด้วย `--hints '<json>'` ตามที่ข้อความบอก
 - เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })` หรือ `value ?? EmptyFilter`
 
 ## ClickHouse และ hypequery
@@ -70,6 +73,10 @@
 - `intDiv` ปัดค่าติดลบเข้าหาศูนย์ ข้อมูลก่อนช่วงเวลาจึงไหลเข้าแท่งแรก ใช้ `slotOf` ใน `queries/window.ts`
 - `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
 - `docker/clickhouse.yaml` ลดหน่วยความจำและปิด system log ให้พอดีกับเครื่องเล็ก
+
+## Browser
+
+- `navigator.clipboard` มีเฉพาะ HTTPS และ `localhost` คนที่เปิดด้วย IP ของเครื่องจะไม่มี ปุ่มคัดลอกทุกปุ่มจึงใช้ `useCopy` ซึ่งมีทางสำรอง
 
 ## Docker
 

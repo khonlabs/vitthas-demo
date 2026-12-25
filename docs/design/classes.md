@@ -4,6 +4,25 @@
 
 ```mermaid
 classDiagram
+  class User {
+    +uuid id
+    +string name
+    +string email
+    +boolean isAdmin
+  }
+  class Organization {
+    +uuid id
+    +string name
+  }
+  class Membership {
+    +OrganizationRole role
+  }
+  class Invitation {
+    +string email
+    +OrganizationRole role
+    +Date expiresAt
+    +token(secret) string
+  }
   class Project {
     +uuid id
     +string slug
@@ -74,6 +93,10 @@ classDiagram
     +Date endedAt
     +float peakValue
   }
+  User "1" --> "*" Membership
+  Organization "1" *-- "1..*" Membership
+  Organization "1" *-- "*" Invitation
+  Organization "1" *-- "*" Project
   Project "1" *-- "*" ApiKey
   Project "1" *-- "1" SamplingPolicy
   Project "1" *-- "*" Deployment

@@ -12,7 +12,7 @@ erDiagram
     text email UK
     boolean email_verified
     text image
-    user_role role
+    boolean is_admin
     timestamptz created_at
     timestamptz updated_at
   }
@@ -49,19 +49,30 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  organization {
+    uuid id PK
+    text name
+    timestamptz created_at
+    timestamptz updated_at
+  }
+  organization_member {
+    uuid organization_id PK, FK
+    uuid user_id PK, FK
+    organization_role role
+    timestamptz created_at
+  }
   invitation {
     uuid id PK
-    text token_hash UK
-    user_role role
+    uuid organization_id FK
     text email
+    organization_role role
     uuid created_by FK
-    uuid accepted_by FK
-    timestamptz accepted_at
     timestamptz expires_at
     timestamptz created_at
   }
   project {
     uuid id PK
+    uuid organization_id FK
     text slug UK
     text name
     sample_status sample
@@ -185,6 +196,10 @@ erDiagram
   user ||--o{ account : has
   user |o--o{ invitation : creates
   user |o--o{ project : creates
+  user ||--o{ organization_member : joins
+  organization ||--o{ organization_member : has
+  organization ||--o{ invitation : has
+  organization ||--o{ project : owns
   project ||--o{ api_key : has
   project ||--|| sampling_policy : has
   project ||--o{ deployment : has
@@ -198,11 +213,14 @@ erDiagram
 
 ข้อกำหนดที่ ER แสดงไม่ได้
 
+- ทุกองค์กรมี `organization_member` ที่เป็น `owner` อย่างน้อยหนึ่งแถว ตรวจใน transaction ที่ล็อกแถวขององค์กรไว้
+- `invitation` ไม่ซ้ำกันที่ `(organization_id, email)` มีเฉพาะคำเชิญที่ยังไม่มีคนใช้ ลิงก์คำนวณจาก `id` กับ secret ของระบบ จึงไม่อยู่ในฐานข้อมูล
+- `user.is_admin` มีได้คนเดียว คือบัญชีแรกของระบบ
 - `deployment` ไม่ซ้ำกันที่ `(project_id, service, environment, version)` การแจ้งจาก CI จึงเติมรายละเอียดให้แถวที่ระบบตรวจพบเองได้
 - `issue` ไม่ซ้ำกันที่ `(project_id, fingerprint)`
 - `alert_incident` เปิดค้างได้ครั้งละหนึ่งรายการต่อกฎ (partial unique index ที่ `ended_at IS NULL`)
 - `notification_delivery.notice` คือข้อเท็จจริงตอนเกิดเหตุ ลองส่งใหม่กี่ครั้งจึงได้ข้อความเดิม แม้กฎหรือชื่อโปรเจกต์เปลี่ยนไปแล้ว
-- ลบโปรเจกต์แล้วข้อมูลใต้โปรเจกต์ถูกลบตาม ลบผู้ใช้แล้วช่อง `created_by`, `resolved_by` เป็น `NULL`
+- ลบองค์กรแล้วโปรเจกต์ถูกลบตาม ลบโปรเจกต์แล้วข้อมูลใต้โปรเจกต์ถูกลบตาม ส่วน telemetry ใน ClickHouse ลบโดยงานเบื้องหลัง ลบผู้ใช้แล้วช่อง `created_by`, `resolved_by` เป็น `NULL`
 - ค่าลับใน `instance_setting` เช่น API key ของ AI ถูกเข้ารหัสก่อนบันทึก
 
 ## ClickHouse
