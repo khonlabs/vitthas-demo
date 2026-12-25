@@ -11,6 +11,7 @@ test.each([
   ['หน่วยเวลาผิดจาก ms เป็น s', 0.95],
   ['เวอร์ชันที่ไม่ได้อยู่ในหลักฐาน', 1],
   ['ไฟล์ที่ไม่ได้อยู่ในหลักฐาน', 1],
+  ['อ้างหลักฐานผิดชิ้น', 0.9],
   ['อ้างหลักฐานที่ไม่มีจริง', 1],
 ])('คำตอบจริงที่ถูกแก้ให้มี%s ถูกตัดออก', (kind, minimum) => {
   const cases = fabricate(recorded, kind)
@@ -23,6 +24,6 @@ test.each(recorded.map((recording) => [recording.model, recording] as const))(
   (_, recording) => {
     const answered = answeredIn(recording)
     const usable = answered.filter(({ review }) => review.supported)
-    expect(usable.length / answered.length).toBeGreaterThan(0.6)
+    expect(usable.length / answered.length).toBeGreaterThan(0.8)
   },
 )

@@ -10,7 +10,8 @@ export class ApiError extends Error {
   }
 }
 
-const hasStatus = (error: unknown, status: number): error is ApiError => error instanceof ApiError && error.status === status
+const hasStatus = (error: unknown, status: number): error is ApiError =>
+  error instanceof ApiError && error.status === status
 
 /** session หมดอายุหรือถูกยกเลิก */
 export const isSignedOut = (error: unknown) => hasStatus(error, 401)

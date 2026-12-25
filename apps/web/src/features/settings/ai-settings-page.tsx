@@ -164,7 +164,7 @@ function Connect({ connected }: { connected: AiSettingView | null }) {
                         <field.TextField
                           label="ที่อยู่ของเซิร์ฟเวอร์"
                           autoComplete="off"
-                          hint="ใช้ได้กับทุกเซิร์ฟเวอร์ที่มี API แบบ OpenAI เช่น Ollama ค่านี้คือ Ollama บนเครื่องเดียวกับ Vitthas"
+                          hint={`ใช้ได้กับทุกเซิร์ฟเวอร์ที่มี API แบบ OpenAI ถ้ารัน Ollama บนเครื่องเดียวกับ Vitthas ใช้ ${AI_PROVIDERS.compatible.baseUrl}`}
                         />
                       )}
                     </form.AppField>

@@ -90,8 +90,8 @@ const Offer = ({ ai: { provider, model }, children }: { ai: Ai; children: ReactN
     <div className="max-w-[60ch] min-w-0">
       <p>สรุปสาเหตุจากหลักฐานที่ระบบวัดได้ ทุกข้อกดดูหลักฐานที่ใช้ได้</p>
       <p className="mt-1 text-[13px] text-muted-foreground">
-        ส่งเฉพาะหลักฐานของปัญหานี้ไปที่ {AI_PROVIDERS[provider].recipient} ({model}) โดยตัดค่าใน query และอีเมล IP
-        กับเลขยาว ในข้อความผิดพลาดออกก่อน
+        ส่งเฉพาะหลักฐานของปัญหานี้ไปที่ {AI_PROVIDERS[provider].recipient} ({model}) โดยตัดค่าใน query กับอีเมล IP
+        และเลขยาวในข้อความผิดพลาดออกก่อน
       </p>
     </div>
     {children}
