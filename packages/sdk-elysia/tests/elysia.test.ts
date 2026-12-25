@@ -133,6 +133,18 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     ])
   })
 
+  test.concurrent('a streamed answer arrives whole, also when a hook sets headers', async () => {
+    const { body, status } = await app.request('/export')
+    expect(status).toBe(200)
+    expect(body).toBe('first,second')
+  })
+
+  test.concurrent('a streamed answer that breaks halfway does not stop the app', async () => {
+    const { body } = await app.request('/export/broken')
+    expect(body).toBe('first,')
+    expect((await app.request('/hello')).status).toBe(200)
+  })
+
   test.concurrent('routes with a constant answer and routes that do not exist are counted too', async () => {
     const [found, missing] = await Promise.all([app.request('/hello'), app.request('/nope')])
     expect(found.outline).toContain('  handler GET /hello')

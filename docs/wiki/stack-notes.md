@@ -31,6 +31,7 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - There is a `handle` event even after a guard has answered. Whether the handler really ran shows in `'response' in context`, which is only there when the route has at least one `onAfterHandle`
 - `mapDerive` and `mapResolve` replace the context with a new object, while `.trace()` keeps the old one
 - An error in `onRequest` gets an HTTP 200 response. That is how Elysia itself behaves
+- With `.trace()` on, a handler's stream is copied three ways to time it. The copy loses its type, so with headers set the answer becomes `{}`, or misses its first chunk in 1.4.20. An error halfway also reaches the two copies nobody reads, which ends the process. `packages/sdk-elysia/src/stream.ts` keeps Elysia from copying
 
 ## NestJS (adapter only)
 

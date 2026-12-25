@@ -54,7 +54,7 @@ export function routeIndex(routes: () => InternalRoute[]) {
 
 /** Turns the Elysia lifecycle into the common layers */
 export function traceLifecycle(
-  { cursor }: RequestTrace,
+  { cursor, stream }: RequestTrace,
   lifecycle: Lifecycle,
   findRoute: ReturnType<typeof routeIndex>,
 ) {
@@ -113,12 +113,14 @@ export function traceLifecycle(
   })
 
   lifecycle.onHandle((phase) => {
+    stream.start()
     cursor.enter({
       name: nameOr(phase.name, `${context.request.method} ${context.route}`),
       layer: 'handler',
       native: NATIVE.elysia.handler,
     })
     phase.onStop(({ error }) => {
+      stream.stop()
       const registered = route()
       if (!error && registered && answeredByGuard(registered, context)) cursor.discard()
       else cursor.leave(error ?? undefined)
