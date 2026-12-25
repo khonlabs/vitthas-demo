@@ -4,7 +4,7 @@ import type { Evidence } from '@vitthas/contracts'
 import type { Span } from '@vitthas/core'
 import { createProject, schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTraces } from '@vitthas/testing'
+import { createTestDatabases, exceptionIn, requestSpan, storeTraces, TEST_SECRET } from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -62,7 +62,7 @@ beforeAll(async () => {
   db = await createTestDatabases()
   app = createApp({
     ...db,
-    auth: createAuth(db.postgres, { secret: 'integration-test-secret-0123456789' }),
+    auth: createAuth(db.postgres, { secret: TEST_SECRET }),
     log: createLogger('test'),
     ingestEndpoint: createIngestEndpoint({ port: 4318 }),
   })

@@ -1,8 +1,8 @@
 import type { AlertCondition, AlertPreview } from '@vitthas/contracts'
+import { formatAlertValue } from '@vitthas/core/alert'
 import { CountChart } from '~/components/charts/count-chart'
 import { ThresholdChart } from '~/components/charts/threshold-chart'
 import { MIN } from '~/lib/duration'
-import { METRICS } from './metrics'
 
 type RuleChartProps = { rule: AlertCondition; series: AlertPreview['series']; height?: number }
 
@@ -12,12 +12,11 @@ export function RuleChart({
   series,
   height = 116,
 }: RuleChartProps) {
-  const windowMs = windowMinutes * MIN
   if (metric === 'newError')
     return (
       <CountChart
         buckets={series.map(({ ts, value }) => ({ ts, count: value ?? 0 }))}
-        bucketMs={windowMs}
+        bucketMs={windowMinutes * MIN}
         label="ข้อผิดพลาดใหม่ใน 24 ชั่วโมง"
         height={height}
       />
@@ -25,9 +24,8 @@ export function RuleChart({
   return (
     <ThresholdChart
       series={series}
-      windowMs={windowMs}
       threshold={threshold}
-      format={METRICS[metric].show}
+      format={(value) => formatAlertValue(metric, value)}
       height={height}
     />
   )

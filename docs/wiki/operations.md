@@ -14,7 +14,7 @@ docker compose up -d
 | --- | --- | --- |
 | `WEB_PORT` | `3000` | port ของหน้าเว็บชนกับโปรแกรมอื่น |
 | `INGEST_PORT` | `4318` | port ของตัวรับ OTLP ชนกับ Collector ที่มีอยู่ |
-| `PUBLIC_URL` | ไม่มี | อยู่หลัง HTTPS เช่น `https://vitthas.example.com` |
+| `PUBLIC_URL` | ไม่มี | อยู่หลัง HTTPS หรืออยากให้ข้อความแจ้งเตือนมีลิงก์ เช่น `https://vitthas.example.com` |
 | `PUBLIC_INGEST_URL` | ที่อยู่เดียวกับหน้าเว็บที่ `INGEST_PORT` | ตัวรับ OTLP ใช้โดเมนของตัวเอง ค่านี้แสดงในหน้าเชื่อมต่อ |
 | `INGEST_MEMORY_MB` | `256` | ข้อมูลที่ตัวรับถือไว้ได้ระหว่างรอ trace ให้ครบและรอฐานข้อมูล เพิ่มเพื่อทนฐานข้อมูลหยุดได้นานขึ้น |
 | `RETENTION_DAYS` | `30` | จำนวนวันที่เก็บคำขอ span และข้อผิดพลาด |
@@ -26,6 +26,38 @@ docker compose up -d
 ## HTTPS
 
 วาง reverse proxy ไว้หน้า port 3000 และ 4318 คนละโดเมนหรือคนละ port ก็ได้ ส่ง header `Host` เดิมมาด้วย แล้วตั้ง `PUBLIC_URL` กับ `PUBLIC_INGEST_URL`
+
+## การแจ้งเตือน
+
+webhook ใช้ได้ทันที วาง URL ของ Slack, Discord หรือ Google Chat ในกฎได้เลย ข้อความจะมีลิงก์กลับมาที่ระบบเมื่อตั้ง `PUBLIC_URL` แล้ว
+
+อีเมลต้องให้เจ้าของตั้งเซิร์ฟเวอร์ SMTP ที่หน้า **ตั้งค่า > อีเมล** ก่อน
+
+- port 465 เข้ารหัสตั้งแต่เริ่มต่อ port อื่นเปลี่ยนเป็นเข้ารหัสหลังต่อแล้ว (STARTTLS) ใช้ 587 กับผู้ให้บริการส่วนใหญ่
+- Gmail ต้องเปิดการยืนยันสองขั้นแล้วสร้างรหัสผ่านสำหรับแอป
+- ผู้ให้บริการ cloud หลายรายปิด port 25 ขาออก
+
+webhook ที่เขียนรับเอง
+
+```http
+POST /hook
+content-type: application/json
+webhook-id: 01a2ae5b-ad4d-71a5-b06e-6f2da6919a08
+
+{
+  "text": "หน้าสินค้าช้า: p95 เกิน 300 ms\n...",
+  "url": "https://vitthas.example.com/routes?project=shop&sort=p95",
+  "event": "firing",
+  "test": false,
+  "project": { "slug": "shop", "name": "Shop" },
+  "rule": { "name": "หน้าสินค้าช้า", "metric": "p95", "routeId": null, "route": null, "threshold": 300, "windowMinutes": 15 },
+  "incident": { "start": 1798221480000, "end": null, "peak": 605 },
+  "deploys": [{ "service": "orders-api", "version": "v2.14.0", "ts": 1798221000000 }],
+  "errors": []
+}
+```
+
+ตอบ 2xx ภายใน 15 วินาที ถ้าไม่ได้ระบบจะส่งซ้ำด้วย `webhook-id` เดิม จำรหัสที่ทำไปแล้วไว้เพื่อไม่ทำซ้ำ `event` เป็น `recovered` เมื่อกลับมาปกติ และ `test` เป็น `true` เมื่อมาจากปุ่มส่งทดสอบ
 
 ## อัปเดต
 
@@ -50,6 +82,7 @@ docker compose exec -T postgres pg_dump -U vitthas vitthas > vitthas.sql
 
 - `docker compose ps -a` ดูว่าบริการไหนไม่ปกติ `migrate` ต้องจบด้วย `Exited (0)`
 - `docker compose logs web ingest worker` log เป็น JSON บรรทัดละเหตุการณ์
+- การแจ้งเตือนไม่มา: หน้าการแจ้งเตือนบอกสาเหตุที่ส่งไม่ถึงใต้ปลายทางของกฎ ถ้าขึ้นว่ายังประเมินไม่ได้แปลว่าคำขอในช่วงนั้นน้อยเกินไป ปลายทางหรือเซิร์ฟเวอร์อีเมลที่อยู่บนเครื่องเดียวกันต้องใช้ `host.docker.internal` แทน `localhost`
 - `ingest` เตือนว่าเขียน ClickHouse ไม่ได้: ข้อมูลยังอยู่ในหน่วยความจำและจะเขียนเองเมื่อ ClickHouse กลับมา อย่า restart `ingest` ระหว่างนั้น
 - `ingest` เตือนว่าข้อมูลค้างเต็ม: ClickHouse หยุดนานหรือเขียนไม่ทัน แอปจะได้ 503 แล้วลองส่งใหม่เอง ถ้าเกิดบ่อยตอนฐานข้อมูลปกติให้เพิ่ม `INGEST_MEMORY_MB`
 - แอปส่งแล้วไม่เห็นข้อมูล: `ingest` ตอบ 401 คือ API key ผิดหรือถูกยกเลิก และถ้าแอปรันใน Docker ต้องใช้ `host.docker.internal` แทน `localhost`

@@ -16,8 +16,11 @@
 | `setIssueStatus` เปลี่ยนสถานะโดยคน | `apps/web/src/server/queries/issues.ts` | `/errors`, `/issues` | ตาราง `issue` |
 | `compareDeploy` ผลของ deploy ต่อทุก route | `packages/clickhouse/src/compare-deploy.ts` | `packages/clickhouse` | `web`, `worker` |
 | `Detector` ของตัวตรวจจับ | `apps/worker/src/detect/finding.ts` | `apps/worker/src/detect` | `detect-issues` |
+| `measureAlert` และ `incidentsOf` ค่าและเหตุการณ์ของกฎ | `packages/alerts/src/measure.ts`, `packages/core/src/alert.ts` | `packages/alerts`, `packages/core` | `web` ใช้ดูย้อนหลัง, `worker` ใช้แจ้งจริง |
+| ข้อความแจ้งเตือน `AlertNoticeSchema` และ `AlertWebhookSchema` | `packages/contracts/src/alert.ts` | `worker` | ตาราง `notification_delivery`, webhook ของผู้ใช้ |
 | `listDeployments` | `packages/postgres/src/deployments.ts` | `packages/postgres` | `web`, `worker` |
 | หลักฐานของปัญหา `EvidenceSchema` | `packages/contracts/src/issue.ts` | ตัวตรวจจับ | หน้าจอ, AI |
+| การตั้งค่าของทั้งระบบ `createSettings` | `packages/postgres/src/settings.ts` | หน้าตั้งค่า | `web`, `worker` |
 | API ของหน้าเว็บ | `packages/contracts` และ `apps/web/src/server` | `apps/web/src/server` | `apps/web/src/lib/api.ts` |
 
 ## endpoint ที่ยังไม่ได้ทำ
@@ -30,6 +33,13 @@
 2. เขียน query ใน `apps/web/src/server/queries` คืนค่าตาม schema ใน `packages/contracts`
 3. เพิ่มเทสต์ใน `app.integration.test.ts` หรือไฟล์ข้างกัน ใช้ `createTestDatabases()`, `requestSpan()` และ `storeTraces()` จาก `packages/testing` ถ้าต้องส่งผ่านตัวรับจริงใช้ `startIngest()`
 4. เปิดหน้าจอดูกับข้อมูลจาก `bun run seed` ส่วนที่เคยแสดงว่ากำลังพัฒนาจะใช้งานได้เอง
+
+## เพิ่มส่วนในหน้าตั้งค่า
+
+1. ประกาศ `{ key, schema }` ใน `packages/contracts` เช่น `export const SmtpSetting = { key: 'smtp', schema: z.object({ ... }) }`
+2. เขียน module ที่ `/api/settings/<ชื่อ>` ใช้ guard `{ owner: true }` อ่านและเขียนด้วย `context.settings` ซึ่งเข้ารหัสทั้งก้อนให้เอง `GET` ห้ามส่งค่าลับกลับ บอกแค่ว่าตั้งไว้แล้ว ช่องค่าลับที่เว้นว่างตอนบันทึกแปลว่าใช้ค่าเดิม
+3. เพิ่มหนึ่งบรรทัดใน `apps/web/src/features/settings/sections.ts` ใส่ `ownerOnly: true` แล้วสร้าง `routes/_app/settings.<ชื่อ>.tsx` ที่ตั้ง `staticData: { worksWithoutData: true }`
+4. worker อ่านค่าเดียวกันจาก `context.settings` ของ `JobContext` ได้ `null` เมื่อยังไม่ได้ตั้ง
 
 ## การเขียน telemetry
 

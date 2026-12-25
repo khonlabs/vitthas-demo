@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d5dffa02-9668-406d-9270-67c2ca940582",
+  "prevIds": [
+    "d71d95ff-2a8c-4156-987f-7d02c0017130"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "instance_setting",
+        "value"
+      ],
+      "writes": [
+        "s|colprop|public.instance_setting.value.type",
+        "s|colprop|public.instance_setting.value.default"
+      ],
+      "reads": [
+        "n|tbl|public.instance_setting",
+        "n|sch|public",
+        "n|col|public.instance_setting.value"
+      ],
+      "sqlHash": "9205f8b691206c1b"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"instance_setting\",\"value\"]",
+      "set": {
+        "type": "text"
+      }
+    }
+  ]
+}

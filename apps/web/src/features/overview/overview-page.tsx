@@ -52,8 +52,8 @@ type HeadlineProps = { insights?: Insight[]; count: number }
 /** ประโยคเดียวที่ตอบว่าตอนนี้ระบบเป็นอย่างไร */
 function Headline({ insights, count }: HeadlineProps) {
   const { project, range } = useScope()
-  const { data: alerts } = useQuery({ ...queries.alerts(project), throwOnError: false })
-  const firing = alerts?.filter((a) => a.firing).length ?? 0
+  const { data: alerts } = useQuery({ ...queries.firingAlerts(project), throwOnError: false })
+  const firing = alerts?.count ?? 0
   const alerting = firing > 0 && <TextLink to="/alerts">กำลังแจ้งเตือนอยู่ {firing} กฎ</TextLink>
   // ยังไม่รู้ว่ามีอะไรแย่ลงหรือไม่ จึงบอกเฉพาะสิ่งที่วัดได้แล้ว
   if (!insights)

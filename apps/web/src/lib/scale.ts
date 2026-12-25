@@ -44,17 +44,18 @@ export function barPath(x: number, y: number, w: number, h: number, r = 2.5) {
   return `M${x},${y + h}V${y + q}Q${x},${y} ${x + q},${y}H${x + w - q}Q${x + w},${y} ${x + w},${y + q}V${y + h}Z`
 }
 
-/** เส้นที่ขาดตรงช่วงที่ไม่มีข้อมูล */
+/** เส้นที่ขาดตรงช่วงที่ไม่มีข้อมูล จุดที่อยู่ลำพังยังเห็นเป็นจุดเมื่อปลายเส้นมน */
 export function linePath(points: ([x: number, y: number] | null)[]) {
-  let pen = 'M'
+  let drawing = false
   return points
     .map((p) => {
       if (!p) {
-        pen = 'M'
+        drawing = false
         return ''
       }
-      const s = `${pen}${p[0].toFixed(1)},${p[1].toFixed(1)}`
-      pen = 'L'
+      const at = `${p[0].toFixed(1)},${p[1].toFixed(1)}`
+      const s = drawing ? `L${at}` : `M${at}L${at}`
+      drawing = true
       return s
     })
     .join('')

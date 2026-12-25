@@ -39,14 +39,16 @@ flowchart TD
   web --> core[packages/core]
   web --> postgres[packages/postgres]
   web --> clickhouse[packages/clickhouse]
+  web --> alerts[packages/alerts]
   web --> runtime[packages/runtime]
   ingest[apps/ingest] --> core
   ingest --> postgres
   ingest --> clickhouse
   ingest --> runtime
-  worker[apps/worker] --> core
-  worker --> postgres
-  worker --> clickhouse
+  worker[apps/worker] --> alerts
+  alerts --> core
+  alerts --> postgres
+  alerts --> clickhouse
   worker --> runtime
   migrate[apps/migrate] --> postgres
   migrate --> clickhouse
@@ -68,6 +70,7 @@ flowchart TD
 | `core` | ประกอบ trace, คำนวณ self time, fingerprint, สรุปคำขอ | I/O ทุกชนิด จึงทดสอบได้โดยไม่ต้องมีฐานข้อมูล |
 | `postgres` | Drizzle schema, migration, client | ตรรกะของหน้าจอ |
 | `clickhouse` | SQL migration, type ที่ hypequery สร้าง, client, ตัวเขียน | ตรรกะของหน้าจอ |
+| `alerts` | วัดค่าของกฎแจ้งเตือน, เรียบเรียงข้อความ, ส่ง webhook และอีเมล ใช้ทั้งตอนดูย้อนหลังและตอนแจ้งจริง | ตารางเวลาและการลองใหม่ ซึ่งเป็นของ `worker` |
 | `runtime` | อ่าน env, secret, log, ปิด process อย่างนุ่มนวล | ตรรกะของโดเมน |
 | `sdk` | แกนกลางของ SDK: สร้างขั้นตอน, บันทึกข้อผิดพลาด, ลบข้อมูลส่วนตัว, ส่ง OTLP | โค้ดเฉพาะเฟรมเวิร์ก และ dependency อื่นนอกจาก OpenTelemetry |
 | `sdk-elysia`, `sdk-nestjs` | แปลงขั้นตอนของเฟรมเวิร์กเป็นชั้นกลาง | dependency อื่นนอกจากเฟรมเวิร์กนั้นและ `sdk` |

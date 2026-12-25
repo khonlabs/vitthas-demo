@@ -1,10 +1,10 @@
-import { jsonb, snakeCase, text } from 'drizzle-orm/pg-core'
+import { snakeCase, text } from 'drizzle-orm/pg-core'
 import { time, updatedAt } from './columns'
 
-/** การตั้งค่าของทั้งระบบ เช่นผู้ให้บริการ AI และ SMTP ค่าลับต้องผ่าน `createSealer` ก่อนบันทึก */
+/** การตั้งค่าของทั้งระบบ เช่นผู้ให้บริการ AI และ SMTP อ่านและเขียนผ่าน `createSettings` ซึ่งเข้ารหัสให้ */
 export const instanceSetting = snakeCase.table('instance_setting', {
   key: text().primaryKey(),
-  value: jsonb().notNull(),
+  value: text().notNull(),
   updatedAt: updatedAt(),
 })
 

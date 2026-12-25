@@ -13,10 +13,13 @@
   },
   "dependencies": {
     "@vitthas/contracts": "workspace:*",
-    "drizzle-orm": "catalog:"
+    "drizzle-orm": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
+    "@vitthas/runtime": "workspace:*",
+    "@vitthas/testing": "workspace:*",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:"
   }

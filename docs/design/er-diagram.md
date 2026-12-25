@@ -146,6 +146,7 @@ erDiagram
     alert_channel channel
     text target
     boolean enabled
+    timestamptz watching_since
     uuid created_by FK
     timestamptz created_at
     timestamptz updated_at
@@ -161,6 +162,7 @@ erDiagram
     uuid id PK
     uuid incident_id FK
     notification_event event
+    jsonb notice
     delivery_status status
     integer attempts
     timestamptz next_attempt_at
@@ -170,7 +172,7 @@ erDiagram
   }
   instance_setting {
     text key PK
-    jsonb value
+    text value
     timestamptz updated_at
   }
   job_state {
@@ -199,6 +201,7 @@ erDiagram
 - `deployment` ไม่ซ้ำกันที่ `(project_id, service, environment, version)` การแจ้งจาก CI จึงเติมรายละเอียดให้แถวที่ระบบตรวจพบเองได้
 - `issue` ไม่ซ้ำกันที่ `(project_id, fingerprint)`
 - `alert_incident` เปิดค้างได้ครั้งละหนึ่งรายการต่อกฎ (partial unique index ที่ `ended_at IS NULL`)
+- `notification_delivery.notice` คือข้อเท็จจริงตอนเกิดเหตุ ลองส่งใหม่กี่ครั้งจึงได้ข้อความเดิม แม้กฎหรือชื่อโปรเจกต์เปลี่ยนไปแล้ว
 - ลบโปรเจกต์แล้วข้อมูลใต้โปรเจกต์ถูกลบตาม ลบผู้ใช้แล้วช่อง `created_by`, `resolved_by` เป็น `NULL`
 - ค่าลับใน `instance_setting` เช่น API key ของ AI ถูกเข้ารหัสก่อนบันทึก
 

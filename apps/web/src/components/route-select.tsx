@@ -24,7 +24,13 @@ export function RouteSelect({ routes, value, onChange, id, className }: RouteSel
         className={cn('h-9! max-w-full', className)}
       >
         <SelectValue>
-          {selected ? <RouteName method={selected.method} path={selected.path} /> : 'ทุก route'}
+          {selected ? (
+            <RouteName method={selected.method} path={selected.path} />
+          ) : value ? (
+            'ไม่มีคำขอของ route นี้แล้ว'
+          ) : (
+            'ทุก route'
+          )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start" className="w-max min-w-64">

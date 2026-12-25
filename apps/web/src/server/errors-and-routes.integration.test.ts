@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { createProject, schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases, exceptionIn, requestSpan, storeTrace } from '@vitthas/testing'
+import { createTestDatabases, exceptionIn, requestSpan, storeTrace, TEST_SECRET } from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -59,7 +59,7 @@ const saveIssue = (fingerprint: string, more: Partial<typeof schema.issue.$infer
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  const auth = createAuth(db.postgres, { secret: 'integration-test-secret-0123456789' })
+  const auth = createAuth(db.postgres, { secret: TEST_SECRET })
   app = createApp({
     ...db,
     auth,

@@ -23,10 +23,10 @@ import { ThemeMenu } from './theme-menu'
 function useAttentionCounts() {
   const { project } = useScope()
   const issues = useQuery({ ...queries.issues(project), throwOnError: false })
-  const alerts = useQuery({ ...queries.alerts(project), throwOnError: false })
+  const alerts = useQuery({ ...queries.firingAlerts(project), throwOnError: false })
   return {
     '/issues': issues.data?.filter((issue) => issue.status === 'open').length,
-    '/alerts': alerts.data?.filter((a) => a.firing).length,
+    '/alerts': alerts.data?.count,
   } as Partial<Record<string, number>>
 }
 

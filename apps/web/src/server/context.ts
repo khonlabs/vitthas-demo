@@ -1,6 +1,14 @@
 import { type ClickHouse, connectClickHouse } from '@vitthas/clickhouse'
-import { connectPostgres, type Database } from '@vitthas/postgres'
-import { clickHouseOptions, createLogger, type Logger, parseEnv, readEnv, readSecret } from '@vitthas/runtime'
+import { connectPostgres, createSettings, type Database, type Settings } from '@vitthas/postgres'
+import {
+  clickHouseOptions,
+  createLogger,
+  createSealer,
+  type Logger,
+  parseEnv,
+  readEnv,
+  readSecret,
+} from '@vitthas/runtime'
 import { z } from 'zod'
 import { type Auth, createAuth } from './auth'
 
@@ -9,6 +17,7 @@ export type Context = {
   postgres: Database
   clickhouse: ClickHouse
   auth: Auth
+  settings: Settings
   log: Logger
   /** ที่อยู่ของหน้าเว็บเมื่ออยู่หลัง reverse proxy */
   publicUrl?: string
@@ -17,8 +26,6 @@ export type Context = {
 }
 
 const WebEnvSchema = z.object({
-  /** ที่อยู่ที่ผู้ใช้เปิด จำเป็นเมื่ออยู่หลัง HTTPS เพื่อให้ cookie เป็นแบบ Secure */
-  PUBLIC_URL: z.url().optional(),
   /** จำเป็นเมื่อตัวรับ OTLP อยู่คนละโดเมนกับหน้าเว็บ เช่น อยู่หลัง reverse proxy */
   PUBLIC_INGEST_URL: z.url().optional(),
   INGEST_PORT: z.coerce.number().int().default(4318),
@@ -34,14 +41,16 @@ export const createIngestEndpoint =
 
 export async function connectContext(): Promise<Context> {
   const env = readEnv()
-  const { PUBLIC_URL, PUBLIC_INGEST_URL, INGEST_PORT } = parseEnv(WebEnvSchema)
+  const { PUBLIC_INGEST_URL, INGEST_PORT } = parseEnv(WebEnvSchema)
+  const secret = await readSecret(env)
   const postgres = connectPostgres(env.DATABASE_URL)
   return {
     postgres,
     clickhouse: connectClickHouse(clickHouseOptions(env)),
-    auth: createAuth(postgres, { secret: await readSecret(env), publicUrl: PUBLIC_URL }),
+    auth: createAuth(postgres, { secret, publicUrl: env.PUBLIC_URL }),
+    settings: createSettings(postgres, await createSealer(secret)),
     log: createLogger('web'),
-    publicUrl: PUBLIC_URL,
+    publicUrl: env.PUBLIC_URL,
     ingestEndpoint: createIngestEndpoint({ port: INGEST_PORT, publicUrl: PUBLIC_INGEST_URL }),
   }
 }

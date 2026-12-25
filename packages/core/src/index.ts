@@ -1,3 +1,4 @@
+export * from './alert'
 export * from './assemble'
 export * from './compare'
 export * from './compare-window'

@@ -5,7 +5,7 @@ import { DEFAULT_SAMPLING_POLICY, type ProjectConnection, type SamplingPolicy } 
 import { assembleTrace, decideSampling, type Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases } from '@vitthas/testing'
+import { createTestDatabases, TEST_SECRET } from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -38,7 +38,7 @@ const cookieOf = (response: Response) =>
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  const auth = createAuth(db.postgres, { secret: 'integration-test-secret-0123456789' })
+  const auth = createAuth(db.postgres, { secret: TEST_SECRET })
   app = createApp({
     ...db,
     auth,
@@ -362,7 +362,8 @@ describe('sampling', () => {
 })
 
 test('ส่วนที่ยังไม่ได้ทำตอบ 501 พร้อมข้อความที่แสดงให้ผู้ใช้ได้', async () => {
-  const { status, error } = await api().projects({ project: 'talad-shop' }).alerts.get()
+  const issue = api().projects({ project: 'talad-shop' }).issues({ issue: 'any' })
+  const { status, error } = await issue.explanation.post()
   expect(status).toBe(501)
   expect(error?.value).toMatchObject({ detail: 'ส่วนนี้กำลังพัฒนา' })
 })
