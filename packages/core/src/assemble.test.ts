@@ -155,6 +155,42 @@ describe('assembleTrace', () => {
     expect(requests[0]).toMatchObject({ failed: false, fingerprint: null })
   })
 
+  describe('an exception behind a 4xx answer', () => {
+    const missing = { type: 'OrderMissing', message: 'No order 7', stacktrace: '' }
+    const answered = (status: string, patch: Partial<Span> = {}) =>
+      request('root', null, {
+        attributes: { 'http.request.method': 'GET', 'http.response.status_code': status },
+        ...patch,
+      })
+    const find = span('orders.find', 'root', { failed: true, exceptions: [missing] })
+
+    test('is not an error, because the app told the caller what is wrong', () => {
+      const { exceptions, requests } = assembleTrace([answered('404'), find])
+      expect(exceptions).toBeEmpty()
+      expect(requests[0]).toMatchObject({ statusCode: 404, failed: false })
+    })
+
+    test('is an error as long as the request around it has not arrived, because its status is unknown', () => {
+      expect(assembleTrace([find]).exceptions).toHaveLength(1)
+    })
+
+    test('is an error when the app marked that request as failed', () => {
+      expect(assembleTrace([answered('422', { failed: true }), find]).exceptions).toHaveLength(1)
+    })
+
+    test('is an error of the service that answers 500 because of it', () => {
+      const { exceptions } = assembleTrace([
+        answered('500', { service: 'shop' }),
+        span('GET', 'root', { service: 'shop', kind: 'client', exceptions: [missing] }),
+        request('orders', 'GET', {
+          attributes: { 'http.request.method': 'GET', 'http.response.status_code': '404' },
+          exceptions: [missing],
+        }),
+      ])
+      expect(exceptions.map((exception) => exception.span.service)).toEqual(['shop'])
+    })
+  })
+
   test('HTTP 5xx is a failure even when the span has no error status', () => {
     const attributes = { 'http.request.method': 'GET', 'http.response.status_code': '503' }
     expect(assembleTrace([request('root', null, { attributes })]).requests[0]?.failed).toBe(true)

@@ -161,6 +161,15 @@ function statusCodeOf({ attributes: a, layer }: Span) {
   return Number.isInteger(code) && code > 0 ? code : null
 }
 
+/**
+ * The app told the caller what is wrong with the request, such as a 404 for an order that does not exist, so it works as intended.
+ * A 4xx that is a mistake of the app is marked as failed, such as an answer that breaks its own schema.
+ */
+function isRefused({ span }: Node) {
+  const status = statusCodeOf(span) ?? 0
+  return !span.failed && status >= 400 && status < 500
+}
+
 type FoundException = ExceptionRecord & { node: Node }
 
 /**
@@ -169,6 +178,10 @@ type FoundException = ExceptionRecord & { node: Node }
  */
 function collectExceptions(nodes: Node[]): FoundException[] {
   const found = nodes
+    .filter((node) => {
+      const entry = enclosingEntry(node)
+      return !entry || !isRefused(entry)
+    })
     .toSorted((a, b) => b.depth - a.depth)
     .flatMap((node) =>
       node.span.exceptions.map(({ type, message, stacktrace }) => ({
