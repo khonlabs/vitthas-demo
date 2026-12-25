@@ -202,7 +202,7 @@ function Connect({ organizationId, connected }: ConnectProps) {
                               Create a key for {label} <ExternalLink className="size-3.5" aria-hidden />
                             </a>
                           ) : (
-                            "Leave empty if your server doesn't need one"
+                            !keepsKey && "Leave empty if your server doesn't need one"
                           )
                         }
                       />
