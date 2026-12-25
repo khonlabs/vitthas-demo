@@ -6,9 +6,6 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@opentelemetry/api": "catalog:opentelemetry",
     "@opentelemetry/context-async-hooks": "catalog:opentelemetry",
@@ -28,7 +25,6 @@
     "@types/pg": "^8.15.0",
     "@vitthas/testing": "workspace:*",
     "pg": "^8.23.1",
-    "postgres": "^4.3.0",
-    "typescript": "catalog:"
+    "postgres": "^4.3.0"
   }
 }

@@ -24,6 +24,8 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
       </p>
       <div aria-hidden className={cn('flex h-7 overflow-hidden rounded-lg', active && 'gap-0.5')}>
         {parts.map(({ layer: l, time }) => (
+          // The legend below has the same buttons with names, so this bar is hidden from screen readers
+          // eslint-disable-next-line jsx-a11y/control-has-associated-label
           <button
             key={l}
             type="button"

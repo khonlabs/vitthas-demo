@@ -6,9 +6,6 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
     "@ai-sdk/google": "^4.0.149",
@@ -23,7 +20,6 @@
     "@types/bun": "catalog:",
     "@vitthas/postgres": "workspace:*",
     "@vitthas/runtime": "workspace:*",
-    "@vitthas/testing": "workspace:*",
-    "typescript": "catalog:"
+    "@vitthas/testing": "workspace:*"
   }
 }

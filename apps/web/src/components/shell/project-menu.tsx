@@ -63,7 +63,7 @@ export function ProjectMenu() {
               value={project?.slug ?? ''}
               onValueChange={(slug: string) => {
                 close()
-                switchProject(slug)
+                void switchProject(slug)
               }}
             >
               {projects.map((p) => {

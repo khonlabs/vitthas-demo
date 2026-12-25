@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ADAPTERS, type Adapter, SDK_VERSION, sdkFile } from '@vitthas/semantics'
+import { type Adapter, ADAPTERS, SDK_VERSION, sdkFile } from '@vitthas/semantics'
 import { $ } from 'bun'
 import { build } from 'tsdown'
 import workspace from '../package.json'

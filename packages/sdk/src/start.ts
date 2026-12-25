@@ -129,7 +129,7 @@ export function start(framework: KnownFramework, options: VitthasOptions = {}) {
     startExporting(framework, options)
   } catch (error) {
     warn(
-      `Could not start. Your app keeps running without sending traces: ${error instanceof Error ? error.message : error}`,
+      `Could not start. Your app keeps running without sending traces: ${error instanceof Error ? error.message : String(error)}`,
     )
   }
 }

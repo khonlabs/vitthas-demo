@@ -81,6 +81,8 @@ export const issueExplanation = snakeCase.table(
   (table) => [
     index().on(table.issueId, table.createdAt),
     // People asking at the same time share one explanation, and the worker finds waiting requests without reading the whole table
-    uniqueIndex('issue_explanation_pending').on(table.issueId).where(sql`${table.status} = 'pending'`),
+    uniqueIndex('issue_explanation_pending')
+      .on(table.issueId)
+      .where(sql`${table.status} = 'pending'`),
   ],
 )

@@ -128,7 +128,7 @@ async function callWhenReady({ port }: UserApp, path: string) {
 /** The receiver waits for a trace to complete before writing it, so the requests page stays empty for a few seconds */
 async function openLatestTrace({ name }: UserApp, status = 'all') {
   const link = page.getByRole('link', { name: '/orders/:id' }).first()
-  for (const deadline = Date.now() + 20_000; Date.now() < deadline; ) {
+  for (const deadline = Date.now() + 20_000; Date.now() < deadline;) {
     await page.goto(`${WEB}/requests?service=${name}&status=${status}`)
     const found = await link.waitFor({ timeout: 2_000 }).then(
       () => true,
@@ -154,7 +154,7 @@ beforeAll(async () => {
 afterAll(async () => {
   // The standard OpenTelemetry SDK catches SIGTERM without ending the process
   for (const app of running) app.kill('SIGKILL')
-  ai.stop()
+  await ai.stop()
   await browser?.close()
   await compose('down', '--volumes')
 }, 60_000)
@@ -200,7 +200,7 @@ test('a failed request shows the error and the line of code', async () => {
 
 test('a rule created on the page alerts a real destination on the same machine', async () => {
   const received: { test: boolean; errors: { title: string }[] }[] = []
-  await using receiver = Bun.serve({
+  using receiver = Bun.serve({
     port: 4920,
     async fetch(request) {
       received.push((await request.json()) as (typeof received)[number])
