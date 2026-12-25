@@ -34,6 +34,8 @@ export const CreateProjectInputSchema = z.object({
 })
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>
 
+export const RenameProjectInputSchema = CreateProjectInputSchema
+
 export const ApiKeySchema = z.object({
   id: z.string(),
   name: z.string(),

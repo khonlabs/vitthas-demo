@@ -1,12 +1,15 @@
 import { join } from 'node:path'
 import { connectClickHouse } from '@vitthas/clickhouse'
 import { migrateClickHouse } from '@vitthas/clickhouse/migrate'
-import { connectPostgres } from '@vitthas/postgres'
+import { connectPostgres, createSettings } from '@vitthas/postgres'
 import { migratePostgres } from '@vitthas/postgres/migrate'
+import { createSealer } from '@vitthas/runtime'
 import { sql } from 'drizzle-orm'
 
 const packages = join(import.meta.dir, '../..')
 const POSTGRES = 'postgres://vitthas:vitthas@localhost:5432'
+/** เทสต์ที่ต้องเข้าสู่ระบบหรือเปิดค่าที่เข้ารหัสใช้ตัวเดียวกัน */
+export const TEST_SECRET = 'integration-test-secret-0123456789'
 const CLICKHOUSE = { url: 'http://localhost:8123', username: 'vitthas', password: 'vitthas' }
 
 /**
@@ -36,8 +39,9 @@ export async function createTestDatabases() {
     name,
     postgres,
     clickhouse,
+    settings: createSettings(postgres, await createSealer(TEST_SECRET)),
     /** สำหรับ process แยกที่ต้องต่อฐานข้อมูลชุดเดียวกัน */
-    env: { DATABASE_URL: `${POSTGRES}/${name}`, CLICKHOUSE_DB: name },
+    env: { DATABASE_URL: `${POSTGRES}/${name}`, CLICKHOUSE_DB: name, VITTHAS_SECRET: TEST_SECRET },
     async drop() {
       await Promise.all([postgres.close(), clickhouse.close()])
       await Promise.all([

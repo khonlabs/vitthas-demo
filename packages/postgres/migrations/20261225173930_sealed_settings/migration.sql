@@ -1,0 +1,1 @@
+ALTER TABLE "instance_setting" ALTER COLUMN "value" SET DATA TYPE text USING "value"::text;

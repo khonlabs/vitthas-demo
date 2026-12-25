@@ -4,12 +4,15 @@ import {
   ProjectActivitySchema,
   ProjectSchema,
   ProjectSummarySchema,
+  RenameProjectInputSchema,
   ScopeQuerySchema,
 } from '@vitthas/contracts'
-import { createProject } from '@vitthas/postgres'
+import { createProject, schema } from '@vitthas/postgres'
+import { eq } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
 import type { Context } from '../context'
+import { OwnerOnlyError } from '../errors'
 import { guards } from '../guards'
 import { activityOf, listCatalog } from '../queries/catalog'
 import { summariesOfProjects } from '../queries/summaries'
@@ -45,3 +48,17 @@ export const projects = (context: Context) =>
     .get('/:project/activity', { project: true, response: ProjectActivitySchema }, ({ project }) =>
       activityOf(context.clickhouse, project.id),
     )
+    .patch(
+      '/:project',
+      { project: true, body: RenameProjectInputSchema },
+      async ({ project, body, status }) => {
+        await context.postgres.update(schema.project).set(body).where(eq(schema.project.id, project.id))
+        return status(204)
+      },
+    )
+    .delete('/:project', { project: true }, async ({ project, user, status }) => {
+      // ข้อมูลของทุกคนหายไปด้วย จึงให้เจ้าของเท่านั้น ยกเว้นข้อมูลตัวอย่างที่สร้างใหม่ได้เสมอ
+      if (!project.isSample && user.role !== 'owner') throw new OwnerOnlyError()
+      await context.postgres.delete(schema.project).where(eq(schema.project.id, project.id))
+      return status(204)
+    })

@@ -1,8 +1,8 @@
 import type { ClickHouse } from '@vitthas/clickhouse'
-import type { Database } from '@vitthas/postgres'
+import type { Database, Settings } from '@vitthas/postgres'
 import type { Logger } from '@vitthas/runtime'
 
-export type JobContext = { postgres: Database; clickhouse: ClickHouse; log: Logger }
+export type JobContext = { postgres: Database; clickhouse: ClickHouse; settings: Settings; log: Logger }
 
 /**
  * งานเบื้องหลังหนึ่งอย่าง

@@ -5,7 +5,7 @@ import { DEFAULT_SAMPLING_POLICY, type ProjectConnection, type SamplingPolicy } 
 import { assembleTrace, decideSampling, type Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases } from '@vitthas/testing'
+import { createTestDatabases, TEST_SECRET } from '@vitthas/testing'
 import { type App, createApp } from './app'
 import { createAuth } from './auth'
 import { createIngestEndpoint } from './context'
@@ -38,7 +38,7 @@ const cookieOf = (response: Response) =>
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  const auth = createAuth(db.postgres, { secret: 'integration-test-secret-0123456789' })
+  const auth = createAuth(db.postgres, { secret: TEST_SECRET })
   app = createApp({
     ...db,
     auth,

@@ -1,7 +1,7 @@
 import type { CurrentUser } from '@vitthas/contracts'
 import { Elysia } from 'elysia'
 import type { Context } from './context'
-import { NotFoundError } from './errors'
+import { NotFoundError, OwnerOnlyError } from './errors'
 
 export const problemOfSignIn = { detail: 'เข้าสู่ระบบก่อนใช้งานส่วนนี้' } as const
 
@@ -23,6 +23,15 @@ export const guards = ({ auth, postgres }: Context) =>
       async derive({ request, status }) {
         const user = await currentUser({ auth }, request.headers)
         return user ? { user } : status(401, problemOfSignIn)
+      },
+    },
+    /** ต้องเป็นเจ้าของระบบ ใช้กับสมาชิกและการตั้งค่าของทั้งระบบ */
+    owner: {
+      async derive({ request, status }) {
+        const user = await currentUser({ auth }, request.headers)
+        if (!user) return status(401, problemOfSignIn)
+        if (user.role !== 'owner') throw new OwnerOnlyError()
+        return { user }
       },
     },
     /** ต้องเข้าสู่ระบบ และ `:project` ต้องเป็น slug ที่มีอยู่จริง */

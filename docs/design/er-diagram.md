@@ -170,7 +170,7 @@ erDiagram
   }
   instance_setting {
     text key PK
-    jsonb value
+    text value
     timestamptz updated_at
   }
   job_state {

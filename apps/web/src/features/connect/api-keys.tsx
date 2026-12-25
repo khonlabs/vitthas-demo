@@ -2,20 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ApiKey, CreateApiKeyInputSchema, type CreatedApiKey } from '@vitthas/contracts'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { ConfirmButton } from '~/components/confirm-button'
 import { CopyButton } from '~/components/copy-button'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { Section } from '~/components/page'
-import { Button } from '~/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '~/components/ui/dialog'
 import { api } from '~/lib/api'
 import { ago, day } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -75,7 +65,17 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
                   {key.lastUsedAt ? `ใช้ล่าสุด ${ago(key.lastUsedAt)}` : `สร้าง ${day(key.createdAt)} ยังไม่เคยใช้`}
                 </p>
               </div>
-              <RevokeButton apiKey={key} onConfirm={() => revoke.mutate(key)} />
+              <ConfirmButton
+                variant="ghost"
+                size="icon-lg"
+                aria-label={`ยกเลิก ${key.name}`}
+                title={`ยกเลิก ${key.name} หรือไม่`}
+                description="แอปที่ใช้ key นี้จะส่ง trace ไม่ได้ภายใน 30 วินาที และนำ key นี้กลับมาใช้อีกไม่ได้"
+                action="ยกเลิก key"
+                onConfirm={() => revoke.mutate(key)}
+              >
+                <Trash2 aria-hidden />
+              </ConfirmButton>
             </li>
           ))}
         </ul>
@@ -93,27 +93,5 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
         </form.FormBody>
       </form.AppForm>
     </Section>
-  )
-}
-
-function RevokeButton({ apiKey, onConfirm }: { apiKey: ApiKey; onConfirm: () => void }) {
-  return (
-    <Dialog>
-      <DialogTrigger render={<Button variant="ghost" size="icon-lg" aria-label={`ยกเลิก ${apiKey.name}`} />}>
-        <Trash2 aria-hidden />
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>ยกเลิก {apiKey.name} หรือไม่</DialogTitle>
-          <DialogDescription>
-            แอปที่ใช้ key นี้จะส่ง trace ไม่ได้ภายใน 30 วินาที และนำ key นี้กลับมาใช้อีกไม่ได้
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>เก็บไว้</DialogClose>
-          <DialogClose render={<Button variant="destructive" onClick={onConfirm} />}>ยกเลิก key</DialogClose>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
   )
 }

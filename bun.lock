@@ -157,9 +157,12 @@
       "dependencies": {
         "@vitthas/contracts": "workspace:*",
         "drizzle-orm": "catalog:",
+        "zod": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@vitthas/runtime": "workspace:*",
+        "@vitthas/testing": "workspace:*",
         "drizzle-kit": "catalog:",
         "typescript": "catalog:",
       },
@@ -294,6 +297,7 @@
         "@vitthas/clickhouse": "workspace:*",
         "@vitthas/core": "workspace:*",
         "@vitthas/postgres": "workspace:*",
+        "@vitthas/runtime": "workspace:*",
         "@vitthas/semantics": "workspace:*",
         "drizzle-orm": "catalog:",
       },

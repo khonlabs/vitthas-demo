@@ -1,6 +1,14 @@
 import { type ClickHouse, connectClickHouse } from '@vitthas/clickhouse'
-import { connectPostgres, type Database } from '@vitthas/postgres'
-import { clickHouseOptions, createLogger, type Logger, parseEnv, readEnv, readSecret } from '@vitthas/runtime'
+import { connectPostgres, createSettings, type Database, type Settings } from '@vitthas/postgres'
+import {
+  clickHouseOptions,
+  createLogger,
+  createSealer,
+  type Logger,
+  parseEnv,
+  readEnv,
+  readSecret,
+} from '@vitthas/runtime'
 import { z } from 'zod'
 import { type Auth, createAuth } from './auth'
 
@@ -9,6 +17,7 @@ export type Context = {
   postgres: Database
   clickhouse: ClickHouse
   auth: Auth
+  settings: Settings
   log: Logger
   /** ที่อยู่ของหน้าเว็บเมื่ออยู่หลัง reverse proxy */
   publicUrl?: string
@@ -35,11 +44,13 @@ export const createIngestEndpoint =
 export async function connectContext(): Promise<Context> {
   const env = readEnv()
   const { PUBLIC_URL, PUBLIC_INGEST_URL, INGEST_PORT } = parseEnv(WebEnvSchema)
+  const secret = await readSecret(env)
   const postgres = connectPostgres(env.DATABASE_URL)
   return {
     postgres,
     clickhouse: connectClickHouse(clickHouseOptions(env)),
-    auth: createAuth(postgres, { secret: await readSecret(env), publicUrl: PUBLIC_URL }),
+    auth: createAuth(postgres, { secret, publicUrl: PUBLIC_URL }),
+    settings: createSettings(postgres, await createSealer(secret)),
     log: createLogger('web'),
     publicUrl: PUBLIC_URL,
     ingestEndpoint: createIngestEndpoint({ port: INGEST_PORT, publicUrl: PUBLIC_INGEST_URL }),

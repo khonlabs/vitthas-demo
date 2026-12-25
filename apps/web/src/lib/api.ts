@@ -74,6 +74,9 @@ export const api = {
 
   projects: () => read(client().projects.get()),
   createProject: (input: CreateProjectInput) => read(client().projects.post(input)),
+  renameProject: (project: string, input: CreateProjectInput) =>
+    read(client().projects({ project }).patch(input)),
+  deleteProject: (project: string) => read(client().projects({ project }).delete()),
   connection: (project: string) => read(client().projects({ project }).connection.get()),
   createApiKey: (project: string, input: CreateApiKeyInput) =>
     read(client().projects({ project })['api-keys'].post(input)),
