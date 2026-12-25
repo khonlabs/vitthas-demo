@@ -7,6 +7,7 @@ import { Toaster } from '~/components/ui/sonner'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { themeScript, useThemeSync } from '~/hooks/use-theme-sync'
 import { focusHeading } from '~/lib/focus'
+import { timeZoneScript } from '~/lib/time-zone'
 import css from '~/styles.css?url'
 
 /** The animation engine loads separately, so the first page doesn't wait for it. */
@@ -24,7 +25,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
     ],
     links: [{ rel: 'stylesheet', href: css }],
-    scripts: [{ children: themeScript }],
+    scripts: [{ children: themeScript }, { children: timeZoneScript }],
   }),
   shellComponent: Document,
   component: Root,
