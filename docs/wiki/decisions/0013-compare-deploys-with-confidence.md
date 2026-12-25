@@ -1,31 +1,31 @@
-# 0013 เทียบก่อนและหลัง deploy ด้วยช่วงความเชื่อมั่น
+# 0013 Compare before and after a deploy with confidence intervals
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-ระบบต้องบอกเองว่า deploy ไหนทำให้ route ไหนแย่ลง ทีมเล็กมีคำขอหลักสิบต่อ route ต่อชั่วโมง ค่า p95 จากคำขอจำนวนนี้แกว่งเกิน 20% ได้เอง ถ้าตั้งเกณฑ์ตรง ๆ จะแจ้งผิดแทบทุก deploy แล้วผู้ใช้จะเลิกเชื่อ และเมื่อหลายบริการ deploy ห่างกันไม่กี่นาที เวลาอย่างเดียวบอกไม่ได้ว่าตัวไหนเป็นต้นเหตุ
+The system has to say on its own which deploy made which route worse. A small team gets tens of requests per route per hour, and a p95 from that many swings by more than 20% on its own. Fixed thresholds would raise a false alarm after nearly every deploy, and people would stop trusting them. When several services deploy within minutes of each other, time alone can't tell which one is the cause.
 
-## ตัดสินใจ
+## Decision
 
-- แยกก่อนและหลังด้วย `service.version` ที่ trace นั้นรันจริง ไม่ใช่แค่เวลา ระหว่าง rolling deploy สองเวอร์ชันทำงานพร้อมกันจึงไม่ปนกัน แอปที่ไม่ส่งเวอร์ชันใช้เวลาแทน
-- วัดที่จุดเข้าระบบของ trace เพราะผู้ใช้รู้สึกถึงคำขอทั้งเส้น แต่เลือกเฉพาะ trace ที่ผ่านบริการที่ deploy
-- แจ้งเมื่อขอบล่างของช่วงความเชื่อมั่นยังแย่กว่าเดิมเกินเกณฑ์ ช่วงที่กว้างเกินไปได้ผลเป็น "คำขอน้อยเกินสรุป" ไม่ใช่ "ปกติ"
-- หน้า deploy คำนวณสดด้วยโค้ดชุดเดียวกับ worker ตัวเลขสองที่จึงไม่ขัดกัน
-- เปลี่ยนเกณฑ์ต้องวัดด้วย `bun run eval:regressions` ก่อน
+- Split before and after by the `service.version` a trace really ran on, not just by time, so two versions running side by side during a rolling deploy don't mix. Apps that send no version are split by time.
+- Measure where the trace enters the system, because users feel the whole request, but only for traces that pass through the deployed service.
+- Raise an issue when the lower end of the confidence interval is still worse than the threshold. An interval that is too wide gives "too few requests to compare", not "normal".
+- The deploy page computes live with the worker's own code, so the two never disagree.
+- Measure with `bun run eval:regressions` before changing a threshold.
 
-กติกาและตัวเลขทั้งหมดอยู่ใน [การตรวจจับปัญหา](../detection.md)
+All the rules and numbers are in [Issue detection](../detection.md).
 
-## ทางเลือกที่ไม่ใช้
+## Alternatives
 
-| ทางเลือก | เหตุผล |
+| Alternative | Why not |
 | --- | --- |
-| ตั้งเกณฑ์ตายตัว เช่น p95 เพิ่ม 20% | ง่ายที่สุด แต่แจ้งผิดบ่อยเมื่อคำขอน้อย ดูตารางเปรียบเทียบใน [การตรวจจับปัญหา](../detection.md#ความถูกต้อง) |
-| Mann-Whitney U หรือ bootstrap ของ p95 | ไม่ต้องสมมติรูปแบบของ latency แต่ต้องดึงทุกค่าออกจากฐานข้อมูล ค่าเฉลี่ยกับความแปรปรวนของ ln(เวลา) ให้ ClickHouse คำนวณได้ใน query เดียว |
-| เรียนรู้ค่าปกติจากประวัติหลายวัน | ใช้ไม่ได้ในวันแรกหลังติดตั้ง และอธิบายให้ผู้ใช้ตรวจตามยาก |
+| Fixed thresholds, such as p95 up by 20% | The simplest, but often wrong with few requests. See the comparison in [Issue detection](../detection.md#accuracy) |
+| Mann-Whitney U, or a bootstrap of p95 | No assumption about the shape of latency, but every value has to leave the database. ClickHouse computes the mean and variance of ln(time) in one query |
+| Learning what is normal from several days of history | Doesn't work on the first day after installing, and is hard to explain to users who want to check it |
 
-## ผลที่ตามมา
+## Consequences
 
-- route ที่ช้าลงเล็กน้อยหรือมีคำขอน้อยมากจะยังไม่แจ้งจนกว่าคำขอจะมากพอ
-- ปัญหาที่เริ่มพร้อม deploy แต่มาจากสาเหตุอื่น เช่นปลายทางล่มพอดี ยังโทษ deploy ได้ หน้าจอจึงใช้คำว่า "หลัง deploy" ไม่ใช่ "เพราะ deploy"
-- ตัดสินจากคำขอทั้งหมด แต่หาขั้นตอนต้นเหตุจาก trace ที่เก็บไว้ ถ้า sampling ไม่ได้เก็บ trace ช่วงนั้นจะไม่มีหลักฐานข้อนี้
+- A route that got slightly slower, or has very few requests, isn't reported until there are enough requests.
+- A problem that starts together with a deploy but has another cause, such as an outage at a destination, can still be blamed on the deploy. The pages therefore say "after the deploy" and not "because of the deploy".
+- The verdict comes from all requests, but the step behind it comes from kept traces. If sampling kept none from that period, that piece of evidence is missing.

@@ -1,19 +1,19 @@
-# 0006 Elysia อยู่ใน TanStack Start
+# 0006 Elysia runs inside TanStack Start
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-ต้องการ API ที่มีสัญญาชัดเจน ใช้จากภายนอกได้ และหน้าเว็บเรียกโดยไม่ต้องเขียน type ซ้ำ
+We want an API with clear contracts that others can use too, and that the web app can call without writing types twice.
 
-## ตัดสินใจ
+## Decision
 
-Elysia ติดอยู่ที่ route `/api/$` ของ TanStack Start หน้าเว็บเรียกผ่าน Eden ที่ `apps/web/src/lib/api.ts` จุดเดียว ตอน render บน server เรียกแอปในหน่วยความจำ ใน browser ยิง HTTP
+Elysia is mounted at the `/api/$` route of TanStack Start. The web app calls it through Eden in one place, `apps/web/src/lib/api.ts`. While rendering on the server it calls the app in memory, and in the browser it uses HTTP.
 
-query ใน ClickHouse เขียนด้วย hypequery ซึ่งได้ type จาก schema จริง ส่วนการเขียนใช้ client ทางการเพราะ hypequery ไม่มีการเขียนแบบ batch
+ClickHouse queries use hypequery, which gets its types from the real schema. Writes use the official client, because hypequery can't insert in batches.
 
-## ผลที่ตามมา
+## Consequences
 
-- เว็บและ API อยู่ origin เดียวกัน ไม่ต้องตั้ง CORS และใช้ cookie ได้ตรง ๆ
-- เอกสาร API สร้างจาก Zod schema เปิดดูได้ที่ `/api/openapi`
-- ไม่ใช้ server function ของ TanStack Start เพื่อให้มีทางเข้าข้อมูลทางเดียว
+- The web app and API share an origin, so there is no CORS to set up and cookies just work.
+- The API docs are generated from the Zod schemas, at `/api/openapi`.
+- We don't use TanStack Start's server functions, so there is only one way in to the data.

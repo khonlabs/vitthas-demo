@@ -1,17 +1,17 @@
-# 0001 ใช้ Bun workspaces อย่างเดียว
+# 0001 Use Bun workspaces only
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-แผนเดิมในคำสั่งของโปรเจกต์คือ pnpm workspaces, Turborepo และ Vitest ต่อมาเจ้าของโปรเจกต์กำหนดให้ใช้ Bun 1.5 เป็น runtime
+The original plan in the project instructions was pnpm workspaces, Turborepo and Vitest. The project owner later chose Bun 1.5 as the runtime.
 
-## ตัดสินใจ
+## Decision
 
-ใช้ Bun ทำทุกหน้าที่: ติดตั้ง dependency, workspace, รันสคริปต์ข้าม package (`bun run --filter`), bundle แอปฝั่ง server และรันเทสต์ (`bun test`) package ภายใน export ไฟล์ TypeScript ตรง ๆ จึงไม่มีขั้น build ระหว่าง package
+Bun does everything: installing dependencies, workspaces, running scripts across packages (`bun run --filter`), bundling the server apps and running tests (`bun test`). Internal packages export their TypeScript files directly, so there is no build step between packages.
 
-## ผลที่ตามมา
+## Consequences
 
-- เครื่องของนักพัฒนาต้องมีแค่ Bun กับ Docker
-- typecheck ทั้ง repository ใช้ไม่กี่วินาทีและ build ทุกแอปไม่ถึงสิบวินาที จึงยังไม่ต้องมี cache แบบ Turborepo ถ้า CI ช้าเกิน 5 นาทีค่อยพิจารณาใหม่
-- Bun ติดตั้ง dependency แบบแยกราย package โค้ดจึง import ได้เฉพาะสิ่งที่ประกาศใน `package.json` ของตัวเอง
+- Developers only need Bun and Docker.
+- Type checking the whole repository takes a few seconds and building every app takes less than ten, so there is no need for a cache like Turborepo's yet. Look at this again if CI takes more than 5 minutes.
+- Bun keeps the dependencies of each package apart, so code can only import what its own `package.json` declares.

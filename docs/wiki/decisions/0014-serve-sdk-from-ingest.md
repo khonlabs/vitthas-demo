@@ -1,20 +1,20 @@
-# 0014 ตัวรับ trace แจก SDK เอง
+# 0014 The trace receiver serves the SDK itself
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-ผู้ใช้ต้องติดตั้ง adapter ในแอปของตัวเอง ทางปกติคือ npm แต่ชื่อ `@vitthas` ยังไม่มีเจ้าของบัญชี และรุ่นบน npm อาจไม่ตรงกับ Vitthas ที่ผู้ใช้ติดตั้งไว้
+Users have to install an adapter in their own app. The usual way is npm, but nobody owns the name `@vitthas` there yet, and the version on npm might not match the Vitthas a user has installed.
 
-## ตัดสินใจ
+## Decision
 
-- `packages/sdk` เป็นแกนกลางที่ไม่เผยแพร่ แต่ละ adapter รวมแกนกลางไว้ในตัว ผู้ใช้จึงติดตั้ง package เดียว ส่วน OpenTelemetry เป็น dependency ปกติเพื่อใช้ตัวเดียวกับที่แอปมี
-- `scripts/pack-sdk.ts` สร้างไฟล์ `.tgz` ที่เหมือนกับที่จะขึ้น npm ทุกอย่าง (ESM, CommonJS และ type) ทุกครั้งที่ build `ingest`
-- `ingest` แจกไฟล์ที่ `GET /sdk/vitthas-<adapter>-<version>.tgz` โดยไม่ต้องใช้ API key หน้าเชื่อมต่อแสดงคำสั่ง `bun add <ที่อยู่ของตัวรับ>/sdk/...`
+- `packages/sdk` is a core that is never published. Each adapter bundles it, so users install one package. OpenTelemetry is a normal dependency, so the app and the adapter share the same one.
+- `scripts/pack-sdk.ts` creates a `.tgz` exactly like the one that would go to npm (ESM, CommonJS and types) every time `ingest` is built.
+- `ingest` serves it at `GET /sdk/vitthas-<adapter>-<version>.tgz` without an API key. The Connect page shows the command `bun add <receiver address>/sdk/...`.
 
-## ผลที่ตามมา
+## Consequences
 
-- ติดตั้งได้ทันทีหลัง `docker compose up -d` และได้รุ่นที่ตรงกับตัวรับเสมอ
-- `package.json` ของแอปชี้ไปที่ตัวรับ CI ที่ติดต่อที่อยู่นั้นไม่ได้จะติดตั้งไม่ผ่าน เช่นเมื่อติดตั้งจาก `localhost`
-- ตัวรับแจกเฉพาะรุ่นปัจจุบัน เมื่อเพิ่ม `SDK_VERSION` แล้ว แอปที่ยังชี้รุ่นเก่าต้องเปลี่ยนเลขรุ่น
-- สองข้อหลังหมดไปเมื่อเผยแพร่ขึ้น npm ไฟล์พร้อมแล้ว เหลือบัญชีและการอนุมัติของเจ้าของโปรเจกต์ จากนั้นเปลี่ยนแค่คำสั่งใน `snippets.ts`
+- It can be installed right after `docker compose up -d`, and always matches the receiver.
+- The app's `package.json` points to the receiver. A CI that can't reach that address can't install, for example when it was installed from `localhost`.
+- The receiver only serves the current version. After `SDK_VERSION` goes up, apps that point to the old version have to change the number.
+- The last two go away once the SDK is on npm. The files are ready. What is left is an account and the project owner's approval, then only the command in `snippets.ts` changes.

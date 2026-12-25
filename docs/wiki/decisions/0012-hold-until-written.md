@@ -1,26 +1,26 @@
-# 0012 ถือข้อมูลไว้จนกว่าจะเขียนสำเร็จ
+# 0012 Hold data until it is written
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-เดิมเขียน ClickHouse ไม่ได้สี่ครั้งแล้วทิ้งข้อมูลชุดนั้น ระหว่างรอก็รับเพิ่มโดยไม่มีเพดาน และเมื่อ PostgreSQL หยุดตัวรับตอบ 500 ซึ่ง SDK ถือว่าส่งใหม่ไม่ได้จึงทิ้งข้อมูลทันที
+After four failed writes to ClickHouse we used to drop the batch, and while waiting we kept accepting more without a limit. When PostgreSQL was down the receiver answered 500, which SDKs treat as not worth sending again, so they dropped the data at once.
 
-## ตัดสินใจ
+## Decision
 
-- ข้อมูลทุก byte ที่รับแล้วแต่ยังไม่ได้เขียนอยู่ในเพดานเดียว (`INGEST_MEMORY_MB`) วัดจากขนาดจริงของ span ไม่ใช่จำนวน เพราะ span หนึ่งตัวใหญ่ต่างกันได้เป็นพันเท่า
-- ถึงเพดานแล้วตอบ 503 พร้อม `retry-after` ให้ SDK ถือข้อมูลไว้เองตามมาตรฐาน OTLP
-- `TraceBuffer` ใช้ได้ครึ่งเดียวของเพดาน เกินนั้นส่งต่อ trace ที่เก่าที่สุดก่อนเวลา
-- เขียนไม่ได้ก็ลองชุดเดิมซ้ำไม่จำกัดครั้ง ทุกชุดมี token ให้ ClickHouse จำ ชุดที่เขียนสำเร็จแต่คำตอบหายไปจึงไม่ถูกนับซ้ำ รวมถึงในสถิติรายนาที
-- ชุดเดิมที่ SDK ส่งซ้ำเพราะไม่ได้รับคำตอบ รู้ได้จาก hash ของข้อมูลทั้งชุด จำไว้ 10,000 ชุดล่าสุด
-- PostgreSQL หยุดก็ใช้ผลตรวจ API key ครั้งก่อนต่อไป key ที่ไม่เคยเห็นได้ 503
+- Every byte that is received but not written yet counts toward one ceiling (`INGEST_MEMORY_MB`). It is measured by the real size of spans and not their number, because one span can be a thousand times larger than another.
+- At the ceiling, answer 503 with `retry-after`, so the SDK holds the data itself, as OTLP specifies.
+- `TraceBuffer` can use half of the ceiling. Beyond that it passes on the oldest traces early.
+- When a write fails, try the same batch again without limit. Every batch has a token that ClickHouse remembers, so a batch that was written while its answer got lost isn't counted twice, not even in the statistics per minute.
+- When an SDK sends a batch again because it got no answer, we recognize it by the hash of the whole batch. We remember the latest 10,000.
+- When PostgreSQL is down, keep using the last result for each API key. Keys we have never seen get a 503.
 
-## ผลที่ตามมา
+## Consequences
 
-- ฐานข้อมูล restart หรืออัปเดตแล้วข้อมูลไม่หายและไม่ซ้ำ หยุดได้นานเท่าไรขึ้นกับโหลดและ `INGEST_MEMORY_MB`
-- `ingest` ถูกปิดระหว่างที่ ClickHouse หยุดอยู่ ข้อมูลที่ค้างหายไป และบอกจำนวนใน log
-- API key ที่ยกเลิกระหว่างที่ PostgreSQL หยุดยังใช้ได้จนกว่าจะกลับมา
+- A database can restart or update without losing or doubling data. How long it can be down depends on the load and `INGEST_MEMORY_MB`.
+- If `ingest` is stopped while ClickHouse is down, the held data is lost, and the log says how much.
+- An API key revoked while PostgreSQL is down keeps working until it is back.
 
-## ทางเลือกที่ไม่เลือก
+## Alternatives
 
-- **คิวบนดิสก์หรือ message broker** ทนได้นานกว่าและรอดจากการปิดกลางคัน แต่เพิ่มสิ่งที่ผู้ใช้ต้องดูแล ในขนาดของทีมเล็กหน่วยความจำพอสำหรับช่วงที่ฐานข้อมูล restart
+- **A queue on disk or a message broker** lasts longer and survives a sudden stop, but gives users one more thing to look after. For a small team, memory is enough to cover a database restart.

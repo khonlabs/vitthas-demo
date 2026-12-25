@@ -1,12 +1,13 @@
-# แหล่งข้อมูลดิบ
+# Raw sources
 
-ต้นฉบับที่ [wiki](../wiki/index.md) สรุปมา เพิ่มไฟล์ใหม่ได้ ห้ามแก้ไฟล์เดิม ตั้งชื่อขึ้นต้นด้วยวันที่
+The originals that the [wiki](../wiki/index.md) summarizes. Add new files, never edit existing ones, and start file names with the date. The project owner writes in Thai, so quotes stay in Thai.
 
-| ไฟล์ | เนื้อหา |
+| File | Contents |
 | --- | --- |
-| [2026-12-22-project-brief.md](2026-12-22-project-brief.md) | วัตถุประสงค์ ขอบเขต ข้อกำหนดจากอาจารย์ และแผนงานของโครงงาน |
-| [2026-12-25-build-request.md](2026-12-25-build-request.md) | คำสั่งเริ่มสร้างระบบจริง และ stack ที่เจ้าของโปรเจกต์กำหนด |
-| [2026-12-25-adapter-scope.md](2026-12-25-adapter-scope.md) | ทำ adapter แค่ ElysiaJS v1 กับ NestJS และใช้ Bun เป็นหลัก |
-| [2026-12-25-organizations.md](2026-12-25-organizations.md) | ให้มีองค์กร และเชิญสมาชิกด้วยลิงก์หลังเพิ่มอีเมล |
+| [2026-12-22-project-brief.md](2026-12-22-project-brief.md) | The project's objectives, scope, course requirements and schedule |
+| [2026-12-25-build-request.md](2026-12-25-build-request.md) | The instruction to build the real system, and the stack the project owner chose |
+| [2026-12-25-adapter-scope.md](2026-12-25-adapter-scope.md) | Adapters only for ElysiaJS v1 and NestJS, with Bun first |
+| [2026-12-25-organizations.md](2026-12-25-organizations.md) | Add organizations, and invite members with a link after adding their email |
+| [2026-12-26-english.md](2026-12-26-english.md) | Everything in the system is in English |
 
-เล่มโครงงานเป็น Google Doc ลิงก์อยู่ในคำสั่งของโปรเจกต์ ถ้าได้ feedback จากอาจารย์หรือ PDF ใหม่ ให้เพิ่มเป็นไฟล์ที่นี่ก่อนสรุปลง wiki
+The thesis is a Google Doc, linked from the project instructions. When the advisors send feedback or a new PDF, add it here as a file before summarizing it in the wiki.

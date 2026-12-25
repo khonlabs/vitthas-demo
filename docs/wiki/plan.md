@@ -1,75 +1,75 @@
-# แผนงาน
+# Plan
 
-## สถานะ
+## Status
 
-| ส่วน | สถานะ |
+| Part | Status |
 | --- | --- |
-| เอกสารออกแบบ, schema, สัญญา API, CI, wiki | เสร็จ |
-| ติดตั้งด้วยคำสั่งเดียว, บัญชีแรก, โปรเจกต์, API key, รอ trace แรก | เสร็จ |
-| รับ OTLP, ประกอบ trace, self time, fingerprint, เขียน ClickHouse | เสร็จ |
-| A. [Tail-based Sampling และความทนทานของตัวรับ](sampling.md) | เสร็จ |
-| หน้าภาพรวม (จำนวนคำขอ, latency, error), คำขอ, trace waterfall | เสร็จ |
-| ตรวจพบ deploy จากเวอร์ชันใน trace และรับ `POST /v1/deploys` | เสร็จ |
-| B. SDK และ adapter ของ Elysia v1 กับ NestJS, ตัวเลือกเฟรมเวิร์กในหน้าเริ่มใช้งาน | เสร็จ ดู [adapter](adapters.md) |
-| หน้า Routes, ข้อผิดพลาด และโปรเจกต์, จัดกลุ่มข้อผิดพลาดพร้อมวัดความถูกต้อง, เปิดปัญหาใหม่เมื่อเกิดซ้ำ | เสร็จ ดู [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) |
-| เทียบก่อนและหลัง deploy, ตัวตรวจจับ latency, error rate, query ซ้ำ และบริการภายนอกช้า, หน้าปัญหา | เสร็จ ดู [การตรวจจับปัญหา](detection.md) |
-| E. AI อธิบายปัญหาโดยอ้างหลักฐาน, หน้าตั้งค่า AI | เสร็จ ดู [คำอธิบายจาก AI](explanations.md) |
-| F. กฎแจ้งเตือนพร้อมดูย้อนหลัง, ส่งผ่าน webhook และอีเมล, ค่า SMTP ในหน้าตั้งค่า | เสร็จ ดู [การแจ้งเตือน](alerts.md) |
-| G. [องค์กรและสมาชิก](decisions/0016-organizations-own-projects.md), หน้าตั้งค่า, ข้อมูลตัวอย่าง, ลืมรหัสผ่าน | เสร็จ ดู [การเริ่มใช้งานครั้งแรก](onboarding.md) |
-| ที่เหลือทั้งหมด | ดูส่วนงานด้านล่าง |
+| Design documents, schemas, API contracts, CI, wiki | Done |
+| One-command install, first account, projects, API keys, waiting for the first trace | Done |
+| Receive OTLP, assemble traces, self time, fingerprints, write to ClickHouse | Done |
+| A. [Tail-based sampling and receiver resilience](sampling.md) | Done |
+| Overview (request count, latency, errors), requests, trace waterfall | Done |
+| Detect deploys from versions in traces, and accept `POST /v1/deploys` | Done |
+| B. SDK and adapters for Elysia v1 and NestJS, framework choice on the first-run page | Done, see [adapters](adapters.md) |
+| Routes, errors and projects pages, error grouping with measured accuracy, reopening issues that happen again | Done, see [Error grouping](error-grouping.md) |
+| Compare before and after a deploy, detectors for latency, error rate, repeated queries and slow external services, issues page | Done, see [Issue detection](detection.md) |
+| E. AI explains issues and cites evidence, AI settings | Done, see [AI explanations](explanations.md) |
+| F. Alert rules with a preview on past data, delivery by webhook and email, SMTP settings | Done, see [Alerts](alerts.md) |
+| G. [Organizations and members](decisions/0016-organizations-own-projects.md), settings pages, sample data, forgotten passwords | Done, see [First run](onboarding.md) |
+| Everything else | See the parts below |
 
-## ส่วนงานที่เหลือ
+## Remaining parts
 
-### B. SDK และ adapter ของ Elysia v1 กับ NestJS
+### B. SDK and adapters for Elysia v1 and NestJS
 
-เสร็จแล้ว เหลือเผยแพร่ขึ้น npm ซึ่งต้องใช้บัญชีของเจ้าของโปรเจกต์ ดู [ADR 0014](decisions/0014-serve-sdk-from-ingest.md)
+Done. Publishing to npm is left, which needs the project owner's account. See [ADR 0014](decisions/0014-serve-sdk-from-ingest.md).
 
-### C. Route และ Error Fingerprinting
+### C. Routes and error fingerprinting
 
-เสร็จแล้ว
+Done.
 
-### D. Trace-Deploy Correlation และการตรวจจับปัญหา
+### D. Trace-deploy correlation and issue detection
 
-เสร็จแล้ว
+Done.
 
-### E. AI อธิบายปัญหาโดยอ้างหลักฐาน
+### E. AI explains issues and cites evidence
 
-เสร็จแล้ว เหลือวัดกับ Claude จริงซึ่งต้องใช้ API key ของเจ้าของโปรเจกต์ วิธีอยู่ใน [คำอธิบายจาก AI](explanations.md#วัดใหม่)
+Done. Measuring with the real Claude is left, which needs the project owner's API key. The steps are in [AI explanations](explanations.md).
 
-### F. การแจ้งเตือน
+### F. Alerts
 
-เสร็จแล้ว
+Done.
 
-### G. หน้าตั้งค่าและการเริ่มใช้งานส่วนที่เหลือ
+### G. Settings and the rest of the first run
 
-เสร็จแล้ว เหลือให้คนที่ไม่เคยเห็นระบบลองทำตามหน้าจอจริงก่อน Midway
+Done. Someone who has never seen the system still has to follow the screens before Midway.
 
-### H. การประเมินผล
+### H. Evaluation
 
-- overhead ของ SDK ด้วย k6 (วัดคร่าว ๆ ตอนทำ SDK กับ route ที่แทบไม่ทำอะไร: ค่ากลางเพิ่มไม่เกิน 0.3 ms แต่ปริมาณสูงสุดที่ CPU เต็มเหลือราวหนึ่งในสาม), ปริมาณที่ตัวรับรองรับ, เวลาหาสาเหตุเทียบกับ log
-- เสร็จเมื่อได้ตารางและกราฟที่ใส่บทที่ 4 ได้ พร้อมวิธีทำซ้ำ
+- SDK overhead with k6 (a rough measurement while building the SDK, on a route that does almost nothing: the median grew by at most 0.3 ms, but peak throughput at full CPU dropped to about a third), how much the receiver can take, and time to find a cause compared with logs
+- Done when the tables and charts can go into chapter 4, with steps to repeat them
 
-## ลำดับ
+## Order
 
 ```mermaid
 flowchart LR
-  F0[รากฐาน] --> A[A sampling เสร็จแล้ว]
-  F0 --> B[B adapter เสร็จแล้ว]
-  F0 --> C[C route และ error เสร็จแล้ว]
-  F0 --> D[D deploy และปัญหา เสร็จแล้ว]
-  F0 --> F[F แจ้งเตือน เสร็จแล้ว]
-  F0 --> G[G ตั้งค่าและองค์กร เสร็จแล้ว]
-  D --> E[E AI เสร็จแล้ว]
+  F0[Foundation] --> A[A sampling, done]
+  F0 --> B[B adapters, done]
+  F0 --> C[C routes and errors, done]
+  F0 --> D[D deploys and issues, done]
+  F0 --> F[F alerts, done]
+  F0 --> G[G settings and organizations, done]
+  D --> E[E AI, done]
   G --> E
-  A --> H[H ประเมินผล]
+  A --> H[H evaluation]
   B --> H
   D --> H
 ```
 
-Deep Tech ทั้งสามและ adapter ที่เป็นจุดต่างจากคู่แข่งเสร็จแล้วใน A, B, C และ D ส่วนที่เหลือก่อนสอบคือ H
+All three Deep Tech parts and the adapters that set us apart from competitors are done in A, B, C and D. What is left before the exam is H.
 
-## จุดที่หลายส่วนแตะพร้อมกัน
+## Places several parts touch at once
 
-- `apps/web/src/server/app.ts` ทุกส่วนแก้คนละบรรทัด รวม `main` บ่อย ๆ
-- ตาราง `issue`: ทุกตัวตรวจจับเขียนผ่าน `saveIssues` และหน้าเว็บเปลี่ยนสถานะผ่าน `setIssueStatus` งานจัดกลุ่มข้อผิดพลาดเขียนชนิด `error` ชนิดอื่นเป็นของ `detect-issues`
-- migration: ใครรวมทีหลังให้สร้างไฟล์ใหม่ด้วย `bun run db:generate` หลังดึง `main` ล่าสุด
+- `apps/web/src/server/app.ts`: each part edits its own line. Merge `main` often.
+- The `issue` table: every detector writes through `saveIssues`, and the web app changes status through `setIssueStatus`. Error grouping writes the `error` kind. The other kinds belong to `detect-issues`.
+- Migrations: whoever merges later creates a new file with `bun run db:generate` after pulling the latest `main`.

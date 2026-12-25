@@ -1,28 +1,28 @@
-# 0010 จัดกลุ่มข้อผิดพลาดจากจุดที่เกิด
+# 0010 Group errors by where they happen
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-วิธีเดิมใช้ชนิด ข้อความ และสามเฟรมบนของแอป วัดกับข้อผิดพลาดจริงแล้วรวมให้ได้เพียง 66% ของคู่ที่ควรรวม เพราะฟังก์ชันเดียวกันที่ถูกเรียกจากสอง route กลายเป็นสองปัญหา รหัสกลุ่มผูกกับสถานะที่ทีมตั้งไว้ เปลี่ยนทีหลังแล้วสถานะเดิมหาย จึงต้องเลือกให้ดีก่อนมีผู้ใช้
+The first method used the type, the message and the top three app frames. Measured on real errors, it only grouped 66% of the pairs that belong together, because a function called from two routes became two issues. The group ID is tied to the status a team sets. Changing it later loses that status, so it had to be chosen well before there are users.
 
-## ตัดสินใจ
+## Decision
 
-- ใช้ชนิด ข้อความที่แทนค่าเฉพาะครั้งแล้ว และฟังก์ชันของแอปที่เกิดเหตุเพียงจุดเดียว กติกาทั้งหมดอยู่ใน [การจัดกลุ่มข้อผิดพลาด](../error-grouping.md)
-- เป็นกติกาที่อธิบายได้ ไม่ใช้ machine learning หน้าจอแสดงได้ว่าทำไมสองครั้งนี้เป็นปัญหาเดียวกัน และผลเหมือนเดิมทุกครั้ง
-- เปลี่ยนกติกาต้องวัดด้วย `bun run eval:fingerprint` ก่อน
-- ตาราง `error_groups` ใน ClickHouse เก็บครั้งแรกและครั้งล่าสุดของแต่ละกลุ่มผ่าน materialized view ส่วนสถานะที่คนตั้งอยู่ใน `issue` ของ PostgreSQL
+- Use the type, the message with values of one occurrence replaced, and the single app function where it happened. All the rules are in [Error grouping](../error-grouping.md).
+- These are rules that can be explained, not machine learning. The page can show why two errors are the same, and the result is always the same.
+- Measure with `bun run eval:fingerprint` before changing the rules.
+- The `error_groups` table in ClickHouse keeps the first and latest occurrence of each group through a materialized view. The status people set is in `issue` in PostgreSQL.
 
-## ทางเลือกที่ไม่ใช้
+## Alternatives
 
-| ทางเลือก | เหตุผล |
+| Alternative | Why not |
 | --- | --- |
-| ชนิดและเฟรมบนสุดโดยไม่ดูข้อความ | recall สูงกว่า แต่รวมคนละปัญหาในฟังก์ชันเดียวกันเข้าด้วยกันบ่อยกว่า ปัญหาที่ถูกกลบอันตรายกว่าปัญหาที่ซ้ำ |
-| วัดความคล้ายของข้อความหรือใช้ embedding | รวมได้ยืดหยุ่นกว่า แต่กลุ่มเปลี่ยนตามข้อมูลที่เข้ามา สถานะที่ตั้งไว้จึงไม่นิ่ง และอธิบายให้ผู้ใช้ตรวจไม่ได้ |
-| คำนวณกลุ่มใน worker จาก `exceptions` ทั้งตาราง | ต้องอ่านทั้งตารางทุกรอบ materialized view ทำให้งานเท่ากับจำนวนกลุ่ม ไม่ใช่จำนวนข้อผิดพลาด |
+| Type and top frame, without the message | Higher recall, but it merges different problems in the same function more often. A hidden problem is worse than a duplicate one |
+| Similarity of messages, or embeddings | Groups more flexibly, but groups change with incoming data, so a status doesn't stay put, and users can't check the reason |
+| Computing groups in the worker from all of `exceptions` | It would read the whole table every time. With a materialized view the work depends on the number of groups, not errors |
 
-## ผลที่ตามมา
+## Consequences
 
-- ข้อผิดพลาดหนึ่งครั้งรู้กลุ่มตั้งแต่ `ingest` คำขอแต่ละรายการจึงลิงก์ไปที่กลุ่มได้ทันที
-- `error_groups` อายุเท่ากับ `METRIC_RETENTION_DAYS` หน้าจอจึงบอกได้ว่าพบครั้งแรกเมื่อไรแม้ข้อผิดพลาดครั้งนั้นหมดอายุแล้ว
-- ข้อผิดพลาดที่เก็บไว้ก่อนเปลี่ยนวิธียังอยู่ในกลุ่มเดิมจนหมดอายุ
+- An error knows its group as soon as `ingest` has it, so each request can link to the group right away.
+- `error_groups` lives as long as `METRIC_RETENTION_DAYS`, so the page can say when an error was first seen even after that occurrence has expired.
+- Errors stored before a change of method stay in their old group until they expire.

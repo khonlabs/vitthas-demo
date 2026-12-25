@@ -1,78 +1,78 @@
-# การจัดกลุ่มข้อผิดพลาด
+# Error grouping
 
-รวมข้อผิดพลาดจากสาเหตุเดียวกันเป็นปัญหาเดียว ทีมจึงแก้เรื่องหนึ่งครั้งเดียวและรู้ว่ามันกลับมาหรือไม่ เหตุผลที่เลือกวิธีนี้อยู่ใน [ADR 0010](decisions/0010-group-errors-by-place.md)
+Errors with the same cause become one issue, so the team fixes a thing once and knows if it comes back. The reasons for this method are in [ADR 0010](decisions/0010-group-errors-by-place.md).
 
-## ใช้อะไรตัดสิน
+## What decides
 
-`groupingOf` ใน `packages/core/src/fingerprint.ts` เลือกส่วนประกอบ แล้ว `fingerprintOf` รวมกับชื่อบริการเป็นรหัส หน้าจอเรียก `groupingOf` ตัวเดียวกันมาอธิบายผู้ใช้ คำอธิบายจึงตรงกับที่ระบบใช้จริงเสมอ
+`groupingOf` in `packages/core/src/fingerprint.ts` picks the parts, and `fingerprintOf` combines them with the service name into an ID. The page calls the same `groupingOf` to explain a group, so the explanation always matches what the system does.
 
-| ส่วนประกอบ | กติกา |
+| Part | Rule |
 | --- | --- |
-| ชนิด | `exception.type` ตามที่ SDK ส่งมา |
-| ข้อความ | แทนค่าเฉพาะครั้ง เช่น เลข id อีเมล ที่อยู่ IP และข้อความในเครื่องหมายคำพูด ด้วยชนิดของค่า |
-| จุดที่เกิด | ฟังก์ชันของแอปที่อยู่บนสุดของ stack ไม่ใช้เลขบรรทัด ถ้าอยู่ในโฟลเดอร์ที่ใช้ร่วมกัน เช่น `lib` หรือ `utils` ให้นับผู้เรียกด้วย |
-| route | ใช้เมื่อหาฟังก์ชันที่มีชื่อไม่เจอเท่านั้น |
+| Type | `exception.type`, as the SDK sent it |
+| Message | Values that belong to one occurrence, such as IDs, emails, IP addresses and quoted text, are replaced by the kind of value |
+| Place | The app function at the top of the stack, without line numbers. If it is in a shared folder such as `lib` or `utils`, its caller counts too |
+| Route | Only used when no named function can be found |
 
-ข้อยกเว้นสองข้อ
+Two exceptions:
 
-- ต่อปลายทางไม่ได้ (`connect ECONNREFUSED ...`) ใช้แค่ชนิดกับข้อความ เพราะปลายทางล่มครั้งเดียวทำให้ทุกจุดที่เรียกพังพร้อมกัน
-- `SyntaxError` ไม่ใช้ข้อความเมื่อรู้จุดที่เกิดหรือ route เพราะข้อความขึ้นกับข้อมูลที่อ่าน
+- When a destination can't be reached (`connect ECONNREFUSED ...`), only the type and message count, because one outage breaks every place that calls it
+- `SyntaxError` ignores the message when the place or route is known, because the message depends on the input
 
-## จากข้อผิดพลาดเป็นปัญหา
+## From errors to issues
 
-`apps/worker/src/jobs/group-errors.ts` รันทุก 10 วินาที อ่าน `error_groups` ทั้งหมดแล้วบันทึกเฉพาะกลุ่มที่มีเหตุการณ์ใหม่ กติกาการบันทึกอยู่ใน `apps/worker/src/issues.ts` และใช้ร่วมกับปัญหาทุกชนิด
+`apps/worker/src/jobs/group-errors.ts` runs every 10 seconds. It reads all of `error_groups` and saves only the groups with something new. The rules for saving are in `apps/worker/src/issues.ts` and shared by every kind of issue.
 
-- แก้แล้วเปิดใหม่เองเมื่อเกิดหลังเวลาที่กดแก้ trace เก่าที่มาถึงช้าไม่นับ
-- เลิกติดตามแล้วไม่เปิดใหม่ แต่ยังจำเวลาที่เกิดล่าสุด
-- ชื่อและหลักฐานเปลี่ยนตามข้อมูลได้สองชั่วโมงแรก หลังจากนั้นคงไว้ คำอธิบายจาก AI จึงอ้างหลักฐานชุดเดิมได้
+- A resolved issue reopens when it happens after the moment it was marked as resolved. Old traces that arrive late don't count
+- An ignored issue doesn't reopen, but still remembers when it was last seen
+- The title and evidence follow the data for the first two hours, then stay fixed, so an AI explanation keeps pointing at the same evidence
 
-หน้าเว็บอ่านกลุ่มจาก ClickHouse แล้วนำสถานะจาก `issue` มาประกอบ ข้อผิดพลาดใหม่จึงเห็นทันทีแม้ worker ยังไม่ผ่านมา
+The web app reads groups from ClickHouse and adds the status from `issue`. A new error therefore shows up before the worker has seen it.
 
-## deploy ที่น่าสงสัย
+## The suspected deploy
 
-`suspectDeployOf` ใน `apps/worker/src/suspect-deploy.ts` โทษ deploy เมื่อครบทุกข้อ ไม่ครบถือว่ายังไม่รู้
+`suspectDeployOf` in `apps/worker/src/suspect-deploy.ts` blames a deploy only when all of this holds. Otherwise the cause is unknown.
 
-- เป็นเวอร์ชันที่รันอยู่ตอนเกิดครั้งแรก หรือ deploy ล่าสุดก่อนหน้านั้นเมื่อแอปไม่ส่งเวอร์ชันมา
-- เกิดภายใน 24 ชั่วโมงหลัง deploy
-- ช่วงที่สังเกตว่าไม่มีข้อผิดพลาดนี้ก่อน deploy นานกว่าช่วงที่รอจนเกิดหลัง deploy ข้อผิดพลาดที่นาน ๆ เกิดทีจึงไม่โทษ deploy ที่บังเอิญอยู่ใกล้
+- It is the version that was running when the error first happened, or the latest deploy before that when the app sends no version
+- The error happened within 24 hours after the deploy
+- The quiet time before the deploy is longer than the time from the deploy to the error, so a rare error doesn't blame a deploy that happened to be close
 
-ข้อผิดพลาดที่กลับมาหลังแก้ใช้กติกาเดียวกันโดยเริ่มนับจากเวลาที่กดแก้
+An error that comes back after it was resolved follows the same rules, counted from the moment it was marked as resolved.
 
-## ความถูกต้อง
+## Accuracy
 
-`bun run eval:fingerprint` วัดกับข้อผิดพลาดจริง 402 ครั้งจาก 61 สาเหตุ ที่ได้จากการรันแอป Express, Fastify และ NestJS ใน `tests/fingerprint` กับ PostgreSQL จริง แต่ละแอปมีสองเวอร์ชัน จึงมีทั้งเลขบรรทัดที่เลื่อนและโค้ดที่จัดใหม่ และรันครบชุดทั้งบน Node.js และ Bun เพราะข้อความกับ stack ของสอง runtime ต่างกันแม้เป็นโค้ดเดียวกัน
+`bun run eval:fingerprint` measures against 402 real errors from 61 causes. They come from running the Express, Fastify and NestJS apps in `tests/fingerprint` with a real PostgreSQL. Each app has two versions, with shifted line numbers and rearranged code. The whole set runs on both Node.js and Bun, because the two runtimes give different messages and stacks for the same code.
 
-ปรับวิธีด้วยแอป Express เพียงตัวเดียว แล้ววัดครั้งแรกกับอีกสองแอปที่วิธีนี้ไม่เคยเห็น (234 ครั้งจาก 36 สาเหตุ)
+The method was tuned on the Express app only, then measured for the first time on the other two, which it had never seen (234 errors from 36 causes).
 
-| วิธี | Precision | Recall | F1 |
+| Method | Precision | Recall | F1 |
 | --- | --- | --- | --- |
-| ชนิดอย่างเดียว | 54.6% | 100.0% | 70.6% |
-| ชนิดและข้อความตรงตัว | 80.5% | 49.9% | 61.6% |
-| stack trace ตรงตัว | 88.6% | 20.2% | 32.9% |
-| ชนิดและทุกเฟรมของแอป | 88.4% | 79.4% | 83.7% |
-| ชนิดและเฟรมบนสุดของแอป | 85.7% | 93.7% | 89.5% |
-| วิธีเดิมของ Vitthas ก่อนปรับ | 92.7% | 66.4% | 77.4% |
+| Type only | 54.6% | 100.0% | 70.6% |
+| Type and exact message | 80.5% | 49.9% | 61.6% |
+| Exact stack trace | 88.6% | 20.2% | 32.9% |
+| Type and all app frames | 88.4% | 79.4% | 83.7% |
+| Type and the top app frame | 85.7% | 93.7% | 89.5% |
+| Vitthas before tuning | 92.7% | 66.4% | 77.4% |
 | **Vitthas** | **94.4%** | **87.7%** | **90.9%** |
 
-ตารางนี้มาจาก Node.js บน Bun วิธีของ Vitthas ได้ตัวเลขเท่ากันทุกช่องโดยไม่ได้ปรับอะไรเพิ่ม เมื่อรวมแอปที่ใช้ปรับด้วยได้ 96.9%, 91.2% และ 93.9% ทั้งสอง runtime
+This table is from Node.js. On Bun, the Vitthas method gets the same numbers in every column without any extra tuning. Including the app used for tuning, it gets 96.9%, 91.2% and 93.9% on both runtimes.
 
-นับเป็นคู่ของข้อผิดพลาด precision คือคู่ที่ระบบรวมแล้วเป็นสาเหตุเดียวกันจริง recall คือคู่ที่สาเหตุเดียวกันแล้วระบบรวมให้ `accuracy.test.ts` กันไม่ให้ตัวเลขถอยหลัง
+The numbers count pairs of errors. Precision is the share of pairs we grouped that really have the same cause. Recall is the share of pairs with the same cause that we grouped. `accuracy.test.ts` keeps the numbers from getting worse.
 
-**ข้อจำกัดของตัวเลข** สาเหตุถูกใส่ไว้โดยคนเขียนแอปตัวอย่าง ไม่ได้มาจากระบบที่ใช้งานจริง และหลังวัดครั้งแรกแล้วไม่ได้นำผลของสองแอปนี้กลับมาปรับวิธี
+**Limits of these numbers.** The causes were planted by the authors of the sample apps and don't come from a real system. After the first measurement, the results of those two apps were not used to tune the method.
 
-## สิ่งที่ยังจัดกลุ่มผิด
+## What is still grouped wrongly
 
-- คำที่เปลี่ยนได้แต่ไม่มีเครื่องหมายคำพูดและหน้าตาเหมือนคำปกติ เช่นชื่อสินค้าหรือชื่อเขตเวลา ถูกแยกเป็นหลายกลุ่ม
-- ย้ายหรือเปลี่ยนชื่อฟังก์ชันแล้วได้กลุ่มใหม่
-- ตัวเรียก HTTP กลางที่ไม่ได้อยู่ในโฟลเดอร์ที่ใช้ร่วมกัน ทำให้สองปลายทางที่ล้มเหลวเหมือนกันรวมกัน
-- โค้ดที่ย่อแล้วไม่มีชื่อฟังก์ชันเดิม แนะนำให้รันแอปด้วย `node --enable-source-maps`
-- Bun ตัดฟังก์ชันที่จบด้วย `return other()` ออกจาก stack จุดที่เกิดจึงเลื่อนไปที่ผู้เรียกหรือใช้ route แทน
-- ภาษาอื่นนอกจาก JavaScript ยังไม่แกะ stack จึงใช้ชนิด ข้อความ และ route
+- Words that change but have no quotes and look like ordinary words, such as product names or time zones, are split into several groups
+- Moving or renaming a function creates a new group
+- A shared HTTP client outside a shared folder merges two destinations that fail in the same way
+- Minified code has lost its function names. We suggest running the app with `node --enable-source-maps`
+- Bun leaves functions that end with `return other()` out of the stack, so the place moves to the caller, or the route is used
+- Stacks from languages other than JavaScript are not parsed yet, so the type, message and route are used
 
-เปลี่ยนวิธีแล้วรหัสของข้อผิดพลาดเดิมเปลี่ยนตาม สถานะที่ทีมตั้งไว้จะอยู่กับกลุ่มเก่า ให้เปลี่ยนเท่าที่จำเป็นและวัดก่อนเสมอ
+Changing the method changes the IDs of existing errors, and the status a team has set stays with the old group. Change as little as you can, and always measure first.
 
-## เพิ่มตัวอย่าง
+## Adding samples
 
-1. เพิ่มสาเหตุในแอปใต้ `tests/fingerprint` และวิธีเรียกใน `samples.ts`
-2. เปิด `bun run infra` แล้วรัน `bun install && bun run capture` ในโฟลเดอร์นั้น ผลลงใน `corpus.node.json` และ `corpus.bun.json` ใต้ `packages/core/evaluation`
-3. รัน `bun run eval:fingerprint`
+1. Add a cause to an app in `tests/fingerprint`, and how to trigger it in `samples.ts`
+2. Start `bun run infra`, then run `bun install && bun run capture` in that folder. The results go to `corpus.node.json` and `corpus.bun.json` in `packages/core/evaluation`
+3. Run `bun run eval:fingerprint`
