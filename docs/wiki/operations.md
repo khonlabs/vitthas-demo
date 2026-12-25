@@ -26,6 +26,7 @@ Everything works without settings. To change one, put it in a `.env` file next t
 | `PUBLIC_URL` | none | You run behind HTTPS, or want links in alert messages, such as `https://vitthas.example.com` |
 | `PUBLIC_INGEST_URL` | the address of the web app, at `INGEST_PORT` | The OTLP receiver has its own domain. The connect page shows this value |
 | `INGEST_MEMORY_MB` | `256` | You want to survive a longer database outage. This is how much data the receiver may hold while it waits for complete traces and for the database |
+| `TZ` | `UTC` | You want local time in alert messages, such as `Asia/Bangkok`. The web app always uses the time zone of the person looking at it |
 | `RETENTION_DAYS` | `30` | You want to keep requests, spans and errors for a different number of days |
 | `METRIC_RETENTION_DAYS` | `90` | You want to keep per-minute statistics for a different number of days |
 | `VITTHAS_SECRET` | random, kept in the `data` volume | You manage secrets yourself. Use at least 32 characters. After a change, everyone signs in again, email and AI must be set up again, and unused invite links must be copied again |

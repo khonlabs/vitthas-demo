@@ -1,4 +1,5 @@
-import { HOUR, MIN } from './duration'
+import { MIN } from './duration'
+import { viewerClock } from './time-zone'
 
 export type Domain = readonly [from: number, to: number]
 
@@ -27,12 +28,13 @@ export function niceMax(v: number) {
 }
 
 const STEPS = [5, 10, 15, 30, 60, 120, 180, 240, 360].map((m) => m * MIN)
-const BANGKOK = 7 * HOUR
 
-/** Round clock times in Thailand, far enough apart that labels don't collide. */
+/** Round clock times for the viewer, far enough apart that labels don't collide. */
 export function timeTicks([from, to]: Domain, width: number, minGap = 72) {
   const step = STEPS.find((s) => (s / (to - from)) * width >= minGap) ?? STEPS.at(-1)!
-  const first = Math.ceil((from + BANGKOK) / step) * step - BANGKOK
+  const [hours, minutes] = viewerClock().time(from).split(':').map(Number)
+  const sinceMidnight = (hours * 60 + minutes) * MIN + (from % MIN)
+  const first = from + ((step - (sinceMidnight % step)) % step)
   const ticks: number[] = []
   for (let t = first; t <= to; t += step) ticks.push(t)
   return ticks

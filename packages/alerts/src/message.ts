@@ -1,7 +1,10 @@
 import type { AlertNotice, AlertWebhook } from '@vitthas/contracts'
-import { count, dateTime, describeCondition, describeLimit, formatAlertValue, time } from '@vitthas/core'
+import { clockIn, count, describeCondition, describeLimit, formatAlertValue } from '@vitthas/core'
 
 export type AlertMessage = { title: string; lines: string[]; url: string | null }
+
+/** One message reaches people in several places, so it uses the zone of the server (`TZ`) and names it */
+const { dateTime, time, zone } = clockIn()
 
 const ERRORS_SHOWN = 5
 const TITLE_MAX = 200
@@ -54,7 +57,10 @@ function detailsOf({ event, rule, incident: { start, end, peak }, deploys, error
     ]
   }
   const highest = `Highest ${formatAlertValue(rule.metric, peak)}.`
-  const period = end === null ? `since ${dateTime(start)}` : `from ${dateTime(start)} to ${dateTime(end)}`
+  const period =
+    end === null
+      ? `since ${dateTime(start)} ${zone(start)}`
+      : `from ${dateTime(start)} to ${dateTime(end)} ${zone(end)}`
   if (event === 'recovered') return [`Above the limit ${period}. ${highest}`]
   return [
     `${describeCondition(rule)}, ${period}. ${highest}`,
