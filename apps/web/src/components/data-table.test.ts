@@ -15,9 +15,11 @@ test('the usual order leaves the URL empty, and any other order is written to it
   onSortingChange([{ id: 'time', desc: true }])
   onSortingChange([{ id: 'duration', desc: true }])
   onSortingChange((now) => now.map(({ id }) => ({ id, desc: false })))
+  onSortingChange([])
   expect(changes).toEqual([
     { sort: undefined, order: undefined },
     { sort: 'duration', order: undefined },
     { sort: 'duration', order: 'asc' },
+    { sort: undefined, order: undefined },
   ])
 })

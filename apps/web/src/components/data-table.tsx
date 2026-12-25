@@ -38,13 +38,12 @@ const features = tableFeatures({
 export const { useAppTable, createAppColumnHelper } = createTableHook({
   features,
   sortDescFirst: true,
-  enableSortingRemoval: false,
   enableMultiSort: false,
 })
 
 type UrlSorting<Key extends string> = { sort?: Key; order?: 'asc' }
 
-/** Table options that keep the sorting in the URL. The usual order stays out of it. */
+/** Table options that keep the sorting in the URL. The usual order stays out of it, and comes back on the third click on a heading. */
 export function sortingInUrl<Key extends string>(
   { sort, order }: UrlSorting<Key>,
   usual: Key,
@@ -52,10 +51,11 @@ export function sortingInUrl<Key extends string>(
 ) {
   const sorting: SortingState = [{ id: sort ?? usual, desc: order !== 'asc' }]
   const onSortingChange: OnChangeFn<SortingState> = (updater) => {
-    const [next] = functionalUpdate(updater, sorting)
-    if (!next) return
-    const key = next.id as Key
-    onChange({ sort: key === usual ? undefined : key, order: next.desc ? undefined : 'asc' })
+    const [next = { id: usual, desc: true }] = functionalUpdate(updater, sorting)
+    onChange({
+      sort: next.id === usual ? undefined : (next.id as Key),
+      order: next.desc ? undefined : 'asc',
+    })
   }
   return { sorting, onSortingChange }
 }

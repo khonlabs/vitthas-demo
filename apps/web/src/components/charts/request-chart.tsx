@@ -147,6 +147,7 @@ function BucketTable({ buckets, bucketMs, height, onSelect }: BucketTableProps) 
     data: buckets,
     getRowId: ({ ts }) => `${ts}`,
     initialState: { sorting: [{ id: 'ts', desc: true }] },
+    enableSortingRemoval: false,
   })
   return (
     <div className="overflow-hidden rounded-lg border">
