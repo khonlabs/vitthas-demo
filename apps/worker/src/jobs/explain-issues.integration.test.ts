@@ -69,8 +69,8 @@ beforeAll(async () => {
   db = await createTestDatabases()
   ;[shop, bank] = await Promise.all([createTeam('shop'), createTeam('bank')])
 })
-afterEach(() => {
-  for (const server of servers.splice(0)) server.stop()
+afterEach(async () => {
+  await Promise.all(servers.splice(0).map((server) => server.stop()))
 })
 afterAll(() => db.drop())
 
@@ -160,7 +160,7 @@ test('a worker that stops while waiting for AI continues after it starts again',
   await expect(run(stopping.signal)).rejects.toThrow(DOMException)
   expect(await explanation()).toMatchObject({ status: 'pending', completedAt: null })
 
-  stop()
+  await stop()
   await shop.connect(() => ANSWER)
   await run()
   expect(await explanation()).toMatchObject({ status: 'ready' })

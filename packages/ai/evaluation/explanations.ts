@@ -12,7 +12,7 @@ import { parseArgs } from 'node:util'
 import { AiProviderSchema } from '@vitthas/contracts'
 import { recordAnswers } from './ask'
 import { ISSUES, type Recording, recordings } from './corpus'
-import { answeredIn, CHECKS, caughtBy, FABRICATIONS, fabricate } from './score'
+import { answeredIn, caughtBy, CHECKS, fabricate, FABRICATIONS } from './score'
 
 const { values } = parseArgs({
   options: {

@@ -8,8 +8,7 @@
     "./migrate": "./src/migrate.ts"
   },
   "scripts": {
-    "generate": "drizzle-kit generate",
-    "typecheck": "tsc --noEmit"
+    "generate": "drizzle-kit generate"
   },
   "dependencies": {
     "@vitthas/contracts": "workspace:*",
@@ -20,7 +19,6 @@
     "@types/bun": "catalog:",
     "@vitthas/runtime": "workspace:*",
     "@vitthas/testing": "workspace:*",
-    "drizzle-kit": "catalog:",
-    "typescript": "catalog:"
+    "drizzle-kit": "catalog:"
   }
 }

@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "bun src/main.ts",
-    "build": "bun build src/main.ts --target bun --sourcemap=linked --outdir dist",
-    "typecheck": "tsc --noEmit"
+    "build": "bun build src/main.ts --target bun --sourcemap=linked --outdir dist"
   },
   "dependencies": {
     "@vitthas/clickhouse": "workspace:*",
@@ -14,7 +13,6 @@
     "@vitthas/runtime": "workspace:*"
   },
   "devDependencies": {
-    "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "@types/bun": "catalog:"
   }
 }

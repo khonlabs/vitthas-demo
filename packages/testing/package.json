@@ -7,9 +7,6 @@
     ".": "./src/index.ts",
     "./traced-app": "./src/traced-app.ts"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@vitthas/clickhouse": "workspace:*",
     "@vitthas/core": "workspace:*",
@@ -19,7 +16,6 @@
     "drizzle-orm": "catalog:"
   },
   "devDependencies": {
-    "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "@types/bun": "catalog:"
   }
 }

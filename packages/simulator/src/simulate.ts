@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { API_KEY_HEADER } from '@vitthas/semantics'
 import { createGenerator } from './generate'
 import { toOtlp } from './otlp'
-import { HOUR, SCENARIO_NOW, type Scenario } from './scenario'
+import { HOUR, type Scenario, SCENARIO_NOW } from './scenario'
 
 const BATCH_TRACES = 200
 const LIVE_TICK_MS = 1_000

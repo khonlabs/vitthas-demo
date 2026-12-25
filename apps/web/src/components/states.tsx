@@ -1,4 +1,4 @@
-import { type UseQueryResult, useQueryErrorResetBoundary } from '@tanstack/react-query'
+import { useQueryErrorResetBoundary, type UseQueryResult } from '@tanstack/react-query'
 import { type ErrorComponentProps, useRouter } from '@tanstack/react-router'
 import { cn } from 'cn'
 import { Compass, Lock, type LucideIcon, Unplug } from 'lucide-react'

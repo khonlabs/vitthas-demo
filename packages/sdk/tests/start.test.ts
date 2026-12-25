@@ -5,12 +5,15 @@ const APP = `${import.meta.dir}/app.ts`
 const count = (text: string, part: string) => text.split(part).length - 1
 
 describe.each(['bun', 'node'] as const)('app using the SDK on %s', (runtime) => {
-  test.concurrent('waiting traces are sent before exit, and the process ends with the same signal', async () => {
-    await using app = await launchTracedApp(APP, { runtime })
-    await fetch(app.url)
-    expect(await app.stop('SIGTERM')).toBe('SIGTERM')
-    expect(app.collector.spans.map((span) => span.name).toSorted()).toEqual(['GET /', 'handler'])
-  })
+  test.concurrent(
+    'waiting traces are sent before exit, and the process ends with the same signal',
+    async () => {
+      await using app = await launchTracedApp(APP, { runtime })
+      await fetch(app.url)
+      expect(await app.stop('SIGTERM')).toBe('SIGTERM')
+      expect(app.collector.spans.map((span) => span.name).toSorted()).toEqual(['GET /', 'handler'])
+    },
+  )
 
   test.concurrent('an app that handles signals itself still decides how it ends', async () => {
     await using app = await launchTracedApp(APP, { runtime, env: { OWN_SIGNAL_HANDLER: '1' } })
@@ -20,27 +23,31 @@ describe.each(['bun', 'node'] as const)('app using the SDK on %s', (runtime) => 
     expect(app.collector.spans).toHaveLength(2)
   })
 
-  test.concurrent('an unreachable receiver does not slow the app or block its exit, and warns once', async () => {
-    await using app = await launchTracedApp(APP, {
-      runtime,
-      env: { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:1' },
-    })
-    const waitForWarning = async () => {
-      while (!app.logs.includes('Cannot send traces to http://127.0.0.1:1')) {
-        const startedAt = performance.now()
-        expect((await fetch(app.url)).status).toBe(200)
-        expect(performance.now() - startedAt).toBeLessThan(500)
-        await Bun.sleep(50)
+  test.concurrent(
+    'an unreachable receiver does not slow the app or block its exit, and warns once',
+    async () => {
+      await using app = await launchTracedApp(APP, {
+        runtime,
+        env: { OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:1' },
+      })
+      const waitForWarning = async () => {
+        while (!app.logs.includes('Cannot send traces to http://127.0.0.1:1')) {
+          const startedAt = performance.now()
+          expect((await fetch(app.url)).status).toBe(200)
+          expect(performance.now() - startedAt).toBeLessThan(500)
+          await Bun.sleep(50)
+        }
       }
-    }
-    await waitForWarning()
-    await fetch(app.url)
-    await Bun.sleep(1_500)
-    const stoppedAt = performance.now()
-    await app.stop('SIGTERM')
-    expect(performance.now() - stoppedAt).toBeLessThan(1_000)
-    expect(count(app.logs, '[vitthas]')).toBe(1)
-  }, 30_000)
+      await waitForWarning()
+      await fetch(app.url)
+      await Bun.sleep(1_500)
+      const stoppedAt = performance.now()
+      await app.stop('SIGTERM')
+      expect(performance.now() - stoppedAt).toBeLessThan(1_000)
+      expect(count(app.logs, '[vitthas]')).toBe(1)
+    },
+    30_000,
+  )
 
   test.concurrent('a wrong key says to look up the key on the Connect page', async () => {
     await using app = await launchTracedApp(APP, {

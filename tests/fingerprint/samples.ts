@@ -19,7 +19,7 @@ export function createRandom(seed: number) {
   const int = (min: number, max: number) => min + Math.floor(next() * (max - min + 1))
   const pick = <T>(items: readonly T[]) => items[int(0, items.length - 1)]!
   const chars = (alphabet: string, length: number) =>
-    Array.from({ length }, () => pick([...alphabet])).join('')
+    Array.from({ length }, () => alphabet[int(0, alphabet.length - 1)]).join('')
   const lower = 'abcdefghijklmnopqrstuvwxyz0123456789'
   return {
     int,
