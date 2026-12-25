@@ -10,7 +10,10 @@ import { startAiServer } from '../../packages/testing/src/ai-server'
  * ใช้ชื่อโปรเจกต์และ port ของตัวเอง จึงรันพร้อมกับระบบที่เปิดอยู่ได้โดยไม่แตะข้อมูลเดิม
  */
 
-const ROOT = join(import.meta.dir, '../..')
+/** Users have this one file and nothing else from the repository, so the test starts it in an empty folder */
+const INSTALLATION = await mkdtemp(join(tmpdir(), 'vitthas-e2e-'))
+await cp(join(import.meta.dir, '../../docker-compose.yml'), join(INSTALLATION, 'docker-compose.yml'))
+
 const WEB = 'http://localhost:3910'
 const INGEST = 'http://localhost:4910'
 const OWNER = { name: 'Dev', email: 'dev@example.com', password: 'correct-horse-battery' }
@@ -19,7 +22,7 @@ const FRIEND = { name: 'Mali', email: 'mali@example.com', password: 'another-hor
 
 const compose = async (...args: string[]) => {
   const run = Bun.spawn(['docker', 'compose', '--project-name', 'vitthas-e2e', ...args], {
-    cwd: ROOT,
+    cwd: INSTALLATION,
     env: { ...process.env, WEB_PORT: new URL(WEB).port, INGEST_PORT: new URL(INGEST).port },
     stdout: 'pipe',
     stderr: 'pipe',

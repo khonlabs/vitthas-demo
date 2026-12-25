@@ -1,35 +1,38 @@
 # Vitthas
 
-บอกว่า backend พังเพราะอะไร รับ trace จาก OpenTelemetry แล้วแสดงว่าเวลาหายไปในขั้นตอนไหนของเฟรมเวิร์ก ข้อผิดพลาดไหนเกิดซ้ำ และ deploy ไหนทำให้แย่ลง ติดตั้งบนเครื่องของคุณเองได้ด้วยคำสั่งเดียว
+Find out why your backend broke. Vitthas receives OpenTelemetry traces and shows which step of your framework took the time, which errors keep coming back, and which deploy made things worse. It runs on your own machine.
 
-> กำลังพัฒนา ส่วนที่ใช้ได้แล้วและส่วนที่เหลืออยู่ใน [แผนงาน](docs/wiki/plan.md)
+> In development. The [plan](docs/wiki/plan.md) lists what works today and what is left.
 
-## เริ่มใช้งาน
+## Get started
 
-ต้องมี Docker
+You need [Docker](https://docs.docker.com/get-docker/). There is nothing to clone or build.
 
 ```sh
-git clone https://github.com/khonlabs/vitthas-demo.git vitthas
+mkdir vitthas
 cd vitthas
+curl -fLO https://github.com/khonlabs/vitthas-demo/releases/latest/download/docker-compose.yml
 docker compose up -d
 ```
 
-เปิด <http://localhost:3000> สร้างบัญชี ตั้งชื่อโปรเจกต์ แล้วทำตามหน้าจอ Elysia และ NestJS มี SDK ที่เห็นทุกขั้นตอนของเฟรมเวิร์ก แอปอื่นที่ใช้ OpenTelemetry อยู่แล้วแค่เปลี่ยนที่อยู่กับ API key
+Open <http://localhost:3000>, create your account, name a project and follow the page. Elysia and NestJS have an SDK that shows every step of the framework. Any other app that already uses OpenTelemetry only needs a new endpoint and an API key.
 
-ไม่ต้องมีไฟล์ `.env` การเปลี่ยน port, HTTPS, อัปเดต และสำรองข้อมูล อยู่ใน [ติดตั้งและดูแลระบบ](docs/wiki/operations.md)
+To update, run the last two commands again in the same folder. Your data stays. Ports, HTTPS and backups are covered in [Install and operate](docs/wiki/operations.md).
 
-## พัฒนา
+## Develop
 
-ต้องมี [Bun](https://bun.com) 1.5 และ Docker
+You need [Bun](https://bun.com) 1.5 and Docker.
 
 ```sh
 bun install
 bun run dev     # http://localhost:3000
-bun run seed    # อีกหน้าต่าง หลังสร้างบัญชีแรกแล้ว: ใส่โปรเจกต์ตัวอย่าง 3 ระบบ
+bun run seed    # in another terminal, after creating the first account: adds 3 sample projects
 ```
 
-| อ่านต่อ | |
+To run the whole system from source, use `docker compose up -d` inside the clone. It builds the image from your code.
+
+| Read more | |
 | --- | --- |
-| [Wiki](docs/wiki/index.md) | ความรู้ทั้งหมดของโปรเจกต์ เริ่มที่นี่ |
-| [เอกสารออกแบบ](docs/design/README.md) | UML, ER Diagram และสถาปัตยกรรม |
-| [AGENTS.md](AGENTS.md) | คำสั่ง โครงสร้าง และหลักการเขียนโค้ด สำหรับคนและ LLM |
+| [Wiki](docs/wiki/index.md) | Everything the project knows. Start here |
+| [Design documents](docs/design/README.md) | UML, ER diagram and architecture |
+| [AGENTS.md](AGENTS.md) | Commands, structure and coding principles, for people and LLMs |

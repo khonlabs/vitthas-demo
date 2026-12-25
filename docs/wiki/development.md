@@ -10,7 +10,7 @@ bun run seed    # อีกหน้าต่าง หลังสร้าง�
 
 `bun run seed --live` ส่งข้อมูลต่อเนื่อง ใช้ตอนทำหน้าจอที่ต้องเห็นข้อมูลไหลเข้า ข้อมูลจำลองมีปัญหาที่ตั้งใจใส่ไว้ เช่น N+1 หลัง deploy และข้อผิดพลาดใหม่ ดูได้ใน `packages/simulator/src/scenarios`
 
-ฐานข้อมูลของ `bun run dev` ชื่อ `vitthas-dev` แยกจากระบบที่ติดตั้งด้วย `docker-compose.yml` ล้างแล้วเริ่มใหม่ได้ด้วย `docker compose -f compose.dev.yml down --volumes`
+ฐานข้อมูลของ `bun run dev` ชื่อ `vitthas-dev` แยกจากระบบที่ติดตั้งด้วย `docker-compose.yml` ล้างแล้วเริ่มใหม่ได้ด้วย `docker compose -p vitthas-dev down --volumes`
 
 ## เทสต์
 
@@ -30,3 +30,16 @@ bun run seed    # อีกหน้าต่าง หลังสร้าง�
 - PostgreSQL: แก้ `packages/postgres/src/schema` แล้ว `bun run db:generate` ถ้าถามว่าเปลี่ยนชื่อหรือสร้างใหม่แต่ไม่มีหน้าจอให้ตอบ ดู [ข้อควรรู้](stack-notes.md)
 - ClickHouse: เพิ่มไฟล์ SQL ถัดไปใน `packages/clickhouse/migrations`, `bun run migrate` แล้ว `bun run ch:generate`
 - แก้ [ER Diagram](../design/er-diagram.md) ให้ตรง แล้วรัน `bun run docs:check`
+
+## Release a version
+
+Publishing is public and cannot be taken back, so ask the owner of the project first. Then push a tag on `main`.
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+`.github/workflows/release.yml` repeats the CI checks, publishes the image to `ghcr.io` and creates the release with its `docker-compose.yml`. A tag with a suffix, such as `v0.2.0-rc.1`, becomes a pre-release and does not reach people who install the latest version. The reasons are in [ADR 0019](decisions/0019-publish-one-compose-file.md).
+
+If the last job cannot pull the image, the package is still private. An owner of the organization makes it public in the package settings on GitHub, then re-runs that job.

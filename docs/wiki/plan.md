@@ -6,6 +6,7 @@
 | --- | --- |
 | เอกสารออกแบบ, schema, สัญญา API, CI, wiki | เสร็จ |
 | ติดตั้งด้วยคำสั่งเดียว, บัญชีแรก, โปรเจกต์, API key, รอ trace แรก | เสร็จ |
+| Install from one downloaded file, image for Intel and ARM, release workflow | Done, first release not published yet. See [Install and operate](operations.md) |
 | รับ OTLP, ประกอบ trace, self time, fingerprint, เขียน ClickHouse | เสร็จ |
 | A. [Tail-based Sampling และความทนทานของตัวรับ](sampling.md) | เสร็จ |
 | หน้าภาพรวม (จำนวนคำขอ, latency, error), คำขอ, trace waterfall | เสร็จ |
