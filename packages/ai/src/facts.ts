@@ -1,5 +1,5 @@
 import type { Evidence, Issue, StackFrame } from '@vitthas/contracts'
-import { ms, normalizeMessage, percent } from '@vitthas/core'
+import { type MessagePart, messageParts, ms, percent } from '@vitthas/core'
 
 /** deploy ใหญ่ ๆ แก้หลายร้อยไฟล์ รายชื่อทั้งหมดไม่ช่วยให้อธิบายได้ดีขึ้น */
 const FILES = 60
@@ -47,8 +47,16 @@ function metricFact({ metric, label, unit, before, after, sampleSize }: MetricEv
 
 const frameOf = ({ fn, file, line }: StackFrame) => `${fn} (${file}:${line})`
 
+/** รหัสอย่าง HTTP 503 หรือ SQLSTATE 40001 ช่วยหาสาเหตุ ส่วนเบอร์โทรศัพท์และเลขบัญชียาวกว่านี้ */
+const MAX_CODE_DIGITS = 5
+const isCode = ({ kind, text }: MessagePart) =>
+  kind === 'num' && text.replace(/\D/g, '').length <= MAX_CODE_DIGITS
+
 /** ข้อความผิดพลาดมีข้อมูลของผู้ใช้ปนได้ เช่นอีเมล จึงแทนค่าก่อนส่งออกนอกระบบ */
-const withoutValues = (message: string) => normalizeMessage(message.slice(0, MAX_TEXT))
+const withoutValues = (message: string) =>
+  messageParts(message.slice(0, MAX_TEXT))
+    .map((part) => (part.kind === null || isCode(part) ? part.text : `<${part.kind}>`))
+    .join('')
 
 function factOf(item: Evidence): string {
   switch (item.type) {
