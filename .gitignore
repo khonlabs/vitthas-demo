@@ -8,3 +8,5 @@ dist
 *.log
 .DS_Store
 .built
+# The repository is public, and these are the answers of real people
+/evaluation/root-cause/sessions

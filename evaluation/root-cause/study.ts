@@ -33,7 +33,8 @@ if (await hasSession(participant))
 
 const HISTORY_MS = 7 * 24 * 60 * 60_000
 const DETECTION_LIMIT_MS = 3 * 60_000
-const clock = (time: number) => new Date(time).toLocaleTimeString('en-GB', { timeStyle: 'short' })
+const clock = (time: number, timeZone?: string) =>
+  new Date(time).toLocaleTimeString('en-GB', { timeStyle: 'short', timeZone })
 const solutionOf = (incident: string) => INCIDENTS.find(({ id }) => id === incident)!
 const postgres = connectPostgres(values.database)
 const directory = join(tmpdir(), 'vitthas-study', `P${participant}`)
@@ -86,7 +87,10 @@ async function run({ incident, tool, symptom, materials, recording }: Prepared, 
   await ask('Press Enter to start the clock ')
   console.log(`\n  Symptom: ${symptom}`)
   console.log(`  Data: ${materials}`)
-  console.log(`  Time range: ${clock(startedAt)} to ${clock(endedAt)}\n`)
+  console.log(`  Time range: ${clock(startedAt)} to ${clock(endedAt)}`)
+  if (tool === 'log')
+    console.log(`  The logs use UTC, where that is ${clock(startedAt, 'UTC')} to ${clock(endedAt, 'UTC')}`)
+  console.log()
   const began = performance.now()
   const ready = await ask('Press Enter as soon as you know the cause ', TIME_LIMIT_MS)
   const durationMs = Math.min(performance.now() - began, TIME_LIMIT_MS)
@@ -120,7 +124,7 @@ async function run({ incident, tool, symptom, materials, recording }: Prepared, 
 const organization = await postgres.query.organization.findFirst({ orderBy: { createdAt: 'asc' } })
 if (!organization) throw new Error(`Open ${values.web}, create the first account, then run this again`)
 await rm(directory, { recursive: true, force: true })
-console.log('Preparing the data, about two minutes')
+console.log('Preparing the data, up to two minutes')
 const label = `P${participant}`
 const [practiceLog, practiceVitthas, ...tasks] = await Promise.all([
   prepare({ ...PRACTICE, tool: 'log' }, `${label} practice log`, organization.id),

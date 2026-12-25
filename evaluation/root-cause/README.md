@@ -30,7 +30,7 @@ Participants should be able to write backends in TypeScript or JavaScript and mu
 
 ## With each participant, about 75 minutes
 
-1. Run `bun run study <number>` before they arrive. It prepares the data for about two minutes, then waits.
+1. Run `bun run study <number>` before they arrive. It prepares the data for up to two minutes, then waits.
 2. Read this to them:
 
    > เรากำลังทดสอบเครื่องมือ ไม่ได้ทดสอบคุณ คุณจะหาสาเหตุของปัญหาใน backend สี่เรื่อง เรื่องละไม่เกิน 15 นาที เราเก็บเวลา คำตอบ ความเห็น และจำนวนปีที่เขียน backend โดยใช้หมายเลขแทนชื่อ หยุดได้ทุกเมื่อโดยไม่ต้องบอกเหตุผล และขอให้ลบข้อมูลได้ คุณตกลงเข้าร่วมหรือไม่
@@ -41,6 +41,8 @@ Participants should be able to write backends in TypeScript or JavaScript and mu
 6. No AI assistants with either tool. Ask them not to open the Vitthas repository, which contains the answers, and not to tell others about the problems.
 
 If the computer fails or someone interrupts before the first task starts, start over with the same number. After that, drop the participant, write down why, and give their number to a new one so the order stays complete.
+
+The answers are saved in `sessions`, which git ignores because the repository is public. Keep a copy somewhere private.
 
 ## Grading
 
