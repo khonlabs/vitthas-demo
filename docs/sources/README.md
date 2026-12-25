@@ -8,5 +8,6 @@
 | [2026-12-25-build-request.md](2026-12-25-build-request.md) | คำสั่งเริ่มสร้างระบบจริง และ stack ที่เจ้าของโปรเจกต์กำหนด |
 | [2026-12-25-adapter-scope.md](2026-12-25-adapter-scope.md) | ทำ adapter แค่ ElysiaJS v1 กับ NestJS และใช้ Bun เป็นหลัก |
 | [2026-12-25-organizations.md](2026-12-25-organizations.md) | ให้มีองค์กร และเชิญสมาชิกด้วยลิงก์หลังเพิ่มอีเมล |
+| [2026-12-26-own-ai-key.md](2026-12-26-own-ai-key.md) | Let users bring their own AI key |
 
 เล่มโครงงานเป็น Google Doc ลิงก์อยู่ในคำสั่งของโปรเจกต์ ถ้าได้ feedback จากอาจารย์หรือ PDF ใหม่ ให้เพิ่มเป็นไฟล์ที่นี่ก่อนสรุปลง wiki

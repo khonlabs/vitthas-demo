@@ -1,30 +1,29 @@
-# 0016 องค์กรเป็นขอบเขตของการมองเห็น
+# 0016 Organizations decide who sees what
 
-สถานะ: ใช้อยู่ (2026-12-25) แทนส่วนบทบาทและการเชิญใน [ADR 0007](0007-first-run-owner.md)
+Status: accepted (2026-12-25). Replaces the roles and invitations of [ADR 0007](0007-first-run-owner.md). The AI key moved from the instance to the organization in [ADR 0018](0018-organizations-bring-their-own-ai-key.md).
 
-## บริบท
+## Context
 
-เดิมทุกคนในระบบเห็นทุกโปรเจกต์ และบทบาท owner ผูกกับบัญชี เจ้าของโปรเจกต์ให้มี [องค์กรที่เชิญสมาชิกด้วยลิงก์](../../sources/2026-12-25-organizations.md) หนึ่งระบบที่ติดตั้งจึงมีหลายทีมที่ต้องไม่เห็นข้อมูลของกัน
+Everyone on an instance could see every project, and the owner role belonged to the account. The project owner asked for [organizations that invite members with a link](../../sources/2026-12-25-organizations.md). One instance now holds several teams that must not see each other's data.
 
-## ตัดสินใจ
+## Decision
 
-- โปรเจกต์อยู่ในองค์กรเดียว สมาชิกเห็นทุกโปรเจกต์ขององค์กร คนนอกได้ 404 เหมือนไม่มีโปรเจกต์นั้น ตรวจที่ guard `project` และ `organization` ที่เดียว
-- บทบาท `owner` และ `member` อยู่ที่ `organization_member` คนหนึ่งจึงเป็นเจ้าขององค์กรหนึ่งและเป็นสมาชิกของอีกองค์กรได้ องค์กรต้องมีเจ้าของอย่างน้อยหนึ่งคนเสมอ
-- ผู้ดูแลระบบ (`user.is_admin`) คือคนที่ติดตั้ง ดูแลค่าที่ทั้งระบบใช้ร่วมกันคือ SMTP และ API key ของ AI แต่ไม่เห็นองค์กรที่ตัวเองไม่ได้อยู่
-- เชิญด้วยการเพิ่มอีเมลก่อน แล้วจึงได้ลิงก์ของอีเมลนั้น ลิงก์คือ id ของคำเชิญต่อด้วย HMAC จาก `VITTHAS_SECRET` เจ้าขององค์กรจึงคัดลอกซ้ำได้โดยฐานข้อมูลไม่ต้องเก็บลิงก์หรือ hash ใช้ได้ครั้งเดียวใน 7 วัน
-- เปิดลิงก์แล้วสร้างบัญชีและเข้าองค์กรในขั้นเดียว อีเมลที่มีบัญชีแล้วเข้าสู่ระบบก่อนแล้วกดเข้าร่วม บัญชีอื่นใช้ลิงก์นั้นไม่ได้
-- ลิงก์ตั้งรหัสผ่านใหม่สร้างได้เฉพาะผู้ดูแลระบบหรือคำสั่งบนเครื่องที่ติดตั้ง
+- A project belongs to one organization. Members see every project of their organization. Everyone else gets a 404, as if the project did not exist. The `project` and `organization` guards are the only place that checks this.
+- The roles `owner` and `member` live on `organization_member`, so a person can own one organization and be a member of another. An organization always has at least one owner.
+- The admin (`user.is_admin`) is the person who installed Vitthas. They manage the settings every organization shares, such as SMTP, but do not see organizations they are not in.
+- An owner adds an email address first and then gets the link for that address. The link is the id of the invitation followed by an HMAC made with `VITTHAS_SECRET`. The owner can copy it again later, and the database stores neither the link nor a hash of it. It works once, for 7 days.
+- Opening the link creates the account and joins the organization in one step. Someone who already has an account signs in and then joins. Other accounts cannot use the link.
+- Only the admin, or a command on the server, can create a link that resets a password.
 
-## ผลที่ตามมา
+## Consequences
 
-- เจ้าขององค์กรยึดบัญชีของสมาชิกไม่ได้ เพราะบัญชีเดียวเปิดได้ทุกองค์กรที่คนนั้นอยู่
-- เปลี่ยน `VITTHAS_SECRET` แล้วลิงก์เชิญที่ยังไม่ใช้ทั้งหมดใช้ไม่ได้ ต้องคัดลอกใหม่
-- ใครที่ได้ลิงก์ไปก่อนเจ้าของอีเมลก็สร้างบัญชีด้วยอีเมลนั้นได้ ระบบยืนยันอีเมลไม่ได้เพราะไม่บังคับตั้ง SMTP เจ้าขององค์กรเห็นชื่อคนที่เข้ามาและนำออกได้
-- `slug` ของโปรเจกต์ยังไม่ซ้ำกันทั้งระบบ URL จึงไม่ต้องมีองค์กร และลิงก์เดิมใช้ได้ต่อ
-- ฐานข้อมูลที่มีอยู่ก่อน migration ย้ายทุกคนและทุกโปรเจกต์ไปอยู่ในองค์กรเดียวชื่อ "องค์กรแรก"
+- An owner cannot take over the account of a member. That matters because one account opens every organization its person is in.
+- Changing `VITTHAS_SECRET` breaks every unused invitation link. They have to be copied again.
+- Whoever gets the link before the invited person can create an account with that address. Vitthas cannot verify the address, because SMTP is optional. Owners see who joined and can remove them.
+- The `slug` of a project is still unique in the whole instance, so URLs do not need the organization.
 
-## ทางเลือกที่ไม่เลือก
+## Alternatives
 
-- **organization plugin ของ Better Auth** เก็บรหัสของคำเชิญที่ใช้เป็นลิงก์ไว้ตรง ๆ และให้ผู้รับสร้างบัญชีก่อนแล้วค่อยรับคำเชิญ ซึ่งต้องเปิดให้สมัครเองได้ ทั้งยังเป็นระบบสิทธิ์ชุดที่สองข้าง guard ของเรา
-- **ลิงก์เดียวใช้ได้ทุกคนในทีม** ส่งง่ายกว่า แต่ลิงก์หลุดแล้วไม่รู้ว่าใครเข้ามา และเจ้าของโปรเจกต์กำหนดให้เพิ่มอีเมลก่อน
-- **ฐานข้อมูลแยกต่อองค์กร** แยกข้อมูลได้เด็ดขาดกว่า แต่ทุกตารางมี `project_id` นำหน้าอยู่แล้ว และเพิ่มภาระให้ทีมที่ติดตั้งเอง
+- **The organization plugin of Better Auth** stores the invitation id that works as the link as it is, and has the invited person create an account before accepting. That needs open sign-up. It would also be a second permission system next to our guards.
+- **One link for the whole team** is easier to share, but nobody knows who joined when it leaks, and the project owner asked for an email address first.
+- **A database for each organization** separates data completely, but every table already starts with `project_id`, and it is more work for the team that runs the server.
