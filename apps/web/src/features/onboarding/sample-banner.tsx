@@ -14,7 +14,7 @@ export function SampleBanner({ project }: { project: Project }) {
   const own = useProjectsIn(project.organizationId).find(({ sample }) => !sample)
   const { data } = useQuery({ ...queries.activity(project.slug), throwOnError: false })
   const create = useCreateSample(project.organizationId)
-  const remove = useDeleteProject(project.slug)
+  const remove = useDeleteProject(project)
   const busy = create.isPending || create.isSuccess || remove.isPending || remove.isSuccess
   const primary = buttonVariants({ size: 'sm', className: 'px-3' })
   return (
