@@ -1,6 +1,6 @@
-/** คำที่บอกว่าข้อความในเครื่องหมายคำพูดข้าง ๆ เป็นชื่อในโค้ดหรือในฐานข้อมูล ไม่ใช่ค่าที่ผู้ใช้ส่งมา */
+/** คำที่บอกว่าข้อความในเครื่องหมายคำพูดข้าง ๆ เป็นโค้ดหรือชื่อในฐานข้อมูล ไม่ใช่ค่าที่ผู้ใช้ส่งมา */
 const NAMES_CODE =
-  'argument|attribute|class|column|constraint|enum|event|field|function|header|index|method|module|option|package|parameter|property|reading|relation|role|schema|setting|table|type|variable'
+  'argument|attribute|class|column|constraint|enum|evaluating|event|field|function|header|index|method|module|option|package|parameter|property|reading|relation|role|schema|setting|table|type|variable'
 
 const QUOTED = String.raw`(?:(?<!\w)'[^'\n]*'(?!\w)|"[^"\n]*")(?:\.{3})?`
 const TEXT = String.raw`(?<text>(?<!\b(?:${NAMES_CODE})\s)${QUOTED}(?!\s(?:${NAMES_CODE})\b))`
