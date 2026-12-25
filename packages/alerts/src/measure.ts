@@ -10,7 +10,7 @@ const MINUTE = 60_000
 
 export type AlertStores = { clickhouse: ClickHouse; postgres: Database }
 
-/** จุดเวลาที่ต้องการค่า ทุกตัวเป็นต้นนาที รวมทั้ง from และ to */
+/** The moments that need a value, each at the start of a minute, including from and to */
 type Moments = { from: number; to: number; stepMinutes: number }
 
 export const startOfMinute = (ts: number) => Math.floor(ts / MINUTE) * MINUTE
@@ -24,8 +24,8 @@ const momentsOf = ({ from, to, stepMinutes }: Moments) =>
 type WindowRow = { moment: number; total: number; failures: number; p95: number }
 
 /**
- * ค่า ณ นาทีหนึ่งรวมนาทีนั้นกับนาทีก่อนหน้าจนครบช่วง อ่านจากสถิติรายนาทีจึงไม่ต้องไล่ทุกคำขอ
- * "ทุก route" นับตรงจุดที่คำขอเข้าระบบและไม่รวมงานเบื้องหลัง เหมือนตัวเลขในหน้าภาพรวม
+ * The value at a minute covers that minute and the ones before it until the window is full. It reads per-minute stats, so no request is scanned.
+ * "All routes" counts requests where they enter the system and leaves out background jobs, like the numbers on the overview.
  */
 const windowsOf = (
   { query }: ClickHouse,
@@ -67,7 +67,7 @@ const windowsOf = (
     GROUP BY moment
   `)
 
-/** ครั้งที่ข้อผิดพลาดกลุ่มหนึ่งเกิดเป็นครั้งแรก หรือกลับมาเกิดหลังจากกดว่าแก้แล้ว */
+/** When a group of errors happened for the first time, or came back after being resolved */
 export async function newErrorsSince(
   postgres: Database,
   projectId: string,
@@ -98,7 +98,7 @@ export async function newErrorsSince(
     .sort((a, b) => a.at - b.at)
 }
 
-/** ค่าของกฎ ณ แต่ละช่วงเวลา เรียงจากเก่าไปใหม่ */
+/** The value of a rule at each moment, oldest first */
 export async function measureAlert(
   { clickhouse, postgres }: AlertStores,
   projectId: string,

@@ -20,7 +20,7 @@ import { prepareSamples } from './jobs/prepare-samples'
 import { removeDeletedTelemetry } from './jobs/remove-deleted-telemetry'
 import { startScheduler } from './scheduler'
 
-/** ที่อยู่ของ `ingest` เมื่อมองจาก process นี้ ต่างจาก PUBLIC_INGEST_URL ที่แสดงให้ผู้ใช้ */
+/** Address of `ingest` as seen from this process, unlike PUBLIC_INGEST_URL, which is shown to users */
 const WorkerEnvSchema = z.object({ INGEST_URL: z.url().default('http://localhost:4318') })
 
 const log = createLogger('worker')
@@ -41,7 +41,7 @@ const jobs = [
   removeDeletedTelemetry,
 ]
 const scheduler = startScheduler(jobs, { postgres, clickhouse, settings, log, publicUrl: env.PUBLIC_URL })
-log.info('เริ่มงานเบื้องหลัง', { jobs: jobs.map((job) => job.name) })
+log.info('Background jobs started', { jobs: jobs.map((job) => job.name) })
 
 onShutdown(log, async () => {
   await scheduler.stop()

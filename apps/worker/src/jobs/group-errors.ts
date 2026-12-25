@@ -11,7 +11,7 @@ import { detectDeployments } from './detect-deployments'
 const { deployment, issue, project } = schema
 
 const DAY = 24 * 60 * 60_000
-/** รายการยาวกว่านี้ทำให้คำสั่งยาวเกินที่ ClickHouse รับ */
+/** A longer list makes the statement too long for ClickHouse */
 const BATCH = 1000
 
 type ErrorGroup = Awaited<ReturnType<ReturnType<typeof selectErrorGroups>['execute']>>[number]
@@ -33,7 +33,7 @@ const savedIssues = (postgres: JobContext['postgres']) =>
     .from(issue)
     .where(eq(issue.kind, 'error'))
 
-/** จำนวนครั้งใน 24 ชั่วโมงล่าสุดของทุกกลุ่ม */
+/** Count in the last 24 hours for every group */
 async function recentCounts({ query }: JobContext['clickhouse']) {
   const rows = await query
     .table('exceptions')
@@ -44,7 +44,7 @@ async function recentCounts({ query }: JobContext['clickhouse']) {
   return new Map(rows.map((row) => [keyOf(row.project_id, row.fingerprint), row.total]))
 }
 
-/** stack trace ของครั้งล่าสุดในแต่ละกลุ่ม */
+/** Stack trace of the latest occurrence in each group */
 async function latestStacks({ query }: JobContext['clickhouse'], groups: ErrorGroup[]) {
   const stacks = new Map<string, StackFrame[]>()
   for (let start = 0; start < groups.length; start += BATCH) {
@@ -69,7 +69,7 @@ async function latestStacks({ query }: JobContext['clickhouse'], groups: ErrorGr
   return stacks
 }
 
-/** หา deploy ที่น่าสงสัยของแต่ละกลุ่ม อ่านประวัติ deploy ครั้งเดียวต่อโปรเจกต์ */
+/** Finds the suspect deploy of each group, reading the deploy history once per project */
 async function suspectFinder(postgres: JobContext['postgres'], projectIds: Set<string>) {
   const [versions, ...deploys] = await Promise.all([
     postgres
@@ -89,7 +89,7 @@ async function suspectFinder(postgres: JobContext['postgres'], projectIds: Set<s
   )
 
   return (group: ErrorGroup, saved: SavedIssue | undefined): Deploy | null => {
-    // ตัดสินไปแล้วตอนที่กลับมาเกิดซ้ำ
+    // Already decided when it came back
     if (saved?.status !== 'resolved' && saved?.reopenedAt) return null
     const { service } = group.latest_occurrence
     const [occurrence, at] = saved?.resolvedAt
@@ -138,7 +138,7 @@ function issueOf(group: ErrorGroup, { total, stack, suspect }: Details): FoundIs
   }
 }
 
-/** ข้อผิดพลาดแต่ละกลุ่มกลายเป็นปัญหาหนึ่งเรื่องที่ทีมจัดการสถานะได้ */
+/** Each group of errors becomes one issue whose status the team can manage */
 export const groupErrors: Job = {
   name: 'group-errors',
   everyMs: 10_000,
@@ -150,7 +150,7 @@ export const groupErrors: Job = {
       postgres.select({ id: project.id }).from(project),
     ])
     const savedOf = new Map(saved.map((row) => [keyOf(row.projectId, row.fingerprint), row]))
-    // telemetry ของโปรเจกต์ที่ลบไปแล้วยังอยู่จนกว่าจะหมดอายุ
+    // Telemetry of a deleted project stays until it expires
     const existing = new Set(projects.map((row) => row.id))
     const news = groups.filter((group) => {
       const before = savedOf.get(keyOf(group.project_id, group.fingerprint))
@@ -163,7 +163,7 @@ export const groupErrors: Job = {
     })
     if (news.length === 0) return
 
-    // ข้อผิดพลาดในคำขอแรกของเวอร์ชันใหม่มาถึงพร้อมเวอร์ชันนั้น ต้องรู้จัก deploy ก่อนจึงจะโยงกันได้
+    // An error in the first request of a new version arrives together with that version. The deploy has to be known first to link them.
     await detectDeployments.run(context)
     const [totals, stacks, suspectOf] = await Promise.all([
       recentCounts(clickhouse),

@@ -1,7 +1,15 @@
 /*
- * หน้าเว็บ ชื่อปัญหา และข้อความแจ้งเตือนที่ worker เขียนใช้รูปแบบเดียวกัน
- * เวลาเป็นเวลาไทย (UTC+7) เสมอ server กับ browser จึงได้ข้อความเดียวกัน
+ * The web app, issue titles and alert messages written by the worker share these formats.
+ * Times are always in Thailand time (UTC+7), so the server and the browser show the same text.
  */
+
+export const int = (n: number) =>
+  Math.round(n)
+    .toString()
+    .replace(/\B(?=(\d{3})+$)/g, ',')
+
+/** "1 request", "1,240 requests" */
+export const count = (n: number, one: string, many = `${one}s`) => `${int(n)} ${n === 1 ? one : many}`
 
 export function ms(n: number) {
   if (n === 0) return '0 ms'
@@ -12,20 +20,7 @@ export function ms(n: number) {
 
 export const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio > 0 && ratio < 0.1 ? 1 : 0)}%`
 
-const MONTHS = [
-  'ม.ค.',
-  'ก.พ.',
-  'มี.ค.',
-  'เม.ย.',
-  'พ.ค.',
-  'มิ.ย.',
-  'ก.ค.',
-  'ส.ค.',
-  'ก.ย.',
-  'ต.ค.',
-  'พ.ย.',
-  'ธ.ค.',
-]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const p2 = (n: number) => String(n).padStart(2, '0')
 const bkk = (ts: number) => new Date(ts + 7 * 3_600_000)
 
@@ -34,4 +29,4 @@ export const timeSec = (ts: number) => `${time(ts)}:${p2(bkk(ts).getUTCSeconds()
 export const day = (ts: number) => `${bkk(ts).getUTCDate()} ${MONTHS[bkk(ts).getUTCMonth()]}`
 export const dateTime = (ts: number) => `${day(ts)} ${time(ts)}`
 
-export const minutes = (m: number) => (m % 60 === 0 ? `${m / 60} ชั่วโมง` : `${Math.round(m)} นาที`)
+export const minutes = (m: number) => (m % 60 === 0 ? count(m / 60, 'hour') : count(m, 'minute'))

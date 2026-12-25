@@ -18,7 +18,7 @@ import { groupErrors } from './group-errors'
 const { alertIncident, alertRule, deployment, notificationDelivery } = schema
 
 const MINUTE = 60_000
-/** ต้นนาทีของเวลาที่เทสต์เริ่ม เวลาในเทสต์นับเป็นนาทีจากจุดนี้ */
+/** The start of the minute when the test began. Times in the tests are minutes from here. */
 const START = Math.floor(Date.now() / MINUTE) * MINUTE
 
 type Received = { id: string; body: AlertWebhook }
@@ -61,13 +61,13 @@ afterAll(async () => {
 
 const at = (minute: number) => setSystemTime(START + minute * MINUTE + 30_000)
 
-/** กฎที่เริ่มเฝ้าดูตั้งแต่นาทีที่ 0 */
+/** A rule that starts watching at minute 0 */
 async function createRule(values: Partial<typeof alertRule.$inferInsert> = {}) {
   const [rule] = await db.postgres
     .insert(alertRule)
     .values({
       projectId: project.id,
-      name: 'หน้าสั่งซื้อช้า',
+      name: 'Slow checkout',
       metric: 'p95',
       threshold: 300,
       windowMinutes: 15,
@@ -80,7 +80,7 @@ async function createRule(values: Partial<typeof alertRule.$inferInsert> = {}) {
   return rule!
 }
 
-/** คำขอนาทีละ 10 ครั้งในช่วง [from, to) */
+/** 10 requests per minute during [from, to) */
 const traffic = (from: number, to: number, durationMs: number, failed = false) =>
   storeTraces(
     db.clickhouse,
@@ -103,7 +103,7 @@ async function deliverAt(minute: number) {
   await deliverNotifications.run(context)
 }
 
-test('ช้าเกินเกณฑ์แจ้งหนึ่งครั้ง กลับมาปกติแจ้งอีกหนึ่งครั้ง ไม่ว่าประเมินซ้ำกี่รอบ', async () => {
+test('going over the limit alerts once and recovering alerts once more, however often it is evaluated', async () => {
   await createRule()
   await db.postgres.insert(deployment).values(
     ['1.0.0', '1.1.0'].map((version, i) => ({
@@ -122,7 +122,7 @@ test('ช้าเกินเกณฑ์แจ้งหนึ่งครั�
   await traffic(10, 14, 900)
   for (const minute of [13, 13, 14]) await evaluateAt(minute)
   for (const minute of [14, 14]) await deliverAt(minute)
-  expect(titles()).toEqual(['หน้าสั่งซื้อช้า: p95 เกิน 300 ms'])
+  expect(titles()).toEqual(['Slow checkout: p95 above 300 ms'])
   expect(received[0]!.body).toMatchObject({
     event: 'firing',
     project: { slug: project.slug },
@@ -135,10 +135,10 @@ test('ช้าเกินเกณฑ์แจ้งหนึ่งครั�
   await traffic(14, 45, 50)
   for (const minute of [27, 35, 36, 44]) await evaluateAt(minute)
   for (const minute of [44, 44]) await deliverAt(minute)
-  expect(titles()).toEqual(['หน้าสั่งซื้อช้า: p95 เกิน 300 ms', 'หน้าสั่งซื้อช้า: กลับมาปกติแล้ว'])
+  expect(titles()).toEqual(['Slow checkout: p95 above 300 ms', 'Slow checkout: back to normal'])
   const [incident, ...others] = await incidents()
   expect(others).toEqual([])
-  // คำขอช้านาทีสุดท้ายคือนาทีที่ 13 จึงพ้นช่วง 15 นาทีตอนนาทีที่ 28
+  // The last slow minute is 13, so it leaves the 15 minute window at minute 28
   expect(incident!.endedAt).toEqual(new Date(START + 28 * MINUTE))
   expect(await deliveries()).toMatchObject([
     { status: 'sent', attempts: 1 },
@@ -146,17 +146,17 @@ test('ช้าเกินเกณฑ์แจ้งหนึ่งครั�
   ])
 })
 
-test('กฎใหม่แจ้งเรื่องที่กำลังเกิดทันที แต่ไม่แจ้งเรื่องที่จบไปก่อนสร้างกฎ', async () => {
+test('a new rule alerts about what is happening now, but not about what ended before it was created', async () => {
   await traffic(-60, -55, 900)
   await traffic(-55, 1, 50)
-  await createRule({ name: 'จบไปแล้ว' })
-  await createRule({ name: 'กำลังเกิด', threshold: 20 })
+  await createRule({ name: 'Already over' })
+  await createRule({ name: 'Happening now', threshold: 20 })
   await evaluateAt(0)
   await deliverAt(0)
-  expect(titles()).toEqual(['กำลังเกิด: p95 เกิน 20 ms'])
+  expect(titles()).toEqual(['Happening now: p95 above 20 ms'])
 })
 
-test('เรื่องที่เกิดและจบระหว่างที่ worker หยุดยังแจ้งครบในข้อความเดียว', async () => {
+test('something that starts and ends while the worker is stopped is still reported, in one message', async () => {
   await createRule({ metric: 'errorRate', threshold: 5 })
   await traffic(0, 5, 50, true)
   await traffic(5, 60, 50)
@@ -167,10 +167,10 @@ test('เรื่องที่เกิดและจบระหว่า�
     event: 'firing',
     incident: { start: START, end: START + 19 * MINUTE, peak: 100 },
   })
-  expect(received[0]!.body.text).toContain('ตอนนี้กลับมาปกติแล้ว')
+  expect(received[0]!.body.text).toContain('It is back to normal now')
 })
 
-test('คำขอหายไปนานจนไม่รู้ผล ปิดเหตุการณ์โดยไม่บอกว่ากลับมาปกติ', async () => {
+test('when requests stop for so long that the result is unknown, the incident closes without claiming it recovered', async () => {
   await createRule()
   await traffic(0, 5, 900)
   await evaluateAt(4)
@@ -181,7 +181,7 @@ test('คำขอหายไปนานจนไม่รู้ผล ปิ�
   expect(await deliveries()).toHaveLength(1)
 })
 
-test('ข้อผิดพลาดใหม่แจ้งชื่อ ตอนจบแจ้งเฉพาะตัวที่เพิ่มมาหลังข้อความแรก', async () => {
+test('a new error alert names the error, and the closing message lists only errors added after the first one', async () => {
   const fail = async (fn: string, minute: number) => {
     const startMs = START + minute * MINUTE
     await storeTraces(db.clickhouse, project.id, [
@@ -190,7 +190,7 @@ test('ข้อผิดพลาดใหม่แจ้งชื่อ ตอ�
     at(minute)
     await groupErrors.run(context)
   }
-  await createRule({ name: 'ของใหม่', metric: 'newError', threshold: 1 })
+  await createRule({ name: 'New ones', metric: 'newError', threshold: 1 })
   await fail('checkout', 1)
   await evaluateAt(1)
   await deliverAt(1)
@@ -200,7 +200,7 @@ test('ข้อผิดพลาดใหม่แจ้งชื่อ ตอ�
   await fail('checkout', 9)
   for (const minute of [9, 23, 28]) await evaluateAt(minute)
   await deliverAt(28)
-  expect(titles()).toEqual(['ของใหม่: พบข้อผิดพลาดใหม่ 1 ชนิด', 'ของใหม่: พบข้อผิดพลาดใหม่เพิ่มอีก 1 ชนิด'])
+  expect(titles()).toEqual(['New ones: 1 new error', 'New ones: 1 more new error'])
   expect(received[1]!.body.errors).toMatchObject([{ title: 'TypeError: refund failed' }])
 
   await fail('cancel', 60)
@@ -210,7 +210,7 @@ test('ข้อผิดพลาดใหม่แจ้งชื่อ ตอ�
   expect((await incidents()).at(-1)!.endedAt).not.toBeNull()
 })
 
-test('ปลายทางล่มลองใหม่ด้วยรหัสและข้อความเดิม และส่งตามลำดับเหตุการณ์', async () => {
+test('when the receiver is down it retries with the same id and body, and sends in the order of events', async () => {
   await createRule()
   await traffic(0, 3, 900)
   await evaluateAt(2)
@@ -219,12 +219,12 @@ test('ปลายทางล่มลองใหม่ด้วยรหั�
   await deliverAt(2)
   expect(received).toHaveLength(1)
   expect(await deliveries()).toMatchObject([
-    { status: 'pending', attempts: 1, lastError: 'ปลายทางตอบ HTTP 503' },
+    { status: 'pending', attempts: 1, lastError: 'The receiver answered HTTP 503' },
   ])
 
   await traffic(3, 30, 50)
   await evaluateAt(25)
-  // กลับมาปกติแล้ว แต่ข้อความแรกยังไปไม่ถึง
+  // Back to normal, but the first message has not arrived yet
   await deliverAt(25)
   reply = () => new Response('ok')
   await deliverAt(26)
@@ -239,7 +239,7 @@ test('ปลายทางล่มลองใหม่ด้วยรหั�
   ])
 })
 
-test('ปลายทางไม่รับเลยเป็นชั่วโมงจึงเลิกลอง และบอกสาเหตุไว้', async () => {
+test('it gives up only after the receiver has refused for hours, and keeps the reason', async () => {
   await createRule()
   await traffic(0, 3, 900)
   await evaluateAt(2)
@@ -251,15 +251,15 @@ test('ปลายทางไม่รับเลยเป็นชั่ว�
     if (received.length > before) triedAt.push(minute)
   }
   expect(await deliveries()).toMatchObject([
-    { status: 'failed', attempts: 12, lastError: 'ปลายทางตอบ HTTP 404' },
+    { status: 'failed', attempts: 12, lastError: 'The receiver answered HTTP 404' },
   ])
   expect(triedAt.at(-1)! - triedAt[0]!).toBeGreaterThan(120)
 })
 
 test.each([
-  ['ปิด', { enabled: false }],
-  ['เปลี่ยนเงื่อนไข', { threshold: 2_000, watchingSince: new Date(START + 2 * MINUTE) }],
-])('กฎที่ถูก%sระหว่างที่กำลังประเมินไม่แจ้งเตือนตามเงื่อนไขเดิม', async (_, change) => {
+  ['turned off', { enabled: false }],
+  ['given a new condition', { threshold: 2_000, watchingSince: new Date(START + 2 * MINUTE) }],
+])('a rule that is %s while being evaluated does not alert on the old condition', async (_, change) => {
   const { id } = await createRule()
   await traffic(0, 3, 900)
   at(2)

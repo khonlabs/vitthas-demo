@@ -1,15 +1,15 @@
 import type { AlertCondition, AlertIncident, AlertMetric } from '@vitthas/contracts'
-import { minutes, ms } from './format'
+import { count, minutes, ms } from './format'
 
-/** ค่าของกฎ ณ เวลาหนึ่ง คิดจากช่วงก่อนหน้าที่ยาวเท่า windowMinutes ค่า null คือข้อมูลน้อยเกินกว่าจะรู้ */
+/** The value of a rule at one moment, from the preceding windowMinutes. Null means too little data to know. */
 export type AlertPoint = { ts: number; value: number | null }
 
-/** คำขอน้อยกว่านี้ p95 คือคำขอที่ช้าที่สุดตัวเดียว */
+/** With fewer requests than this, p95 is just the single slowest request */
 const MIN_REQUESTS = 20
-/** ล้มเหลวหลายครั้งขนาดนี้เป็นเรื่องจริงแล้ว แม้ route นั้นจะมีคนเรียกไม่ถึง MIN_REQUESTS */
+/** This many failures are real, even if the route gets fewer than MIN_REQUESTS */
 const MIN_FAILURES = 5
 
-/** ค่าที่แกว่งอยู่แถวเกณฑ์ต้องปกติต่อเนื่องเท่านี้จึงถือว่าหาย ไม่อย่างนั้นทีมจะได้ข้อความถี่จนเลิกอ่าน */
+/** A value hovering around the limit has to stay normal this long to count as recovered. Otherwise the team gets so many messages that they stop reading. */
 export const RECOVER_AFTER_MS = 5 * 60_000
 
 type WindowStats = { total: number; failures: number; p95: number }
@@ -24,16 +24,16 @@ export function alertValue(
 
 type Limit = Pick<AlertCondition, 'metric' | 'threshold'>
 
-/** ข้อผิดพลาดใหม่นับ "ตั้งแต่" เกณฑ์ ส่วนค่าอื่นต้อง "เกิน" เกณฑ์ */
+/** New errors count from the limit up, other values have to go above it */
 export const isBreached = ({ metric, threshold }: Limit, value: number) =>
   metric === 'newError' ? value >= threshold : value > threshold
 
 /**
- * ช่วงที่กฎต้องแจ้งเตือน หน้าลองกฎย้อนหลังและ worker ใช้ตัวนี้ร่วมกัน จำนวนครั้งที่ผู้ใช้เห็นก่อนสร้างกฎจึงตรงกับที่จะได้รับจริง
- * ช่วงที่ไม่รู้ค่าไม่ทำให้เหตุการณ์จบ เพราะยังบอกไม่ได้ว่าหายแล้ว
+ * When a rule should alert. The preview page and the worker share this, so the count users see before creating a rule is what they will really get.
+ * A period with an unknown value does not end an incident, because we cannot tell whether it recovered.
  *
- * @param points เรียงตามเวลา
- * @param open เหตุการณ์ที่เปิดค้างอยู่ก่อนถึงจุดแรก จะเป็นตัวแรกในผลลัพธ์
+ * @param points in time order
+ * @param open an incident still open before the first point. It becomes the first in the result.
  */
 export function incidentsOf(points: AlertPoint[], limit: Limit, open?: AlertIncident): AlertIncident[] {
   const incidents = open ? [{ ...open }] : []
@@ -56,22 +56,22 @@ export function incidentsOf(points: AlertPoint[], limit: Limit, open?: AlertInci
 
 export const ALERT_METRIC_LABELS: Record<AlertMetric, string> = {
   p95: 'p95',
-  errorRate: 'อัตราล้มเหลว',
-  newError: 'ข้อผิดพลาดใหม่',
+  errorRate: 'Failure rate',
+  newError: 'New errors',
 }
 
 export function formatAlertValue(metric: AlertMetric, value: number) {
   if (metric === 'p95') return ms(value)
-  if (metric === 'newError') return `${value} ชนิด`
+  if (metric === 'newError') return count(value, 'error')
   return `${value.toFixed(value > 0 && value < 10 ? 1 : 0)}%`
 }
 
-/** เช่น "p95 เกิน 300 ms" */
+/** Such as "p95 above 300 ms" */
 export const describeLimit = ({ metric, threshold }: Limit) =>
   metric === 'newError'
-    ? `พบข้อผิดพลาดใหม่ตั้งแต่ ${formatAlertValue(metric, threshold)}`
-    : `${ALERT_METRIC_LABELS[metric]} เกิน ${formatAlertValue(metric, threshold)}`
+    ? `${count(threshold, 'new error')} or more`
+    : `${ALERT_METRIC_LABELS[metric]} above ${formatAlertValue(metric, threshold)}`
 
-/** เช่น "p95 เกิน 300 ms ใน 15 นาที" */
+/** Such as "p95 above 300 ms over 15 minutes" */
 export const describeCondition = (condition: Limit & Pick<AlertCondition, 'windowMinutes'>) =>
-  `${describeLimit(condition)} ใน ${minutes(condition.windowMinutes)}`
+  `${describeLimit(condition)} over ${minutes(condition.windowMinutes)}`

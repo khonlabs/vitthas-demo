@@ -19,7 +19,7 @@ import { Prose } from './prose'
 type Attempt = NonNullable<ExplanationState['attempt']>
 type Ai = NonNullable<ExplanationState['ai']>
 
-/** สาเหตุที่ AI สรุปจากหลักฐาน ใช้เหมือนกันในหน้าปัญหาและหน้าข้อผิดพลาด */
+/** The cause that the AI concluded from the evidence. The same on the issue page and the error page. */
 export function ExplanationSection({ issueId, className }: { issueId: string; className?: string }) {
   const { project } = useScope()
   const query = useQuery(queries.explanation(project, issueId))
@@ -32,7 +32,7 @@ export function ExplanationSection({ issueId, className }: { issueId: string; cl
   if (query.isPending) return null
   if (query.isError && !query.data)
     return (
-      <Section title="คำอธิบายจาก AI" className={className}>
+      <Section title="AI explanation" className={className}>
         <SectionError query={query} />
       </Section>
     )
@@ -54,33 +54,33 @@ export function ExplanationSection({ issueId, className }: { issueId: string; cl
     )
 
   return (
-    <Section title="คำอธิบายจาก AI" className={className} actions={explanation && ask('อธิบายใหม่')}>
+    <Section title="AI explanation" className={className} actions={explanation && ask('Explain again')}>
       <Panel>
         <div role="status">
           {attempt?.status === 'pending' && <Waiting attempt={attempt} now={query.dataUpdatedAt} />}
           {attempt?.status === 'failed' && (
             <Notice>
-              อธิบายไม่สำเร็จ {attempt.error} {!explanation && ask('ลองอีกครั้ง')}
+              Couldn't explain this issue. {attempt.error} {!explanation && ask('Try again')}
             </Notice>
           )}
           {explanation?.outdated && !attempt && (
-            <Notice>พบหลักฐานเพิ่มหลังจากคำอธิบายนี้ กดอธิบายใหม่เพื่อรวมเข้าไปด้วย</Notice>
+            <Notice>There is new evidence since this explanation. Explain again to include it.</Notice>
           )}
         </div>
         {explanation && <Explained {...explanation} />}
-        {!explanation && !attempt && ai && <Offer ai={ai}>{ask('อธิบายปัญหานี้', true)}</Offer>}
+        {!explanation && !attempt && ai && <Offer ai={ai}>{ask('Explain this issue', true)}</Offer>}
       </Panel>
     </Section>
   )
 }
 
-/** ไม่ตั้งค่าก็ใช้ส่วนอื่นได้ครบ จึงบอกเฉพาะคนที่ตั้งได้ */
+/** Everything else works without it, so only tell people who can set it up */
 function NotConnected({ className }: { className?: string }) {
   if (!useCurrentUser().isAdmin) return null
   return (
     <p className={className}>
-      <span className="text-muted-foreground">ให้ AI ช่วยสรุปสาเหตุจากหลักฐานได้</span>{' '}
-      <TextLink to="/settings/ai">เชื่อมต่อ AI</TextLink>
+      <span className="text-muted-foreground">AI can summarize the cause from the evidence.</span>{' '}
+      <TextLink to="/settings/ai">Connect AI</TextLink>
     </p>
   )
 }
@@ -88,10 +88,10 @@ function NotConnected({ className }: { className?: string }) {
 const Offer = ({ ai: { provider, model }, children }: { ai: Ai; children: ReactNode }) => (
   <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-5">
     <div className="max-w-[60ch] min-w-0">
-      <p>สรุปสาเหตุจากหลักฐานที่ระบบวัดได้ ทุกข้อกดดูหลักฐานที่ใช้ได้</p>
+      <p>Get the likely cause from the measured evidence. Every statement links to the evidence behind it.</p>
       <p className="mt-1 text-[13px] text-muted-foreground">
-        ส่งเฉพาะหลักฐานของปัญหานี้ไปที่ {AI_PROVIDERS[provider].recipient} ({model}) โดยตัดค่าใน query กับอีเมล IP
-        และเลขยาวในข้อความผิดพลาดออกก่อน
+        Sends only this issue's evidence to {AI_PROVIDERS[provider].recipient} ({model}). Values in queries,
+        and emails, IPs and long numbers in error messages, are removed first.
       </p>
     </div>
     {children}
@@ -104,11 +104,11 @@ function Waiting({ attempt, now }: { attempt: Attempt; now: number }) {
     <div className="flex items-start gap-3 p-5 not-last:border-b">
       <LoaderCircle className="mt-1 size-4 shrink-0 animate-spin text-primary" aria-hidden />
       <div>
-        <p>{attempt.model} กำลังอ่านหลักฐาน</p>
+        <p>{attempt.model} is reading the evidence</p>
         <p className="text-[13px] text-muted-foreground">
           {isSlow
-            ? 'นานกว่าปกติ โมเดลที่รันเองบนเครื่องที่ไม่มี GPU อาจใช้หลายนาที ถ้าไม่ใช่ ให้ตรวจว่า worker ทำงานอยู่'
-            : 'ไปหน้าอื่นก่อนได้ คำอธิบายจะอยู่ที่นี่เมื่อกลับมา'}
+            ? 'This is taking longer than usual. A self-hosted model without a GPU can need several minutes. Otherwise, check that the worker is running.'
+            : 'You can leave this page. The explanation will be here when you come back.'}
         </p>
       </div>
     </div>
@@ -141,11 +141,11 @@ function Explained({ content, evidence, model, createdAt }: IssueExplanation) {
         <Citations ids={summary.evidence} evidence={evidence} />
       </p>
       <div className="mt-6 grid gap-x-10 gap-y-6 lg:grid-cols-2">
-        <Part title="เพราะอะไร">{list(claims)}</Part>
+        <Part title="Why it happens">{list(claims)}</Part>
         <div className="space-y-6">
-          {nextSteps.length > 0 && <Part title="ทำอะไรต่อ">{list(nextSteps)}</Part>}
+          {nextSteps.length > 0 && <Part title="What to do next">{list(nextSteps)}</Part>}
           {unknowns.length > 0 && (
-            <Part title="หลักฐานยังบอกไม่ได้">
+            <Part title="What the evidence can't tell">
               <ul className="space-y-2 text-muted-foreground">
                 {unknowns.map((text) => (
                   <li key={text}>
@@ -158,8 +158,9 @@ function Explained({ content, evidence, model, createdAt }: IssueExplanation) {
         </div>
       </div>
       <p className="mt-6 border-t pt-3 text-[13px] text-muted-foreground">
-        {model} อธิบายไว้ <span title={`${dateTime(createdAt)} น.`}>{ago(createdAt)}</span>{' '}
-        ตัวเลขและชื่อตรวจกับหลักฐานแล้ว แต่ข้อสรุปยังผิดได้ ควรเปิดหลักฐานดูก่อนแก้
+        Explained by {model} <span title={dateTime(createdAt)}>{ago(createdAt)}</span>. Numbers and names were
+        checked against the evidence, but the conclusion can still be wrong. Open the evidence before you
+        change anything.
       </p>
     </div>
   )

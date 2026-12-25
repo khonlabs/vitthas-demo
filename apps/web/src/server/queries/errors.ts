@@ -10,7 +10,7 @@ import { slotOf, type TimeBuckets, windowOf } from './window'
 const { issue } = schema
 
 const HOUR = 60 * 60_000
-/** หาตัวอย่างข้อความและ trace จากครั้งล่าสุดเท่านี้ */
+/** Looks for example messages and traces in this many recent occurrences */
 const RECENT = 100
 const MESSAGES = 4
 const TRACES = 8
@@ -18,7 +18,7 @@ const TRACES = 8
 type Stores = { clickhouse: ClickHouse; postgres: Database }
 type Selection = { service?: string; fingerprint?: string }
 
-/** รายชั่วโมงย้อนหลัง 24 ชั่วโมงนับจากตอนนี้ */
+/** Hourly, for the 24 hours up to now */
 const lastDay = (now = Date.now()): TimeBuckets => ({
   from: now - 24 * HOUR,
   to: now,
@@ -31,7 +31,7 @@ const countPerSlot = (window: TimeBuckets) =>
 
 const sumOf = (counts: number[]) => counts.reduce((sum, value) => sum + value, 0)
 
-/** กลุ่มที่ยังมีข้อมูลเหลือให้เปิดดู จากที่เกิดล่าสุดไปเก่าสุด */
+/** Groups that still have data to open, most recent first */
 async function groupsOf(
   { clickhouse: { query }, postgres }: Stores,
   projectId: string,
@@ -65,7 +65,7 @@ async function groupsOf(
       const trend = trendOf.get(group.fingerprint)
       if (!trend) return []
       const { latest_occurrence: latest } = group
-      // ข้อผิดพลาดที่เพิ่งเกิดยังไม่มีปัญหาคู่กันจนกว่า worker จะผ่านมา แต่ต้องเห็นได้ทันที
+      // A brand new error has no issue until the worker comes around, but it has to be visible right away
       const saved = issueOf.get(group.fingerprint)
       return {
         fingerprint: group.fingerprint,
@@ -93,7 +93,7 @@ async function groupsOf(
 export const listErrors = (stores: Stores, projectId: string, service?: string) =>
   groupsOf(stores, projectId, { service })
 
-/** trace หนึ่งผ่านหลายบริการ แสดงจุดที่คำขอเข้าระบบ */
+/** One trace passes several services. Shows where the request entered the system. */
 async function tracesOf({ query }: ClickHouse, projectId: string, ids: string[]): Promise<TraceSummary[]> {
   const rows = await query
     .table('requests')
@@ -155,7 +155,7 @@ export async function errorDetailOf(
   }
 }
 
-/** จำนวนข้อผิดพลาดที่ยังไม่แก้ของทุกโปรเจกต์ นับแบบเดียวกับหน้าข้อผิดพลาด */
+/** Unresolved errors of every project, counted the same way as the errors page */
 export async function openErrorCounts({ clickhouse, postgres }: Stores) {
   const [groups, closed] = await Promise.all([
     clickhouse.query

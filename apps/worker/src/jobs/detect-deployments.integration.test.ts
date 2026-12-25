@@ -19,7 +19,7 @@ beforeAll(async () => {
 })
 afterAll(() => db.drop())
 
-test('เวอร์ชันที่เพิ่งเห็นครั้งแรกกลายเป็น deploy ตามเวลาที่ request แรกเข้ามา', async () => {
+test('a version seen for the first time becomes a deploy at the time of its first request', async () => {
   await receive(projectId, '1.0.0', NOW)
   await receive(projectId, '1.0.0', NOW - 60_000)
   await receive(projectId, '', NOW)
@@ -38,14 +38,14 @@ test('เวอร์ชันที่เพิ่งเห็นครั้�
   ])
 })
 
-test('ไม่ทับข้อมูลที่ CI แจ้งมาก่อน และไม่สะดุดกับ telemetry ของโปรเจกต์ที่ลบไปแล้ว', async () => {
+test('does not overwrite what CI reported, and ignores telemetry of deleted projects', async () => {
   await db.postgres.insert(schema.deployment).values({
     projectId,
     service: 'shop',
     environment: 'production',
     version: '1.2.0',
     source: 'reported',
-    message: 'แก้ query',
+    message: 'fix query',
     deployedAt: new Date(NOW),
   })
   await receive(projectId, '1.2.0', NOW + 120_000)
@@ -54,5 +54,5 @@ test('ไม่ทับข้อมูลที่ CI แจ้งมาก่�
 
   const versions = await db.postgres.query.deployment.findMany({ columns: { version: true, message: true } })
   expect(versions).toHaveLength(3)
-  expect(versions).toContainEqual({ version: '1.2.0', message: 'แก้ query' })
+  expect(versions).toContainEqual({ version: '1.2.0', message: 'fix query' })
 })

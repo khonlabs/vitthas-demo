@@ -7,18 +7,18 @@ import type { Job, JobContext } from '../job'
 
 const { notificationDelivery: delivery } = schema
 
-/** ส่งพร้อมกันครั้งละเท่านี้ หนึ่งรอบจึงจบภายใน SEND_TIMEOUT_MS และ worker ปิดได้ทันเวลา */
+/** Sends this many at a time, so a round ends within SEND_TIMEOUT_MS and the worker can stop in time */
 const BATCH = 10
-/** รวมทุกครั้งกว่า 2 ชั่วโมง นานกว่านั้นข้อความไม่ทันเหตุการณ์แล้ว */
+/** Adds up to over 2 hours. Later than that, the message is old news. */
 const MAX_ATTEMPTS = 12
 const FIRST_RETRY_MS = 10_000
 const LONGEST_RETRY_MS = 30 * 60_000
-/** พ้นเวลานี้แล้วยังไม่มีผล แปลว่า worker ที่กำลังส่งหยุดไปกลางคัน */
+/** No result after this long means the worker that was sending stopped halfway */
 const LEASE_MS = 2 * SEND_TIMEOUT_MS
 
 const retryAfter = (attempts: number) => Math.min(FIRST_RETRY_MS * 2 ** (attempts - 1), LONGEST_RETRY_MS)
 
-/** หยิบรายการที่ถึงเวลา ข้อความว่ากลับมาปกติต้องรอให้ข้อความแรกของเหตุการณ์เดียวกันไปก่อน */
+/** Picks deliveries that are due. A recovery message waits until the first message of the same incident is out. */
 async function claimDue(postgres: Database, now: number) {
   const first = alias(delivery, 'first')
   const due = postgres
@@ -74,8 +74,11 @@ async function deliver(
   try {
     await sendAlert(incident.rule, id, notice, { smtp, publicUrl })
   } catch (error) {
-    log.warn('ส่งการแจ้งเตือนไม่สำเร็จ', { deliveryId: id, attempts, error })
-    const lastError = error instanceof DeliveryError ? error.message : 'ระบบส่งข้อความไม่ได้ ดู log ของ worker'
+    log.warn('Alert delivery failed', { deliveryId: id, attempts, error })
+    const lastError =
+      error instanceof DeliveryError
+        ? error.message
+        : "The system couldn't send the message. Check the worker log."
     await finish(
       attempts >= MAX_ATTEMPTS
         ? { status: 'failed', lastError }
@@ -86,7 +89,7 @@ async function deliver(
   await finish({ status: 'sent', sentAt: new Date(), lastError: null })
 }
 
-/** ส่งข้อความที่ถึงเวลา ถ้าไม่สำเร็จจะลองใหม่โดยเว้นช่วงนานขึ้น */
+/** Sends messages that are due. Failed ones are retried with longer and longer pauses. */
 export const deliverNotifications: Job = {
   name: 'deliver-notifications',
   everyMs: 5_000,

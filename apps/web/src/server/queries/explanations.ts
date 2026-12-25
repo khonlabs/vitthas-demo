@@ -8,7 +8,7 @@ const { issueExplanation } = schema
 
 type Stores = Pick<Context, 'postgres' | 'settings'>
 
-/** หลักฐานพูดถึงเรื่องอะไร โดยไม่สนใจค่าที่ขยับทุกครั้งที่มีคำขอใหม่ */
+/** What the evidence is about, ignoring values that move with every new request */
 function topicOf(item: Evidence) {
   switch (item.type) {
     case 'metric':
@@ -36,7 +36,7 @@ async function evidenceOf({ postgres }: Stores, projectId: string, id: string) {
   return issue.evidence
 }
 
-/** คำอธิบายที่ทุกคนในทีมเห็นชุดเดียวกัน เปิดดูกี่ครั้งก็ไม่ต้องถาม AI ซ้ำ */
+/** The whole team sees the same explanation. Opening it again never asks the AI again. */
 export async function explanationOf(
   stores: Stores,
   projectId: string,
@@ -72,7 +72,7 @@ export async function explanationOf(
   }
 }
 
-/** ฝากให้ worker อธิบายจากหลักฐานที่มีตอนนี้ ถ้ามีคนขอไว้แล้วใช้คำขอนั้น */
+/** Asks the worker to explain from the current evidence. Uses the existing request if someone already asked. */
 export async function requestExplanation(
   stores: Stores,
   projectId: string,

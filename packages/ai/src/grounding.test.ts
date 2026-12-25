@@ -2,74 +2,83 @@ import { describe, expect, test } from 'bun:test'
 import { inventedIn } from './grounding'
 
 const FACTS = [
-  'p95 ของ GET /orders ก่อน deploy 118 ms จาก 341 คำขอ หลัง deploy 2.14 s จาก 295 คำขอ เพิ่มขึ้น 2.02 s คิดเป็น 1714% หรือ 18.1 เท่าของเดิม',
-  'deploy orders-api เวอร์ชัน v2.14.0 แทนเวอร์ชัน v2.13.4 ไฟล์ที่เปลี่ยน: src/orders/orders.repository.ts',
-  'ตำแหน่งในโค้ดเรียงจากจุดที่พัง: PricingService.applyCoupon (src/pricing/pricing.service.ts:48)',
+  'The p95 of GET /orders was 118 ms before the deploy, measured on 341 requests, and 2.14 s after it, measured on 295 requests. Up 2.02 s, a 1714% change, to 18.1 times the original.',
+  'Deploy of orders-api: version v2.14.0, replacing v2.13.4. Files changed: src/orders/orders.repository.ts',
+  'Code locations, starting where it failed: PricingService.applyCoupon (src/pricing/pricing.service.ts:48)',
   'query: SELECT * FROM order_items WHERE order_id = ?',
 ].join('\n')
 
 const invented = (text: string) => inventedIn(text, FACTS, { names: 'all' })
 
-describe('ตัวเลข', () => {
+describe('numbers', () => {
   test.each([
-    'p95 เพิ่มจาก 118 ms เป็น 2.14 s',
-    'p95 เพิ่มจาก 118 เป็น 2,140 มิลลิวินาที',
-    'ช้าลงราว 18 เท่า จาก 295 คำขอ',
-    'ช้าลงเป็น 2.1 วินาที',
-    'ช้าลงเป็น ๒.๑๔ วินาที',
-    'พังที่บรรทัด 48 ของ `pricing.service.ts`',
-    'รวมเป็น 1 query แทนที่จะเป็น N+1',
-  ])('ผ่านเมื่อตรงกับหลักฐานหรือปัดเศษถูก: %s', (text) => {
+    'The p95 rose from 118 ms to 2.14 s',
+    'The p95 rose from 118 to 2,140 milliseconds.',
+    'It is about 18 times slower over 295 requests',
+    'It takes 2.1 seconds now, up from 118ms',
+    'The 95th percentile grew 18-fold, i.e. 18x',
+    'It fails on line 48 of `pricing.service.ts`.',
+    'Run 1 query instead of N+1 and/or cache it',
+  ])('pass when they match the evidence or are rounded correctly: %s', (text) => {
     expect(invented(text)).toEqual([])
   })
 
   test.each([
-    ['ช้าลงเป็น 3.5 s', '3.5 s'],
-    ['ช้าลงเป็น 2.14 ms', '2.14 ms'],
-    ['ช้าลง 118%', '118%'],
-    ['เกิดขึ้น 118 ครั้ง', '118 ครั้ง'],
-    ['ช้าลงเป็น 2.143 s', '2.143 s'],
-    ['ใช้เวลา 100-200 ms', '100-200'],
-    ['มีผู้ใช้ได้รับผลกระทบ 5,000 คน', '5,000'],
-  ])('ไม่ผ่านเมื่อค่าหรือหน่วยไม่ตรง: %s', (text, wrong) => {
+    ['It slowed to 3.5 s', '3.5 s'],
+    ['It slowed to 2.14 ms', '2.14 ms'],
+    ['It is 118% slower', '118%'],
+    ['It happened 118 times', '118 times'],
+    ['It slowed to 2.143 s', '2.143 s'],
+    ['It takes 100-200 ms', '100-200'],
+    ['It affected 5,000 users', '5,000'],
+  ])('fail when the value or unit does not match: %s', (text, wrong) => {
     expect(invented(text)).toEqual([wrong])
   })
 
-  test('ปัดเศษจนความหมายเปลี่ยนไม่ผ่าน', () => {
-    expect(inventedIn('ช้าลง 2 เท่า', 'ช้าลง 1.5 เท่า', { names: 'all' })).toEqual(['2 เท่า'])
+  test('fail when rounding changes the meaning', () => {
+    expect(inventedIn('It is 2 times slower', 'to 1.5 times the original', { names: 'all' })).toEqual([
+      '2 times',
+    ])
   })
 
-  test('บอกว่ามากกว่าเท่าไรได้ ถ้าไม่ต่ำหรือเกินค่าจริงไปมาก', () => {
-    const wrongIn = (text: string) => inventedIn(text, 'ช้าลง 5.6 เท่า', { names: 'all' })
-    expect(wrongIn('ช้าลงมากกว่า 5 เท่า')).toEqual([])
-    expect(wrongIn('ช้าลงมากกว่า 3 เท่า')).toEqual(['กว่า 3 เท่า'])
-    expect(wrongIn('ช้าลงเกิน 7 เท่า')).toEqual(['เกิน 7 เท่า'])
+  test('may say "more than" when the real value is just above', () => {
+    const wrongIn = (text: string) => inventedIn(text, 'to 5.6 times the original', { names: 'all' })
+    expect(wrongIn('It is more than 5 times slower')).toEqual([])
+    expect(wrongIn('It is more than 3 times slower')).toEqual(['more than 3 times'])
+    expect(wrongIn('It is over 7 times slower')).toEqual(['over 7 times'])
+  })
+
+  test('a count is not a comparison, though both say "times"', () => {
+    const wrongIn = (text: string) =>
+      inventedIn(text, 'one request ran the same query 23 times', { names: 'all' })
+    expect(wrongIn('The query runs 23 times')).toEqual([])
+    expect(wrongIn('The request is 23 times slower')).toEqual(['23 times'])
   })
 })
 
-describe('ชื่อในโค้ด', () => {
+describe('names in code', () => {
   test.each([
-    'เริ่มช้าหลัง deploy `v2.14.0` ซึ่งแก้ `orders.repository.ts`',
-    'พังใน `PricingService.applyCoupon()` ที่ src/pricing/pricing.service.ts:48',
-    'ส่ง `select * from order_items where order_id = ?` ซ้ำ',
-    'ฟังก์ชัน applyCoupon อ่านค่าที่ไม่มี',
-  ])('ผ่านเมื่อมีในหลักฐาน: %s', (text) => {
+    'It got slower after deploying `v2.14.0`, which changed `orders.repository.ts`',
+    'It fails in `PricingService.applyCoupon()` at src/pricing/pricing.service.ts:48.',
+    'It repeats `select * from order_items where order_id = ?`',
+    "The applyCoupon function reads a value that isn't there",
+  ])('pass when they are in the evidence: %s', (text) => {
     expect(invented(text)).toEqual([])
   })
 
   test.each([
-    ['แก้ที่ src/orders/orders.controller.ts', 'src/orders/orders.controller.ts'],
-    ['เริ่มหลัง deploy v2.1', 'v2.1'],
-    ['ตาราง `customers` ไม่มี index', 'customers'],
-    ['CouponService.find คืนค่าว่าง', 'CouponService.find'],
-    ['ตาม E2 เริ่มหลัง deploy', 'E2'],
-  ])('ไม่ผ่านเมื่อไม่มีในหลักฐาน: %s', (text, wrong) => {
+    ['Fix src/orders/orders.controller.ts', 'src/orders/orders.controller.ts'],
+    ['It started after deploying v2.1', 'v2.1'],
+    ['The `customers` table has no index', 'customers'],
+    ['CouponService.find returns nothing', 'CouponService.find'],
+    ['According to E2 it started after the deploy', 'E2'],
+  ])('fail when they are not in the evidence: %s', (text, wrong) => {
     expect(invented(text)).toEqual([wrong])
   })
 
-  test('คำแนะนำพูดถึงคำสั่งของภาษาได้ แต่ชี้ไฟล์ที่ไม่มีในหลักฐานไม่ได้', () => {
+  test('advice may mention language features but not files that are not in the evidence', () => {
     const advice = (text: string) => inventedIn(text, FACTS, { names: 'places' })
-    expect(advice('รวม query ด้วย `WHERE order_id = ANY($1)` แล้วใช้ `Promise.all`')).toEqual([])
-    expect(advice('เปิด `src/orders/dataloader.ts` แล้วแก้')).toEqual(['src/orders/dataloader.ts'])
+    expect(advice('Combine them with `WHERE order_id = ANY($1)` and use `Promise.all`')).toEqual([])
+    expect(advice('Open `src/orders/dataloader.ts` and fix it')).toEqual(['src/orders/dataloader.ts'])
   })
 })

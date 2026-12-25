@@ -10,7 +10,7 @@ const notice = (overrides: Partial<AlertNotice> = {}): AlertNotice => ({
   test: false,
   project: { slug: 'talad-shop', name: 'Talad Shop' },
   rule: {
-    name: 'หน้าสินค้าช้า',
+    name: 'Slow products',
     metric: 'p95',
     routeId: 'a1b2',
     route: 'GET /products',
@@ -23,60 +23,60 @@ const notice = (overrides: Partial<AlertNotice> = {}): AlertNotice => ({
   ...overrides,
 })
 const newErrors = (...titles: string[]): Partial<AlertNotice> => ({
-  rule: { name: 'ของใหม่', metric: 'newError', routeId: null, route: null, threshold: 1, windowMinutes: 15 },
+  rule: { name: 'New ones', metric: 'newError', routeId: null, route: null, threshold: 1, windowMinutes: 15 },
   errors: titles.map((title, index) => ({ title, fingerprint: `f${index}` })),
 })
 const text = (overrides?: Partial<AlertNotice>, publicUrl?: string) =>
   toText(composeMessage(notice(overrides), publicUrl))
 
-test('ข้อความตอนเริ่มเกินเกณฑ์บอกค่า เวลาไทย และ deploy ก่อนหน้า พร้อมลิงก์ไปหน้าที่ควรดู', () => {
+test('the first message gives the value, Thailand time, the deploy before it, and a link to the right page', () => {
   expect(text({}, 'https://vitthas.example.com')).toBe(
     [
-      'หน้าสินค้าช้า: p95 เกิน 300 ms',
+      'Slow products: p95 above 300 ms',
       'Talad Shop, GET /products',
-      'p95 เกิน 300 ms ใน 15 นาที ตั้งแต่ 25 ธ.ค. 14:02 น. สูงสุด 512 ms',
-      'ก่อนหน้านั้นมี deploy catalog-api 2.4.0 เวลา 13:57 น.',
+      'p95 above 300 ms over 15 minutes, since 25 Dec 14:02. Highest 512 ms.',
+      'catalog-api 2.4.0 was deployed before that, at 13:57.',
       'https://vitthas.example.com/routes/a1b2?project=talad-shop',
     ].join('\n'),
   )
 })
 
-test('ข้อความตอนกลับมาปกติบอกว่านานแค่ไหน และไม่มีลิงก์เมื่อระบบไม่รู้ที่อยู่ของตัวเอง', () => {
+test('the recovery message says how long it lasted, without a link when the system does not know its own address', () => {
   expect(text({ event: 'recovered', incident: { start: AT, end: AT + 23 * MIN, peak: 512.4 } })).toBe(
     [
-      'หน้าสินค้าช้า: กลับมาปกติแล้ว',
+      'Slow products: back to normal',
       'Talad Shop, GET /products',
-      'เกินเกณฑ์ตั้งแต่ 25 ธ.ค. 14:02 ถึง 25 ธ.ค. 14:25 น. สูงสุด 512 ms',
+      'Above the limit from 25 Dec 14:02 to 25 Dec 14:25. Highest 512 ms.',
     ].join('\n'),
   )
 })
 
-test('เหตุการณ์ที่จบไปก่อนระบบจะได้ตรวจบอกในข้อความเดียวว่ากลับมาปกติแล้ว', () => {
+test('something that ended before the system could check says in one message that it is back to normal', () => {
   const lines = text({ incident: { start: AT, end: AT + 23 * MIN, peak: 512.4 } }).split('\n')
-  expect(lines[0]).toBe('หน้าสินค้าช้า: p95 เกิน 300 ms')
-  expect(lines).toContain('ตอนนี้กลับมาปกติแล้ว')
+  expect(lines[0]).toBe('Slow products: p95 above 300 ms')
+  expect(lines).toContain('It is back to normal now.')
 })
 
-test('ข้อผิดพลาดใหม่บอกชื่อ และลิงก์ไปที่ตัวนั้นเมื่อมีตัวเดียว', () => {
+test('new errors are named, with a direct link when there is only one', () => {
   expect(text(newErrors('TypeError: boom'), 'http://localhost:3000')).toBe(
     [
-      'ของใหม่: พบข้อผิดพลาดใหม่ 1 ชนิด',
-      'Talad Shop, ทุก route',
+      'New ones: 1 new error',
+      'Talad Shop, all routes',
       '• TypeError: boom',
       'http://localhost:3000/errors/f0?project=talad-shop',
     ].join('\n'),
   )
   const many = text(newErrors(...Array.from({ length: 8 }, (_, i) => `E${i}`)), 'http://localhost:3000')
-  expect(many).toContain('• E4\nและอีก 3 ชนิด\nhttp://localhost:3000/errors?project=talad-shop')
+  expect(many).toContain('• E4\nand 3 more\nhttp://localhost:3000/errors?project=talad-shop')
 })
 
-test('รหัส route ที่เป็นตัวเลขล้วนยังเป็นข้อความเมื่อหน้าเว็บอ่านจากลิงก์', () => {
+test('a route id made only of digits is still text when the web app reads it from the link', () => {
   const rule = { ...notice().rule, metric: 'errorRate', threshold: 5, routeId: '12345678' } as const
   const { url } = composeMessage(notice({ rule }), 'http://localhost:3000')
   expect(new URL(url!).searchParams.get('route')).toBe('"12345678"')
 })
 
-test('ข้อความของข้อผิดพลาดแทรก HTML ในอีเมลไม่ได้', () => {
+test('error text cannot inject HTML into the email', () => {
   const html = toHtml(composeMessage(notice(newErrors('Error: <img src=x onerror=alert(1)>')), undefined))
   expect(html).toContain('&lt;img src=x onerror=alert(1)&gt;')
   expect(html).not.toContain('<img')

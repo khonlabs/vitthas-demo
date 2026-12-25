@@ -12,16 +12,16 @@ import {
 import { REPEATED_QUERY_MIN, type StackFrame } from '@vitthas/contracts'
 import { framesInApp } from './finding'
 
-/** พอให้เห็นขั้นตอนที่เปลี่ยนไปโดยไม่ต้องอ่านทุก span ของ route ที่มีคนเรียกมาก */
+/** Enough to see which step changed without reading every span of a busy route */
 const TRACES = 100
 const CAUSES = 3
 
-/** query เดียวกันที่ค่าต่างกันนับเป็นขั้นตอนเดียว และค่าของผู้ใช้ไม่ถูกเก็บลงหลักฐาน */
+/** The same query with different values is one step, and user values are not kept in the evidence */
 export const STATEMENT = "normalizeQuery(attributes['db.query.text'])"
 
 type Subject = { clickhouse: ClickHouse; projectId: string; deploy: DeployTarget; impact: RouteImpact }
 
-/** ขั้นตอนเดียวกันใน trace หนึ่ง รวมทุกครั้งที่ถูกเรียก */
+/** One step in one trace, summed over every time it was called */
 type Step = {
   trace_id: string
   service: string
@@ -67,11 +67,11 @@ async function stepsOf({ clickhouse, projectId, deploy, impact }: Subject, side:
 
 const keyOf = ({ service, layer, step }: Step) => [service, layer, step].join('\n')
 
-/** ขั้นตอนที่กินเวลาเพิ่มขึ้นมากที่สุดหลัง deploy พร้อม trace ที่เห็นได้ชัด */
+/** The step whose time grew the most after the deploy, with a trace that shows it clearly */
 export async function slowerStep(subject: Subject) {
   const sides = sidesOf(subject.deploy, subject.impact.window)
   const [before, after] = await Promise.all([stepsOf(subject, sides.before), stepsOf(subject, sides.after)])
-  // sampling อาจเก็บเฉพาะคำขอช้าหลัง deploy ขั้นตอนที่นานที่สุดในนั้นอาจนานเท่านี้มาตลอด
+  // Sampling may keep only slow requests after the deploy. The longest step in them may have always been this long.
   if (before.traces === 0) return null
   const change = new Map<string, number>()
   for (const [{ steps, traces }, sign] of [
@@ -82,7 +82,7 @@ export async function slowerStep(subject: Subject) {
       change.set(keyOf(step), (change.get(keyOf(step)) ?? 0) + (sign * step.self_ms) / traces)
 
   const [top] = [...change].reduce((most, next) => (next[1] > most[1] ? next : most), ['', 0])
-  // trace ตัวแทนคือ trace กลาง ๆ ไม่ใช่ตัวที่ช้าที่สุดซึ่งมักมีเรื่องอื่นปนอยู่
+  // The example is a typical trace, not the slowest one, which often has other problems mixed in
   const same = after.steps.filter((step) => keyOf(step) === top).sort((a, b) => a.self_ms - b.self_ms)
   const typical = same[Math.floor(same.length / 2)]
   if (!typical) return null
@@ -108,7 +108,7 @@ function failuresOf({ clickhouse, projectId, deploy, impact }: Subject, side: Si
       'service',
       'type',
       count('total'),
-      // trace ที่ sampling ไม่ได้เก็บเปิดดูไม่ได้ จึงเลือกตัวที่เก็บไว้ก่อน
+      // A trace that sampling dropped cannot be opened, so prefer one that was kept
       rawAs<[string, string, string, StackFrame[]], 'example'>(
         'argMax((exceptions.trace_id, message, span_name, stack), (sampled, time))',
         'example',
@@ -118,7 +118,7 @@ function failuresOf({ clickhouse, projectId, deploy, impact }: Subject, side: Si
     .execute()
 }
 
-/** ข้อผิดพลาดที่ทำให้คำขอล้มเหลวบ่อยขึ้นหลัง deploy เรียงจากที่เกิดบ่อยที่สุด */
+/** Errors that made requests fail more often after the deploy, most frequent first */
 export async function newCauses(subject: Subject) {
   const { before, after } = subject.impact
   const sides = sidesOf(subject.deploy, subject.impact.window)

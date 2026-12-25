@@ -6,18 +6,18 @@ import { ask } from './model'
 import { answerSchema, correctionOf, INSTRUCTIONS, questionOf } from './prompt'
 import { review } from './review'
 
-/** ครั้งที่สองบอก AI ว่าข้อไหนไม่ผ่านเพราะอะไร ถ้ายังไม่ได้แปลว่าหลักฐานไม่พอหรือโมเดลไม่เหมาะ */
+/** The second attempt tells the AI what failed and why. Failing again means weak evidence or the wrong model. */
 const ATTEMPTS = 2
 
 export type Explained = {
   content: Explanation
   inputTokens: number
   outputTokens: number
-  /** ข้อที่ AI เขียนแต่ถูกตัดออกหรือต้องตอบใหม่เพราะหลักฐานไม่รองรับ */
+  /** Statements the AI wrote that were dropped or sent back because the evidence does not support them */
   problems: string[]
 }
 
-/** ให้ AI อธิบายจากหลักฐาน แล้วคืนเฉพาะข้อที่ตรวจกับหลักฐานผ่าน */
+/** Asks the AI to explain from the evidence, then returns only the statements that pass the check */
 export async function explain(
   model: LanguageModel,
   subject: Subject,

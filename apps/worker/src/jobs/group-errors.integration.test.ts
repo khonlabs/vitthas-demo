@@ -19,7 +19,7 @@ let projectId: string
 
 const run = () => groupErrors.run(testContext(db))
 
-/** คำขอที่ล้มเหลวใน `fn` และจบเมื่อ `minutesAgo` นาทีก่อน */
+/** A request that failed in `fn` and ended `minutesAgo` minutes ago */
 const fail = (
   fn: string,
   minutesAgo: number,
@@ -34,7 +34,7 @@ const fail = (
     }),
   ])
 
-/** ปัญหาของข้อผิดพลาดใน trace นี้ */
+/** The issue for the error in this trace */
 async function issueOf({ exceptions }: Awaited<ReturnType<typeof fail>>) {
   const issue = await db.postgres.query.issue.findFirst({
     where: { projectId, fingerprint: exceptions[0]!.fingerprint },
@@ -49,12 +49,12 @@ const change = (id: string, set: Partial<typeof schema.issue.$inferInsert>) =>
 beforeAll(async () => {
   db = await createTestDatabases()
   projectId = (await createTestProject(db.postgres, 'Shop')).project.id
-  // เวอร์ชันแรกเริ่มส่งข้อมูลก่อนเหตุการณ์ในเทสต์ทั้งหมด
+  // The first version started sending data before every event in the tests
   await storeTrace(db.clickhouse, projectId, [requestSpan({ startMs: NOW - 600 * MINUTE })])
 })
 afterAll(() => db.drop())
 
-test('ข้อผิดพลาดที่สาเหตุเดียวกันเป็นปัญหาเดียวพร้อมหลักฐาน รันซ้ำแล้วไม่เปลี่ยน', async () => {
+test('errors with the same cause become one issue with evidence, and running again changes nothing', async () => {
   await fail('list', 300, { message: 'order 1 is gone' })
   const latest = await fail('list', 200, { message: 'order 2 is gone' })
   await run()
@@ -83,7 +83,7 @@ test('ข้อผิดพลาดที่สาเหตุเดียว�
   expect(await db.postgres.$count(schema.issue)).toBe(1)
 })
 
-test('ข้อผิดพลาดในคำขอแรกของเวอร์ชันใหม่ชี้ไปที่ deploy นั้นทันที', async () => {
+test('an error in the first request of a new version points to that deploy at once', async () => {
   const trace = await fail('checkout', 100, { version: '1.1.0' })
   await run()
   const issue = await issueOf(trace)
@@ -95,11 +95,11 @@ test('ข้อผิดพลาดในคำขอแรกของเว�
   })
 })
 
-test('ปัญหาที่แก้แล้วเปิดใหม่เมื่อเกิดซ้ำ และชี้ไปที่ deploy ที่ทำให้กลับมา', async () => {
+test('a resolved issue reopens when it happens again and points to the deploy that brought it back', async () => {
   const { id } = await issueOf(await fail('checkout', 90, { version: '1.1.0' }))
   await change(id, { status: 'resolved', resolvedAt: new Date(NOW - 60 * MINUTE) })
 
-  // trace จากก่อนแก้ที่เพิ่งมาถึง
+  // A trace from before the fix that has just arrived
   await run()
   await fail('checkout', 70, { version: '1.1.0' })
   await run()
@@ -126,7 +126,7 @@ test('ปัญหาที่แก้แล้วเปิดใหม่เ�
   expect(await issueOf(again)).toMatchObject({ status: 'open', reopenedAt: reopened.reopenedAt })
 })
 
-test('กลับมาเกิดซ้ำโดยไม่มี deploy ใหม่ ไม่โทษ deploy เดิมที่เคยสงสัย', async () => {
+test('coming back without a new deploy does not blame the deploy suspected before', async () => {
   const trace = await fail('refund', 50, { version: '1.3.0' })
   await run()
   const { id, suspectDeployment } = await issueOf(trace)
@@ -140,7 +140,7 @@ test('กลับมาเกิดซ้ำโดยไม่มี deploy ใ
   }
 })
 
-test('ปัญหาที่เลือกไม่สนใจไม่เปิดใหม่ แต่ยังรู้ว่าเกิดล่าสุดเมื่อไร', async () => {
+test('an ignored issue stays ignored but still knows when it last happened', async () => {
   const trace = await fail('search', 30)
   await run()
   const { id } = await issueOf(trace)
@@ -154,7 +154,7 @@ test('ปัญหาที่เลือกไม่สนใจไม่เ�
   })
 })
 
-test('หลักฐานหยุดเปลี่ยนหลังสองชั่วโมง คำอธิบายที่อ้างถึงจึงยังตรงกัน', async () => {
+test('evidence stops changing after two hours, so explanations that cite it still match', async () => {
   const trace = await fail('export', 30, { message: 'row 1' })
   await run()
   const { id, evidence } = await issueOf(trace)
@@ -168,7 +168,7 @@ test('หลักฐานหยุดเปลี่ยนหลังสอ�
   })
 })
 
-test('telemetry ของโปรเจกต์ที่ลบไปแล้วไม่ทำให้งานสะดุด', async () => {
+test('telemetry of a deleted project does not break the job', async () => {
   const deleted = crypto.randomUUID()
   await fail('list', 5, { project: deleted })
   const trace = await fail('newest', 5)

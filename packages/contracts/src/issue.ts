@@ -4,15 +4,15 @@ import { DeploySchema } from './deploy'
 import { StackFrameSchema } from './trace'
 
 export const IssueKindSchema = z.enum([
-  /** exception ที่ fingerprint เดียวกัน */
+  /** Exceptions with the same fingerprint */
   'error',
-  /** route ช้าลงหลัง deploy */
+  /** A route got slower after a deploy */
   'latency_regression',
-  /** route ล้มเหลวบ่อยขึ้นหลัง deploy */
+  /** A route failed more often after a deploy */
   'error_rate_regression',
-  /** query เดียวกันซ้ำหลายครั้งในคำขอเดียว */
+  /** The same query many times in one request */
   'repeated_query',
-  /** เวลาส่วนใหญ่รอบริการภายนอก */
+  /** Most of the time is spent waiting for an external service */
   'slow_dependency',
 ])
 export type IssueKind = z.infer<typeof IssueKindSchema>
@@ -20,15 +20,15 @@ export type IssueKind = z.infer<typeof IssueKindSchema>
 export const IssueStatusSchema = z.enum(['open', 'resolved', 'ignored'])
 export type IssueStatus = z.infer<typeof IssueStatusSchema>
 
-/** query เดียวกันตั้งแต่กี่ครั้งในขั้นตอนเดียวจึงถือว่าซ้ำ หน้า trace และตัวตรวจจับใช้เกณฑ์เดียวกัน */
+/** How many identical queries in one step count as repeated. The trace page and the detector use the same limit. */
 export const REPEATED_QUERY_MIN = 5
 
-/** รหัสหลักฐานที่คำอธิบายอ้างถึง เช่น E1 */
+/** The evidence id that explanations cite, such as E1 */
 const EvidenceIdSchema = z.string().regex(/^E\d+$/)
 
 /**
- * ข้อเท็จจริงที่ตัวตรวจจับวัดได้ เก็บเป็น snapshot จึงยังอ่านได้หลัง telemetry หมดอายุ
- * หน้าจอและ AI ใช้ชุดเดียวกัน AI จึงอ้างได้เฉพาะสิ่งที่ผู้ใช้กดดูต่อได้
+ * A fact measured by a detector. Stored as a snapshot, so it can still be read after telemetry expires.
+ * The UI and the AI use the same set, so the AI can only cite what the user can open.
  */
 export const EvidenceSchema = z.discriminatedUnion('type', [
   z.object({
@@ -67,30 +67,30 @@ export const EvidenceSchema = z.discriminatedUnion('type', [
     message: z.string(),
     thrownIn: z.string(),
     count: z.number(),
-    /** จุดที่เกิดในโค้ดของแอป เรียงจากจุดที่พัง ว่างเมื่อแอปไม่ได้ส่ง stack trace มา */
+    /** Places in the app's code, starting where it failed. Empty when the app sent no stack trace. */
     stack: z.array(StackFrameSchema),
   }),
   z.object({
     id: EvidenceIdSchema,
     type: z.literal('dependency'),
-    /** ปลายทางที่รอ เช่น ชื่อ host */
+    /** What it waits for, such as a host name */
     target: z.string(),
-    /** ค่ากลางของเวลาที่คำขอหนึ่งใช้รอ */
+    /** Median time that one request spends waiting */
     typicalMs: z.number(),
-    /** สัดส่วนของเวลาทั้งคำขอที่หมดไปกับการรอ */
+    /** Share of the whole request spent waiting */
     share: z.number(),
-    /** ค่ากลางในช่วงที่ปกติ null คือช้าแบบนี้ตลอดช่วงที่ดู */
+    /** Median in a normal period. Null means it was this slow for the whole period. */
     usualMs: z.number().nullable(),
     sampleSize: z.number(),
   }),
 ])
 export type Evidence = z.infer<typeof EvidenceSchema>
 
-/** ข้อความหนึ่งข้อพร้อมหลักฐานที่รองรับ */
+/** One statement with the evidence that supports it */
 const CitedSchema = z.object({ text: z.string(), evidence: z.array(EvidenceIdSchema).min(1) })
 export type Cited = z.infer<typeof CitedSchema>
 
-/** คำอธิบายจาก AI ทุกข้อสรุปต้องอ้างหลักฐาน ข้อที่หลักฐานบอกไม่ได้แยกไว้ใน `unknowns` */
+/** The AI explanation. Every conclusion must cite evidence. What the evidence cannot tell goes in `unknowns`. */
 export const ExplanationSchema = z.object({
   summary: CitedSchema,
   claims: z.array(CitedSchema).min(1),
@@ -103,21 +103,21 @@ export const ExplanationStatusSchema = z.enum(['pending', 'ready', 'failed'])
 
 export const IssueExplanationSchema = z.object({
   model: z.string(),
-  /** หลักฐานชุดที่ AI ได้เห็น ปัญหาที่เพิ่งพบยังมีหลักฐานเปลี่ยนไปได้ รหัสใน `content` จึงอ้างชุดนี้เท่านั้น */
+  /** The evidence the AI saw. A new issue's evidence can still change, so ids in `content` refer only to this set. */
   evidence: z.array(EvidenceSchema),
   content: ExplanationSchema,
   createdAt: z.number(),
-  /** พบหลักฐานเรื่องอื่นเพิ่มหลังจาก AI อธิบายไปแล้ว */
+  /** Evidence about something else was found after the AI explained it */
   outdated: z.boolean(),
 })
 export type IssueExplanation = z.infer<typeof IssueExplanationSchema>
 
 export const ExplanationStateSchema = z.object({
-  /** AI ที่จะได้รับหลักฐานเมื่อกดขอ null คือผู้ดูแลระบบยังไม่ได้เชื่อมต่อ */
+  /** The AI that receives the evidence when the user asks. Null means the admin has not connected one yet. */
   ai: AiSetting.schema.pick({ provider: true, model: true }).nullable(),
-  /** ล่าสุดที่ผ่านการตรวจกับหลักฐาน */
+  /** The latest one that passed the check against the evidence */
   explanation: IssueExplanationSchema.nullable(),
-  /** คำขอที่ใหม่กว่า `explanation` ซึ่งยังรออยู่หรือไม่สำเร็จ ของเดิมยังอ่านได้ระหว่างนั้น */
+  /** A request newer than `explanation` that is waiting or has failed. The old one stays readable meanwhile. */
   attempt: z
     .object({
       status: ExplanationStatusSchema.exclude(['ready']),
@@ -141,7 +141,7 @@ export const IssueSchema = z.object({
   suspectDeploy: DeploySchema.nullable(),
   firstSeen: z.number(),
   lastSeen: z.number(),
-  /** เวลาที่กลับมาเกิดอีกหลังแก้ไปแล้ว */
+  /** When it happened again after being resolved */
   reopenedAt: z.number().nullable(),
 })
 export type Issue = z.infer<typeof IssueSchema>

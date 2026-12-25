@@ -4,7 +4,7 @@ import type { Job, JobContext } from './job'
 
 const { jobState } = schema
 
-/** รันงานแต่ละอย่างวนไปโดยไม่ซ้อนรอบ งานที่ล้มเหลวไม่ทำให้งานอื่นหยุด และลองใหม่ในรอบถัดไป */
+/** Runs each job in a loop without overlapping itself. A failed job does not stop the others and is tried again next time. */
 export function startScheduler(jobs: Job[], resources: Omit<JobContext, 'signal'>) {
   const { postgres, log } = resources
   const stopping = new AbortController()
@@ -23,10 +23,10 @@ export function startScheduler(jobs: Job[], resources: Omit<JobContext, 'signal'
       await job.run(context)
       await save(job.name, { lastSucceededAt: new Date(), lastError: null })
     } catch (error) {
-      // หยุดกลางคันเพราะกำลังปิด รอบหน้าทำต่อได้
+      // Stopped halfway because of the shutdown. The next run continues.
       if (error === signal.reason) return
-      log.error('งานเบื้องหลังล้มเหลว', { job: job.name, error })
-      // ฐานข้อมูลเองอาจเป็นสาเหตุ จึงบันทึกเท่าที่ทำได้
+      log.error('Background job failed', { job: job.name, error })
+      // The database itself may be the cause, so record as much as possible
       await save(job.name, { lastError: String(error) }).catch(() => {})
     }
   }
@@ -34,7 +34,7 @@ export function startScheduler(jobs: Job[], resources: Omit<JobContext, 'signal'
   async function loop(job: Job) {
     while (!signal.aborted) {
       await runOnce(job)
-      // ปิดระหว่างพักคือเลิกรอทันที
+      // Shutting down while resting ends the wait at once
       await sleep(job.everyMs, null, { signal }).catch(() => {})
     }
   }

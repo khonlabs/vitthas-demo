@@ -3,24 +3,24 @@ import type { AlertCondition, Range, RequestFilter, SamplingPolicy } from '@vitt
 import { type RequestsSearch, RequestsSearchSchema, type Scope } from '~/lib/search'
 import { api } from './api'
 
-/** แสดงข้อมูลเดิมระหว่างรอชุดใหม่เมื่อเปลี่ยนตัวกรอง แต่ไม่ข้ามไปใช้ของโปรเจกต์หรือองค์กรอื่น */
+/** Keeps showing the current data when a filter changes, but never data from another project or organization */
 const keepWithin = (owner: string) => ({
   placeholderData: <T>(previous: T | undefined, query: Query<T> | undefined) =>
     query?.queryKey[1] === owner ? previous : undefined,
 })
 
-/** เหลือเฉพาะที่มีค่า ตัวกรองเดียวกันจึงได้ key เดียวกันเสมอ */
+/** Keeps only fields with a value, so the same filter always gives the same key */
 const filterOf = ({ q, status, route }: RequestFilter): RequestFilter => ({ q, status, route })
 
-/** เท่ากับรอบที่ worker ประเมินกฎ */
+/** Same interval as the worker evaluates rules */
 const ALERTS_REFRESH_MS = 30_000
 
-/** AI ใช้เวลาตั้งแต่ไม่กี่วินาทีถึงหลายนาที */
+/** AI takes from a few seconds to several minutes */
 const EXPLANATION_POLL_MS = 2_000
 
-/** key เป็น [ชนิด, โปรเจกต์หรือองค์กร, ...] จึง invalidate ทั้งกลุ่มหรือเฉพาะโปรเจกต์ได้ */
+/** Keys are [type, project or organization, ...], so a whole group or a single project can be invalidated */
 export const queries = {
-  /** เปลี่ยนเมื่อเข้าหรือออกจากระบบเท่านั้น ซึ่งโหลดใหม่ทั้งหน้าอยู่แล้ว */
+  /** Changes only on sign in or sign out, which reload the whole page anyway */
   session: () =>
     queryOptions({ queryKey: ['session'], queryFn: api.session, staleTime: Number.POSITIVE_INFINITY }),
   invitation: (token: string) =>
@@ -83,7 +83,7 @@ export const queries = {
       ...keepWithin(project),
     }),
   requests: (scope: Scope, params: RequestsSearch) => {
-    // search ของ route รวมตัวกรองร่วมมาด้วย เหลือเฉพาะของหน้านี้เพื่อให้ key ตรงกันทุกที่
+    // The route's search includes shared filters. Keep only this page's own, so the key is the same everywhere.
     const search = RequestsSearchSchema.parse(params)
     return queryOptions({
       queryKey: ['requests', scope.project, scope, search],
@@ -145,7 +145,7 @@ export const queries = {
     }),
   alertChannels: (project: string) =>
     queryOptions({ queryKey: ['alerts', project, 'channels'], queryFn: () => api.alertChannels(project) }),
-  /** ไม่มีเงื่อนไขเมื่อฟอร์มยังกรอกไม่ครบ */
+  /** No condition while the form is still incomplete */
   alertPreview: (project: string, condition: AlertCondition | undefined) =>
     queryOptions({
       queryKey: ['alert-preview', project, condition],

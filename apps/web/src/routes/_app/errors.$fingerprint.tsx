@@ -9,10 +9,10 @@ export const Route = createFileRoute('/_app/errors/$fingerprint')({
     const { group, issueId } = await context.queryClient.ensureQueryData(
       queries.error(deps.project, params.fingerprint),
     )
-    // โหลดไม่สำเร็จก็ยังเปิดหน้าได้ ส่วนนั้นรายงานเอง
+    // The page still opens when this fails. That section reports the problem itself.
     if (issueId) await context.queryClient.prefetchQuery(queries.explanation(deps.project, issueId))
     return { title: group.type }
   },
-  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? 'ข้อผิดพลาด'} | Vitthas` }] }),
+  head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? 'Error'} | Vitthas` }] }),
   component: ErrorPage,
 })

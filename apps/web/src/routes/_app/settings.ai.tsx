@@ -5,6 +5,6 @@ import { queries } from '~/lib/queries'
 export const Route = createFileRoute('/_app/settings/ai')({
   staticData: { worksWithoutData: true },
   loader: ({ context }) => context.queryClient.ensureQueryData(queries.aiSetting()),
-  head: () => ({ meta: [{ title: 'ตั้งค่า AI | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'AI settings | Vitthas' }] }),
   component: AiSettingsPage,
 })

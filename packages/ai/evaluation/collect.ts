@@ -1,5 +1,5 @@
 /**
- * เก็บปัญหาที่ตัวตรวจจับพบในระบบจำลองไว้ใช้ทดสอบ รัน `bun run seed` แล้วรอให้หน้าปัญหาครบก่อน
+ * Saves the issues that detectors found in the simulated systems for testing. Run `bun run seed` and wait for all issues to show first.
  *
  *   bun packages/ai/evaluation/collect.ts
  */
@@ -12,8 +12,8 @@ const issues = await postgres.query.issue.findMany({
   columns: { kind: true, title: true, evidence: true },
   orderBy: { kind: 'asc', title: 'asc' },
 })
-// มีหลักฐานชิ้นเดียว โมเดลเลือกอ้างผิดชิ้นไม่ได้ จึงบอกอะไรไม่ได้มาก
+// With a single piece of evidence the model cannot cite the wrong one, so it tells us little
 const kept = issues.filter(({ evidence }) => evidence.length > 1)
 await Bun.write(join(import.meta.dir, 'issues.json'), JSON.stringify(kept, null, 1))
-console.log(`เก็บไว้ ${kept.length} ปัญหา`)
+console.log(`Saved ${kept.length} issues`)
 await postgres.close()

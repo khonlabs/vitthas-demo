@@ -1,8 +1,8 @@
 type ChatRequest = { model: string; messages: { role: string; content: string }[] }
-/** object คือคำตอบของโมเดล ส่วน Response ใช้จำลองผู้ให้บริการที่ปฏิเสธหรือขัดข้อง */
+/** An object is the model's answer. A Response stands for a provider that refuses or is down. */
 type Reply = object | Response
 
-/** ผู้ให้บริการ AI จำลองที่ใช้ API แบบเดียวกับ OpenAI เทสต์จึงผ่านการเชื่อมต่อจริงโดยไม่ต้องมี key */
+/** A fake AI provider with an OpenAI-style API, so tests use a real connection without a key */
 export function startAiServer(reply: (request: ChatRequest) => Reply | Promise<Reply>) {
   const requests: ChatRequest[] = []
   const server = Bun.serve({

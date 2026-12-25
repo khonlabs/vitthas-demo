@@ -27,13 +27,13 @@ const KINDS: SpanKind[] = ['internal', 'internal', 'server', 'client', 'producer
 const decode = (attributes: Encoded = []): Attributes =>
   Object.fromEntries(attributes.map(({ key, value }) => [key, String(Object.values(value)[0])]))
 
-// biome-ignore lint/suspicious/noExplicitAny: โครงของ OTLP JSON มาจากภายนอก
+// biome-ignore lint/suspicious/noExplicitAny: the shape of OTLP JSON comes from outside
 function decodeSpans(payload: any): CollectedSpan[] {
-  // biome-ignore lint/suspicious/noExplicitAny: เหมือนข้างบน
+  // biome-ignore lint/suspicious/noExplicitAny: same as above
   return payload.resourceSpans.flatMap(({ resource, scopeSpans }: any) =>
-    // biome-ignore lint/suspicious/noExplicitAny: เหมือนข้างบน
+    // biome-ignore lint/suspicious/noExplicitAny: same as above
     scopeSpans.flatMap(({ spans }: any) =>
-      // biome-ignore lint/suspicious/noExplicitAny: เหมือนข้างบน
+      // biome-ignore lint/suspicious/noExplicitAny: same as above
       spans.map((span: any): CollectedSpan => {
         const attributes = decode(span.attributes)
         const kind = KINDS[span.kind] ?? 'internal'
@@ -61,7 +61,7 @@ function decodeSpans(payload: any): CollectedSpan[] {
   )
 }
 
-/** ตัวรับ OTLP ในโปรเซสของเทสต์ ตอบ 401 เมื่อ key ไม่ตรงเหมือนตัวจริง */
+/** An OTLP receiver inside the test process. Answers 401 for a wrong key, like the real one. */
 function startCollector(apiKey: string) {
   const spans: CollectedSpan[] = []
   const waiting = new Set<() => void>()
@@ -79,7 +79,7 @@ function startCollector(apiKey: string) {
   return {
     url: `http://localhost:${server.port}`,
     spans,
-    /** span ทั้งหมดที่ `find` เลือก รอจนกว่าจะมีอย่างน้อยหนึ่งตัว */
+    /** Every span that `find` picks. Waits until there is at least one. */
     waitFor(find: (spans: CollectedSpan[]) => CollectedSpan[] | undefined, timeoutMs = 10_000) {
       const { promise, resolve, reject } = Promise.withResolvers<CollectedSpan[]>()
       const check = () => {
@@ -89,7 +89,7 @@ function startCollector(apiKey: string) {
         clearTimeout(timer)
         resolve(found)
       }
-      const timer = setTimeout(() => reject(new Error('ไม่ได้รับ trace ที่รออยู่')), timeoutMs)
+      const timer = setTimeout(() => reject(new Error('The expected trace never arrived')), timeoutMs)
       waiting.add(check)
       check()
       return promise
@@ -98,7 +98,7 @@ function startCollector(apiKey: string) {
   }
 }
 
-/** trace หนึ่งเส้นเป็นข้อความที่อ่านลำดับและการซ้อนได้ในครั้งเดียว บรรทัดละ `ชั้น ชื่อ` */
+/** One trace as text that shows order and nesting at a glance, with `layer name` on each line */
 export function outline(spans: CollectedSpan[]) {
   const ids = new Set(spans.map((span) => span.id))
   const childrenOf = Map.groupBy(spans, (span) => (ids.has(span.parentId ?? '') ? span.parentId : undefined))
@@ -114,7 +114,7 @@ type LaunchOptions = {
   env?: Record<string, string>
 }
 
-/** Node.js อ่าน TypeScript ของ package ใน repository ไม่ได้ จึงรวมเป็นไฟล์เดียวโดยเหลือ library ไว้ข้างนอก */
+/** Node.js cannot read the TypeScript of packages in this repository, so bundle it into one file and leave libraries out */
 async function buildForNode(file: string) {
   const { outputs } = await Bun.build({
     entrypoints: [file],
@@ -136,7 +136,7 @@ async function buildForNode(file: string) {
 
 const API_KEY = 'test-key'
 
-/** port ที่ว่างอยู่ตอนนี้ */
+/** A port that is free right now */
 async function freePort() {
   const server = Bun.serve({ port: 0, fetch: () => new Response() })
   const { port } = server
@@ -145,15 +145,15 @@ async function freePort() {
 }
 
 /**
- * รันแอปตัวอย่างเป็นโปรเซสแยก เพราะ SDK แก้ module ของทั้งโปรเซสและเริ่มได้ครั้งเดียว
- * ไฟล์ต้องอยู่ใน `tests/` ของ package รับคำขอที่ `PORT` แล้วพิมพ์ `listening` เมื่อพร้อม
+ * Runs a sample app as a separate process, because the SDK patches modules of the whole process and starts only once.
+ * The file must be in the `tests/` folder of a package, listen on `PORT` and print `listening` when ready.
  */
 export async function launchTracedApp(file: string, { runtime = 'bun', env }: LaunchOptions = {}) {
   const collector = startCollector(API_KEY)
   const port = await freePort()
   const entry = runtime === 'node' ? await buildForNode(file) : file
   const app = Bun.spawn([runtime, entry], {
-    // โฟลเดอร์ของ package เหมือนแอปจริง เพราะ Bun อ่านวิธีแปลง decorator จาก tsconfig ในโฟลเดอร์ที่รัน
+    // The package folder, like a real app, because Bun reads the decorator settings from the tsconfig in the working folder
     cwd: join(dirname(file), '..'),
     env: {
       ...process.env,
@@ -177,7 +177,7 @@ export async function launchTracedApp(file: string, { runtime = 'bun', env }: La
     }
   }
   const drained = Promise.all([read(app.stdout), read(app.stderr)])
-  drained.then(() => ready.reject(new Error(`แอปจบก่อนพร้อมรับคำขอ\n${logs}`)))
+  drained.then(() => ready.reject(new Error(`The app exited before it was ready\n${logs}`)))
   await ready.promise
   const url = `http://localhost:${port}`
 
@@ -187,7 +187,7 @@ export async function launchTracedApp(file: string, { runtime = 'bun', env }: La
     get logs() {
       return logs
     },
-    /** เรียกแอปหนึ่งครั้งแล้วรอ trace ของคำขอนั้น */
+    /** Calls the app once and waits for the trace of that request */
     async request(path: string, init?: RequestInit) {
       const traceId = crypto.randomUUID().replaceAll('-', '')
       const headers = new Headers(init?.headers)
@@ -200,7 +200,7 @@ export async function launchTracedApp(file: string, { runtime = 'bun', env }: La
       })
       return { status: response.status, body, spans, outline: outline(spans) }
     },
-    /** ปิดด้วยสัญญาณแล้วรอจนโปรเซสจบ */
+    /** Stops it with a signal and waits for the process to exit */
     async stop(signal: NodeJS.Signals = 'SIGTERM') {
       app.kill(signal)
       await app.exited
