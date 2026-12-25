@@ -23,6 +23,17 @@ export class OwnerExistsError extends HTTPError.id('owner-exists', 409) {
   readonly detail = 'ระบบนี้มีเจ้าของแล้ว ให้เข้าสู่ระบบ หรือขอลิงก์เชิญจากเจ้าของ'
 }
 
+export class AiNotConnectedError extends HTTPError.id('ai-not-connected', 409) {
+  readonly detail = 'ยังไม่ได้เชื่อมต่อ AI ให้เจ้าของระบบตั้งค่าที่หน้าตั้งค่า'
+}
+
+/** ลองเชื่อมต่อจริงแล้วไม่ผ่าน ข้อความจึงต่างไปตามสาเหตุ */
+export class AiConnectionError extends HTTPError.id('ai-connection', 422) {
+  constructor(readonly detail: string) {
+    super()
+  }
+}
+
 /** สัญญาของ API ส่วนนี้พร้อมแล้ว แต่ยังไม่ได้เขียนการทำงาน ดู docs/wiki/plan.md */
 export class NotBuiltError extends HTTPError.id('not-built', 501) {
   readonly detail = 'ส่วนนี้กำลังพัฒนา'

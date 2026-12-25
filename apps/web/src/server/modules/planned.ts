@@ -3,7 +3,6 @@ import {
   AlertInputSchema,
   AlertPreviewSchema,
   AlertRuleSchema,
-  IssueExplanationSchema,
 } from '@vitthas/contracts'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
@@ -30,6 +29,5 @@ export const planned = (context: Context) =>
         notBuilt,
       )
       .patch('/alerts/:alert', { project: true, body: z.object({ enabled: z.boolean() }) }, notBuilt)
-      .delete('/alerts/:alert', { project: true }, notBuilt)
-      .post('/issues/:issue/explanation', { project: true, response: IssueExplanationSchema }, notBuilt),
+      .delete('/alerts/:alert', { project: true }, notBuilt),
   )

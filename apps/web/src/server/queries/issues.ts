@@ -17,7 +17,6 @@ export async function listIssues(
 ): Promise<Issue[]> {
   const rows = await postgres.query.issue.findMany({
     where: { projectId, id: id ?? EmptyFilter, service: service ?? EmptyFilter },
-    with: { explanations: { orderBy: { createdAt: 'desc' }, limit: 1 } },
     orderBy: { lastSeenAt: 'desc' },
     limit: LISTED,
   })
@@ -25,7 +24,7 @@ export async function listIssues(
     ids: [...new Set(rows.flatMap((row) => row.suspectDeploymentId ?? []))],
   })
   const deployOf = new Map(deploys.map((deploy) => [deploy.id, deploy]))
-  return rows.map(({ suspectDeploymentId, firstSeenAt, lastSeenAt, explanations: [latest], ...row }) => ({
+  return rows.map(({ suspectDeploymentId, firstSeenAt, lastSeenAt, ...row }) => ({
     id: row.id,
     kind: row.kind,
     fingerprint: row.fingerprint,
@@ -38,15 +37,6 @@ export async function listIssues(
     firstSeen: firstSeenAt.getTime(),
     lastSeen: lastSeenAt.getTime(),
     reopenedAt: row.reopenedAt?.getTime() ?? null,
-    explanation: latest
-      ? {
-          status: latest.status,
-          model: latest.model,
-          content: latest.content,
-          error: latest.error,
-          createdAt: latest.createdAt.getTime(),
-        }
-      : null,
   }))
 }
 

@@ -82,7 +82,7 @@ async function createShop() {
         ),
       ),
     detect: async () => {
-      await detectIssues.run({ ...db, log: createLogger('test') })
+      await detectIssues.run({ ...db, log: createLogger('test'), signal: new AbortController().signal })
       return db.postgres.query.issue.findMany({
         where: { projectId: project.id },
         with: { suspectDeployment: { columns: { service: true, version: true } } },
@@ -138,7 +138,7 @@ test('หลายบริการ deploy พร้อมกัน โทษ�
     evidence: [
       { id: 'E1', type: 'deployment' },
       { id: 'E2', metric: 'error_rate', before: 0, after: 1 / 3 },
-      { id: 'E3', type: 'exception', exceptionType: 'TypeError', count: 20 },
+      { id: 'E3', type: 'exception', exceptionType: 'TypeError', count: 20, stack: [{ fn: 'save' }] },
     ],
   })
 })

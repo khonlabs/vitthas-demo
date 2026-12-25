@@ -42,6 +42,8 @@ export type Grouping = z.infer<typeof GroupingSchema>
 
 export const ErrorDetailSchema = z.object({
   group: ErrorGroupSchema,
+  /** null ในช่วงไม่กี่วินาทีแรกที่ worker ยังไม่ได้บันทึกเป็นปัญหา */
+  issueId: z.string().nullable(),
   stack: z.array(StackFrameSchema),
   /** ข้อความดิบที่ต่างกันแต่ถูกยุบมาเป็นกลุ่มเดียว */
   rawMessages: z.array(z.string()),

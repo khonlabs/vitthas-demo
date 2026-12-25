@@ -11,7 +11,8 @@ const NOW = Date.UTC(2026, 11, 25, 12)
 
 const receive = (project: string, serviceVersion: string, startMs: number) =>
   storeTrace(db.clickhouse, project, [requestSpan({ serviceVersion, startMs })])
-const run = () => detectDeployments.run({ ...db, log: createLogger('test') })
+const run = () =>
+  detectDeployments.run({ ...db, log: createLogger('test'), signal: new AbortController().signal })
 
 beforeAll(async () => {
   db = await createTestDatabases()

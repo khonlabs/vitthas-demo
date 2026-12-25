@@ -4,6 +4,7 @@ import { z } from 'zod'
 import type { Context } from './context'
 import { ForeignOriginError } from './errors'
 import { account } from './modules/account'
+import { aiSettings } from './modules/ai-settings'
 import { connection } from './modules/connection'
 import { deploys } from './modules/deploys'
 import { errors } from './modules/errors'
@@ -33,6 +34,7 @@ export const createApp = (context: Context) =>
     )
     .get('/health', () => ({ status: 'ok' }))
     .use(account(context))
+    .use(aiSettings(context))
     .use(projects(context))
     .use(connection(context))
     .use(sampling(context))

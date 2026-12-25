@@ -7,6 +7,7 @@ import { Fact, Facts } from '~/components/facts'
 import { Origin } from '~/components/origin'
 import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
+import { ExplanationSection } from '~/features/explanation/explanation-section'
 import { batchedQuery } from '~/lib/batched-query'
 import { ago, dateTime } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
@@ -51,6 +52,7 @@ export function IssuePage() {
           )}
         </Fact>
       </Facts>
+      <ExplanationSection issueId={issue.id} className="mt-10" />
       <div className="mt-10 grid items-start gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <Section title="หลักฐาน" note="ค่าที่วัดได้ตอนตรวจพบล่าสุด เก็บไว้ให้อ่านได้แม้ trace จะหมดอายุแล้ว">
           <EvidenceList evidence={issue.evidence} />

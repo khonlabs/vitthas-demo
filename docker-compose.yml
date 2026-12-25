@@ -21,9 +21,13 @@ x-app: &app
     migrate:
       condition: service_completed_successfully
 
+# ให้เรียก AI ที่รันบนเครื่องเดียวกันนอก Docker เช่น Ollama ได้ บน Linux ชื่อนี้ไม่มีให้เอง
+x-reach-host: &reach-host
+  extra_hosts: ["host.docker.internal:host-gateway"]
+
 services:
   web:
-    <<: *app
+    <<: [*app, *reach-host]
     command: ["bun", "apps/web/dist/main.js"]
     ports: ["${WEB_PORT:-3000}:3000"]
     environment:
@@ -51,7 +55,7 @@ services:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4318/health"]
 
   worker:
-    <<: *app
+    <<: [*app, *reach-host]
     command: ["bun", "apps/worker/dist/main.js"]
 
   # เตรียมฐานข้อมูลและ secret แล้วจบ บริการข้างบนรอขั้นนี้

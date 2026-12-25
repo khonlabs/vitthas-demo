@@ -2,7 +2,14 @@ import type { ClickHouse } from '@vitthas/clickhouse'
 import type { Database, Settings } from '@vitthas/postgres'
 import type { Logger } from '@vitthas/runtime'
 
-export type JobContext = { postgres: Database; clickhouse: ClickHouse; settings: Settings; log: Logger }
+export type JobContext = {
+  postgres: Database
+  clickhouse: ClickHouse
+  settings: Settings
+  log: Logger
+  /** worker กำลังปิด งานที่รอบริการภายนอกต้องหยุดรอ */
+  signal: AbortSignal
+}
 
 /**
  * งานเบื้องหลังหนึ่งอย่าง

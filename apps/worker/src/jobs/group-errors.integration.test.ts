@@ -11,7 +11,7 @@ const NOW = Date.now()
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let projectId: string
 
-const run = () => groupErrors.run({ ...db, log: createLogger('test') })
+const run = () => groupErrors.run({ ...db, log: createLogger('test'), signal: new AbortController().signal })
 
 /** คำขอที่ล้มเหลวใน `fn` และจบเมื่อ `minutesAgo` นาทีก่อน */
 const fail = (
@@ -62,7 +62,15 @@ test('ข้อผิดพลาดที่สาเหตุเดียว�
     firstSeenAt: new Date(NOW - 300 * MINUTE),
     lastSeenAt: new Date(NOW - 200 * MINUTE),
     suspectDeployment: null,
-    evidence: [{ id: 'E1', type: 'exception', traceId: latest.traceId, count: 2 }],
+    evidence: [
+      {
+        id: 'E1',
+        type: 'exception',
+        traceId: latest.traceId,
+        count: 2,
+        stack: [{ fn: 'list', file: 'src/orders.ts', line: 3, inApp: true }],
+      },
+    ],
   })
   await run()
   expect(await issueOf(latest)).toEqual(issue)

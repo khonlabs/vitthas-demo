@@ -12,6 +12,7 @@ import type {
   Range,
   RequestFilter,
   SamplingPolicy,
+  SaveAiSettingInput,
   SignInInput,
 } from '@vitthas/contracts'
 import { app } from '~/server'
@@ -125,6 +126,10 @@ export const api = {
   issue: (project: string, issue: string) => read(client().projects({ project }).issues({ issue }).get()),
   setIssueStatus: (project: string, issue: string, status: IssueStatus) =>
     read(client().projects({ project }).issues({ issue }).patch({ status })),
+  explanation: (project: string, issue: string) =>
+    read(client().projects({ project }).issues({ issue }).explanation.get()),
+  requestExplanation: (project: string, issue: string) =>
+    read(client().projects({ project }).issues({ issue }).explanation.post()),
 
   deploys: (project: string, service: string) =>
     read(client().projects({ project }).deploys.get(serviceQuery(service))),
@@ -145,4 +150,8 @@ export const api = {
     read(client().projects({ project }).sampling.put(policy)),
   previewSampling: (project: string, policy: SamplingPolicy) =>
     read(client().projects({ project }).sampling.preview.post(policy)),
+
+  aiSetting: () => read(client().settings.ai.get()),
+  saveAiSetting: (input: SaveAiSettingInput) => read(client().settings.ai.put(input)),
+  removeAiSetting: () => read(client().settings.ai.delete()),
 }

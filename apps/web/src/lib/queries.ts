@@ -12,6 +12,9 @@ const keepWithin = (project: string) => ({
 /** เหลือเฉพาะที่มีค่า ตัวกรองเดียวกันจึงได้ key เดียวกันเสมอ */
 const filterOf = ({ q, status, route }: RequestFilter): RequestFilter => ({ q, status, route })
 
+/** AI ใช้เวลาตั้งแต่ไม่กี่วินาทีถึงหลายนาที */
+const EXPLANATION_POLL_MS = 2_000
+
 /** key เป็น [ชนิด, โปรเจกต์, ...] จึง invalidate ทั้งกลุ่มหรือเฉพาะโปรเจกต์ได้ */
 export const queries = {
   /** เปลี่ยนเมื่อเข้าหรือออกจากระบบเท่านั้น ซึ่งโหลดใหม่ทั้งหน้าอยู่แล้ว */
@@ -97,6 +100,13 @@ export const queries = {
     }),
   issue: (project: string, id: string) =>
     queryOptions({ queryKey: ['issues', project, 'detail', id], queryFn: () => api.issue(project, id) }),
+  explanation: (project: string, issue: string) =>
+    queryOptions({
+      queryKey: ['explanation', project, issue],
+      queryFn: () => api.explanation(project, issue),
+      refetchInterval: ({ state }) => state.data?.attempt?.status === 'pending' && EXPLANATION_POLL_MS,
+      throwOnError: false,
+    }),
 
   deploys: (project: string, service = 'all') =>
     queryOptions({
@@ -124,4 +134,5 @@ export const queries = {
       queryFn: () => api.previewSampling(project, policy),
       ...keepWithin(project),
     }),
+  aiSetting: () => queryOptions({ queryKey: ['ai-setting'], queryFn: api.aiSetting }),
 }

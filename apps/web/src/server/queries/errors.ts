@@ -118,8 +118,12 @@ export async function errorDetailOf(
       .table('exceptions')
       .where('project_id', 'eq', projectId)
       .where('fingerprint', 'eq', fingerprint)
-  const [[group], [timeline], recent] = await Promise.all([
+  const [[group], issue, [timeline], recent] = await Promise.all([
     groupsOf(stores, projectId, { fingerprint }),
+    stores.postgres.query.issue.findFirst({
+      columns: { id: true },
+      where: { projectId, kind: 'error', fingerprint },
+    }),
     occurrences()
       .select([countPerSlot(window)])
       .execute(),
@@ -136,6 +140,7 @@ export async function errorDetailOf(
   const traceIds = [...new Set(recent.map((row) => row.trace_id))].slice(0, TRACES)
   return {
     group,
+    issueId: issue?.id ?? null,
     stack,
     rawMessages: [...new Set(recent.map((row) => row.message))].slice(0, MESSAGES),
     grouping: groupingOf({

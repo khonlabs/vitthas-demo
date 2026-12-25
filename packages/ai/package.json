@@ -1,0 +1,29 @@
+{
+  "name": "@vitthas/ai",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@ai-sdk/google": "^4.0.149",
+    "@ai-sdk/openai": "^4.0.144",
+    "@ai-sdk/openai-compatible": "^3.0.112",
+    "@vitthas/contracts": "workspace:*",
+    "@vitthas/core": "workspace:*",
+    "ai": "^7.1.20",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@vitthas/postgres": "workspace:*",
+    "@vitthas/runtime": "workspace:*",
+    "@vitthas/testing": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

@@ -15,6 +15,8 @@ export const Route = createFileRoute('/_app/issues/$issueId')({
         search: true,
         replace: true,
       })
+    // โหลดไม่สำเร็จก็ยังเปิดหน้าได้ ส่วนนั้นรายงานเอง
+    await context.queryClient.prefetchQuery(queries.explanation(deps.project, issue.id))
     return { title: issue.title }
   },
   head: ({ loaderData }) => ({ meta: [{ title: `${loaderData?.title ?? 'ปัญหา'} | Vitthas` }] }),
