@@ -1,8 +1,8 @@
 import type { LayerTimes, StackFrame } from '@vitthas/contracts'
 import type { Layer } from '@vitthas/semantics'
-import { fingerprintOf } from './fingerprint'
-import { type Route, routeOf } from './route'
-import type { RawException, Span } from './span'
+import { fingerprintOf, groupingOf } from './fingerprint'
+import { type Route, routeLabel, routeOf } from './route'
+import type { Span } from './span'
 import { parseStack } from './stack'
 
 export type AssembledSpan = Span & {
@@ -38,6 +38,8 @@ export type ExceptionRecord = {
 
 export type AssembledTrace = {
   traceId: string
+  /** ยังมีขั้นตอนที่แม่ในบริการเดียวกันไม่ถูกส่งมา คำขอจึงยังทำงานอยู่หรือแอปหยุดไปกลางคัน */
+  unfinished: boolean
   spans: AssembledSpan[]
   requests: RequestRecord[]
   exceptions: ExceptionRecord[]
@@ -85,7 +87,7 @@ function selfTime(span: Span, children: Span[]) {
   return Math.max(0, time)
 }
 
-function isEntrySpan(span: Span, parent: Span | null) {
+export function isEntrySpan(span: Span, parent: Span | null) {
   if (parent?.kind === span.kind && parent.service === span.service) return false
   if (span.kind === 'server' || span.kind === 'consumer' || span.layer === 'job') return true
   // span ขาออกที่ไม่มีแม่ เช่นการต่อฐานข้อมูลตอนเริ่มแอป ไม่ใช่งานที่ใครสั่งให้ทำ
@@ -143,22 +145,6 @@ function statusCodeOf({ attributes: a, layer }: Span) {
 
 type FoundException = ExceptionRecord & { node: Node }
 
-const hasAppFrame = ({ stack }: ExceptionRecord) => stack.some((frame) => frame.inApp)
-
-function describeException(node: Node, { type, message, stacktrace }: RawException): FoundException {
-  const stack = parseStack(stacktrace)
-  const entry = enclosingEntry(node)
-  return {
-    node,
-    span: node.span,
-    route: entry && routeOf(entry.span),
-    type,
-    message,
-    stack,
-    fingerprint: fingerprintOf(type, message, stack),
-  }
-}
-
 /**
  * exception ตัวเดิมถูกบันทึกซ้ำทุกชั้นที่มันลอยผ่าน จุดเกิดเหตุคือชั้นในสุด
  * แต่ชั้นในสุดมักเป็น library ที่ไม่รู้ว่าแอปเรียกจากตรงไหน จึงใช้ stack จากชั้นนอกที่มีเฟรมของแอปแทน
@@ -166,12 +152,31 @@ function describeException(node: Node, { type, message, stacktrace }: RawExcepti
 function collectExceptions(nodes: Node[]): FoundException[] {
   const found = nodes
     .toSorted((a, b) => b.depth - a.depth)
-    .flatMap((node) => node.span.exceptions.map((exception) => describeException(node, exception)))
+    .flatMap((node) =>
+      node.span.exceptions.map(({ type, message, stacktrace }) => ({
+        node,
+        type,
+        message,
+        stack: parseStack(stacktrace),
+      })),
+    )
   const occurrences = Map.groupBy(found, ({ type, message }) => `${type}\0${message}`)
   return [...occurrences.values()].map((sameException) => {
     const innermost = sameException[0]!
-    const { stack, fingerprint } = sameException.find(hasAppFrame) ?? innermost
-    return { ...innermost, stack, fingerprint }
+    const { node, type, message } = innermost
+    const { stack } = sameException.find(({ stack }) => stack.some((frame) => frame.inApp)) ?? innermost
+    const entry = enclosingEntry(node)
+    const route = entry && routeOf(entry.span)
+    const grouping = groupingOf({ type, message, stack, route: route && routeLabel(route) })
+    return {
+      node,
+      span: node.span,
+      route,
+      type,
+      message,
+      stack,
+      fingerprint: fingerprintOf(node.span.service, grouping),
+    }
   })
 }
 
@@ -190,8 +195,16 @@ function withFramework(spans: Span[]) {
   return spans.map((s) => (s.framework ? s : { ...s, framework: known.get(s.service) ?? '' }))
 }
 
+type AssembleOptions = {
+  /** ส่วนก่อนหน้าของ trace นี้มีจุดเริ่มแล้ว คำขอที่ตามมาทีหลังจึงเป็นบริการที่ถูกเรียกต่อ */
+  rootSeen?: boolean
+}
+
 /** ประกอบ span ของ trace เดียวกันเป็นคำขอและข้อผิดพลาด รองรับ trace ที่ span มาไม่ครบ */
-export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
+export function assembleTrace(
+  spans: [Span, ...Span[]],
+  { rootSeen = false }: AssembleOptions = {},
+): AssembledTrace {
   const nodes = buildNodes(withFramework(spans))
   const exceptions = collectExceptions(nodes)
   const requests = nodes
@@ -202,7 +215,7 @@ export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
       return {
         entry: node.span,
         route: routeOf(node.span),
-        isRoot: node.parent === null,
+        isRoot: node.span.parentSpanId === null || (node.parent === null && !rootSeen),
         statusCode,
         failed,
         layers: sumLayers(node, () => true),
@@ -212,6 +225,7 @@ export function assembleTrace(spans: [Span, ...Span[]]): AssembledTrace {
     })
   return {
     traceId: spans[0].traceId,
+    unfinished: nodes.some((node) => !node.parent && node.span.parentSpanId !== null && !node.isEntry),
     spans: nodes.map((node) => node.span),
     requests,
     exceptions: exceptions.map(({ node: _node, ...record }) => record),

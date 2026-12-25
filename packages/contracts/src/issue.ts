@@ -57,6 +57,7 @@ export const EvidenceSchema = z.discriminatedUnion('type', [
     id: EvidenceIdSchema,
     type: z.literal('exception'),
     traceId: z.string(),
+    fingerprint: z.string(),
     exceptionType: z.string(),
     message: z.string(),
     thrownIn: z.string(),

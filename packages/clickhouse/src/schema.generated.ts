@@ -6,6 +6,12 @@
  * The string literals represent ClickHouse data types for each column
  */
 export interface IntrospectedSchema {
+  error_groups: {
+    'project_id': "UUID";
+    'fingerprint': "String";
+    'first': "SimpleAggregateFunction(min, Tuple(time DateTime64(3, 'UTC'), environment String, service_version String))";
+    'latest': "SimpleAggregateFunction(max, Tuple(time DateTime64(3, 'UTC'), trace_id String, environment String, service_version String, service String, route_id String, method String, route String, layer String, native String, span_name String, type String, message String))";
+  };
   exceptions: {
     'project_id': "UUID";
     'fingerprint': "String";
@@ -97,6 +103,13 @@ export interface IntrospectedSchema {
 }
 
 // Type-safe record types for each table
+export interface Error_groupsRecord {
+  'project_id': string;
+  'fingerprint': string;
+  'first': { time: string; environment: string; service_version: string };
+  'latest': { time: string; trace_id: string; environment: string; service_version: string; service: string; route_id: string; method: string; route: string; layer: string; native: string; span_name: string; type: string; message: string };
+}
+
 export interface ExceptionsRecord {
   'project_id': string;
   'fingerprint': string;

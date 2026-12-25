@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { join } from 'node:path'
-import { type AssembledTrace, assembleTrace, keepEverything, type Span } from '@vitthas/core'
-import { connectClickHouse } from './client'
+import { type AssembledTrace, assembleTrace, type Span } from '@vitthas/core'
+import { connectClickHouse, isInvalidData } from './client'
+import { selectErrorGroups } from './error-groups'
 import { migrateClickHouse } from './migrate'
 import { toRows } from './rows'
 
@@ -41,7 +42,7 @@ const insert = async (trace: AssembledTrace, keep = true) => {
   const rows = toRows(
     PROJECT,
     trace,
-    keep ? keepEverything(trace, {} as never) : { keep: false, reason: null },
+    keep ? { keep: true, reason: 'baseline' } : { keep: false, reason: null },
   )
   await db.insert('requests', rows.requests)
   await db.insert('spans', rows.spans)
@@ -134,4 +135,51 @@ test('service_versions จำเวอร์ชันที่เคยเห็
   expect(rows).toEqual([
     { service: 'shop', service_version: '1.2.0', framework: 'express', is_worker: false },
   ])
+})
+
+test('เขียนชุดเดิมซ้ำด้วย token เดิมแล้วตัวเลขไม่เพิ่ม แม้แต่ในสถิติรายนาที', async () => {
+  const again = assembleTrace([{ ...root, traceId: 'e'.repeat(32), service: 'retry' }])
+  const { requests } = toRows(PROJECT, again, { keep: false, reason: null })
+  const count = async (table: 'requests' | 'request_stats_1m', column: string) => {
+    const query = `SELECT ${column} AS total FROM ${table} WHERE service = 'retry'`
+    const result = await db.client.query({ query, format: 'JSONEachRow' })
+    return (await result.json<{ total: number }>())[0]?.total
+  }
+  await Promise.all([1, 2].map(() => db.insert('requests', requests, { token: 'same' })))
+  await db.insert('requests', requests, { token: 'same' })
+  expect([await count('requests', 'count()'), await count('request_stats_1m', 'sum(requests)')]).toEqual([
+    1, 1,
+  ])
+  await db.insert('requests', requests)
+  expect(await count('requests', 'count()')).toBe(2)
+})
+
+test('ข้อความที่ถูกตัดกลาง emoji ไม่ทำให้ทั้งชุดเขียนไม่ได้ ส่วนข้อมูลผิดชนิดแยกออกจากฐานข้อมูลล่มได้', async () => {
+  const cut = assembleTrace([{ ...root, traceId: 'f'.repeat(32), name: '🔥'.slice(0, 1) }])
+  await db.insert('spans', toRows(PROJECT, cut, { keep: true, reason: 'baseline' }).spans)
+
+  const { requests } = toRows(PROJECT, cut, { keep: false, reason: null })
+  const wrong = [{ ...requests[0]!, duration_ms: 'ช้ามาก' as never }]
+  expect(isInvalidData(await db.insert('requests', wrong).catch((error) => error))).toBe(true)
+  const offline = connectClickHouse({ ...OPTIONS, url: 'http://localhost:1', database: DATABASE })
+  expect(isInvalidData(await offline.insert('requests', requests).catch((error) => error))).toBe(false)
+})
+
+test('กลุ่มข้อผิดพลาดจำครั้งแรกและครั้งล่าสุดได้ถูก แม้ trace มาถึงสลับลำดับ', async () => {
+  const at = (startMs: number, serviceVersion: string, traceId: string) =>
+    insert(assembleTrace([{ ...root, startMs, serviceVersion, traceId, service: 'late' }]))
+  const start = root.startMs - 3_600_000
+  await at(start + 2000, '1.1.0', '2'.repeat(32))
+  await at(start, '1.0.0', '1'.repeat(32))
+  await at(start + 1000, '1.0.0', '3'.repeat(32))
+
+  const groups = await selectErrorGroups(db.query).execute()
+  expect(groups).toHaveLength(2)
+  expect(groups.find((group) => group.latest_occurrence.service === 'late')).toMatchObject({
+    project_id: PROJECT,
+    first_seen: Math.floor(start + 100),
+    last_seen: Math.floor(start + 2100),
+    first_occurrence: { environment: 'default', service_version: '1.0.0' },
+    latest_occurrence: { trace_id: '2'.repeat(32), service_version: '1.1.0', type: 'Error', method: 'GET' },
+  })
 })

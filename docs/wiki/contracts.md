@@ -10,8 +10,11 @@
 | `POST /v1/deploys` | `ReportDeployInputSchema` ใน `packages/contracts` | CI ของผู้ใช้ | `ingest` |
 | ตาราง telemetry | `packages/clickhouse/migrations` | `ingest` เท่านั้น | `web`, `worker` |
 | ตาราง metadata | `packages/postgres/src/schema` | `web`, `worker` | ทุก process |
-| `Decide` ของ sampling | `packages/core/src/sampling.ts` | `packages/core` | `ingest` |
+| เกณฑ์เก็บ trace `decideSampling` | `packages/core/src/sampling.ts` | `packages/core` | `ingest`, ผลล่วงหน้าใน `apps/web/src/server/queries/sampling.ts` ต้องใช้เกณฑ์เดียวกัน |
 | `Job` ของงานเบื้องหลัง | `apps/worker/src/job.ts` | `apps/worker/src/jobs` | scheduler |
+| `saveIssues` บันทึกและเปิดปัญหาใหม่ | `apps/worker/src/issues.ts` | ตัวตรวจจับทุกตัว | ตาราง `issue` |
+| `setIssueStatus` เปลี่ยนสถานะโดยคน | `apps/web/src/server/queries/issues.ts` | `/errors`, `/issues` | ตาราง `issue` |
+| `listDeployments` | `packages/postgres/src/deployments.ts` | `packages/postgres` | `web`, `worker` |
 | หลักฐานของปัญหา `EvidenceSchema` | `packages/contracts/src/issue.ts` | ตัวตรวจจับ | หน้าจอ, AI |
 | API ของหน้าเว็บ | `packages/contracts` และ `apps/web/src/server` | `apps/web/src/server` | `apps/web/src/lib/api.ts` |
 
@@ -23,11 +26,16 @@
 
 1. ย้าย route ออกจาก `planned.ts` ไปไว้ใน module ของตัวเอง แล้วเพิ่มใน `app.ts`
 2. เขียน query ใน `apps/web/src/server/queries` คืนค่าตาม schema ใน `packages/contracts`
-3. เพิ่มเทสต์ใน `app.integration.test.ts` หรือไฟล์ข้างกัน ใช้ `createTestDatabases()` จาก `packages/testing`
+3. เพิ่มเทสต์ใน `app.integration.test.ts` หรือไฟล์ข้างกัน ใช้ `createTestDatabases()`, `requestSpan()` และ `storeTrace()` จาก `packages/testing`
 4. เปิดหน้าจอดูกับข้อมูลจาก `bun run seed` ส่วนที่เคยแสดงว่ากำลังพัฒนาจะใช้งานได้เอง
+
+## การเขียน telemetry
+
+`clickhouse.insert(table, rows, { token })` token เดิมคือชุดเดิม ฐานข้อมูลรับครั้งเดียว ใช้เมื่อต้องลองใหม่ ไม่ส่ง token ก็ได้ ทุกครั้งจะถือเป็นชุดใหม่
 
 ## กติกาของงานเบื้องหลัง
 
 - งานต้องรันซ้ำได้โดยผลไม่ซ้ำ เพราะ worker อาจหยุดกลางคัน
 - ไม่เก็บ cursor ตามเวลาของข้อมูล trace ที่มาช้าหรือส่งย้อนหลังจะถูกข้าม ให้อ่านช่วงล่าสุดซ้ำแล้วเขียนแบบ upsert
 - worker มีตัวเดียว งานชื่อเดียวกันไม่รันซ้อนกัน
+- `saveIssues` หนึ่งครั้งห้ามมีโปรเจกต์และ fingerprint ซ้ำกัน PostgreSQL จะปฏิเสธทั้งชุด

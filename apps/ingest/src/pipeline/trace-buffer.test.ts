@@ -1,22 +1,52 @@
 import { expect, test } from 'bun:test'
 import type { Span } from '@vitthas/core'
+import { approximateBytes } from './byte-size'
 import { type CompleteTrace, TraceBuffer } from './trace-buffer'
 
-const span = (traceId: string) => ({ traceId }) as Span
-const setup = () => {
+const span = (
+  traceId: string,
+  spanId = 'root',
+  parentSpanId: string | null = null,
+  patch: Partial<Span> = {},
+) => ({ traceId, spanId, parentSpanId, kind: 'internal', layer: 'provider', ...patch }) as Span
+
+const setup = (maxBytes = Number.POSITIVE_INFINITY) => {
   const done: CompleteTrace[] = []
-  return { done, buffer: new TraceBuffer({ idleMs: 100, maxAgeMs: 1000, maxSpans: 3 }, (t) => done.push(t)) }
+  const waits = { idleMs: 100, serviceWaitMs: 300, maxAgeMs: 1000 }
+  return { done, buffer: new TraceBuffer({ ...waits, maxBytes }, (trace) => done.push(trace)) }
+}
+/** เวลาที่ trace ถูกส่งต่อ เมื่อไม่มี span ใหม่มาอีกเลย */
+const waitOf = (...spans: Span[]) => {
+  const { buffer, done } = setup()
+  buffer.add('p', spans, 0)
+  for (let now = 0; ; now += 50) {
+    buffer.flush(now)
+    if (done.length > 0) return now
+  }
 }
 
 test('รอจนไม่มี span ใหม่แล้วจึงส่งต่อทั้ง trace', () => {
   const { buffer, done } = setup()
   buffer.add('p', [span('a')], 0)
-  buffer.add('p', [span('a')], 80)
-  buffer.flushIdle(150)
+  buffer.add('p', [span('a', 'child', 'root')], 80)
+  buffer.flush(150)
   expect(done).toHaveLength(0)
-  buffer.flushIdle(180)
+  buffer.flush(180)
   expect(done.map((t) => t.spans.length)).toEqual([2])
-  expect(buffer.size).toBe(0)
+  expect(buffer.bytes).toBe(0)
+})
+
+test('รอนานเท่าที่หลักฐานบอกว่ายังขาดอะไร', () => {
+  const server = { kind: 'server', layer: 'request' } as const
+  const call = { kind: 'client', layer: 'external' } as const
+  expect(waitOf(span('a', 'root', null, server))).toBe(100)
+  // ผู้เรียกหรือบริการปลายทางส่งข้อมูลคนละรอบกัน
+  expect(waitOf(span('a', 'orders', 'gateway-call', server))).toBe(300)
+  expect(waitOf(span('a', 'root', null, server), span('a', 'call', 'root', call))).toBe(300)
+  const answered = span('a', 'orders', 'call', server)
+  expect(waitOf(span('a', 'root', null, server), span('a', 'call', 'root', call), answered)).toBe(100)
+  // guard จบก่อนคำขอ แปลว่าคำขอยังทำงานอยู่
+  expect(waitOf(span('a', 'guard', 'root'))).toBe(1000)
 })
 
 test('trace id ซ้ำกันคนละโปรเจกต์ไม่ปนกัน', () => {
@@ -31,13 +61,13 @@ test('trace ที่ไม่ยอมจบถูกส่งต่อเม�
   const { buffer, done } = setup()
   buffer.add('p', [span('a')], 0)
   buffer.add('p', [span('a')], 990)
-  buffer.flushIdle(1000)
+  buffer.flush(1000)
   expect(done).toHaveLength(1)
 })
 
-test('เต็มแล้วไม่รับทั้งชุด', () => {
-  const { buffer } = setup()
-  expect(buffer.add('p', [span('a'), span('a')])).toBe(true)
-  expect(buffer.add('p', [span('b'), span('b')])).toBe(false)
-  expect(buffer.size).toBe(2)
+test('ใช้หน่วยความจำเกินแล้วส่งต่อตัวที่เก่าที่สุดก่อนเวลา', () => {
+  const { buffer, done } = setup(approximateBytes(span('a')) * 2)
+  buffer.add('p', [span('a'), span('b'), span('c')], 0)
+  buffer.flush(1)
+  expect(done.map((t) => t.spans[0].traceId)).toEqual(['a'])
 })

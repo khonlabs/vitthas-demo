@@ -21,5 +21,9 @@ export function windowOf(range: Range, now = Date.now()): TimeBuckets {
   return { from: lastBucket - (buckets - 1) * bucketMs, to: now, bucketMs, buckets }
 }
 
+/** ลำดับแท่งของจุดเวลา ค่าที่อยู่นอกช่วงได้ลำดับที่ไม่มีแท่ง */
+export const slotOf = (column: string, { from, bucketMs }: TimeBuckets) =>
+  `toInt64(floor((toUnixTimestamp64Milli(${column}) - ${from}) / ${bucketMs}))`
+
 /** ช่วงก่อนหน้าที่ยาวเท่ากัน */
 export const previousWindow = ({ from, to }: Window): Window => ({ from: from - (to - from), to: from })

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { treaty } from '@elysia/eden'
 import { toRows } from '@vitthas/clickhouse'
-import type { ProjectConnection } from '@vitthas/contracts'
-import { assembleTrace, keepEverything, type Span } from '@vitthas/core'
+import { DEFAULT_SAMPLING_POLICY, type ProjectConnection, type SamplingPolicy } from '@vitthas/contracts'
+import { assembleTrace, decideSampling, type Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
 import { createTestDatabases } from '@vitthas/testing'
@@ -185,7 +185,7 @@ describe('telemetry', () => {
       const rows = toRows(
         project.id,
         trace,
-        drop ? { keep: false, reason: null } : keepEverything(trace, {} as never),
+        drop ? { keep: false, reason: null } : { keep: true, reason: 'baseline' },
       )
       await db.clickhouse.insert('requests', rows.requests)
       await db.clickhouse.insert('spans', rows.spans)
@@ -290,6 +290,74 @@ describe('telemetry', () => {
   test('เวอร์ชันแรกที่เห็นไม่นับเป็น deploy', async () => {
     const { data } = await shop().timeline.get({ query: { range: '6h' } })
     expect(data?.deploys.map((d) => d.version)).toEqual(['1.1.0'])
+  })
+})
+
+describe('sampling', () => {
+  const policy: SamplingPolicy = { keepErrors: false, slowMs: 400, baselinePercent: 25 }
+  const sampling = () => api().projects({ project: 'talad-shop-2' }).sampling
+
+  test('โปรเจกต์ใหม่เก็บทุก trace บันทึกค่าใหม่แล้วอ่านกลับได้ และไม่กระทบโปรเจกต์อื่น', async () => {
+    expect((await sampling().get()).data).toEqual(DEFAULT_SAMPLING_POLICY)
+    expect((await sampling().put(policy)).status).toBe(204)
+    expect((await sampling().get()).data).toEqual(policy)
+    const other = await api().projects({ project: 'talad-shop' }).sampling.get()
+    expect(other.data).toEqual(DEFAULT_SAMPLING_POLICY)
+    expect((await sampling().put({ ...policy, baselinePercent: 101 })).status).toBe(422)
+  })
+
+  test('ผลล่วงหน้าตรงกับที่ตัวรับตัดสินจริงทุก trace', async () => {
+    const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop-2' } }))!
+    const request: Span = {
+      traceId: '',
+      spanId: 'b'.repeat(16),
+      parentSpanId: null,
+      name: 'GET /orders',
+      kind: 'server',
+      startMs: Date.now() - 60_000,
+      durationMs: 100,
+      service: 'gateway',
+      serviceVersion: '',
+      environment: 'default',
+      framework: 'express',
+      layer: 'request',
+      native: '',
+      failed: false,
+      statusMessage: '',
+      attributes: {},
+      exceptions: [],
+    }
+    // ทุก trace ผ่านสองบริการ ความล้มเหลวและความช้าอยู่ที่บริการปลายทาง
+    const traces = Array.from({ length: 2_000 }, (_, i) => {
+      const traceId = crypto.randomUUID().replaceAll('-', '')
+      const slow = { durationMs: i % 5 === 0 ? 900 : 50, failed: i % 7 === 0 }
+      return assembleTrace([
+        { ...request, traceId },
+        { ...request, traceId, spanId: 'c'.repeat(16), parentSpanId: request.spanId, ...slow },
+      ])
+    })
+    const dropped = { keep: false, reason: null } as const
+    await db.clickhouse.insert(
+      'requests',
+      traces.flatMap((trace) => toRows(project.id, trace, dropped).requests),
+    )
+
+    for (const tried of [policy, { ...policy, keepErrors: true }, { ...policy, baselinePercent: 0 }]) {
+      const decisions = traces.map((trace) => ({
+        failed: trace.requests.some((r) => r.failed),
+        reason: decideSampling(trace, tried).reason,
+      }))
+      const count = (reason: string | null) => decisions.filter((d) => d.reason === reason).length
+      expect((await sampling().preview.post(tried)).data).toEqual({
+        total: 2_000,
+        errors: count('error'),
+        slow: count('slow'),
+        baseline: count('baseline'),
+        dropped: count(null),
+        errorsTotal: decisions.filter((d) => d.failed).length,
+        errorsLost: decisions.filter((d) => d.failed && !d.reason).length,
+      })
+    }
   })
 })
 

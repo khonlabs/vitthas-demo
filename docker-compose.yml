@@ -41,6 +41,9 @@ services:
     <<: *app
     command: ["bun", "apps/ingest/dist/main.js"]
     ports: ["${INGEST_PORT:-4318}:4318"]
+    environment:
+      <<: *env
+      INGEST_MEMORY_MB: ${INGEST_MEMORY_MB:-}
     # trace ที่ยังรอให้ครบต้องมีเวลาเขียนลงฐานข้อมูลก่อนปิด
     stop_grace_period: 30s
     healthcheck:

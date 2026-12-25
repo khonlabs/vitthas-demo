@@ -1,19 +1,28 @@
 import type { SamplingPolicy } from '@vitthas/contracts'
 import { DEFAULT_SAMPLING_POLICY } from '@vitthas/contracts'
 import { type Database, hashToken, schema } from '@vitthas/postgres'
+import type { Logger } from '@vitthas/runtime'
 import { eq } from 'drizzle-orm'
+import { RecentMap } from './recent-map'
 
 /** ยกเลิก key หรือแก้ sampling แล้วมีผลภายในเวลานี้ */
 const TTL_MS = 30_000
+/** ต้องสั้นกว่าเวลาที่ SDK รอคำตอบ ซึ่งปกติคือ 10 วินาที */
+const LOOKUP_TIMEOUT_MS = 3_000
 /** กันคนที่สุ่ม key ผิดมาเรื่อย ๆ จนหน่วยความจำเต็ม */
 const MAX_ENTRIES = 10_000
 
 type KeyOwner = { projectId: string; policy: SamplingPolicy }
 type Entry = { owner: Promise<KeyOwner | null>; expiresAt: number }
 
+const timeout = (ms: number) =>
+  new Promise<never>((_, reject) =>
+    setTimeout(() => reject(new Error(`PostgreSQL ไม่ตอบภายใน ${ms} ms`)), ms).unref(),
+  )
+
 /** หาโปรเจกต์จาก API key โดยไม่ถาม PostgreSQL ทุกครั้งที่ SDK ส่งข้อมูล */
-export function createKeyResolver(db: Database) {
-  const cache = new Map<string, Entry>()
+export function createKeyResolver(db: Database, log: Logger) {
+  const cache = new RecentMap<Entry>(MAX_ENTRIES)
   const policies = new Map<string, SamplingPolicy>()
 
   async function lookup(keyHash: string): Promise<KeyOwner | null> {
@@ -33,11 +42,16 @@ export function createKeyResolver(db: Database) {
       const keyHash = hashToken(key)
       const cached = cache.get(keyHash)
       if (cached && cached.expiresAt > now) return cached.owner
-      if (cache.size >= MAX_ENTRIES) cache.clear()
-      const owner = lookup(keyHash)
+      const owner = Promise.race([lookup(keyHash), timeout(LOOKUP_TIMEOUT_MS)]).catch((error) => {
+        // key ที่เคยใช้ได้ใช้ต่อได้ระหว่างที่ฐานข้อมูลหยุด ส่วน key ที่ไม่เคยเห็นต้องไม่ถูกจำว่าผิด
+        if (cached) {
+          log.warn('ตรวจ API key ไม่ได้ ใช้ผลเดิมไปก่อน', { error })
+          return cached.owner
+        }
+        cache.delete(keyHash)
+        throw error
+      })
       cache.set(keyHash, { owner, expiresAt: now + TTL_MS })
-      // ฐานข้อมูลล่มชั่วคราวต้องไม่ถูกจำไว้เป็นคำตอบ
-      owner.catch(() => cache.delete(keyHash))
       return owner
     },
     policyOf: (projectId: string) => policies.get(projectId) ?? DEFAULT_SAMPLING_POLICY,

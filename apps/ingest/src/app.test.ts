@@ -106,18 +106,18 @@ const protobufBody = () =>
     }),
   )
 
-function setup({ full = false, sdkDirectory = '' } = {}) {
+function setup({ full = false, databaseDown = false, sdkDirectory = '' } = {}) {
   const received: Span[] = []
   const deploys: ReportDeployInput[] = []
   const keys = {
-    resolve: async (key: string) =>
-      key === 'vt_ok' ? { projectId: 'p1', policy: DEFAULT_SAMPLING_POLICY } : null,
+    resolve: async (key: string) => {
+      if (databaseDown) throw new Error('ต่อ PostgreSQL ไม่ได้')
+      return key === 'vt_ok' ? { projectId: 'p1', policy: DEFAULT_SAMPLING_POLICY } : null
+    },
   }
   const pipeline = {
-    accept: (_: string, spans: Span[]) => {
-      if (!full) received.push(...spans)
-      return !full
-    },
+    accepting: () => !full,
+    accept: (_: string, spans: Span[]) => void received.push(...spans),
   }
   const app = createApp({
     keys,
@@ -143,15 +143,17 @@ function setup({ full = false, sdkDirectory = '' } = {}) {
 
 describe('POST /v1/traces', () => {
   test('protobuf, JSON ที่ใช้ชื่อ attribute รุ่นเก่า และ gzip ได้ span เดียวกัน', async () => {
-    const { received, send } = setup()
     const protobuf = { 'content-type': 'application/x-protobuf' }
-    const responses = await Promise.all([
-      send(JSON.stringify(jsonBody())),
-      send(protobufBody(), protobuf),
-      send(Bun.gzipSync(protobufBody()), { ...protobuf, 'content-encoding': 'gzip' }),
+    const receive = async (...message: Parameters<ReturnType<typeof setup>['send']>) => {
+      const { received, send } = setup()
+      expect((await send(...message)).status).toBe(200)
+      return received[0]
+    }
+    const [first, second, third] = await Promise.all([
+      receive(JSON.stringify(jsonBody())),
+      receive(protobufBody(), protobuf),
+      receive(Bun.gzipSync(protobufBody()), { ...protobuf, 'content-encoding': 'gzip' }),
     ])
-    expect(responses.map((r) => r.status)).toEqual([200, 200, 200])
-    const [first, second, third] = received
     expect(first).toMatchObject({
       traceId: TRACE_ID,
       parentSpanId: null,
@@ -193,10 +195,26 @@ describe('POST /v1/traces', () => {
     expect(response.headers.get('content-type')).toContain('application/problem+json')
   })
 
-  test('buffer เต็มแล้วบอกให้ส่งใหม่', async () => {
-    const response = await setup({ full: true }).send(JSON.stringify(jsonBody()))
+  test('ส่งชุดเดิมซ้ำเพราะไม่ได้รับคำตอบ ได้คำตอบเดิมโดยไม่นับซ้ำ', async () => {
+    const { received, send } = setup()
+    const body = jsonBody()
+    const { spans } = body.resourceSpans[0]!.scopeSpans[0]!
+    spans.push({ ...spans[0]!, traceId: 'xyz' })
+    const first = await send(JSON.stringify(body))
+    const second = await send(JSON.stringify(body))
+    expect(await second.json()).toEqual(await first.json())
+    expect(received).toHaveLength(1)
+  })
+
+  test.each([
+    ['ข้อมูลค้างเต็ม', { full: true }],
+    ['ตรวจ API key ไม่ได้เพราะฐานข้อมูลหยุด', { databaseDown: true }],
+  ])('%s บอกให้ SDK ส่งใหม่แทนที่จะทิ้งข้อมูล', async (_, state) => {
+    const { received, send } = setup(state)
+    const response = await send(JSON.stringify(jsonBody()))
     expect(response.status).toBe(503)
     expect(response.headers.get('retry-after')).toBe('5')
+    expect(received).toEqual([])
   })
 })
 

@@ -1,10 +1,7 @@
-import { type ClickHouse, count, instant, quantile, rawAs } from '@vitthas/clickhouse'
-import type { LayerTimes, Overview, ScopeQuery } from '@vitthas/contracts'
-import { selectRequests, statsOf, toStats } from './requests'
+import { type ClickHouse, instant, rawAs } from '@vitthas/clickhouse'
+import type { Overview, ScopeQuery } from '@vitthas/contracts'
+import { averageLayers, STATS, selectRequests, statsOf, toStats } from './requests'
 import { previousWindow, type Window, windowOf } from './window'
-
-const mapValues = (times: Record<string, number>, change: (value: number) => number): LayerTimes =>
-  Object.fromEntries(Object.entries(times).map(([layer, value]) => [layer, change(value)]))
 
 /** แต่ละบริการนับทุกครั้งที่ถูกเรียก และใช้เฉพาะเวลาของตัวเอง ไม่รวมบริการที่เรียกต่อ */
 async function servicesIn(
@@ -25,10 +22,7 @@ async function servicesIn(
       rawAs<string, 'latest_framework'>('argMax(framework, start_time)', 'latest_framework'),
       rawAs<string, 'latest_version'>('argMax(service_version, start_time)', 'latest_version'),
       rawAs<Record<string, number>, 'layer_times'>('sumMap(service_layers)', 'layer_times'),
-      count('total'),
-      count('failures', 'failed'),
-      quantile(0.5, 'duration_ms', 'p50'),
-      quantile(0.95, 'duration_ms', 'p95'),
+      ...STATS,
     ])
     .groupBy('service')
     .orderBy('service')
@@ -38,7 +32,7 @@ async function servicesIn(
     service: row.service,
     framework: row.latest_framework,
     version: row.latest_version,
-    layers: mapValues(row.layer_times, (sum) => sum / row.total),
+    layers: averageLayers(row.layer_times, row.total),
   }))
 }
 

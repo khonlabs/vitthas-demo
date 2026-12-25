@@ -138,28 +138,51 @@ classDiagram
 ```mermaid
 classDiagram
   class OtlpReceiver {
+    -RecentMap receivedPayloads
     +receive(body, contentType, key) ReceiveResult
+  }
+  class KeyResolver {
+    +resolve(key) KeyOwner
+    +policyOf(projectId) SamplingPolicy
+  }
+  class Pipeline {
+    -RecentMap settledTraces
+    +accepting() boolean
+    +accept(projectId, spans) void
+    +stop() Promise
   }
   class TraceBuffer {
     -Map traces
+    +int bytes
     +add(projectId, spans) void
-    +flushIdle(now) void
+    +flush(now) void
     +drain() void
   }
+  class CompletenessCheck {
+    +missingFrom(spans) Missing
+  }
   class TraceAssembler {
-    +assemble(spans) AssembledTrace
+    +assemble(spans, rootSeen) AssembledTrace
   }
   class SamplingDecider {
-    +decide(trace, policy) SamplingDecision
+    +decide(trace, policy, earlier) SamplingDecision
+    +samplingPosition(traceId) float
   }
   class BatchWriter {
-    +write(rows) void
+    -Entry[] queue
+    +int bytes
+    +add(rows) void
     +flush() Promise
+    +close(graceMs) Promise
   }
-  OtlpReceiver --> TraceBuffer : spans
-  TraceBuffer --> TraceAssembler : complete trace
-  TraceAssembler --> SamplingDecider : trace
-  SamplingDecider --> BatchWriter : rows
+  OtlpReceiver --> KeyResolver : API key
+  OtlpReceiver --> Pipeline : spans
+  Pipeline *-- TraceBuffer
+  Pipeline *-- BatchWriter
+  Pipeline ..> KeyResolver : policy
+  TraceBuffer ..> CompletenessCheck : how long to wait
+  Pipeline ..> TraceAssembler : complete trace
+  Pipeline ..> SamplingDecider : assembled trace
 ```
 
 ## ตัวตรวจจับปัญหาและคำอธิบาย

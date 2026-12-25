@@ -69,4 +69,4 @@ NestJS รู้จัก provider ทุกตัวเอง ส่วน Elys
 2. เขียนแอปจริงใน `tests/app.ts` แล้วเทียบ `outline` ที่ได้จาก `launchTracedApp()` ของ `packages/testing`
 3. เพิ่มรหัสใน `ADAPTERS` ของ `packages/semantics/src/sdk.ts` TypeScript จะบอกว่าต้องเพิ่มโค้ดตัวอย่างใน `snippets.ts` ตรงไหน
 
-วิธีที่ SDK ถึงมือผู้ใช้อยู่ใน [ADR 0010](decisions/0010-serve-sdk-from-ingest.md)
+วิธีที่ SDK ถึงมือผู้ใช้อยู่ใน [ADR 0013](decisions/0013-serve-sdk-from-ingest.md)

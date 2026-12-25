@@ -1,14 +1,15 @@
 import { expect, test } from 'bun:test'
-import type { ClickHouse } from '@vitthas/clickhouse'
-import { DEFAULT_SAMPLING_POLICY } from '@vitthas/contracts'
-import { keepEverything, type Span } from '@vitthas/core'
+import type { ClickHouse, TelemetryRows } from '@vitthas/clickhouse'
+import type { SamplingPolicy } from '@vitthas/contracts'
+import type { Span } from '@vitthas/core'
 import { createLogger } from '@vitthas/runtime'
 import { startPipeline } from './pipeline'
 
-const span = (trace: string, id: number, parent: number | null): Span => ({
+const idOf = (n: number) => n.toString(16).padStart(16, '0')
+const span = (trace: string, id: number, parent: number | null, patch: Partial<Span> = {}): Span => ({
   traceId: trace.repeat(32),
-  spanId: id.toString(16).padStart(16, '0'),
-  parentSpanId: parent === null ? null : parent.toString(16).padStart(16, '0'),
+  spanId: idOf(id),
+  parentSpanId: parent === null ? null : idOf(parent),
   name: 'GET /',
   kind: parent === null ? 'server' : 'internal',
   startMs: 0,
@@ -23,23 +24,35 @@ const span = (trace: string, id: number, parent: number | null): Span => ({
   statusMessage: '',
   attributes: {},
   exceptions: [],
+  ...patch,
 })
 
-test('trace ที่ใหญ่หรือลึกผิดปกติไม่ทำให้ trace อื่นหาย', async () => {
-  const written = { requests: 0, spans: 0, exceptions: 0 }
-  const clickhouse = {
-    insert: async (table: keyof typeof written, rows: unknown[]) => {
-      written[table] += rows.length
-    },
-  } as unknown as ClickHouse
+function setup(policy: Partial<SamplingPolicy> = {}, maxBytes = 1024 ** 3) {
+  const written: TelemetryRows = { requests: [], spans: [], exceptions: [] }
+  let online = true
+  const insert: ClickHouse['insert'] = async (table, rows) => {
+    if (!online) throw new TypeError('ต่อไม่ได้')
+    for (const row of rows) written[table].push(row as never)
+  }
   const errors: string[] = []
+  const quiet = () => {}
   const pipeline = startPipeline({
-    clickhouse,
-    log: { ...createLogger('test'), error: (message) => errors.push(message) },
-    decide: keepEverything,
-    policyOf: () => DEFAULT_SAMPLING_POLICY,
-    buffer: { idleMs: 1_000, maxAgeMs: 1_000, maxSpans: 1_000_000 },
+    clickhouse: { insert },
+    log: { ...createLogger('test'), info: quiet, warn: quiet, error: (message) => errors.push(message) },
+    policyOf: () => ({ keepErrors: true, slowMs: 500, baselinePercent: 100, ...policy }),
+    waits: { idleMs: 1, serviceWaitMs: 1, maxAgeMs: 1_000 },
+    maxBytes,
   })
+  const setOnline = (value: boolean) => {
+    online = value
+  }
+  return { pipeline, written, errors, setOnline }
+}
+/** นานพอให้ trace ที่ครบแล้วถูกตัดสินและเขียน */
+const settle = () => Bun.sleep(1_100)
+
+test('trace ที่ใหญ่หรือลึกผิดปกติไม่ทำให้ trace อื่นหาย', async () => {
+  const { pipeline, written, errors } = setup()
   const SIZE = 150_000
   pipeline.accept(
     'p',
@@ -53,5 +66,39 @@ test('trace ที่ใหญ่หรือลึกผิดปกติไ�
   await pipeline.stop()
 
   expect(errors).toHaveLength(1)
-  expect(written).toEqual({ requests: 2, spans: SIZE + 1, exceptions: 0 })
+  expect(written.requests).toHaveLength(2)
+  expect(written.spans).toHaveLength(SIZE + 1)
+})
+
+test('บริการปลายทางที่ส่งมาช้าไม่ถูกนับเป็นคำขอใหม่ และถูกเก็บตามส่วนแรก', async () => {
+  const { pipeline, written } = setup({ baselinePercent: 0 })
+  pipeline.accept('p', [span('a', 1, null, { durationMs: 900 }), span('b', 1, null)])
+  await settle()
+  const late = { kind: 'server', layer: 'request', service: 'orders' } as const
+  pipeline.accept('p', [span('a', 2, 1, late), span('b', 2, 1, late)])
+  await pipeline.stop()
+
+  const rows = written.requests.map((r) => [r.trace_id[0], r.service, r.is_root, r.sampled])
+  expect(rows.sort()).toEqual([
+    ['a', 'api', true, true],
+    ['a', 'orders', false, true],
+    ['b', 'api', true, false],
+    ['b', 'orders', false, false],
+  ])
+  expect(written.spans).toHaveLength(2)
+})
+
+test('ฐานข้อมูลหยุดจนค้างเต็มแล้วหยุดรับ พอกลับมาข้อมูลที่รับไว้อยู่ครบและรับต่อได้', async () => {
+  const { pipeline, written, setOnline } = setup({}, 20_000)
+  setOnline(false)
+  let accepted = 0
+  while (pipeline.accepting())
+    pipeline.accept('p', [span('abcdef0123456789'[accepted++ % 16]!, accepted, null)])
+  expect(accepted).toBeGreaterThan(10)
+  await settle()
+  expect([pipeline.accepting(), written.requests.length]).toEqual([false, 0])
+  setOnline(true)
+  await settle()
+  expect([pipeline.accepting(), written.requests.length]).toEqual([true, accepted])
+  await pipeline.stop()
 })

@@ -1,4 +1,5 @@
 export * from './client'
+export * from './error-groups'
 export * from './expressions'
 export * from './rows'
 export type * from './schema.generated'

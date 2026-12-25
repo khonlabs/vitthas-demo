@@ -18,11 +18,10 @@ export function ProjectsPage() {
   const projects = useProjects()
   const { data, isPlaceholderData } = useQuery(queries.projectSummaries(range))
   if (!data) return <PageSkeleton />
-  const affected = data.filter((s) => s.insights.length > 0).length
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
-        title={affected ? `${affected} จาก ${data.length} โปรเจกต์มี route ที่แย่ลงหลัง deploy` : 'ทุกโปรเจกต์เป็นปกติ'}
+        title={headline(data)}
         note="แต่ละบริการใช้ adapter ของเฟรมเวิร์กตัวเอง แต่ส่งข้อมูลมาในรูปแบบเดียวกัน"
       />
       <ul className="grid gap-4">
@@ -37,6 +36,15 @@ export function ProjectsPage() {
       </ul>
     </Stale>
   )
+}
+
+/** เรื่องที่ควรดูก่อนที่สุดของทุกโปรเจกต์รวมกัน */
+function headline(summaries: ProjectSummary[]) {
+  const slower = summaries.filter((s) => s.insights.length > 0).length
+  if (slower) return `${slower} จาก ${summaries.length} โปรเจกต์มี route ที่แย่ลงหลัง deploy`
+  const failing = summaries.filter((s) => s.openErrors > 0).length
+  if (failing) return `${failing} จาก ${summaries.length} โปรเจกต์มีข้อผิดพลาดที่ยังไม่แก้`
+  return 'ไม่มีข้อผิดพลาดค้างอยู่ในทุกโปรเจกต์'
 }
 
 function ProjectRow({

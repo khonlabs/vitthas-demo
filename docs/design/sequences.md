@@ -46,17 +46,56 @@ sequenceDiagram
   SDK->>API: POST /v1/traces
   API->>Keys: หา project จาก key
   Keys-->>API: project และ sampling policy
-  API->>Buffer: เพิ่ม span
-  API-->>SDK: 200 หรือ 503 เมื่อ buffer เต็ม
+  alt ข้อมูลค้างเต็มหน่วยความจำที่กำหนด
+    API-->>SDK: 503 ให้ส่งใหม่ใน 5 วินาที
+  else รับได้
+    API->>Buffer: เพิ่ม span
+    API-->>SDK: 200
+  end
   loop ทุก 500 ms
-    Buffer->>Buffer: หา trace ที่ไม่มี span ใหม่แล้ว
+    Buffer->>Buffer: หา trace ที่ครบ หรือรอนานพอแล้ว
     Buffer->>Core: trace ทั้งตัว
     Core->>Core: self time, สรุปคำขอ, fingerprint
     Core->>Core: ตัดสิน sampling
     Core->>Writer: requests และ exceptions ทุกแถว
     Core->>Writer: spans เฉพาะ trace ที่เก็บ
   end
-  Writer->>CH: INSERT เป็นชุด
+  loop จนกว่าจะเขียนสำเร็จ
+    Writer->>CH: INSERT ทั้งชุดด้วย token เดิม
+    CH-->>Writer: สำเร็จ หรือไม่ตอบ
+  end
+```
+
+## จัดกลุ่มข้อผิดพลาดและเปิดใหม่เมื่อเกิดซ้ำ
+
+```mermaid
+sequenceDiagram
+  participant Ingest as ingest
+  participant CH as ClickHouse
+  participant Worker as worker
+  participant PG as PostgreSQL
+  participant Web as web
+  actor Dev as นักพัฒนา
+  Ingest->>CH: exceptions พร้อม fingerprint
+  CH->>CH: materialized view รวมเป็น error_groups
+  loop ทุก 10 วินาที
+    Worker->>CH: อ่านกลุ่มทั้งหมด
+    Worker->>PG: อ่านปัญหาที่บันทึกไว้
+    Worker->>PG: หา deploy ที่น่าสงสัยของกลุ่มที่มีเหตุการณ์ใหม่
+    alt ยังไม่มีปัญหาของกลุ่มนี้
+      Worker->>PG: สร้างปัญหาพร้อมหลักฐาน
+    else แก้แล้วและเกิดหลังเวลาที่แก้
+      Worker->>PG: เปิดใหม่พร้อม deploy ที่ทำให้กลับมา
+    else ยังเปิดอยู่หรือเลิกติดตาม
+      Worker->>PG: ปรับเวลาที่เกิดล่าสุด
+    end
+  end
+  Dev->>Web: เปิดหน้าข้อผิดพลาด
+  Web->>CH: กลุ่มและจำนวนครั้งใน 24 ชั่วโมง
+  Web->>PG: สถานะและ deploy ที่น่าสงสัย
+  Web-->>Dev: ข้อผิดพลาดที่ยังไม่แก้
+  Dev->>Web: ทำเครื่องหมายว่าแก้แล้ว
+  Web->>PG: สถานะ ผู้ปิดเรื่อง และเวลา
 ```
 
 ## ตรวจจับปัญหาและอธิบายด้วยหลักฐาน

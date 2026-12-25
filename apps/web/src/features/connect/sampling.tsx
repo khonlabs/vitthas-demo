@@ -1,15 +1,18 @@
-import { useQuery } from '@tanstack/react-query'
-import { DEFAULT_SAMPLING_POLICY, type SamplingPolicy, type SamplingResult } from '@vitthas/contracts'
+import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
+import type { SamplingPolicy, SamplingResult } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { type ReactNode, useId, useState } from 'react'
+import { toast } from 'sonner'
 import { Section } from '~/components/page'
 import { SectionError } from '~/components/states'
+import { Button } from '~/components/ui/button'
+import { Skeleton } from '~/components/ui/skeleton'
 import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
 import { useDebounced } from '~/hooks/use-debounced'
+import { api } from '~/lib/api'
 import { int, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import { useScope } from '~/lib/scope'
 
 /** หนึ่งช่องคือ 0.5% ของ trace ทั้งหมด */
 const CELLS = 200
@@ -21,16 +24,38 @@ const PARTS = [
   { key: 'dropped', label: 'ไม่เก็บ', color: 'var(--border)' },
 ] as const
 
-export function Sampling() {
-  const { project } = useScope()
-  const [policy, setPolicy] = useState(DEFAULT_SAMPLING_POLICY)
-  const preview = useQuery({ ...queries.sampling(project, useDebounced(policy)), throwOnError: false })
+const isSame = (a: SamplingPolicy, b: SamplingPolicy) =>
+  a.keepErrors === b.keepErrors && a.slowMs === b.slowMs && a.baselinePercent === b.baselinePercent
+
+function useSavePolicy(project: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (policy: SamplingPolicy) => api.saveSamplingPolicy(project, policy),
+    onSuccess: (_, policy) => {
+      client.setQueryData(queries.samplingPolicy(project).queryKey, policy)
+      toast.success('บันทึกแล้ว มีผลกับ trace ใหม่ภายใน 30 วินาที')
+    },
+    onError: (error) => toast.error(error.message),
+  })
+}
+
+export function Sampling({ project }: { project: string }) {
+  const { data: saved } = useSuspenseQuery(queries.samplingPolicy(project))
+  const [policy, setPolicy] = useState(saved)
+  const preview = useQuery({
+    ...queries.samplingPreview(project, useDebounced(policy)),
+    throwOnError: false,
+  })
+  const save = useSavePolicy(project)
   const set = (patch: Partial<SamplingPolicy>) => setPolicy((p) => ({ ...p, ...patch }))
+  const unchanged = isSame(policy, saved)
   const id = useId()
   return (
     <Section
+      id="sampling"
+      className="scroll-mt-20"
       title="เลือกว่าจะเก็บ trace ไหน"
-      note="Tail-based sampling รอให้ trace จบก่อนจึงตัดสินใจ ลองปรับแล้วดูผลกับ trace 24 ชั่วโมงของโปรเจกต์นี้"
+      note="ระบบรอให้ trace จบก่อนจึงตัดสินใจ จำนวนคำขอ latency และอัตราล้มเหลวนับจากทุกคำขอเสมอ ค่านี้เลือกแค่ว่า trace ไหนเปิดดูลำดับการทำงานได้"
     >
       <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-7">
@@ -47,7 +72,7 @@ export function Sampling() {
               aria-label="เก็บทุก trace ที่ช้ากว่า"
               valueText={(v) => `${int(v)} มิลลิวินาที`}
               min={50}
-              max={2000}
+              max={5000}
               step={50}
               value={[policy.slowMs]}
               onValueChange={(v) => set({ slowMs: [v].flat()[0] })}
@@ -63,7 +88,23 @@ export function Sampling() {
               onValueChange={(v) => set({ baselinePercent: [v].flat()[0] })}
             />
           </Control>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              size="lg"
+              focusableWhenDisabled
+              disabled={unchanged || save.isPending}
+              onClick={() => save.mutate(policy)}
+            >
+              บันทึก
+            </Button>
+            {!unchanged && (
+              <Button variant="ghost" size="lg" onClick={() => setPolicy(saved)}>
+                คืนค่าเดิม
+              </Button>
+            )}
+          </div>
         </div>
+        {preview.isPending && <Skeleton className="h-64" />}
         {preview.data && <Result data={preview.data} />}
         {preview.isError && <SectionError query={preview} />}
       </div>
@@ -72,13 +113,16 @@ export function Sampling() {
 }
 
 function Result({ data }: { data: SamplingResult }) {
+  if (data.total === 0) return <p className="text-muted-foreground">ยังไม่มี trace ใน 24 ชั่วโมงล่าสุดให้ลองดูผล</p>
   const kept = data.total - data.dropped
   return (
     <div>
       <p aria-live="polite" className="text-[1.625rem] leading-tight font-semibold tabular-nums">
         เก็บ {int(kept)} จาก {int(data.total)} trace
       </p>
-      <p className="text-muted-foreground">ลดจำนวนที่ต้องเก็บลง {percent(data.dropped / data.total)}</p>
+      <p className="text-muted-foreground">
+        ถ้าใช้ค่านี้ใน 24 ชั่วโมงที่ผ่านมา จะลดจำนวนที่ต้องเก็บลง {percent(data.dropped / data.total)}
+      </p>
       <div
         aria-hidden
         className="mt-4 grid grid-cols-[repeat(25,minmax(0,1fr))] gap-[3px] sm:grid-cols-[repeat(40,minmax(0,1fr))]"
