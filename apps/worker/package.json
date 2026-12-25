@@ -1,0 +1,24 @@
+{
+  "name": "@vitthas/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/main.ts",
+    "build": "bun build src/main.ts --target bun --sourcemap=linked --outdir dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/contracts": "workspace:*",
+    "@vitthas/core": "workspace:*",
+    "@vitthas/postgres": "workspace:*",
+    "@vitthas/runtime": "workspace:*",
+    "drizzle-orm": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@vitthas/testing": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
