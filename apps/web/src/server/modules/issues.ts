@@ -48,14 +48,14 @@ export const issues = (context: Context) => {
     .get(
       '/:issue/explanation',
       { project: true, params: IssueParamsSchema, response: ExplanationStateSchema },
-      ({ project, params }) => explanationOf(context, project.id, params.issue),
+      ({ project, params }) => explanationOf(context, project, params.issue),
     )
     .post(
       '/:issue/explanation',
       { project: true, params: IssueParamsSchema, response: ExplanationStateSchema },
       async ({ project, params, user }) => {
-        await requestExplanation(context, project.id, params.issue, user.id)
-        return explanationOf(context, project.id, params.issue)
+        await requestExplanation(context, project, params.issue, user.id)
+        return explanationOf(context, project, params.issue)
       },
     )
 }

@@ -54,7 +54,7 @@ export class LinkExpiredError extends HTTPError.id('link-expired', 410) {
 }
 
 export class AiNotConnectedError extends HTTPError.id('ai-not-connected', 409) {
-  readonly detail = 'AI is not connected yet. Ask the admin to set it up in the settings.'
+  readonly detail = 'AI is not connected yet. An owner of this organization can connect it in Settings.'
 }
 
 /** A real connection test failed, so the message depends on the cause */

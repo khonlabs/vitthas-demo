@@ -201,7 +201,8 @@ export const api = {
   removeEmailSettings: () => read(client().settings.email.delete()),
   testEmailSettings: (input: SmtpSettings) => read(client().settings.email.test.post(input)),
 
-  aiSetting: () => read(client().settings.ai.get()),
-  saveAiSetting: (input: SaveAiSettingInput) => read(client().settings.ai.put(input)),
-  removeAiSetting: () => read(client().settings.ai.delete()),
+  aiSetting: (organization: string) => read(client().organizations({ organization }).ai.get()),
+  saveAiSetting: (organization: string, input: SaveAiSettingInput) =>
+    read(client().organizations({ organization }).ai.put(input)),
+  removeAiSetting: (organization: string) => read(client().organizations({ organization }).ai.delete()),
 }

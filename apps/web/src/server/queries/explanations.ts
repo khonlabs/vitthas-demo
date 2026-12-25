@@ -7,6 +7,10 @@ import { AiNotConnectedError, NotFoundError } from '../errors'
 const { issueExplanation } = schema
 
 type Stores = Pick<Context, 'postgres' | 'settings'>
+type Project = { id: string; organizationId: string }
+
+const connectionOf = ({ settings }: Stores, { organizationId }: Project) =>
+  settings.of(organizationId).read(AiSetting)
 
 /** What the evidence is about, ignoring values that move with every new request */
 function topicOf(item: Evidence) {
@@ -39,13 +43,13 @@ async function evidenceOf({ postgres }: Stores, projectId: string, id: string) {
 /** The whole team sees the same explanation. Opening it again never asks the AI again. */
 export async function explanationOf(
   stores: Stores,
-  projectId: string,
+  project: Project,
   issueId: string,
 ): Promise<ExplanationState> {
   const explanations = stores.postgres.query.issueExplanation
   const [evidence, connection, ready, latest] = await Promise.all([
-    evidenceOf(stores, projectId, issueId),
-    stores.settings.read(AiSetting),
+    evidenceOf(stores, project.id, issueId),
+    connectionOf(stores, project),
     explanations.findFirst({ where: { issueId, status: 'ready' }, orderBy: { createdAt: 'desc' } }),
     explanations.findFirst({ where: { issueId }, orderBy: { createdAt: 'desc' } }),
   ])
@@ -75,13 +79,13 @@ export async function explanationOf(
 /** Asks the worker to explain from the current evidence. Uses the existing request if someone already asked. */
 export async function requestExplanation(
   stores: Stores,
-  projectId: string,
+  project: Project,
   issueId: string,
   requestedBy: string,
 ) {
   const [evidence, connection] = await Promise.all([
-    evidenceOf(stores, projectId, issueId),
-    stores.settings.read(AiSetting),
+    evidenceOf(stores, project.id, issueId),
+    connectionOf(stores, project),
   ])
   if (!connection) throw new AiNotConnectedError()
   const { provider, model } = connection

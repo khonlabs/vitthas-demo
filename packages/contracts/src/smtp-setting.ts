@@ -16,7 +16,7 @@ export const SmtpSettingsSchema = z.object({
 export type SmtpSettings = z.infer<typeof SmtpSettingsSchema>
 
 /** The server that sends alert emails, shared by the whole system */
-export const SmtpSetting = { key: 'smtp', schema: SmtpSettingsSchema }
+export const SmtpSetting = { scope: 'instance', key: 'smtp', schema: SmtpSettingsSchema } as const
 
 /** What the API returns. It only says whether a password is set. */
 export const EmailSettingsSchema = SmtpSettingsSchema.omit({ password: true }).extend({
