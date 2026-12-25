@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@vitthas/alerts": "workspace:*",
     "@vitthas/clickhouse": "workspace:*",
     "@vitthas/contracts": "workspace:*",
     "@vitthas/core": "workspace:*",

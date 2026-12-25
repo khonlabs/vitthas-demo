@@ -51,6 +51,18 @@ export class LinkExpiredError extends HTTPError.id('link-expired', 410) {
   readonly detail = 'ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว ขอลิงก์ใหม่จากคนที่ส่งให้'
 }
 
+/** รหัสที่บันทึกไว้ใช้ได้กับเซิร์ฟเวอร์เดิมเท่านั้น ไม่อย่างนั้นเปลี่ยนที่อยู่แล้วรหัสจะรั่วไปที่ใหม่ */
+export class SmtpPasswordRequiredError extends HTTPError.id('smtp-password-required', 422) {
+  readonly detail = 'ใส่รหัสผ่านด้วย เพราะยังไม่มีรหัสที่บันทึกไว้สำหรับเซิร์ฟเวอร์และชื่อผู้ใช้นี้'
+}
+
+/** ใช้ 422 เพราะ reverse proxy บางตัวแทนที่คำตอบ 502 ด้วยหน้าของตัวเอง ผู้ใช้จะไม่เห็นสาเหตุ */
+export class NotDeliveredError extends HTTPError.id('not-delivered', 422) {
+  constructor(readonly detail: string) {
+    super()
+  }
+}
+
 /** สัญญาของ API ส่วนนี้พร้อมแล้ว แต่ยังไม่ได้เขียนการทำงาน ดู docs/wiki/plan.md */
 export class NotBuiltError extends HTTPError.id('not-built', 501) {
   readonly detail = 'ส่วนนี้กำลังพัฒนา'

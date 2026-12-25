@@ -1,7 +1,11 @@
-import { Boxes, Building2, CircleUser, type LucideIcon, Users } from 'lucide-react'
+import { Boxes, Building2, CircleUser, type LucideIcon, Mail, Users } from 'lucide-react'
 
 type SettingsTarget =
-  '/settings/project' | '/settings/organization' | '/settings/members' | '/settings/account'
+  | '/settings/project'
+  | '/settings/organization'
+  | '/settings/members'
+  | '/settings/account'
+  | '/settings/email'
 
 type SettingsSection = {
   to: SettingsTarget
@@ -17,6 +21,7 @@ const SECTIONS: SettingsSection[] = [
   { to: '/settings/organization', label: 'องค์กร', Icon: Building2 },
   { to: '/settings/members', label: 'สมาชิก', Icon: Users },
   { to: '/settings/account', label: 'บัญชีของฉัน', Icon: CircleUser },
+  { to: '/settings/email', label: 'อีเมล', Icon: Mail, adminOnly: true },
 ]
 
 type Viewer = { isAdmin: boolean; hasProject: boolean }

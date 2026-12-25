@@ -15,7 +15,7 @@ export function useCreateAlert(onCreated: () => void) {
       toast.success(`สร้างกฎ ${input.name} แล้ว`)
       onCreated()
     },
-    onError: () => toast.error('สร้างกฎไม่สำเร็จ'),
+    onError: (error) => toast.error(error.message),
   })
 }
 
@@ -37,11 +37,12 @@ function useOptimisticRules<T>(
       return { previous }
     },
     onSuccess: () => done && toast.success(done),
-    onError: (_error, _value, context) => {
+    onError: (error, _value, context) => {
       client.setQueryData(queryKey, context?.previous)
-      toast.error('บันทึกไม่สำเร็จ')
+      toast.error(error.message)
     },
-    onSettled: () => client.invalidateQueries({ queryKey }),
+    // จำนวนในเมนูเปลี่ยนตามด้วย
+    onSettled: () => client.invalidateQueries({ queryKey: ['alerts', project] }),
   })
 }
 

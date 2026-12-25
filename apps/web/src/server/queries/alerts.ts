@@ -1,0 +1,175 @@
+import { type AlertStores, measureAlert, startOfMinute } from '@vitthas/alerts'
+import type { AlertCondition, AlertDelivery, AlertInput, AlertPreview, AlertRule } from '@vitthas/contracts'
+import { incidentsOf } from '@vitthas/core'
+import { type Database, schema } from '@vitthas/postgres'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
+
+const { alertIncident, alertRule, notificationDelivery } = schema
+
+const MINUTE = 60_000
+const DAY = 24 * 60 * MINUTE
+/** ละเอียดพอให้เห็นช่วงที่เกินเกณฑ์โดยไม่ต้องอ่านทุกนาทีของทุกกฎ */
+const CHART_STEP_MINUTES = 5
+
+type Chart = Pick<AlertRule, 'current' | 'series'>
+
+/**
+ * ค่าตลอด 24 ชั่วโมงและค่าล่าสุด
+ * จุดของกราฟอยู่ตามนาฬิกา เส้นจึงไม่ขยับย้อนหลังทุกครั้งที่รีเฟรช
+ */
+async function chartOf(
+  stores: AlertStores,
+  projectId: string,
+  condition: AlertCondition,
+  now: number,
+): Promise<Chart> {
+  const { metric, windowMinutes } = condition
+  const stepMinutes = metric === 'newError' ? windowMinutes : CHART_STEP_MINUTES
+  const stepMs = stepMinutes * MINUTE
+  const lastStep = Math.floor(now / stepMs) * stepMs
+  // ข้อผิดพลาดใหม่เป็นแท่งที่ไม่ซ้อนกัน จึงวัดตอนจบของแต่ละแท่ง แต่บอกเวลาเริ่ม
+  const shift = metric === 'newError' ? stepMs - MINUTE : 0
+  const to = startOfMinute(now)
+  const [points, [latest]] = await Promise.all([
+    measureAlert(stores, projectId, condition, {
+      from: lastStep + shift - DAY + (metric === 'newError' ? stepMs : 0),
+      to: lastStep + shift,
+      stepMinutes,
+    }),
+    measureAlert(stores, projectId, condition, { from: to, to, stepMinutes: 1 }),
+  ])
+  const series = points.map(({ ts, value }) => ({ ts: ts - shift, value }))
+  if (metric !== 'newError' && to > lastStep) series.push(latest!)
+  return { current: latest!.value, series }
+}
+
+/** ผลที่กฎนี้จะให้ถ้ามีมาตั้งแต่ 24 ชั่วโมงก่อน ประเมินทุกนาทีด้วยเกณฑ์เดียวกับ worker */
+export async function previewAlert(
+  stores: AlertStores,
+  projectId: string,
+  condition: AlertCondition,
+  now = Date.now(),
+): Promise<AlertPreview> {
+  const to = startOfMinute(now)
+  const [chart, points] = await Promise.all([
+    chartOf(stores, projectId, condition, now),
+    measureAlert(stores, projectId, condition, { from: to - DAY, to, stepMinutes: 1 }),
+  ])
+  const incidents = incidentsOf(points, condition).reverse()
+  return { condition, ...chart, incidents, firing: incidents[0]?.end === null }
+}
+
+type SavedDelivery = typeof notificationDelivery.$inferSelect
+
+const toDelivery = ({ event, status, sentAt, nextAttemptAt, lastError }: SavedDelivery): AlertDelivery => ({
+  event,
+  status,
+  sentAt: sentAt?.getTime() ?? null,
+  nextAttemptAt: status === 'pending' ? nextAttemptAt.getTime() : null,
+  error: lastError,
+})
+
+/** กฎของโปรเจกต์จากใหม่ไปเก่า พร้อมค่าย้อนหลังและเหตุการณ์ที่แจ้งจริง */
+export async function listAlerts(
+  stores: AlertStores,
+  projectId: string,
+  now = Date.now(),
+): Promise<AlertRule[]> {
+  const rules = await stores.postgres.query.alertRule.findMany({
+    where: { projectId },
+    orderBy: { createdAt: 'desc' },
+    with: {
+      incidents: {
+        where: { OR: [{ endedAt: { isNull: true } }, { endedAt: { gte: new Date(now - DAY) } }] },
+        orderBy: { startedAt: 'desc' },
+        with: { deliveries: { orderBy: { createdAt: 'desc' }, limit: 1 } },
+      },
+    },
+  })
+  return Promise.all(
+    rules.map(
+      async ({
+        id,
+        name,
+        metric,
+        routeId,
+        threshold,
+        windowMinutes,
+        channel,
+        target,
+        enabled,
+        incidents,
+      }) => {
+        const condition = { metric, routeId, threshold, windowMinutes }
+        const [delivery] = incidents.flatMap((incident) => incident.deliveries)
+        return {
+          id,
+          name,
+          ...condition,
+          channel,
+          target,
+          enabled,
+          ...(await chartOf(stores, projectId, condition, now)),
+          firing: incidents.some((incident) => incident.endedAt === null),
+          incidents: incidents.map(({ startedAt, endedAt, peakValue }) => ({
+            start: startedAt.getTime(),
+            end: endedAt?.getTime() ?? null,
+            peak: peakValue,
+          })),
+          delivery: delivery ? toDelivery(delivery) : null,
+        }
+      },
+    ),
+  )
+}
+
+/** จำนวนกฎที่กำลังแจ้งเตือน ทุกหน้าแสดงในเมนู จึงไม่คำนวณกราฟไปด้วย */
+export async function countFiring(postgres: Database, projectId: string) {
+  const rows = await postgres
+    .select({ id: alertIncident.id })
+    .from(alertIncident)
+    .innerJoin(alertRule, eq(alertRule.id, alertIncident.ruleId))
+    .where(and(eq(alertRule.projectId, projectId), isNull(alertIncident.endedAt)))
+  return rows.length
+}
+
+export const createAlert = (postgres: Database, projectId: string, userId: string, input: AlertInput) =>
+  postgres.insert(alertRule).values({ ...input, projectId, createdBy: userId })
+
+/**
+ * เปิดหรือปิดกฎ ได้ `false` เมื่อโปรเจกต์นี้ไม่มีกฎนั้น
+ * ปิดแล้วเหตุการณ์ที่ค้างอยู่จบทันที และข้อความที่ยังส่งไม่สำเร็จไม่ถูกส่งตามมา
+ */
+export const setAlertEnabled = (postgres: Database, projectId: string, id: string, enabled: boolean) =>
+  postgres.transaction(async (tx) => {
+    const [rule] = await tx
+      .update(alertRule)
+      .set({ enabled })
+      .where(and(eq(alertRule.id, id), eq(alertRule.projectId, projectId)))
+      .returning({ id: alertRule.id })
+    if (!rule) return false
+    if (!enabled) {
+      const ofRule = tx
+        .select({ id: alertIncident.id })
+        .from(alertIncident)
+        .where(eq(alertIncident.ruleId, id))
+      await tx
+        .delete(notificationDelivery)
+        .where(
+          and(eq(notificationDelivery.status, 'pending'), inArray(notificationDelivery.incidentId, ofRule)),
+        )
+      await tx
+        .update(alertIncident)
+        .set({ endedAt: new Date() })
+        .where(and(eq(alertIncident.ruleId, id), isNull(alertIncident.endedAt)))
+    }
+    return true
+  })
+
+export async function deleteAlert(postgres: Database, projectId: string, id: string) {
+  const deleted = await postgres
+    .delete(alertRule)
+    .where(and(eq(alertRule.id, id), eq(alertRule.projectId, projectId)))
+    .returning({ id: alertRule.id })
+  return deleted.length > 0
+}

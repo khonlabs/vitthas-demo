@@ -56,12 +56,22 @@ export const relations = defineRelations(schema, (r) => ({
     suspectDeployment: r.one.deployment({ from: r.issue.suspectDeploymentId, to: r.deployment.id }),
     explanations: r.many.issueExplanation({ from: r.issue.id, to: r.issueExplanation.issueId }),
   },
-  alertRule: { incidents: r.many.alertIncident({ from: r.alertRule.id, to: r.alertIncident.ruleId }) },
+  alertRule: {
+    project: r.one.project({ from: r.alertRule.projectId, to: r.project.id, optional: false }),
+    incidents: r.many.alertIncident({ from: r.alertRule.id, to: r.alertIncident.ruleId }),
+  },
   alertIncident: {
     rule: r.one.alertRule({ from: r.alertIncident.ruleId, to: r.alertRule.id, optional: false }),
     deliveries: r.many.notificationDelivery({
       from: r.alertIncident.id,
       to: r.notificationDelivery.incidentId,
+    }),
+  },
+  notificationDelivery: {
+    incident: r.one.alertIncident({
+      from: r.notificationDelivery.incidentId,
+      to: r.alertIncident.id,
+      optional: false,
     }),
   },
 }))

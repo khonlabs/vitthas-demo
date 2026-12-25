@@ -1,4 +1,5 @@
-import type { AlertRule } from '@vitthas/contracts'
+import type { AlertDelivery, AlertRule } from '@vitthas/contracts'
+import { describeCondition, formatAlertValue } from '@vitthas/core/alert'
 import { cn } from 'cn'
 import { Mail, Trash2, Webhook } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -18,7 +19,6 @@ import { Switch } from '~/components/ui/switch'
 import { pageHeading } from '~/lib/focus'
 import { dateTime, time } from '~/lib/format'
 import { useProject } from '~/lib/scope'
-import { describeCondition, METRICS } from './metrics'
 import { RuleChart } from './rule-chart'
 import { useDeleteAlert, useToggleAlert } from './use-alert-mutations'
 
@@ -56,10 +56,13 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           <Channel className="size-3.5 shrink-0" aria-hidden />
           {rule.target}
         </p>
+        {rule.delivery && <Delivery delivery={rule.delivery} />}
         <div className="mt-3 flex items-center gap-3 lg:mt-auto lg:pt-4">
           <RuleStatus rule={rule} />
           <span className="text-[13px] text-muted-foreground tabular-nums">
-            {rule.current === null ? 'ข้อมูลไม่พอประเมิน' : `ล่าสุด ${METRICS[rule.metric].show(rule.current)}`}
+            {rule.current === null
+              ? 'คำขอในช่วงนี้น้อยเกินไป'
+              : `ล่าสุด ${formatAlertValue(rule.metric, rule.current)}`}
           </span>
         </div>
       </div>
@@ -75,23 +78,50 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
 
 function RuleStatus({ rule }: { rule: AlertRule }) {
   if (!rule.enabled) return <ToneBadge tone="neutral">ปิดอยู่</ToneBadge>
-  return rule.firing ? (
-    <ToneBadge tone="critical">กำลังแจ้งเตือน</ToneBadge>
-  ) : (
-    <ToneBadge tone="good">ปกติ</ToneBadge>
+  if (rule.firing) return <ToneBadge tone="critical">กำลังแจ้งเตือน</ToneBadge>
+  // ไม่มีข้อมูลไม่ได้แปลว่าปกติ แอปอาจหยุดส่งข้อมูลไปแล้ว
+  if (rule.current === null) return <ToneBadge tone="neutral">ยังประเมินไม่ได้</ToneBadge>
+  return <ToneBadge tone="good">ปกติ</ToneBadge>
+}
+
+const EVENTS = { firing: 'แจ้งเตือน', recovered: 'แจ้งว่าหายแล้ว' }
+
+/** บอกเมื่อข้อความไปไม่ถึง ไม่อย่างนั้นทีมจะเข้าใจว่าระบบปกติ */
+function Delivery({
+  delivery: { event, status, sentAt, nextAttemptAt, error },
+}: {
+  delivery: AlertDelivery
+}) {
+  if (sentAt)
+    return (
+      <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
+        {EVENTS[event]}ล่าสุด {dateTime(sentAt)} น.
+      </p>
+    )
+  if (!error) return null
+  return (
+    <p
+      className={cn(
+        'mt-2 rounded-lg px-3 py-2 text-[13px] tabular-nums',
+        status === 'failed' ? 'bg-critical-soft text-critical-ink' : 'bg-warn-soft text-warn-ink',
+      )}
+    >
+      ส่งข้อความ{EVENTS[event]}ไม่สำเร็จ {error}{' '}
+      {nextAttemptAt ? `จะลองใหม่เวลา ${time(nextAttemptAt)} น.` : 'ลองครบทุกครั้งแล้ว'}
+    </p>
   )
 }
 
 function Incidents({ rule: { incidents, metric } }: { rule: AlertRule }) {
   if (!incidents.length)
-    return <p className="mt-1 text-[13px] text-muted-foreground">ไม่เกินเกณฑ์เลยใน 24 ชั่วโมง</p>
+    return <p className="mt-1 text-[13px] text-muted-foreground">ไม่ได้แจ้งเตือนเลยใน 24 ชั่วโมง</p>
   const rest = incidents.length - INCIDENTS_SHOWN
   return (
     <ul className="mt-1 flex flex-wrap gap-x-5 text-[13px] tabular-nums">
       {incidents.slice(0, INCIDENTS_SHOWN).map((i) => (
         <li key={i.start}>
           {i.end ? `${dateTime(i.start)} ถึง ${time(i.end)} น.` : `ตั้งแต่ ${dateTime(i.start)} น. จนถึงตอนนี้`}{' '}
-          <span className="text-muted-foreground">สูงสุด {METRICS[metric].show(i.peak)}</span>
+          <span className="text-muted-foreground">สูงสุด {formatAlertValue(metric, i.peak)}</span>
         </li>
       ))}
       {rest > 0 && <li className="text-muted-foreground">และอีก {rest} ครั้ง</li>}

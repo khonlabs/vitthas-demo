@@ -10,6 +10,8 @@ const EnvSchema = z.object({
   CLICKHOUSE_USER: z.string().default('vitthas'),
   CLICKHOUSE_PASSWORD: z.string().default('vitthas'),
   CLICKHOUSE_DB: z.string().default('vitthas'),
+  /** ที่อยู่ที่ผู้ใช้เปิดหน้าเว็บ จำเป็นเมื่ออยู่หลัง HTTPS และใช้ใส่ลิงก์ในข้อความแจ้งเตือน */
+  PUBLIC_URL: z.url().optional(),
   /** กำหนดเองได้ ถ้าไม่กำหนด `migrate` จะสุ่มไว้ใน SECRET_FILE */
   VITTHAS_SECRET: z.string().min(32).optional(),
   SECRET_FILE: z.string().default('/data/secret'),

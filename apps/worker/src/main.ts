@@ -10,8 +10,10 @@ import {
   readSecret,
 } from '@vitthas/runtime'
 import { z } from 'zod'
+import { deliverNotifications } from './jobs/deliver-notifications'
 import { detectDeployments } from './jobs/detect-deployments'
 import { detectIssues } from './jobs/detect-issues'
+import { evaluateAlerts } from './jobs/evaluate-alerts'
 import { groupErrors } from './jobs/group-errors'
 import { prepareSamples } from './jobs/prepare-samples'
 import { removeDeletedTelemetry } from './jobs/remove-deleted-telemetry'
@@ -31,10 +33,12 @@ const jobs = [
   detectDeployments,
   groupErrors,
   detectIssues,
+  evaluateAlerts,
+  deliverNotifications,
   prepareSamples(INGEST_URL),
   removeDeletedTelemetry,
 ]
-const scheduler = startScheduler(jobs, { postgres, clickhouse, settings, log })
+const scheduler = startScheduler(jobs, { postgres, clickhouse, settings, log, publicUrl: env.PUBLIC_URL })
 log.info('เริ่มงานเบื้องหลัง', { jobs: jobs.map((job) => job.name) })
 
 onShutdown(log, async () => {

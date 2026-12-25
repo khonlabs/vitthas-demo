@@ -4,8 +4,10 @@ import { z } from 'zod'
 import type { Context } from './context'
 import { ForeignOriginError } from './errors'
 import { account } from './modules/account'
+import { alerts } from './modules/alerts'
 import { connection } from './modules/connection'
 import { deploys } from './modules/deploys'
+import { emailSettings } from './modules/email-settings'
 import { errors } from './modules/errors'
 import { issues } from './modules/issues'
 import { organizations } from './modules/organizations'
@@ -42,6 +44,8 @@ export const createApp = (context: Context) =>
     .use(errors(context))
     .use(deploys(context))
     .use(issues(context))
+    .use(alerts(context))
+    .use(emailSettings(context))
     .use(planned(context))
 
 export type App = ReturnType<typeof createApp>
