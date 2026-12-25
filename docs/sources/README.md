@@ -10,5 +10,6 @@ The originals that the [wiki](../wiki/index.md) summarizes. Add new files, never
 | [2026-12-25-organizations.md](2026-12-25-organizations.md) | Add organizations, and invite members with a link after adding their email |
 | [2026-12-26-english.md](2026-12-26-english.md) | Everything in the system is in English |
 | [2026-12-26-own-ai-key.md](2026-12-26-own-ai-key.md) | Let users bring their own AI key |
+| [2026-12-26-hono-adapter.md](2026-12-26-hono-adapter.md) | An SDK for Hono, one adapter for each framework, and correctness before anything else |
 
 The thesis is a Google Doc, linked from the project instructions. When the advisors send feedback or a new PDF, add it here as a file before summarizing it in the wiki.

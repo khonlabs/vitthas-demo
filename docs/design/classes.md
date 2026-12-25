@@ -152,10 +152,15 @@ classDiagram
   class NestAdapter {
     +forRoot(options) DynamicModule
   }
+  class HonoAdapter {
+    +vitthas(app, options) Hono
+  }
   ElysiaAdapter ..> Runtime : starts
   NestAdapter ..> Runtime : starts
+  HonoAdapter ..> Runtime : starts
   ElysiaAdapter ..> Step : creates
   NestAdapter ..> Step : creates
+  HonoAdapter ..> Step : creates
   Step ..> StepOptions
   Runtime *-- CleaningProcessor
   CleaningProcessor --> ReportingExporter : batches spans

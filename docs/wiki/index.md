@@ -19,7 +19,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [Issue detection](detection.md): comparing before and after a deploy, the threshold of each detector, and measured accuracy
 - [Alerts](alerts.md): rule thresholds, trying a rule on past data, retries, and webhook formats
 - [AI explanations](explanations.md): what is sent to the AI, how we check that nothing is made up, and measured accuracy
-- [Framework adapters](adapters.md): shared attributes, the Elysia and NestJS SDKs, and how to add a framework
+- [Framework adapters](adapters.md): shared attributes, the Elysia, NestJS and Hono SDKs, and how to add a framework
 
 ## Running it for real
 

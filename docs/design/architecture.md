@@ -62,7 +62,7 @@ flowchart TD
   postgres --> contracts
   core --> contracts
   contracts --> semantics[packages/semantics]
-  adapters[packages/sdk-elysia, sdk-nestjs] --> sdk[packages/sdk]
+  adapters[packages/sdk-elysia, sdk-nestjs, sdk-hono] --> sdk[packages/sdk]
   sdk --> semantics
   scripts --> simulator[packages/simulator]
   simulator --> contracts
@@ -79,7 +79,7 @@ flowchart TD
 | `alerts` | Measuring alert rules, writing the message, sending webhooks and email. Used by both the preview and the real alerts | Schedules and retries, which belong to `worker` |
 | `runtime` | Reading env, the secret, logs, shutting down cleanly | Domain logic |
 | `sdk` | The core of the SDK: creating steps, recording errors, removing personal data, sending OTLP | Code for one framework, or dependencies other than OpenTelemetry |
-| `sdk-elysia`, `sdk-nestjs` | Turning framework steps into the shared layers | Dependencies other than that framework and `sdk` |
+| `sdk-elysia`, `sdk-nestjs`, `sdk-hono` | Turning framework steps into the shared layers | Dependencies other than that framework and `sdk` |
 | `testing` | Empty databases for each test file, and a launcher for real apps that use the SDK | Any use outside tests |
 | `simulator` | Creating simulated traces and sending them as real OTLP | Shortcuts that write straight to the databases |
 

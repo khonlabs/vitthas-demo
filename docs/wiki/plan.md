@@ -13,7 +13,7 @@
 | Service map with a panel for each service, layout after Railway and Vercel | Done, see [Screens and writing](ui.md#layout) |
 | [Health checks](decisions/0021-hide-health-checks-when-reading.md) left out of the numbers, with the paths in the project settings | Done |
 | Detect deploys from versions in traces, and accept `POST /v1/deploys` | Done |
-| B. SDK and adapters for Elysia v1 and NestJS, framework choice on the first-run page | Done, see [adapters](adapters.md) |
+| B. SDK and adapters for Elysia v1, NestJS and Hono, framework choice on the first-run page | Done, see [adapters](adapters.md) |
 | Routes, errors and projects pages, error grouping with measured accuracy, reopening issues that happen again | Done, see [Error grouping](error-grouping.md) |
 | Compare before and after a deploy, detectors for latency, error rate, repeated queries and slow external services, issues page | Done, see [Issue detection](detection.md) |
 | E. AI explains issues and cites evidence, AI settings | Done, see [AI explanations](explanations.md) |
@@ -23,7 +23,7 @@
 
 ## Remaining parts
 
-### B. SDK and adapters for Elysia v1 and NestJS
+### B. SDK and adapters for Elysia v1, NestJS and Hono
 
 Done. Publishing to npm is left, which needs the project owner's account. See [ADR 0014](decisions/0014-serve-sdk-from-ingest.md).
 

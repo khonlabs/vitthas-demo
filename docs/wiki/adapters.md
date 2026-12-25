@@ -12,7 +12,7 @@ The names each framework uses are in `NATIVE` in `packages/semantics/src/framewo
 
 ## Two levels of connecting
 
-1. **With an adapter.** Elysia v1 and NestJS 11 to 12 get every step, including guards, pipes, providers and the time of each hook. This scope comes from the [project owner's instruction](../sources/2026-12-25-adapter-scope.md)
+1. **With an adapter.** Elysia v1, NestJS 11 to 12 and Hono 4 to 5 get every step, including guards, pipes, providers and the time of each hook. Each has an adapter of its own that knows how it works inside, not one that is shared. Which frameworks comes from the project owner: [the first two](../sources/2026-12-25-adapter-scope.md), then [Hono](../sources/2026-12-26-hono-adapter.md)
 2. **Without an adapter.** An app with standard OpenTelemetry gets the layers its instrumentation reports. `packages/core/src/infer-layer.ts` reads `express.type`, `fastify.type`, `nestjs.type`, `koa.type` and others
 
 ## Usage
@@ -23,11 +23,14 @@ new Elysia().use(vitthas())
 
 // @vitthas/nestjs, in the root module
 @Module({ imports: [VitthasModule.forRoot()] })
+
+// @vitthas/hono, where the app is made
+const app = vitthas(new Hono())
 ```
 
 Nothing has to be passed in. The adapter reads the standard OpenTelemetry variables from `.env`, the same ones the Connect page gives to copy. The values that can be overridden are in `packages/sdk/src/options.ts`.
 
-NestJS finds every provider on its own. Elysia has no service classes, so users wrap theirs with `traceService(OrderService)`. Background jobs outside NestJS use `traceJob(name, run)`.
+NestJS finds every provider on its own. Elysia and Hono have no service classes, so users wrap theirs with `traceService(OrderService)`. Background jobs outside NestJS use `traceJob(name, run)`.
 
 ## How it works inside
 
@@ -36,6 +39,19 @@ NestJS finds every provider on its own. Elysia has no service classes, so users 
 | `packages/sdk` | Starts OpenTelemetry, creates steps, records errors, times database and outgoing HTTP calls, removes personal data, sends OTLP |
 | `packages/sdk-elysia` | Turns the events of Elysia's `.trace()` into steps |
 | `packages/sdk-nestjs` | Wraps guards, pipes and interceptors at NestJS's central call sites, so it works with both Express and Fastify |
+| `packages/sdk-hono` | Asks the app's router and times the functions that it finds. Nothing is added to the app |
+
+### Hono
+
+Hono has one kind of function for everything, and its middleware calls the next function itself. That decides most of the adapter.
+
+- Middleware is two steps, before `next()` and after it, so no step counts the time of the functions behind it. The second one is only sent when it took time, failed or called something
+- Hono sees a function with fewer than two parameters as a handler, and so do we. The name of a middleware says if it is a guard, as in Express
+- What an error means is known once `onError` has answered, so a step that failed waits for the status of the answer. An error that becomes a 404 is not a failure
+- An app inside another with its own `onError` answers its errors itself, and nothing outside it sees them. They are read from the context
+- A validator has no name and only tells what it checks when that is right. It is called `validator` until the first request that passes it, then `validate json` or another part
+
+### Databases
 
 These databases show up without any setup, and so do ORMs built on them, such as Drizzle and TypeORM.
 

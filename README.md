@@ -40,6 +40,7 @@ The page writes the code for you, with the address and API key already filled in
 | --- | --- |
 | Elysia 1 | Install the SDK and add `.use(vitthas())` before your first route |
 | NestJS 11 or 12 | Install the SDK and add `VitthasModule.forRoot()` to your root module |
+| Hono 4 or 5 | Install the SDK and make your app with `vitthas(new Hono())` |
 | Express, Koa, hapi | Install OpenTelemetry and start your app with one more flag. No code changes |
 | Any other language | Point its OpenTelemetry SDK at the address on the page, with your key in the `x-vitthas-key` header |
 
