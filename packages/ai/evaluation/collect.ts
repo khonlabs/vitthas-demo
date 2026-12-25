@@ -12,6 +12,8 @@ const issues = await postgres.query.issue.findMany({
   columns: { kind: true, title: true, evidence: true },
   orderBy: { kind: 'asc', title: 'asc' },
 })
-await Bun.write(join(import.meta.dir, 'issues.json'), JSON.stringify(issues, null, 1))
-console.log(`เก็บไว้ ${issues.length} ปัญหา`)
+// มีหลักฐานชิ้นเดียว โมเดลเลือกอ้างผิดชิ้นไม่ได้ จึงบอกอะไรไม่ได้มาก
+const kept = issues.filter(({ evidence }) => evidence.length > 1)
+await Bun.write(join(import.meta.dir, 'issues.json'), JSON.stringify(kept, null, 1))
+console.log(`เก็บไว้ ${kept.length} ปัญหา`)
 await postgres.close()
