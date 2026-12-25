@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { api } from './api'
+import { api } from '~/lib/api'
 
 export const useSignOut = (next = '/login') =>
   useMutation({

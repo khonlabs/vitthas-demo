@@ -7,7 +7,7 @@ const ROUTE_AGE_MS = 7 * 24 * 60 * 60_000
 type Catalog = { services: Service[]; routes: RouteRef[] }
 
 /** Services and routes come from incoming traces, so users never register them. */
-export async function listCatalog({ query }: ClickHouse) {
+export async function listCatalog({ query }: ClickHouse, projectIds: string[]) {
   const [services, routes] = await Promise.all([
     query
       .table('service_versions')
@@ -17,12 +17,14 @@ export async function listCatalog({ query }: ClickHouse) {
         rawAs<string, 'latest_framework'>('argMax(framework, last_seen)', 'latest_framework'),
         rawAs<boolean, 'only_jobs'>('min(is_worker)', 'only_jobs'),
       ])
+      .where('project_id', 'in', projectIds)
       .groupBy(['project_id', 'service'])
       .orderBy('service')
       .execute(),
     query
       .table('request_stats_1m')
       .select(['project_id', 'route_id', 'service', 'method', 'route'])
+      .where('project_id', 'in', projectIds)
       .where('minute', 'gte', instant(Date.now() - ROUTE_AGE_MS))
       .groupBy(['project_id', 'route_id', 'service', 'method', 'route'])
       .orderBy('route')

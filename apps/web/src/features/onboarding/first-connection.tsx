@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 import { CodeBlock } from '~/components/code-block'
-import { ConnectGuide, Step } from './connect-guide'
+import { ConnectGuide, Step } from '~/features/connect/connect-guide'
+import { isLocal, testCommand } from '~/features/connect/snippets'
+import { TrySample } from '~/features/projects/try-sample'
 import { FirstTrace } from './first-trace'
-import { isLocal, testCommand } from './snippets'
-import { TrySample } from './try-sample'
 
 type FirstConnectionProps = {
   organizationId: string

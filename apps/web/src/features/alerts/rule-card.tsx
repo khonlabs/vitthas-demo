@@ -1,7 +1,7 @@
 import type { AlertDelivery, AlertRule } from '@vitthas/contracts'
 import { describeCondition, formatAlertValue } from '@vitthas/core/alert'
 import { cn } from 'cn'
-import { Mail, Pencil, Trash2, Webhook } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { RouteName, ToneBadge } from '~/components/badges'
 import { Button } from '~/components/ui/button'
@@ -16,6 +16,7 @@ import {
   DialogTrigger,
 } from '~/components/ui/dialog'
 import { Switch } from '~/components/ui/switch'
+import { ALERT_CHANNELS } from '~/lib/alert-channels'
 import { pageHeading } from '~/lib/focus'
 import { dateTime, time } from '~/lib/format'
 import { useProject } from '~/lib/scope'
@@ -28,7 +29,7 @@ const INCIDENTS_SHOWN = 3
 export function RuleCard({ rule }: { rule: AlertRule }) {
   const toggle = useToggleAlert()
   const route = useProject().routes.find((r) => r.id === rule.routeId)
-  const Channel = rule.channel === 'email' ? Mail : Webhook
+  const { Icon: ChannelIcon } = ALERT_CHANNELS[rule.channel]
   return (
     <article className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="flex min-w-0 flex-col">
@@ -62,7 +63,7 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           )}
         </p>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] break-all text-muted-foreground">
-          <Channel className="size-3.5 shrink-0" aria-hidden />
+          <ChannelIcon className="size-3.5 shrink-0" aria-hidden />
           {rule.target}
         </p>
         {rule.delivery && <Delivery delivery={rule.delivery} />}

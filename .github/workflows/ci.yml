@@ -28,6 +28,8 @@ jobs:
       - run: bun lint
       - run: bun fmt --check
       - run: bun run docs:check
+      - name: The schema has no change without a migration
+        run: bun run db:generate && test -z "$(git status --porcelain packages/postgres/migrations)"
       - run: bun run test
       - run: bun run infra
       - run: bun run test:integration

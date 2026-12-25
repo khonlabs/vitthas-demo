@@ -4,10 +4,10 @@ import { type Project, SAMPLE_PROJECT } from '@vitthas/contracts'
 import { Ago } from '~/components/ago'
 import { ConfirmButton } from '~/components/confirm-button'
 import { Button, buttonVariants } from '~/components/ui/button'
+import { useCreateSample } from '~/features/projects/use-create-sample'
 import { useDeleteProject } from '~/features/projects/use-delete-project'
 import { queries } from '~/lib/queries'
 import { useProjectsIn } from '~/lib/scope'
-import { useCreateSample } from './use-create-sample'
 
 /** Sits above every page of the sample project, so nobody takes it for a real system, and leads to connecting a real app. */
 export function SampleBanner({ project }: { project: Project }) {

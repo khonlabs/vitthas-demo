@@ -11,10 +11,14 @@ export async function summariesOfProjects(
   range: Range,
 ): Promise<ProjectSummary[]> {
   const window = windowOf(range)
-  const [projects, openErrorsOf] = await Promise.all([
-    postgres.query.project.findMany({ columns: { id: true, slug: true }, where: { organizationId } }),
-    openErrorCounts({ clickhouse, postgres }),
-  ])
+  const projects = await postgres.query.project.findMany({
+    columns: { id: true, slug: true },
+    where: { organizationId },
+  })
+  const openErrorsOf = await openErrorCounts(
+    { clickhouse, postgres },
+    projects.map(({ id }) => id),
+  )
   return Promise.all(
     projects.map(async ({ id, slug }) => {
       const rows = await selectRequests(clickhouse, id, {}, window)
