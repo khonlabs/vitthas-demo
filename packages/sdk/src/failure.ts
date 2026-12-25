@@ -5,6 +5,15 @@ const MAX_CAUSES = 5
 
 const FRAME = /^\s+at /
 
+/** Any field of an error can be a getter that throws, or hold something else than its name says */
+function readField(thrown: object, field: string): unknown {
+  try {
+    return (thrown as Record<string, unknown>)[field]
+  } catch {
+    return undefined
+  }
+}
+
 /** Errors already recorded in each trace. The same one passes through several steps but is a single event. */
 const recordedIn = new WeakMap<Error, string>()
 
@@ -16,15 +25,27 @@ function intendedStatus(thrown: unknown) {
   if (typeof thrown !== 'object' || thrown === null) return undefined
   // Errors of HTTP clients carry the status of the other service, not of this request
   if ('config' in thrown || 'request' in thrown) return undefined
-  const { getStatus, statusCode, status, code } = thrown as Record<string, unknown>
+  const getStatus = readField(thrown, 'getStatus')
   if (typeof getStatus === 'function') return asStatus(getStatus.call(thrown))
+  const status = readField(thrown, 'statusCode') ?? readField(thrown, 'status')
   // `status(404)` in Elysia is not an Error, and `code` on an Error is a library code, such as 112 from MongoDB
-  return asStatus(statusCode ?? status ?? (thrown instanceof Error ? undefined : code))
+  return asStatus(status ?? (thrown instanceof Error ? undefined : readField(thrown, 'code')))
+}
+
+/** `getStatus()` belongs to the app and may want arguments, and a Proxy can refuse every question */
+function statusOf(thrown: unknown) {
+  try {
+    return intendedStatus(thrown)
+  } catch {
+    return undefined
+  }
 }
 
 /** When several addresses cannot be reached, Node.js combines them in an AggregateError without a message */
 const causeOf = (error: Error) =>
-  error instanceof AggregateError && !error.message ? error.errors[0] : error.cause
+  error instanceof AggregateError && !error.message
+    ? (readField(error, 'errors') as unknown[] | undefined)?.[0]
+    : readField(error, 'cause')
 
 /** From the root cause out to the error that the app sees */
 function causeChain(error: Error) {
@@ -40,10 +61,23 @@ function causeChain(error: Error) {
 }
 
 const typeOf = (error: Error) => {
-  const { code } = error as { code?: unknown }
+  const code = readField(error, 'code')
   if (typeof code === 'string' && code) return code
+  const name = readField(error, 'name')
   // A class that extends Error without setting `name` is still called Error
-  return error.name === 'Error' ? error.constructor.name : error.name
+  const type = name === 'Error' ? (readField(error, 'constructor') as { name?: unknown })?.name : name
+  return typeof type === 'string' && type ? type : 'Error'
+}
+
+const messageOf = (error: Error) => {
+  const message = readField(error, 'message')
+  return typeof message === 'string' ? message : ''
+}
+
+/** `Error.prepareStackTrace` lets a library turn the stack into anything */
+function framesOf(error: Error) {
+  const stack = readField(error, 'stack')
+  return typeof stack === 'string' ? stack.split('\n').filter((line) => FRAME.test(line)) : []
 }
 
 /**
@@ -53,11 +87,11 @@ const typeOf = (error: Error) => {
 function recordException(span: Span, error: Error) {
   const chain = causeChain(error)
   const type = typeOf(chain[0])
-  const frames = chain.flatMap(({ stack }) => stack?.split('\n').filter((line) => FRAME.test(line)) ?? [])
+  const message = messageOf(chain[0])
   span.addEvent('exception', {
     'exception.type': type,
-    'exception.message': chain[0].message,
-    'exception.stacktrace': [`${type}: ${chain[0].message}`, ...frames].join('\n'),
+    'exception.message': message,
+    'exception.stacktrace': [`${type}: ${message}`, ...chain.flatMap(framesOf)].join('\n'),
   })
 }
 
@@ -69,12 +103,11 @@ function toError(thrown: unknown, status: number | undefined) {
 
 /** Rejecting a request with 4xx means the app works correctly, so it only says who rejected it and does not count as an error */
 export function recordFailure(span: Span, thrown: unknown) {
-  const status = intendedStatus(thrown)
+  const status = statusOf(thrown)
   const error = toError(thrown, status)
   span.setAttribute('error.type', thrown instanceof Error ? typeOf(thrown) : (status?.toString() ?? 'Error'))
   if ((status ?? 500) < 500) return
-  const [{ message }] = causeChain(error)
-  span.setStatus({ code: SpanStatusCode.ERROR, message })
+  span.setStatus({ code: SpanStatusCode.ERROR, message: messageOf(causeChain(error)[0]) })
   const { traceId } = span.spanContext()
   if (recordedIn.get(error) === traceId) return
   recordedIn.set(error, traceId)

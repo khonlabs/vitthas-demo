@@ -3,6 +3,7 @@ import {
   type AnyFunction,
   flush,
   getRuntime,
+  safely,
   start,
   traceJob,
   traceService,
@@ -17,6 +18,7 @@ export { flush, traceJob, traceService, type VitthasOptions }
 
 /** Parts of an app that Elysia uses itself and leaves out of its types */
 type Internals = {
+  '~adapter': { name: string }
   getGlobalRoutes: () => InternalRoute[]
   add: (method: string, path: string, handler: unknown, ...rest: unknown[]) => void
 }
@@ -32,17 +34,34 @@ function wrapHandlers(app: Internals, wrap: (handler: AnyFunction) => AnyFunctio
 const requests = new WeakMap<object, RequestTrace>()
 const currentRequest = () => requests.get(context.active())
 
-const guardStream = (handler: AnyFunction) =>
-  wrapFunction(handler, (call) => {
-    const request = currentRequest()
-    const answer = call()
-    if (!request) return answer
-    const hide = (value: unknown) => {
-      request.stream.hide(value)
-      return value
-    }
-    return answer instanceof Promise ? answer.then(hide) : hide(answer)
-  })
+/** With one of these, Elysia keeps the answer of the handler also without the SDK */
+const KEEPS_ANSWER = ['afterHandle', 'mapResponse', 'afterResponse']
+
+const hasOwnHooks = ({ hooks }: InternalRoute) =>
+  KEEPS_ANSWER.some((kind) =>
+    (hooks[kind] as { fn: unknown }[] | undefined)?.some(({ fn }) => fn !== keepResponse),
+  )
+
+/** Keeps `.trace()` from changing what a handler answers */
+const guardAnswer =
+  (isNodeAdapter: boolean, routeOf: (request: RequestTrace) => InternalRoute | undefined) =>
+  (handler: AnyFunction) =>
+    wrapFunction(handler, (call) => {
+      const request = currentRequest()
+      const answer = call()
+      if (!request) return answer
+      const guard = (value: unknown) => {
+        safely(() => {
+          request.stream.hide(value, () => {
+            const route = routeOf(request)
+            if (route && !hasOwnHooks(route)) request.forgetAnswer()
+          })
+          if (isNodeAdapter) request.keepStreamType(value)
+        })
+        return value
+      }
+      return answer instanceof Promise ? answer.then(guard) : guard(answer)
+    })
 
 /**
  * Sends every step of an Elysia app to Vitthas. Put it on the first line, because Elysia applies a plugin only to routes that follow.
@@ -58,11 +77,17 @@ export function vitthas(options?: VitthasOptions) {
     if (!getRuntime()) return app
     const internals = app as unknown as Internals
     const findRoute = routeIndex(() => internals.getGlobalRoutes())
-    wrapHandlers(internals, guardStream)
+    wrapHandlers(
+      internals,
+      guardAnswer(internals['~adapter'].name === '@elysiajs/node', ({ method, route }) =>
+        route === undefined ? undefined : findRoute(method, route),
+      ),
+    )
     app.use(
       new Elysia({ name: '@vitthas/elysia' })
         .wrap((handle, request) => (...args: unknown[]) => {
-          const requestTrace = new RequestTrace(request)
+          const requestTrace = safely(() => new RequestTrace(request))
+          if (!requestTrace) return handle(...args)
           requests.set(requestTrace.cursor, requestTrace)
           return requestTrace.run(() => handle(...args))
         })
@@ -70,8 +95,8 @@ export function vitthas(options?: VitthasOptions) {
         .trace({ as: 'global' }, (lifecycle) => {
           const requestTrace = currentRequest()
           if (!requestTrace) return
-          requestTrace.observe(lifecycle.context as { route?: string; error?: unknown })
-          traceLifecycle(requestTrace, lifecycle, findRoute)
+          requestTrace.observe(lifecycle.context as Parameters<RequestTrace['observe']>[0])
+          safely(() => traceLifecycle(requestTrace, lifecycle, findRoute))
         }),
     )
     return app

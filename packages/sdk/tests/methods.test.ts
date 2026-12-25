@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { layerOf, traceJob, traceService } from '../src'
 import { recordSpans } from './recorder'
+import * as recorderModule from './recorder'
 
 const recorder = recordSpans({ tenant: 'guard', validateCart: 'middleware' })
 afterAll(recorder.stop)
@@ -72,6 +73,36 @@ describe('traceService', () => {
     expect(await names(() => expect(() => stock.check()).toThrow(error))).toEqual(['stock.check'])
   })
 
+  test('an error still says who called the function that failed', async () => {
+    const repository = traceService(
+      {
+        async find() {
+          await slow()
+          throw new Error('no such order')
+        },
+      },
+      'repository',
+    )
+    const service = traceService(
+      {
+        async findOrder() {
+          return await repository.find()
+        },
+      },
+      'service',
+    )
+    async function showOrder() {
+      return await service.findOrder()
+    }
+    let stack = ''
+    await recorder.inRequest(() => showOrder().catch((error: Error) => (stack = error.stack!)))
+    const callers = ['find', 'findOrder', 'showOrder'].map((name) =>
+      stack.search(RegExp(`at (async )?${name} `)),
+    )
+    expect(callers).not.toContain(-1)
+    expect(callers).toEqual(callers.toSorted((a, b) => a - b))
+  })
+
   test('a Promise that a library has extended stays the same object', async () => {
     const query = Object.assign(slow(), { cancel: () => 'cancelled' })
     const db = traceService({ find: () => query }, 'db')
@@ -79,6 +110,48 @@ describe('traceService', () => {
       expect(db.find().cancel()).toBe('cancelled')
       await query
     })
+  })
+
+  test('a query that nobody waits for is not run, and one that the app waits for is measured', async () => {
+    const run: string[] = []
+    /** The way postgres.js and `Bun.sql` work: the query starts when someone waits for it */
+    class Query extends Promise<string> {
+      readonly #answer: (rows: string) => void
+      readonly #sql: string
+      static override get [Symbol.species]() {
+        return Promise
+      }
+      constructor(sql: string) {
+        let answer = (_: string) => {}
+        super((resolve) => {
+          answer = resolve
+        })
+        this.#answer = answer
+        this.#sql = sql
+      }
+      // eslint-disable-next-line unicorn/no-thenable -- the libraries do this too
+      override then<A, B>(...listeners: Parameters<Promise<string>['then']>) {
+        run.push(this.#sql)
+        setTimeout(() => this.#answer('rows'), 3)
+        return super.then(...listeners) as Promise<A | B>
+      }
+    }
+    const orders = traceService(
+      { onlyPaid: () => new Query('paid = true'), list: () => new Query('select * from orders') },
+      'orders',
+    )
+    const seen = await names(async () => {
+      void orders.onlyPaid()
+      expect(await orders.list()).toBe('rows')
+    })
+    expect(run).toEqual(['select * from orders'])
+    expect(seen).toEqual(['orders.list'])
+  })
+
+  test('an object that cannot be changed works as before, without being measured', () => {
+    const frozen = Object.freeze({ total: () => 1 })
+    expect(traceService(frozen, 'frozen').total()).toBe(1)
+    expect(traceService(recorderModule, 'module').recordSpans).toBeFunction()
   })
 
   test('outside a request, methods work normally without being measured', async () => {

@@ -4,6 +4,7 @@ import type { ReadableSpan, Span, SpanProcessor } from '@opentelemetry/sdk-trace
 import { FW } from '@vitthas/semantics'
 import { now } from './clock'
 import { recordFailure } from './failure'
+import { safely } from './safely'
 import { sanitizeSql, summarizeSql } from './sql'
 import { keepEnclosing, NOTABLE_MS, SCOPE } from './step'
 
@@ -52,15 +53,17 @@ function describeUrl(full: string) {
 function clean(span: Span, client: string) {
   const attributes = span.attributes as Record<string, unknown>
   for (const key of Object.keys(attributes)) if (!ALLOWED.has(key)) delete attributes[key]
-  const url = attributes['url.full']
-  const sql = attributes['db.query.text']
+  const { 'url.full': url, 'db.query.text': sql } = attributes
+  // Out first, so an address or a query that cannot be cleaned is not sent as it is
+  delete attributes['url.full']
+  delete attributes['db.query.text']
   if (typeof url === 'string') {
     const described = describeUrl(url)
     if (described) {
       span
         .setAttribute('url.full', described.url)
         .updateName(`${String(attributes['http.request.method'])} ${described.target}`)
-    } else delete attributes['url.full']
+    }
   }
   if (typeof sql === 'string') {
     const safe = sanitizeSql(sql, String(attributes['db.system.name']))
@@ -112,7 +115,7 @@ export class CleaningProcessor implements SpanProcessor {
   onStart(span: Span, parent: Context) {
     if (instrumentationOf(span)) {
       setPreciseStart(span)
-      span.recordException = (error) => recordInstrumented(span, error)
+      span.recordException = (error) => safely(() => recordInstrumented(span, error))
     }
     if (span.instrumentationScope.name !== SCOPE) keepEnclosing(parent)
     this.#next.onStart(span, parent)
@@ -120,8 +123,9 @@ export class CleaningProcessor implements SpanProcessor {
 
   onEnding(span: Span) {
     const client = instrumentationOf(span)
-    if (client) clean(span, client)
-    if (client === 'pg') recordPgFailure(span)
+    if (!client) return
+    safely(() => clean(span, client))
+    if (client === 'pg') safely(() => recordPgFailure(span))
   }
 
   onEnd(span: ReadableSpan) {

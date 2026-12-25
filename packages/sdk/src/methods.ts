@@ -49,7 +49,8 @@ export function replaceMethods(
     const replacement = replace(name, method)
     if (!replacement || replacement === method) continue
     const own = Object.getOwnPropertyDescriptor(target, name) ?? { writable: true, configurable: true }
-    Object.defineProperty(target, name, { ...own, value: replacement })
+    // A frozen object or `import * as orders` cannot change, so it works as before, without steps
+    Reflect.defineProperty(target, name, { ...own, value: replacement })
   }
 }
 

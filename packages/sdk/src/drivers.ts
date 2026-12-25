@@ -1,4 +1,5 @@
 import { tracingChannel, type TracingChannelSubscribers } from 'node:diagnostics_channel'
+import { safely } from './safely'
 import { sanitizeSql, summarizeSql } from './sql'
 import { startStep, type Step } from './step'
 
@@ -27,26 +28,28 @@ function describe({ query, command, batchSize }: Command, system: string) {
   return { name: summarizeSql(text), text }
 }
 
+/** What a subscriber throws ends the whole process, because Node.js reports it as an uncaught exception */
 function subscriber({ native, system }: Driver): Partial<TracingChannelSubscribers<Command>> {
   const steps = new WeakMap<Command, Step>()
   const end = (command: Command) => steps.get(command)?.end(command.error)
   return {
-    start(command) {
-      const { name, text } = describe(command, system)
-      const step = startStep({
-        name,
-        layer: 'db',
-        native,
-        attributes: {
-          'db.system.name': system,
-          'db.namespace': command.database === undefined ? undefined : String(command.database),
-          'db.query.text': text,
-          'server.address': command.serverAddress,
-          'server.port': command.serverPort,
-        },
-      })
-      if (step) steps.set(command, step)
-    },
+    start: (command) =>
+      safely(() => {
+        const { name, text } = describe(command, system)
+        const step = startStep({
+          name,
+          layer: 'db',
+          native,
+          attributes: {
+            'db.system.name': system,
+            'db.namespace': command.database === undefined ? undefined : String(command.database),
+            'db.query.text': text,
+            'server.address': command.serverAddress,
+            'server.port': command.serverPort,
+          },
+        })
+        if (step) steps.set(command, step)
+      }),
     // Failed at once, without an async phase
     end: (command) => command.error !== undefined && end(command),
     // The answer has arrived. Time in the callback after this belongs to the app.

@@ -58,7 +58,8 @@ Rules that are on purpose and not obvious from the code:
 
 - Bun comes first, and it must also run on supported Node.js versions (22.15 and later, as OpenTelemetry requires). Parts that use Bun's API have to skip themselves without Bun
 - The only dependencies are OpenTelemetry and `packages/semantics`, because it is installed in users' apps. `scripts/pack-sdk.ts` fails if any other gets in
-- If the SDK fails or the destination doesn't answer, the app must not slow down or break
+- If the SDK fails or the destination doesn't answer, the app must not slow down or break. Code that runs inside the app's calls goes through `safely()` in `packages/sdk`, so a mistake in it costs one measurement and nothing else
+- An app answers the same with and without the SDK, byte for byte, and its errors reach it as they were thrown
 - Bodies, headers, query strings and values in SQL are never collected. `packages/sdk/src/processor.ts` only sends attributes on its list
 - Every trace is sent. The SDK doesn't sample, because the receiver decides. See [ADR 0004](decisions/0004-count-every-request.md)
 - Tests with the real frameworks check the layers and order of spans on both Bun and Node.js
