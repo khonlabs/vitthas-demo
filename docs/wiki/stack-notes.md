@@ -34,11 +34,16 @@
 - ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
 - `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
 
+- เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })`
+
 ## ClickHouse และ hypequery
 
 - hypequery พิมพ์ทุก query ออก log เป็นค่าเริ่มต้น เราปิดไว้ใน `packages/clickhouse`
 - เขียนข้อมูลเป็นชุดไม่ได้ ตัวเขียนจึงใช้ `@clickhouse/client` ตรง ๆ
 - เวลาใน query ต้องผ่าน `instant(ms)` ไม่เช่นนั้น type ไม่ตรงกับ `DateTime64`
+- `SimpleAggregateFunction(max, Tuple(...))` เทียบจากช่องแรกของ tuple ใส่เวลาไว้หน้าสุดก็ได้ทั้งแถวของครั้งล่าสุด แก้ชื่อช่องแล้วต้องแก้ใน view ด้วย
+- `intDiv` ปัดค่าติดลบเข้าหาศูนย์ ข้อมูลก่อนช่วงเวลาจึงไหลเข้าแท่งแรก ใช้ `slotOf` ใน `queries/window.ts`
+- `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
 - `docker/clickhouse.yaml` ลดหน่วยความจำและปิด system log ให้พอดีกับเครื่องเล็ก
 
 ## Docker
@@ -49,6 +54,8 @@
 ## OpenTelemetry ของ Node.js
 
 - `@opentelemetry/auto-instrumentations-node/register` ดัก SIGTERM แล้วไม่ปิด process แอปทดสอบต้องปิดด้วย SIGKILL
+- `recordException` ใส่ `error.code` เป็น `exception.type` ถ้ามี ข้อผิดพลาดของ PostgreSQL จึงได้ชนิดเป็น `23505` ไม่ใช่ `DatabaseError`
+- ฟังก์ชันที่เขียน `return promise` โดยไม่มี `await` หายไปจาก stack ของ V8
 - Express 5 เรียก callback ของ `listen` พร้อม error เมื่อ port ไม่ว่าง ไม่ได้ throw
 
 ## Biome
