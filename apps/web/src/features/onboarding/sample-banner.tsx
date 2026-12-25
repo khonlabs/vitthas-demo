@@ -20,7 +20,7 @@ export function SampleBanner({ project }: { project: Project }) {
   return (
     <aside
       aria-label="Sample data"
-      className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-accent/60 py-2 pr-2 pl-4"
+      className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card py-1.5 pr-1.5 pl-3"
     >
       <p className="mr-auto text-[13px]">
         <strong className="font-semibold">This is sample data.</strong>{' '}

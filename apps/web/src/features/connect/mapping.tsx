@@ -1,16 +1,16 @@
 import type { Layer } from '@vitthas/contracts'
 import { ADAPTERS, FRAMEWORKS, type KnownFramework, NATIVE, type Stage } from '@vitthas/semantics'
 import { useState } from 'react'
+import { createAppColumnHelper, DataTable, useAppTable } from '~/components/data-table'
 import { LayerTag } from '~/components/layers'
 import { Panel, Section } from '~/components/page'
 import { Segmented } from '~/components/segmented'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '~/components/ui/table'
 import { useProject } from '~/lib/scope'
 
 const ALL = Object.keys(FRAMEWORKS) as KnownFramework[]
 
 /** Layers that go by different names in different frameworks. */
-const COLUMNS: { layer: Layer; stages: Stage[] }[] = [
+const MAPPED: { layer: Layer; stages: Stage[] }[] = [
   { layer: 'middleware', stages: ['middleware', 'interceptor'] },
   { layer: 'guard', stages: ['guard'] },
   { layer: 'pipe', stages: ['pipe'] },
@@ -18,6 +18,33 @@ const COLUMNS: { layer: Layer; stages: Stage[] }[] = [
   { layer: 'provider', stages: ['provider'] },
   { layer: 'db', stages: ['db'] },
 ]
+
+type Framework = { id: KnownFramework; origin: string }
+
+const column = createAppColumnHelper<Framework>()
+const COLUMNS = column.columns([
+  column.display({
+    id: 'framework',
+    header: 'Framework',
+    // Stays in view while the layers scroll past it on small screens
+    meta: { className: 'sticky left-0 bg-card' },
+    cell: ({ row: { original: framework } }) => (
+      <div className="py-1">
+        <span className="font-medium">{FRAMEWORKS[framework.id].label}</span>
+        <span className="block text-[13px] text-muted-foreground">{framework.origin}</span>
+      </div>
+    ),
+  }),
+  ...MAPPED.map(({ layer, stages }) =>
+    column.display({
+      id: layer,
+      header: () => <LayerTag layer={layer} />,
+      cell: ({ row: { original: framework } }) => (
+        <span className="text-[13px]">{nativeNames(framework.id, stages)}</span>
+      ),
+    }),
+  ),
+])
 
 const nativeNames = (framework: KnownFramework, stages: Stage[]) =>
   [...new Set(stages.map((stage) => NATIVE[framework][stage]))].join(', ')
@@ -34,7 +61,10 @@ export function Mapping() {
   const { services } = useProject()
   const [shown, setShown] = useState<'relevant' | 'all'>('relevant')
   const used = new Set(services.map((service) => service.framework))
-  const relevant = ALL.filter((id) => used.has(id) || (ADAPTERS as readonly string[]).includes(id))
+  const frameworks = ALL.filter(
+    (id) => shown === 'all' || used.has(id) || (ADAPTERS as readonly string[]).includes(id),
+  ).map((id) => ({ id, origin: originOf(id, used) }))
+  const table = useAppTable({ columns: COLUMNS, data: frameworks, getRowId: ({ id }) => id })
   return (
     <Section
       title="Different names, same layers"
@@ -52,33 +82,7 @@ export function Mapping() {
       }
     >
       <Panel>
-        <Table>
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="sticky left-0 z-10 bg-card pl-4">Framework</TableHead>
-              {COLUMNS.map(({ layer }) => (
-                <TableHead key={layer}>
-                  <LayerTag layer={layer} />
-                </TableHead>
-              ))}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {(shown === 'all' ? ALL : relevant).map((id) => (
-              <TableRow key={id} className="hover:bg-transparent">
-                <TableCell className="sticky left-0 z-10 bg-card py-3 pl-4">
-                  <span className="font-medium">{FRAMEWORKS[id].label}</span>
-                  <span className="block text-[13px] text-muted-foreground">{originOf(id, used)}</span>
-                </TableCell>
-                {COLUMNS.map(({ layer, stages }) => (
-                  <TableCell key={layer} className="text-[13px]">
-                    {nativeNames(id, stages)}
-                  </TableCell>
-                ))}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <DataTable table={table} label="Framework names" />
       </Panel>
     </Section>
   )

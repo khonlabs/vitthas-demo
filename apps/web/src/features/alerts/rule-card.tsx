@@ -31,7 +31,7 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
   const route = useProject().routes.find((r) => r.id === rule.routeId)
   const { Icon: ChannelIcon } = ALERT_CHANNELS[rule.channel]
   return (
-    <article className="grid gap-x-8 gap-y-4 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <article className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="flex min-w-0 flex-col">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-base leading-snug font-semibold">{rule.name}</h2>

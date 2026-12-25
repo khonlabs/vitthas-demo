@@ -6,7 +6,7 @@ import { Ago } from '~/components/ago'
 import { ConfirmButton } from '~/components/confirm-button'
 import { CopyButton } from '~/components/copy-button'
 import { useAppForm, validateOnSubmit } from '~/components/form'
-import { Section } from '~/components/page'
+import { List, Section } from '~/components/page'
 import { api } from '~/lib/api'
 import { day } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -59,9 +59,9 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
         </div>
       )}
       {keys.length > 0 && (
-        <ul className="mb-5 divide-y border-y">
+        <List className="mb-5">
           {keys.map((key) => (
-            <li key={key.id} className="flex items-center gap-4 py-3">
+            <li key={key.id} className="flex items-center gap-4 py-3 pr-2 pl-4">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{key.name}</p>
                 <p className="text-[13px] text-muted-foreground">
@@ -88,7 +88,7 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
               </ConfirmButton>
             </li>
           ))}
-        </ul>
+        </List>
       )}
       <form.AppForm>
         <form.FormBody error={create.error} className="flex flex-wrap items-end gap-3">

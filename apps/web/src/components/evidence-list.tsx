@@ -9,7 +9,7 @@ import { count, dateTime, ms, percent } from '~/lib/format'
 export const EvidenceList = ({ evidence }: { evidence: Evidence[] }) => (
   <ol className="space-y-3">
     {evidence.map((item) => (
-      <li key={item.id} className="rounded-xl border p-4">
+      <li key={item.id} className="rounded-xl border bg-card p-4">
         <EvidenceItem item={item} />
       </li>
     ))}

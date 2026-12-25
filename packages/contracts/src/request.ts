@@ -17,7 +17,8 @@ export const TimelineQuerySchema = ScopeQuerySchema.extend(RequestFilterSchema.s
 export type TimelineQuery = z.infer<typeof TimelineQuerySchema>
 
 export const RequestsQuerySchema = TimelineQuerySchema.extend({
-  sort: z.enum(['recent', 'slow']).default('recent'),
+  sort: z.enum(['time', 'duration']).default('time'),
+  order: z.enum(['asc', 'desc']).default('desc'),
   page: z.coerce.number().int().min(1).default(1),
   /** The area selected on the chart: a time range and a latency range */
   from: z.coerce.number().optional(),

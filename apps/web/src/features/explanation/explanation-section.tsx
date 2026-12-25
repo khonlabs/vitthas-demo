@@ -135,7 +135,7 @@ function Explained({ content, evidence, model, createdAt }: IssueExplanation) {
   )
   return (
     <div className="p-5">
-      <p className="max-w-[72ch] text-[17px] leading-relaxed font-medium text-pretty">
+      <p className="max-w-[72ch] text-base leading-relaxed font-medium text-pretty">
         <Prose text={summary.text} />
         <Citations ids={summary.evidence} evidence={evidence} />
       </p>

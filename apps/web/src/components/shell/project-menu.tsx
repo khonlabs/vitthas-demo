@@ -16,18 +16,12 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/c
 import { count } from '~/lib/format'
 import { frameworksOf } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
-import {
-  useOrganization,
-  useOrganizations,
-  useProjectIfAny,
-  useProjectsIn,
-  useScope,
-  useSwitchProject,
-} from '~/lib/scope'
+import { useOrganization, useOrganizations, useProjectsIn, useScope, useSwitchProject } from '~/lib/scope'
+import { useShownProject } from './use-nav'
 
 /** Switches project and organization. Open error counts show which project needs a look. */
 export function ProjectMenu() {
-  const project = useProjectIfAny()
+  const project = useShownProject()
   const organization = useOrganization()
   const projects = useProjectsIn(organization.id)
   const others = useOrganizations().filter(({ id }) => id !== organization.id)
@@ -44,18 +38,21 @@ export function ProjectMenu() {
   const close = () => setOpenMobile(false)
   const title = project?.name ?? organization.name
   return (
-    <SidebarMenu>
+    <SidebarMenu className="min-w-0 flex-1">
       <SidebarMenuItem>
         <DropdownMenu onOpenChange={(open) => open && setOpened(true)}>
           <DropdownMenuTrigger render={<SidebarMenuButton size="lg" tooltip={title} />}>
-            <ProjectMark name={title} className="bg-primary text-primary-foreground" />
+            <ProjectMark name={title} />
             <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
-              <span className="truncate font-bold">{title}</span>
-              <span className="truncate text-[13px] text-muted-foreground">
-                {project ? organization.name : 'No projects yet'}
+              <span className="truncate font-medium">{title}</span>
+              <span className="truncate text-xs text-muted-foreground">
+                {project ? organization.name : count(projects.length, 'project')}
               </span>
             </span>
-            <ChevronsUpDown className="size-[18px] group-data-[collapsible=icon]:hidden" aria-hidden />
+            <ChevronsUpDown
+              className="size-4 text-muted-foreground group-data-[collapsible=icon]:hidden"
+              aria-hidden
+            />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
             <Caption>{organization.name}</Caption>
