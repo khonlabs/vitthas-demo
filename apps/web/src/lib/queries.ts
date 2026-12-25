@@ -89,6 +89,15 @@ export const queries = {
       queryFn: () => api.error(project, fingerprint),
     }),
 
+  issues: (project: string, service = 'all') =>
+    queryOptions({
+      queryKey: ['issues', project, 'list', service],
+      queryFn: () => api.issues(project, service),
+      ...keepWithin(project),
+    }),
+  issue: (project: string, id: string) =>
+    queryOptions({ queryKey: ['issues', project, 'detail', id], queryFn: () => api.issue(project, id) }),
+
   deploys: (project: string, service = 'all') =>
     queryOptions({
       queryKey: ['deploys', project, 'list', service],

@@ -1,16 +1,17 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { Deploy, DeployDetail, RouteCompare } from '@vitthas/contracts'
-import { FileCode2 } from 'lucide-react'
+import { FileCode2, Hourglass } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { LayerLegend } from '~/components/layers'
 import { BackLink, PageHeader, Section } from '~/components/page'
 import { byImpact, describeChange, LayerCompare } from '~/components/route-change'
+import { EmptyState } from '~/components/states'
 import { dateTime, int, minutes, percent, signedMs } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { CompareChart } from './compare-chart'
-import { changedRoutes } from './impact'
+import { changedRoutes, isInconclusive } from './impact'
 
 export function DeployPage() {
   const { project } = useScope()
@@ -34,9 +35,15 @@ export function DeployPage() {
       <Change deploy={d} />
       <Section
         title="p95 ก่อนและหลัง"
-        note={`เทียบ ${minutes(windowMinutes)}ก่อน deploy กับ ${minutes(afterMinutes)}หลัง deploy ของทุก route ที่ผ่าน ${d.service} วงโปร่งคือก่อน วงทึบคือหลัง`}
+        note={`เทียบ ${minutes(windowMinutes)}ก่อน deploy กับ ${minutes(afterMinutes)}หลัง deploy ของทุก route ที่ผ่าน ${d.service} ถ้าคำขอน้อยจะดูไกลขึ้นถึง 24 ชั่วโมง วงโปร่งคือก่อน วงทึบคือหลัง`}
       >
-        <CompareChart routes={routes.toSorted(byImpact)} />
+        {routes.length > 0 ? (
+          <CompareChart routes={routes.toSorted(byImpact)} />
+        ) : (
+          <EmptyState icon={Hourglass} title="ยังไม่มีคำขอที่ใช้เวอร์ชันนี้">
+            ผลจะขึ้นเองเมื่อมีคำขอเข้ามา
+          </EmptyState>
+        )}
       </Section>
       {retimed.length > 0 && (
         <Section className="mt-12" title="เวลาที่เปลี่ยนอยู่ในชั้นไหน" note="เวลาเฉลี่ยต่อคำขอ">
@@ -51,7 +58,7 @@ export function DeployPage() {
         </Section>
       )}
       {newErrors.length > 0 && (
-        <Section className="mt-12" title="ข้อผิดพลาดที่ไม่เคยพบก่อน deploy นี้">
+        <Section className="mt-12" title="ข้อผิดพลาดที่เริ่มเกิดหลัง deploy นี้">
           <ul className="divide-y border-y">
             {newErrors.map((e) => (
               <li
@@ -106,7 +113,11 @@ function Change({ deploy: d }: { deploy: Deploy }) {
 
 function headline(detail: DeployDetail) {
   const [first, ...rest] = changedRoutes(detail)
-  if (!first) return detail.newErrors.length ? 'มีข้อผิดพลาดใหม่หลัง deploy นี้' : 'ไม่พบผลกระทบจาก deploy นี้'
+  if (!first) {
+    if (detail.newErrors.length > 0) return 'มีข้อผิดพลาดใหม่หลัง deploy นี้'
+    if (isInconclusive(detail)) return 'คำขอหลัง deploy ยังน้อยเกินสรุป'
+    return 'ไม่พบผลกระทบจาก deploy นี้'
+  }
   const { method, path, verdict, before } = first
   const from = verdict === 'errors' ? ` จากเดิม ${percent(before.errorRate)}` : ''
   return `${method} ${path} ${describeChange(first)}${from}${rest.length ? ` และอีก ${rest.length} route เปลี่ยนไป` : ''}`

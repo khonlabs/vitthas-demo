@@ -1,6 +1,7 @@
 import {
   BellRing,
   Bug,
+  CircleAlert,
   LayoutDashboard,
   ListTree,
   type LucideIcon,
@@ -9,10 +10,11 @@ import {
   Route as RouteIcon,
 } from 'lucide-react'
 
-type NavTarget = '/' | '/routes' | '/requests' | '/errors' | '/deploys' | '/alerts' | '/connect'
+type NavTarget = '/' | '/issues' | '/requests' | '/routes' | '/errors' | '/deploys' | '/alerts' | '/connect'
 
 export const NAV: { to: NavTarget; label: string; Icon: LucideIcon }[] = [
   { to: '/', label: 'ภาพรวม', Icon: LayoutDashboard },
+  { to: '/issues', label: 'ปัญหา', Icon: CircleAlert },
   { to: '/requests', label: 'คำขอ', Icon: ListTree },
   { to: '/routes', label: 'Routes', Icon: RouteIcon },
   { to: '/errors', label: 'ข้อผิดพลาด', Icon: Bug },

@@ -15,6 +15,7 @@ import {
   CommandShortcut,
 } from '~/components/ui/command'
 import { Kbd } from '~/components/ui/kbd'
+import { KINDS } from '~/features/issues/kinds'
 import { time } from '~/lib/format'
 import { frameworksOf } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
@@ -44,7 +45,7 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
       open={open}
       onOpenChange={onOpenChange}
       title="ค้นหา"
-      description="ค้นหาหน้า route ข้อผิดพลาด deploy หรือวาง trace ID"
+      description="ค้นหาหน้า route ปัญหา ข้อผิดพลาด deploy หรือวาง trace ID"
       className="top-[18%] sm:max-w-xl"
     >
       <Palette close={() => onOpenChange(false)} />
@@ -71,6 +72,7 @@ function Palette({ close }: { close: () => void }) {
   const project = useProject()
   const projects = useProjects()
   const switchProject = useSwitchProject()
+  const issues = useQuery({ ...queries.issues(project.slug), throwOnError: false })
   const errors = useQuery({ ...queries.errors(project.slug), throwOnError: false })
   const deploys = useQuery({ ...queries.deploys(project.slug), throwOnError: false })
   const setTheme = useUi((s) => s.setTheme)
@@ -126,6 +128,23 @@ function Palette({ close }: { close: () => void }) {
               <Aside>{r.service}</Aside>
             </CommandItem>
           ))}
+        </CommandGroup>
+        <CommandGroup heading="ปัญหาที่ยังไม่แก้">
+          {issues.data
+            // ข้อผิดพลาดอยู่ในกลุ่มถัดไปแล้ว
+            ?.filter(({ kind, status }) => kind !== 'error' && status === 'open')
+            .map(({ id, kind, title }) => {
+              const { label, Icon } = KINDS[kind]
+              return (
+                <CommandItem
+                  key={id}
+                  value={`${title} ${label} ${id}`}
+                  onSelect={run(() => navigate({ to: '/issues/$issueId', params: { issueId: id } }))}
+                >
+                  <Icon aria-hidden /> <span className="truncate">{title}</span>
+                </CommandItem>
+              )
+            })}
         </CommandGroup>
         <CommandGroup heading="ข้อผิดพลาด">
           {errors.data?.map((e) => (
