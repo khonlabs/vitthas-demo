@@ -2,9 +2,15 @@ import type { Adapter } from '@vitthas/semantics'
 import { type ReactNode, useState } from 'react'
 import { CodeBlock } from '~/components/code-block'
 import { Segmented } from '~/components/segmented'
-import { adapterGuide, envFile, type Setup, STANDARD_COMMANDS } from './snippets'
+import { adapterGuide, envFile, isLocal, type Setup, STANDARD_COMMANDS } from './snippets'
 
-type ConnectGuideProps = { endpoint: string; apiKey?: string; children?: ReactNode }
+type ConnectGuideProps = {
+  endpoint: string
+  apiKey?: string
+  /** อยู่ใต้ไฟล์ .env ใช้ช่วยคนที่ไม่มี key แล้ว */
+  keyHelp?: ReactNode
+  children?: ReactNode
+}
 
 const SETUPS: { value: Setup; label: string }[] = [
   { value: 'elysia', label: 'Elysia' },
@@ -13,9 +19,8 @@ const SETUPS: { value: Setup; label: string }[] = [
 ]
 
 /** ขั้นตอนต่อแอปเข้ากับโปรเจกต์ `children` คือขั้นสุดท้ายที่ต่างกันไปตามหน้า */
-export function ConnectGuide({ endpoint, apiKey, children }: ConnectGuideProps) {
+export function ConnectGuide({ endpoint, apiKey, keyHelp, children }: ConnectGuideProps) {
   const [setup, setSetup] = useState<Setup>('elysia')
-  const local = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(`${endpoint}/`)
   return (
     <div className="space-y-8">
       <Segmented label="เฟรมเวิร์กของแอป" value={setup} options={SETUPS} onChange={setSetup} />
@@ -25,11 +30,12 @@ export function ConnectGuide({ endpoint, apiKey, children }: ConnectGuideProps) 
           note={
             <>
               {apiKey && 'API key แสดงครั้งนี้ครั้งเดียว '}
-              {local && 'ถ้าแอปรันใน Docker ให้เปลี่ยน localhost เป็น host.docker.internal'}
+              {isLocal(endpoint) && 'ถ้าแอปรันใน Docker ให้เปลี่ยน localhost เป็น host.docker.internal'}
             </>
           }
         >
           <CodeBlock title=".env" code={envFile(setup, { endpoint, apiKey })} />
+          {keyHelp}
         </Step>
         {setup === 'standard' ? <StandardSteps /> : <AdapterSteps adapter={setup} endpoint={endpoint} />}
         {children}

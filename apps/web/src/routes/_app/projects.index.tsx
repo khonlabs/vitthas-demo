@@ -5,7 +5,7 @@ import { queries } from '~/lib/queries'
 import { scopeOf } from '~/lib/scope'
 
 export const Route = createFileRoute('/_app/projects/')({
-  staticData: { scope: { range: true } },
+  staticData: { scope: { range: true }, worksWithoutData: true },
   loaderDeps: ({ search }) => ({ range: scopeOf(search).range }),
   loader: ({ context, deps, cause }) =>
     awaitOnEnter(cause, context.queryClient.ensureQueryData(queries.projectSummaries(deps.range))),

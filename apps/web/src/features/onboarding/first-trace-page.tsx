@@ -1,29 +1,46 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
-import { PageHeader, TextLink } from '~/components/page'
+import type { Project } from '@vitthas/contracts'
+import { toast } from 'sonner'
+import { PageHeader } from '~/components/page'
+import { Button } from '~/components/ui/button'
+import { useCreateApiKey } from '~/features/connect/use-create-api-key'
 import { queries } from '~/lib/queries'
 import { useProject } from '~/lib/scope'
-import { ConnectGuide, Step } from './connect-guide'
-import { FirstTrace } from './first-trace'
+import { FirstConnection } from './first-connection'
 
 /** แสดงแทนทุกหน้าที่ต้องมีข้อมูล จนกว่าโปรเจกต์จะได้รับ trace แรก */
 export function FirstTracePage() {
-  const { name, slug } = useProject()
+  const project = useProject()
+  // key ที่เพิ่งสร้างเป็นของแต่ละโปรเจกต์
+  return <WaitingProject key={project.id} project={project} />
+}
+
+function WaitingProject({ project: { name, slug } }: { project: Project }) {
   const { data } = useSuspenseQuery(queries.connection(slug))
+  const createKey = useCreateApiKey(slug)
+  const create = () =>
+    createKey.mutate(
+      { name: `คีย์ที่ ${data.apiKeys.length + 1}` },
+      { onError: (error) => toast.error(error.message) },
+    )
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <PageHeader
-        title={`${name} ยังไม่มีข้อมูล`}
-        note={
-          <>
-            ส่ง trace แรกเข้ามาเพื่อเริ่มใช้งาน ถ้าไม่ได้เก็บ API key ไว้ <TextLink to="/connect">สร้างใหม่ได้</TextLink>
-          </>
+      <PageHeader title={`${name} ยังไม่มีข้อมูล`} note="ต่อแอปตามขั้นตอนนี้ แล้วทุกหน้าจะเริ่มใช้งานได้" />
+      <FirstConnection
+        project={slug}
+        endpoint={data.endpoint}
+        apiKey={createKey.data?.secret}
+        keyHelp={
+          !createKey.data && (
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px]">
+              ไม่ได้เก็บ API key ไว้
+              <Button variant="outline" size="sm" disabled={createKey.isPending} onClick={create}>
+                สร้างใหม่แล้วใส่ให้ในไฟล์นี้
+              </Button>
+            </p>
+          )
         }
       />
-      <ConnectGuide endpoint={data.endpoint}>
-        <Step title="เรียก API ของแอปหนึ่งครั้ง">
-          <FirstTrace project={slug} />
-        </Step>
-      </ConnectGuide>
     </div>
   )
 }

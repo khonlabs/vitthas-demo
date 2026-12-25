@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ConfirmButton } from '~/components/confirm-button'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { PageHeader, Section } from '~/components/page'
+import { useDeleteProject } from '~/features/projects/use-delete-project'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useProject } from '~/lib/scope'
@@ -60,12 +61,7 @@ function RenameProject({ project }: { project: Project }) {
 }
 
 function DeleteProject({ project }: { project: Project }) {
-  const remove = useMutation({
-    mutationFn: () => api.deleteProject(project.slug),
-    // โหลดใหม่ทั้งหน้า ข้อมูลของโปรเจกต์ที่ลบจะได้ไม่ค้างอยู่ในหน่วยความจำ
-    onSuccess: () => window.location.assign('/'),
-    onError: (error) => toast.error(error.message),
-  })
+  const remove = useDeleteProject(project.slug)
   return (
     <Section
       title="ลบโปรเจกต์"

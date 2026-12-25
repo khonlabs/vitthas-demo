@@ -36,6 +36,7 @@ import { Route as AppTracesTraceIdRouteImport } from './routes/_app/traces.$trac
 import { Route as FocusInviteTokenRouteImport } from './routes/_focus/invite.$token'
 import { Route as FocusProjectsNewRouteImport } from './routes/_focus/projects.new'
 import { Route as FocusResetPasswordTokenRouteImport } from './routes/_focus/reset-password.$token'
+import { Route as FocusProjectsProjectPreparingRouteImport } from './routes/_focus/projects.$project.preparing'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -170,6 +171,12 @@ const FocusResetPasswordTokenRoute = FocusResetPasswordTokenRouteImport.update({
   path: '/reset-password/$token',
   getParentRoute: () => FocusRoute,
 } as any)
+const FocusProjectsProjectPreparingRoute =
+  FocusProjectsProjectPreparingRouteImport.update({
+    id: '/projects/$project/preparing',
+    path: '/projects/$project/preparing',
+    getParentRoute: () => FocusRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -197,6 +204,7 @@ export interface FileRoutesByFullPath {
   '/projects/': typeof AppProjectsIndexRoute
   '/routes/': typeof AppRoutesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
+  '/projects/$project/preparing': typeof FocusProjectsProjectPreparingRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
@@ -223,6 +231,7 @@ export interface FileRoutesByTo {
   '/projects': typeof AppProjectsIndexRoute
   '/routes': typeof AppRoutesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
+  '/projects/$project/preparing': typeof FocusProjectsProjectPreparingRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -253,6 +262,7 @@ export interface FileRoutesById {
   '/_app/projects/': typeof AppProjectsIndexRoute
   '/_app/routes/': typeof AppRoutesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
+  '/_focus/projects/$project/preparing': typeof FocusProjectsProjectPreparingRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -282,6 +292,7 @@ export interface FileRouteTypes {
     | '/projects/'
     | '/routes/'
     | '/settings/'
+    | '/projects/$project/preparing'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -308,6 +319,7 @@ export interface FileRouteTypes {
     | '/projects'
     | '/routes'
     | '/settings'
+    | '/projects/$project/preparing'
   id:
     | '__root__'
     | '/_app'
@@ -337,6 +349,7 @@ export interface FileRouteTypes {
     | '/_app/projects/'
     | '/_app/routes/'
     | '/_app/settings/'
+    | '/_focus/projects/$project/preparing'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -536,6 +549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FocusResetPasswordTokenRouteImport
       parentRoute: typeof FocusRoute
     }
+    '/_focus/projects/$project/preparing': {
+      id: '/_focus/projects/$project/preparing'
+      path: '/projects/$project/preparing'
+      fullPath: '/projects/$project/preparing'
+      preLoaderRoute: typeof FocusProjectsProjectPreparingRouteImport
+      parentRoute: typeof FocusRoute
+    }
   }
 }
 
@@ -601,6 +621,7 @@ interface FocusRouteChildren {
   FocusInviteTokenRoute: typeof FocusInviteTokenRoute
   FocusProjectsNewRoute: typeof FocusProjectsNewRoute
   FocusResetPasswordTokenRoute: typeof FocusResetPasswordTokenRoute
+  FocusProjectsProjectPreparingRoute: typeof FocusProjectsProjectPreparingRoute
 }
 
 const FocusRouteChildren: FocusRouteChildren = {
@@ -609,6 +630,7 @@ const FocusRouteChildren: FocusRouteChildren = {
   FocusInviteTokenRoute: FocusInviteTokenRoute,
   FocusProjectsNewRoute: FocusProjectsNewRoute,
   FocusResetPasswordTokenRoute: FocusResetPasswordTokenRoute,
+  FocusProjectsProjectPreparingRoute: FocusProjectsProjectPreparingRoute,
 }
 
 const FocusRouteWithChildren = FocusRoute._addFileChildren(FocusRouteChildren)

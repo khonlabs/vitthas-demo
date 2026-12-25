@@ -21,6 +21,13 @@ ${setup === 'standard' ? TRACES_ONLY : ''}
 # เปลี่ยนทุกครั้งที่ deploy เพื่อให้รู้ว่าปัญหาเริ่มจากเวอร์ชันไหน
 OTEL_RESOURCE_ATTRIBUTES=service.version=1.0.0`
 
+/** ส่งชุดว่าง จึงตรวจที่อยู่และ key ได้โดยไม่มีข้อมูลปลอมเข้าไปในโปรเจกต์ */
+export const testCommand = ({ endpoint, apiKey = KEY_PLACEHOLDER }: Connection) =>
+  `curl -i ${endpoint}/v1/traces -H "x-vitthas-key: ${apiKey}" -H "content-type: application/json" -d "{}"`
+
+/** ที่อยู่ที่แอปใน Docker มองไม่เห็น */
+export const isLocal = (endpoint: string) => ['localhost', '127.0.0.1'].includes(new URL(endpoint).hostname)
+
 type Guide = { title: string; note: string; file: string; code: string }
 
 const GUIDES: Record<Adapter, Guide> = {

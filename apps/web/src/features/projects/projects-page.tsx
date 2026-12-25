@@ -25,14 +25,11 @@ export function ProjectsPage() {
         note="แต่ละบริการใช้ adapter ของเฟรมเวิร์กตัวเอง แต่ส่งข้อมูลมาในรูปแบบเดียวกัน"
       />
       <ul className="grid gap-4">
-        {projects.map((project) => (
-          <ProjectRow
-            key={project.id}
-            project={project}
-            summary={data.find((s) => s.slug === project.slug)!}
-            range={range}
-          />
-        ))}
+        {projects.map((project) => {
+          // โปรเจกต์ที่เพิ่งสร้างยังไม่มีตัวเลขจนกว่าจะโหลดรอบใหม่
+          const summary = data.find((s) => s.slug === project.slug)
+          return summary && <ProjectRow key={project.id} project={project} summary={summary} range={range} />
+        })}
       </ul>
     </Stale>
   )
