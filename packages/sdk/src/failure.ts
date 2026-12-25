@@ -101,9 +101,12 @@ function toError(thrown: unknown, status: number | undefined) {
   return new Error(typeof thrown === 'string' ? thrown : `HTTP ${status ?? 500}`)
 }
 
-/** Rejecting a request with 4xx means the app works correctly, so it only says who rejected it and does not count as an error */
-export function recordFailure(span: Span, thrown: unknown) {
-  const status = statusOf(thrown)
+/**
+ * Rejecting a request with 4xx means the app works correctly, so it only says who rejected it and does not count as an error.
+ * `answeredWith` is the status that the caller got, for frameworks that tell. It says more than the error does.
+ */
+export function recordFailure(span: Span, thrown: unknown, answeredWith?: number) {
+  const status = answeredWith ?? statusOf(thrown)
   const error = toError(thrown, status)
   span.setAttribute('error.type', thrown instanceof Error ? typeOf(thrown) : (status?.toString() ?? 'Error'))
   if ((status ?? 500) < 500) return

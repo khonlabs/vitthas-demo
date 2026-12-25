@@ -52,6 +52,15 @@ import { VitthasModule } from '@vitthas/nestjs'
 })
 export class AppModule {}`,
   },
+  hono: {
+    title: 'Wrap your app where you create it',
+    note: 'For Hono 4 and 5. To see the time spent in each service, also call traceService(OrderService).',
+    file: 'src/index.ts',
+    code: `import { vitthas } from '@vitthas/hono'
+import { Hono } from 'hono'
+
+const app = vitthas(new Hono())`,
+  },
 }
 
 /** The receiver hands out the SDK itself, so no account or registry is needed. */

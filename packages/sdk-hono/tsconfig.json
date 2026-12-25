@@ -1,0 +1,8 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Points at the code directly instead of node_modules, so TypeScript can bundle the types of these packages into the adapter
+    "paths": { "@vitthas/sdk": ["../sdk/src/index.ts"], "@vitthas/semantics": ["../semantics/src/index.ts"] }
+  },
+  "include": ["src", "tests"]
+}
