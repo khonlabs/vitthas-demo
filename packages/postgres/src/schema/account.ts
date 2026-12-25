@@ -69,12 +69,12 @@ export const verification = snakeCase.table(
   (table) => [index().on(table.identifier)],
 )
 
-/** ลิงก์เชิญเข้าทีม ใช้ได้ครั้งเดียว จึงไม่บังคับให้ตั้งค่าอีเมลก่อนชวนคน */
+/** ลิงก์เชิญเข้าทีม ใช้ได้ครั้งเดียว ส่งต่อทางไหนก็ได้ จึงไม่ต้องตั้งค่า SMTP ก่อนชวนคน */
 export const invitation = snakeCase.table('invitation', {
   id: id(),
   tokenHash: text().notNull().unique(),
   role: userRole().notNull().default('member'),
-  email: text(),
+  email: text().notNull(),
   createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
   acceptedBy: uuid().references(() => user.id, { onDelete: 'set null' }),
   acceptedAt: time(),

@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3262003a-cb3e-40e5-94c0-fbb82f734de8",
+  "prevIds": [
+    "d5dffa02-9668-406d-9270-67c2ca940582"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invitation",
+        "email"
+      ],
+      "writes": [
+        "s|colprop|public.invitation.email.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.invitation",
+        "n|sch|public",
+        "n|col|public.invitation.email"
+      ],
+      "sqlHash": "2e675d50c5c4071d"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"invitation\",\"email\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

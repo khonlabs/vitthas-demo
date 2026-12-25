@@ -23,6 +23,22 @@ export class OwnerExistsError extends HTTPError.id('owner-exists', 409) {
   readonly detail = 'ระบบนี้มีเจ้าของแล้ว ให้เข้าสู่ระบบ หรือขอลิงก์เชิญจากเจ้าของ'
 }
 
+export class EmailTakenError extends HTTPError.id('email-taken', 409) {
+  readonly detail = 'อีเมลนี้มีบัญชีอยู่แล้ว'
+}
+
+export class LastOwnerError extends HTTPError.id('last-owner', 409) {
+  readonly detail = 'ระบบต้องมีเจ้าของอย่างน้อยหนึ่งคน ตั้งคนอื่นเป็นเจ้าของก่อน'
+}
+
+export class WrongPasswordError extends HTTPError.id('wrong-password', 400) {
+  readonly detail = 'รหัสผ่านปัจจุบันไม่ถูกต้อง'
+}
+
+export class LinkExpiredError extends HTTPError.id('link-expired', 410) {
+  readonly detail = 'ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว ขอลิงก์ใหม่จากเจ้าของระบบ'
+}
+
 /** สัญญาของ API ส่วนนี้พร้อมแล้ว แต่ยังไม่ได้เขียนการทำงาน ดู docs/wiki/plan.md */
 export class NotBuiltError extends HTTPError.id('not-built', 501) {
   readonly detail = 'ส่วนนี้กำลังพัฒนา'

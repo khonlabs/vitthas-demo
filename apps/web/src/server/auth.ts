@@ -1,4 +1,5 @@
 import { drizzleAdapter } from '@better-auth/drizzle-adapter/relations-v2'
+import { PASSWORD_LENGTH } from '@vitthas/contracts'
 import { type Database, schema } from '@vitthas/postgres'
 import { betterAuth } from 'better-auth'
 import { trustedOrigins } from './origin'
@@ -13,7 +14,15 @@ export const createAuth = (db: Database, { secret, publicUrl }: AuthOptions) =>
     trustedOrigins: (request) => (request ? trustedOrigins(request.headers, publicUrl) : []),
     database: drizzleAdapter(db, { provider: 'pg', schema }),
     // บัญชีเกิดได้สองทางคือเจ้าของตอนติดตั้ง และลิงก์เชิญ
-    emailAndPassword: { enabled: true, disableSignUp: true },
+    emailAndPassword: {
+      enabled: true,
+      disableSignUp: true,
+      minPasswordLength: PASSWORD_LENGTH.min,
+      maxPasswordLength: PASSWORD_LENGTH.max,
+      revokeSessionsOnPasswordReset: true,
+    },
+    // ลิงก์ตั้งรหัสผ่านใหม่เก็บเฉพาะ hash เหมือน API key
+    verification: { storeIdentifier: 'hashed' },
     user: { additionalFields: { role: { type: 'string', input: false, defaultValue: 'member' } } },
     advanced: {
       database: { generateId: false },

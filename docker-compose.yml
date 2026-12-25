@@ -29,6 +29,7 @@ services:
     environment:
       <<: *env
       PUBLIC_URL: ${PUBLIC_URL:-}
+      WEB_PORT: ${WEB_PORT:-}
       PUBLIC_INGEST_URL: ${PUBLIC_INGEST_URL:-}
       INGEST_PORT: ${INGEST_PORT:-}
     healthcheck: &healthcheck

@@ -1,21 +1,16 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from '@tanstack/react-router'
+import { useMutation } from '@tanstack/react-query'
 import { NewAccountInputSchema } from '@vitthas/contracts'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { PageHeader } from '~/components/page'
 import { api } from '~/lib/api'
-import { queries } from '~/lib/queries'
+import { useSignedIn } from './use-signed-in'
 
 /** หน้าแรกที่เห็นหลังติดตั้ง มีฟอร์มเดียวแล้วไปต่อได้เลย */
 export function SetupPage() {
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
+  const onSignedIn = useSignedIn()
   const create = useMutation({
     mutationFn: api.createOwner,
-    onSuccess: async () => {
-      queryClient.removeQueries(queries.session())
-      await navigate({ to: '/projects/new' })
-    },
+    onSuccess: () => onSignedIn('/projects/new'),
   })
   const form = useAppForm({
     defaultValues: { name: '', email: '', password: '' },

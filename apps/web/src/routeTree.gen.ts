@@ -29,9 +29,13 @@ import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects.ind
 import { Route as AppRoutesIndexRouteImport } from './routes/_app/routes.index'
 import { Route as AppRoutesRouteIdRouteImport } from './routes/_app/routes.$routeId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
+import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
 import { Route as AppSettingsProjectRouteImport } from './routes/_app/settings.project'
 import { Route as AppTracesTraceIdRouteImport } from './routes/_app/traces.$traceId'
+import { Route as FocusInviteTokenRouteImport } from './routes/_focus/invite.$token'
 import { Route as FocusProjectsNewRouteImport } from './routes/_focus/projects.new'
+import { Route as FocusResetPasswordTokenRouteImport } from './routes/_focus/reset-password.$token'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -131,6 +135,16 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
+const AppSettingsMembersRoute = AppSettingsMembersRouteImport.update({
+  id: '/members',
+  path: '/members',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsProjectRoute = AppSettingsProjectRouteImport.update({
   id: '/project',
   path: '/project',
@@ -141,9 +155,19 @@ const AppTracesTraceIdRoute = AppTracesTraceIdRouteImport.update({
   path: '/traces/$traceId',
   getParentRoute: () => AppRoute,
 } as any)
+const FocusInviteTokenRoute = FocusInviteTokenRouteImport.update({
+  id: '/invite/$token',
+  path: '/invite/$token',
+  getParentRoute: () => FocusRoute,
+} as any)
 const FocusProjectsNewRoute = FocusProjectsNewRouteImport.update({
   id: '/projects/new',
   path: '/projects/new',
+  getParentRoute: () => FocusRoute,
+} as any)
+const FocusResetPasswordTokenRoute = FocusResetPasswordTokenRouteImport.update({
+  id: '/reset-password/$token',
+  path: '/reset-password/$token',
   getParentRoute: () => FocusRoute,
 } as any)
 
@@ -160,9 +184,13 @@ export interface FileRoutesByFullPath {
   '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
   '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/members': typeof AppSettingsMembersRoute
   '/settings/project': typeof AppSettingsProjectRoute
   '/traces/$traceId': typeof AppTracesTraceIdRoute
+  '/invite/$token': typeof FocusInviteTokenRoute
   '/projects/new': typeof FocusProjectsNewRoute
+  '/reset-password/$token': typeof FocusResetPasswordTokenRoute
   '/deploys/': typeof AppDeploysIndexRoute
   '/errors/': typeof AppErrorsIndexRoute
   '/issues/': typeof AppIssuesIndexRoute
@@ -182,9 +210,13 @@ export interface FileRoutesByTo {
   '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
   '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/members': typeof AppSettingsMembersRoute
   '/settings/project': typeof AppSettingsProjectRoute
   '/traces/$traceId': typeof AppTracesTraceIdRoute
+  '/invite/$token': typeof FocusInviteTokenRoute
   '/projects/new': typeof FocusProjectsNewRoute
+  '/reset-password/$token': typeof FocusResetPasswordTokenRoute
   '/deploys': typeof AppDeploysIndexRoute
   '/errors': typeof AppErrorsIndexRoute
   '/issues': typeof AppIssuesIndexRoute
@@ -208,9 +240,13 @@ export interface FileRoutesById {
   '/_app/errors/$fingerprint': typeof AppErrorsFingerprintRoute
   '/_app/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/_app/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/project': typeof AppSettingsProjectRoute
   '/_app/traces/$traceId': typeof AppTracesTraceIdRoute
+  '/_focus/invite/$token': typeof FocusInviteTokenRoute
   '/_focus/projects/new': typeof FocusProjectsNewRoute
+  '/_focus/reset-password/$token': typeof FocusResetPasswordTokenRoute
   '/_app/deploys/': typeof AppDeploysIndexRoute
   '/_app/errors/': typeof AppErrorsIndexRoute
   '/_app/issues/': typeof AppIssuesIndexRoute
@@ -233,9 +269,13 @@ export interface FileRouteTypes {
     | '/errors/$fingerprint'
     | '/issues/$issueId'
     | '/routes/$routeId'
+    | '/settings/account'
+    | '/settings/members'
     | '/settings/project'
     | '/traces/$traceId'
+    | '/invite/$token'
     | '/projects/new'
+    | '/reset-password/$token'
     | '/deploys/'
     | '/errors/'
     | '/issues/'
@@ -255,9 +295,13 @@ export interface FileRouteTypes {
     | '/errors/$fingerprint'
     | '/issues/$issueId'
     | '/routes/$routeId'
+    | '/settings/account'
+    | '/settings/members'
     | '/settings/project'
     | '/traces/$traceId'
+    | '/invite/$token'
     | '/projects/new'
+    | '/reset-password/$token'
     | '/deploys'
     | '/errors'
     | '/issues'
@@ -280,9 +324,13 @@ export interface FileRouteTypes {
     | '/_app/errors/$fingerprint'
     | '/_app/issues/$issueId'
     | '/_app/routes/$routeId'
+    | '/_app/settings/account'
+    | '/_app/settings/members'
     | '/_app/settings/project'
     | '/_app/traces/$traceId'
+    | '/_focus/invite/$token'
     | '/_focus/projects/new'
+    | '/_focus/reset-password/$token'
     | '/_app/deploys/'
     | '/_app/errors/'
     | '/_app/issues/'
@@ -439,6 +487,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/account': {
+      id: '/_app/settings/account'
+      path: '/account'
+      fullPath: '/settings/account'
+      preLoaderRoute: typeof AppSettingsAccountRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
+    '/_app/settings/members': {
+      id: '/_app/settings/members'
+      path: '/members'
+      fullPath: '/settings/members'
+      preLoaderRoute: typeof AppSettingsMembersRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/project': {
       id: '/_app/settings/project'
       path: '/project'
@@ -453,6 +515,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppTracesTraceIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_focus/invite/$token': {
+      id: '/_focus/invite/$token'
+      path: '/invite/$token'
+      fullPath: '/invite/$token'
+      preLoaderRoute: typeof FocusInviteTokenRouteImport
+      parentRoute: typeof FocusRoute
+    }
     '/_focus/projects/new': {
       id: '/_focus/projects/new'
       path: '/projects/new'
@@ -460,15 +529,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FocusProjectsNewRouteImport
       parentRoute: typeof FocusRoute
     }
+    '/_focus/reset-password/$token': {
+      id: '/_focus/reset-password/$token'
+      path: '/reset-password/$token'
+      fullPath: '/reset-password/$token'
+      preLoaderRoute: typeof FocusResetPasswordTokenRouteImport
+      parentRoute: typeof FocusRoute
+    }
   }
 }
 
 interface AppSettingsRouteChildren {
+  AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsProjectRoute: typeof AppSettingsProjectRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsProjectRoute: AppSettingsProjectRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
@@ -518,13 +598,17 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 interface FocusRouteChildren {
   FocusLoginRoute: typeof FocusLoginRoute
   FocusSetupRoute: typeof FocusSetupRoute
+  FocusInviteTokenRoute: typeof FocusInviteTokenRoute
   FocusProjectsNewRoute: typeof FocusProjectsNewRoute
+  FocusResetPasswordTokenRoute: typeof FocusResetPasswordTokenRoute
 }
 
 const FocusRouteChildren: FocusRouteChildren = {
   FocusLoginRoute: FocusLoginRoute,
   FocusSetupRoute: FocusSetupRoute,
+  FocusInviteTokenRoute: FocusInviteTokenRoute,
   FocusProjectsNewRoute: FocusProjectsNewRoute,
+  FocusResetPasswordTokenRoute: FocusResetPasswordTokenRoute,
 }
 
 const FocusRouteWithChildren = FocusRoute._addFileChildren(FocusRouteChildren)

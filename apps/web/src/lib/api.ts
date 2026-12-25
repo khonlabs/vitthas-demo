@@ -3,16 +3,22 @@ import { notFound } from '@tanstack/react-router'
 import { createIsomorphicFn } from '@tanstack/react-start'
 import { getRequestHeader } from '@tanstack/react-start/server'
 import type {
+  AcceptInvitationInput,
   AlertCondition,
   AlertInput,
+  ChangePasswordInput,
   CreateApiKeyInput,
   CreateProjectInput,
+  InviteInput,
   IssueStatus,
   NewAccountInput,
+  ProfileInput,
   Range,
   RequestFilter,
+  ResetPasswordInput,
   SamplingPolicy,
   SignInInput,
+  UserRole,
 } from '@vitthas/contracts'
 import { app } from '~/server'
 import type { App } from '~/server/app'
@@ -71,6 +77,22 @@ export const api = {
   createOwner: (input: NewAccountInput) => read(client().setup.post(input)),
   signIn: (input: SignInInput) => authenticate('sign-in/email', input),
   signOut: () => authenticate('sign-out', {}),
+  updateProfile: (input: ProfileInput) => read(client().account.patch(input)),
+  changePassword: (input: ChangePasswordInput) => read(client().account.password.post(input)),
+  invitation: (token: string) => read(client().invitations({ token }).get()),
+  acceptInvitation: (token: string, input: AcceptInvitationInput) =>
+    read(client().invitations({ token }).accept.post(input)),
+  passwordReset: (token: string) => read(client()['password-resets']({ token }).get()),
+  resetPassword: (token: string, input: ResetPasswordInput) =>
+    read(client()['password-resets']({ token }).post(input)),
+
+  members: () => read(client().members.get()),
+  setMemberRole: (member: string, role: UserRole) => read(client().members({ member }).patch({ role })),
+  removeMember: (member: string) => read(client().members({ member }).delete()),
+  createPasswordReset: (member: string) => read(client().members({ member })['password-reset'].post()),
+  invitations: () => read(client().members.invitations.get()),
+  invite: (input: InviteInput) => read(client().members.invitations.post(input)),
+  revokeInvitation: (invitation: string) => read(client().members.invitations({ invitation }).delete()),
 
   projects: () => read(client().projects.get()),
   createProject: (input: CreateProjectInput) => read(client().projects.post(input)),

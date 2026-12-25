@@ -8,6 +8,7 @@ import { connection } from './modules/connection'
 import { deploys } from './modules/deploys'
 import { errors } from './modules/errors'
 import { issues } from './modules/issues'
+import { members } from './modules/members'
 import { planned } from './modules/planned'
 import { projects } from './modules/projects'
 import { sampling } from './modules/sampling'
@@ -33,6 +34,7 @@ export const createApp = (context: Context) =>
     )
     .get('/health', () => ({ status: 'ok' }))
     .use(account(context))
+    .use(members(context))
     .use(projects(context))
     .use(connection(context))
     .use(sampling(context))

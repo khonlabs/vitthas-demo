@@ -17,6 +17,12 @@ export const queries = {
   /** เปลี่ยนเมื่อเข้าหรือออกจากระบบเท่านั้น ซึ่งโหลดใหม่ทั้งหน้าอยู่แล้ว */
   session: () =>
     queryOptions({ queryKey: ['session'], queryFn: api.session, staleTime: Number.POSITIVE_INFINITY }),
+  invitation: (token: string) =>
+    queryOptions({ queryKey: ['invitation', token], queryFn: () => api.invitation(token) }),
+  passwordReset: (token: string) =>
+    queryOptions({ queryKey: ['password-reset', token], queryFn: () => api.passwordReset(token) }),
+  members: () => queryOptions({ queryKey: ['members'], queryFn: api.members }),
+  invitations: () => queryOptions({ queryKey: ['invitations'], queryFn: api.invitations }),
   projects: () => queryOptions({ queryKey: ['projects'], queryFn: api.projects }),
   activity: (project: string) =>
     queryOptions({ queryKey: ['activity', project], queryFn: () => api.activity(project) }),
