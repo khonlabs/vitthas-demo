@@ -1,14 +1,6 @@
 import { expect, test } from 'bun:test'
-import type { Layer, Span } from '@vitthas/contracts'
-import {
-  allRows,
-  closestRow,
-  findBottleneck,
-  findNPlusOne,
-  REPEAT_MIN,
-  toRows,
-  withoutAdapter,
-} from './span-tree'
+import { type Layer, REPEATED_QUERY_MIN, type Span } from '@vitthas/contracts'
+import { allRows, closestRow, findBottleneck, findNPlusOne, toRows, withoutAdapter } from './span-tree'
 
 const span = (id: string, parentId: string | null, layer: Layer, self = 1, sql?: string): Span => ({
   id,
@@ -29,19 +21,19 @@ const span = (id: string, parentId: string | null, layer: Layer, self = 1, sql?:
 const repeated = [
   { ...span('root', null, 'request'), duration: 100 },
   span('repo', 'root', 'provider'),
-  ...Array.from({ length: REPEAT_MIN }, (_, i) => span(`q${i}`, 'repo', 'db', 2, 'SELECT 1')),
+  ...Array.from({ length: REPEATED_QUERY_MIN }, (_, i) => span(`q${i}`, 'repo', 'db', 2, 'SELECT 1')),
 ]
 
 test('พบ N+1 จาก query เดียวกันที่ caller เดียวกันเรียกซ้ำ', () => {
   const found = findNPlusOne(repeated)
   expect(found?.caller.id).toBe('repo')
-  expect(found?.total).toBe(REPEAT_MIN * 2)
+  expect(found?.total).toBe(REPEATED_QUERY_MIN * 2)
   expect(findNPlusOne(repeated.slice(0, -1))).toBeNull()
 })
 
 test('query ซ้ำถูกยุบเป็นแถวเดียวจนกว่าจะกาง', () => {
   expect(toRows(repeated, new Set()).map((r) => r.kind)).toEqual(['span', 'span', 'repeat'])
-  expect(toRows(repeated, new Set(['repeat-q0']))).toHaveLength(3 + REPEAT_MIN)
+  expect(toRows(repeated, new Set(['repeat-q0']))).toHaveLength(3 + REPEATED_QUERY_MIN)
 })
 
 test('ไม่มี adapter: ลูกย้ายไปอยู่ใต้บรรพบุรุษที่ยังเห็น', () => {

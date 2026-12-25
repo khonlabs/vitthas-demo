@@ -8,11 +8,11 @@ import {
   TimelineSchema,
   TraceDetailSchema,
 } from '@vitthas/contracts'
+import { listDeployments } from '@vitthas/postgres'
 import { Elysia } from 'elysia'
 import type { Context } from '../context'
 import { NotFoundError } from '../errors'
 import { guards } from '../guards'
-import { listDeployments } from '../queries/deployments'
 import { overviewOf } from '../queries/overview'
 import { bucketsOf, pageOf, pointsOf, selectRequests } from '../queries/requests'
 import { traceOf } from '../queries/trace'

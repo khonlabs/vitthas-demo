@@ -18,6 +18,9 @@ export type IssueKind = z.infer<typeof IssueKindSchema>
 export const IssueStatusSchema = z.enum(['open', 'resolved', 'ignored'])
 export type IssueStatus = z.infer<typeof IssueStatusSchema>
 
+/** query เดียวกันตั้งแต่กี่ครั้งในขั้นตอนเดียวจึงถือว่าซ้ำ หน้า trace และตัวตรวจจับใช้เกณฑ์เดียวกัน */
+export const REPEATED_QUERY_MIN = 5
+
 /** รหัสหลักฐานที่คำอธิบายอ้างถึง เช่น E1 */
 const EvidenceIdSchema = z.string().regex(/^E\d+$/)
 
@@ -57,10 +60,24 @@ export const EvidenceSchema = z.discriminatedUnion('type', [
     id: EvidenceIdSchema,
     type: z.literal('exception'),
     traceId: z.string(),
+    fingerprint: z.string(),
     exceptionType: z.string(),
     message: z.string(),
     thrownIn: z.string(),
     count: z.number(),
+  }),
+  z.object({
+    id: EvidenceIdSchema,
+    type: z.literal('dependency'),
+    /** ปลายทางที่รอ เช่น ชื่อ host */
+    target: z.string(),
+    /** ค่ากลางของเวลาที่คำขอหนึ่งใช้รอ */
+    typicalMs: z.number(),
+    /** สัดส่วนของเวลาทั้งคำขอที่หมดไปกับการรอ */
+    share: z.number(),
+    /** ค่ากลางในช่วงที่ปกติ null คือช้าแบบนี้ตลอดช่วงที่ดู */
+    usualMs: z.number().nullable(),
+    sampleSize: z.number(),
   }),
 ])
 export type Evidence = z.infer<typeof EvidenceSchema>

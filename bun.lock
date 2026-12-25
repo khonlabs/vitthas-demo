@@ -118,6 +118,7 @@
       "dependencies": {
         "@clickhouse/client": "catalog:",
         "@hypequery/clickhouse": "2.16.0",
+        "@vitthas/contracts": "workspace:*",
         "@vitthas/core": "workspace:*",
       },
       "devDependencies": {
