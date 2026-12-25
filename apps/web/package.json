@@ -21,6 +21,7 @@
     "@tanstack/react-router": "^1.172.1",
     "@tanstack/react-router-ssr-query": "^1.167.4",
     "@tanstack/react-start": "^1.170.3",
+    "@tanstack/react-table": "^9.3.8",
     "@vitthas/ai": "workspace:*",
     "@vitthas/alerts": "workspace:*",
     "@vitthas/clickhouse": "workspace:*",

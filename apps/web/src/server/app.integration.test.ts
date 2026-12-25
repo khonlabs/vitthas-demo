@@ -255,9 +255,8 @@ describe('telemetry', () => {
       calls: [{ from: 'gateway', to: 'orders' }],
       stores: [{ service: 'mailer', system: 'postgresql' }],
     })
-    const other = await api()
-      .projects({ project: 'talad-shop-2' })
-      ['service-map'].get({ query: { range: '1h' } })
+    const secondShop = api().projects({ project: 'talad-shop-2' })
+    const other = await secondShop['service-map'].get({ query: { range: '1h' } })
     expect(other.data).toEqual({ calls: [], stores: [] })
   })
 
@@ -290,9 +289,11 @@ describe('telemetry', () => {
     }
   })
 
-  test('sorts by slowness, selects an area on the chart, and goes back to the last page when past the end', async () => {
-    const slow = await shop().requests.get({ query: { sort: 'slow' } })
+  test('sorts by duration in both directions, selects an area on the chart, and goes back to the last page when past the end', async () => {
+    const slow = await shop().requests.get({ query: { sort: 'duration' } })
     expect(slow.data?.items.map((r) => r.duration)).toEqual([100, 10])
+    const fast = await shop().requests.get({ query: { sort: 'duration', order: 'asc' } })
+    expect(fast.data?.items.map((r) => r.duration)).toEqual([10, 100])
     const region = await shop().requests.get({ query: { from: now - 90_000, to: now, min: 50 } })
     expect(region.data?.items.map((r) => r.id)).toEqual([root.traceId])
     const beyond = await shop().requests.get({ query: { page: 9 } })

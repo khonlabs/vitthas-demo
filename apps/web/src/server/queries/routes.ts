@@ -88,8 +88,8 @@ export async function routeDetailOf(
   const route = active ?? (await quietRoute(clickhouse, projectId, routeId))
   if (!route) return null
   const [slowest, failed] = await Promise.all([
-    summariesOf(all, { sort: 'slow', limit: EXAMPLES }),
-    summariesOf(failures, { sort: 'recent', limit: EXAMPLES }),
+    summariesOf(all, { sort: 'duration', order: 'desc', limit: EXAMPLES }),
+    summariesOf(failures, { sort: 'time', order: 'desc', limit: EXAMPLES }),
   ])
   return { route, slowest, failed }
 }

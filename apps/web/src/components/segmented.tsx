@@ -51,7 +51,7 @@ export function Segmented<T extends string>({
           key={o.value}
           value={o.value}
           className={cn(
-            'relative flex-1 text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground',
+            'relative flex-auto text-muted-foreground hover:bg-transparent aria-pressed:bg-transparent aria-pressed:text-foreground',
             item,
           )}
         >

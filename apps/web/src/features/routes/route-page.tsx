@@ -7,7 +7,7 @@ import { LayerBar, LayerLegend } from '~/components/layers'
 import { PageHeader, Section, TextLink } from '~/components/page'
 import { StatRow } from '~/components/stat-row'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { TraceList } from '~/components/trace-list'
+import { TraceTable } from '~/components/trace-table'
 import { ms } from '~/lib/format'
 import { totalOf } from '~/lib/layers'
 import { queries } from '~/lib/queries'
@@ -51,12 +51,12 @@ export function RoutePage() {
         <Section
           title="Slowest"
           actions={
-            <TextLink to="/requests" search={{ route: route.id, sort: 'slow', service: undefined }}>
+            <TextLink to="/requests" search={{ route: route.id, sort: 'duration', service: undefined }}>
               View all
             </TextLink>
           }
         >
-          <TraceList traces={slowest} hideRoute />
+          <TraceTable label="Slowest requests" traces={slowest} hideRoute />
         </Section>
         <Section
           title="Latest failures"
@@ -69,7 +69,7 @@ export function RoutePage() {
           }
         >
           {failed.length ? (
-            <TraceList traces={failed} hideRoute />
+            <TraceTable label="Latest failures" traces={failed} hideRoute />
           ) : (
             <EmptyState icon={CircleCheck} title="No failed requests in this period" />
           )}

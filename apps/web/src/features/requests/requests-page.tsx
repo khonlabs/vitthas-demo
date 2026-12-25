@@ -4,9 +4,10 @@ import { SearchX, X } from 'lucide-react'
 import { useRef } from 'react'
 import { RequestChart } from '~/components/charts/request-chart'
 import type { Region } from '~/components/charts/request-cloud'
+import { sortingInUrl } from '~/components/data-table'
 import { PageHeader } from '~/components/page'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { TraceList } from '~/components/trace-list'
+import { TraceTable } from '~/components/trace-table'
 import { Button } from '~/components/ui/button'
 import { count, int, ms, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -94,7 +95,7 @@ export function RequestsPage() {
         </EmptyState>
       ) : (
         <Stale active={isPlaceholderData}>
-          <TraceList traces={items} />
+          <TraceTable label="Requests" traces={items} sorting={sortingInUrl(search, 'time', update)} />
         </Stale>
       )}
       {total > pageSize && (

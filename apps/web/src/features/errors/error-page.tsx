@@ -9,7 +9,7 @@ import { Origin } from '~/components/origin'
 import { PageHeader, Panel, Section, TextLink } from '~/components/page'
 import { StackTrace } from '~/components/stack-trace'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
-import { TraceList } from '~/components/trace-list'
+import { TraceTable } from '~/components/trace-table'
 import { ExplanationSection } from '~/features/explanation/explanation-section'
 import { count } from '~/lib/format'
 import { queries } from '~/lib/queries'
@@ -57,7 +57,7 @@ export function ErrorPage() {
         <Grouping {...data} />
       </div>
       <Section className="mt-12" title="Recent requests with this error">
-        <TraceList traces={traces} />
+        <TraceTable label="Recent requests with this error" traces={traces} />
       </Section>
     </>
   )
