@@ -6,6 +6,7 @@ import { ConnectGuide } from '~/features/onboarding/connect-guide'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { ApiKeys } from './api-keys'
+import { Mapping } from './mapping'
 import { Sampling } from './sampling'
 
 export function ConnectPage() {
@@ -28,6 +29,7 @@ function Connection({ project }: { project: string }) {
           </Section>
         </div>
         <Sampling project={project} />
+        <Mapping />
       </div>
     </>
   )

@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { connectClickHouse } from '@vitthas/clickhouse'
 import { connectPostgres } from '@vitthas/postgres'
 import { clickHouseOptions, createLogger, onShutdown, parseEnv, readEnv } from '@vitthas/runtime'
@@ -43,6 +44,8 @@ const server = Bun.serve({
     keys,
     pipeline,
     reportDeploy: (projectId, input) => reportDeploy(postgres, projectId, input),
+    // `src` และ `dist` อยู่ระดับเดียวกัน ที่อยู่นี้จึงใช้ได้ทั้งตอนพัฒนาและใน image
+    sdkDirectory: join(import.meta.dir, '../dist/sdk'),
     log,
   }).fetch,
 })

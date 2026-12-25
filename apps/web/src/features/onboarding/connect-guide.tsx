@@ -1,33 +1,65 @@
-import type { ReactNode } from 'react'
+import type { Adapter } from '@vitthas/semantics'
+import { type ReactNode, useState } from 'react'
 import { CodeBlock } from '~/components/code-block'
-import { envFile, NODE_COMMANDS } from './snippets'
+import { Segmented } from '~/components/segmented'
+import { adapterGuide, envFile, type Setup, STANDARD_COMMANDS } from './snippets'
 
 type ConnectGuideProps = { endpoint: string; apiKey?: string; children?: ReactNode }
 
+const SETUPS: { value: Setup; label: string }[] = [
+  { value: 'elysia', label: 'Elysia' },
+  { value: 'nestjs', label: 'NestJS' },
+  { value: 'standard', label: 'อื่น ๆ' },
+]
+
 /** ขั้นตอนต่อแอปเข้ากับโปรเจกต์ `children` คือขั้นสุดท้ายที่ต่างกันไปตามหน้า */
 export function ConnectGuide({ endpoint, apiKey, children }: ConnectGuideProps) {
+  const [setup, setSetup] = useState<Setup>('elysia')
   const local = /\/\/(localhost|127\.0\.0\.1)[:/]/.test(`${endpoint}/`)
   return (
-    <ol className="space-y-8 [counter-reset:step]">
-      <Step
-        title="วางค่านี้ในไฟล์ .env ของแอป"
-        note={
-          <>
-            {apiKey && 'API key แสดงครั้งนี้ครั้งเดียว '}
-            {local && 'ถ้าแอปรันใน Docker ให้เปลี่ยน localhost เป็น host.docker.internal'}
-          </>
-        }
-      >
-        <CodeBlock title=".env" code={envFile({ endpoint, apiKey })} />
+    <div className="space-y-8">
+      <Segmented label="เฟรมเวิร์กของแอป" value={setup} options={SETUPS} onChange={setSetup} />
+      <ol className="space-y-8 [counter-reset:step]">
+        <Step
+          title="วางค่านี้ในไฟล์ .env ของแอป"
+          note={
+            <>
+              {apiKey && 'API key แสดงครั้งนี้ครั้งเดียว '}
+              {local && 'ถ้าแอปรันใน Docker ให้เปลี่ยน localhost เป็น host.docker.internal'}
+            </>
+          }
+        >
+          <CodeBlock title=".env" code={envFile(setup, { endpoint, apiKey })} />
+        </Step>
+        {setup === 'standard' ? <StandardSteps /> : <AdapterSteps adapter={setup} endpoint={endpoint} />}
+        {children}
+      </ol>
+    </div>
+  )
+}
+
+function AdapterSteps({ adapter, endpoint }: { adapter: Adapter; endpoint: string }) {
+  const { install, title, note, file, code } = adapterGuide(adapter, endpoint)
+  return (
+    <>
+      <Step title="ติดตั้ง SDK" note="ถ้าใช้ Node.js เปลี่ยนเป็น npm install แล้วเปิดแอปด้วย node --env-file=.env">
+        <CodeBlock title="Terminal" code={install} />
       </Step>
-      <Step
-        title="ติดตั้ง OpenTelemetry แล้วเปิดแอป"
-        note="ตัวอย่างนี้เป็นของ Node.js ภาษาอื่นใช้ค่าใน .env ชุดเดียวกันกับ SDK ของภาษานั้น"
-      >
-        <CodeBlock title="Terminal" code={NODE_COMMANDS} />
+      <Step title={title} note={note}>
+        <CodeBlock title={file} code={code} />
       </Step>
-      {children}
-    </ol>
+    </>
+  )
+}
+
+function StandardSteps() {
+  return (
+    <Step
+      title="ติดตั้ง OpenTelemetry แล้วเปิดแอป"
+      note="ใช้ได้กับ Express, Koa และ hapi โดยไม่ต้องแก้โค้ด ภาษาอื่นใช้ค่าใน .env ชุดเดียวกันกับ SDK ของภาษานั้น"
+    >
+      <CodeBlock title="Terminal" code={STANDARD_COMMANDS} />
+    </Step>
   )
 }
 

@@ -1,9 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf'
 import { DEFAULT_SAMPLING_POLICY, type ReportDeployInput } from '@vitthas/contracts'
 import type { Span } from '@vitthas/core'
 import { createLogger } from '@vitthas/runtime'
-import { API_KEY_HEADER } from '@vitthas/semantics'
+import { API_KEY_HEADER, sdkFile } from '@vitthas/semantics'
 import { createApp } from './app'
 import {
   ExportTraceServiceRequestSchema,
@@ -103,7 +106,7 @@ const protobufBody = () =>
     }),
   )
 
-function setup({ full = false, databaseDown = false } = {}) {
+function setup({ full = false, databaseDown = false, sdkDirectory = '' } = {}) {
   const received: Span[] = []
   const deploys: ReportDeployInput[] = []
   const keys = {
@@ -120,6 +123,7 @@ function setup({ full = false, databaseDown = false } = {}) {
     keys,
     pipeline,
     reportDeploy: async (_, input) => void deploys.push(input),
+    sdkDirectory,
     log: { ...createLogger('test'), error: () => {} },
   })
   const send = (
@@ -134,7 +138,7 @@ function setup({ full = false, databaseDown = false } = {}) {
         headers: { [API_KEY_HEADER]: 'vt_ok', 'content-type': 'application/json', ...headers },
       }),
     )
-  return { received, deploys, send }
+  return { app, received, deploys, send }
 }
 
 describe('POST /v1/traces', () => {
@@ -230,4 +234,17 @@ describe('POST /v1/deploys', () => {
     const body = JSON.stringify({ service: 'shop', version: '1' })
     expect((await send(body, { [API_KEY_HEADER]: 'vt_no' }, '/v1/deploys')).status).toBe(401)
   })
+})
+
+test('แจก SDK เฉพาะไฟล์ของ adapter ที่มี โดยไม่ต้องมี API key', async () => {
+  const sdkDirectory = await mkdtemp(join(tmpdir(), 'vitthas-sdk-'))
+  await Promise.all([
+    Bun.write(join(sdkDirectory, sdkFile('elysia')), 'package'),
+    Bun.write(join(sdkDirectory, 'secret.tgz'), 'secret'),
+  ])
+  const { app } = setup({ sdkDirectory })
+  const get = (file: string) => app.fetch(new Request(`http://localhost/sdk/${file}`))
+  expect(await (await get(sdkFile('elysia'))).text()).toBe('package')
+  const refused = await Promise.all(['secret.tgz', '..%2Fsecret.tgz'].map(get))
+  expect(refused.map(({ status }) => status)).toEqual([404, 404])
 })

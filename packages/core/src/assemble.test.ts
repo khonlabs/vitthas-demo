@@ -91,6 +91,19 @@ describe('assembleTrace', () => {
     expect(requests[0]?.fingerprint).toBe(exceptions[0]!.fingerprint)
   })
 
+  test('ชั้นในสุดที่เป็น library ใช้ stack จากชั้นนอกที่มีโค้ดของแอป', () => {
+    const duplicate = { type: '23505', message: 'duplicate key value' }
+    const stacktrace = '23505: duplicate key value\n    at createOrder (/app/src/orders.ts:12:9)'
+    const { exceptions } = assembleTrace([
+      request('root', null, { failed: true }),
+      span('service', 'root', { exceptions: [{ ...duplicate, stacktrace }] }),
+      span('insert', 'service', { layer: 'db', exceptions: [{ ...duplicate, stacktrace: '' }] }),
+    ])
+    expect(exceptions).toHaveLength(1)
+    expect(exceptions[0]!.span.spanId).toBe('insert')
+    expect(exceptions[0]!.stack).toMatchObject([{ fn: 'createOrder', inApp: true }])
+  })
+
   test('คำขอที่จัดการ exception แล้วตอบสำเร็จไม่ถือว่าล้มเหลว', () => {
     const { requests, exceptions } = assembleTrace([
       request('root', null),

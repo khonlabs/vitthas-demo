@@ -62,7 +62,7 @@ function Connect({ project }: { project: CreatedProject }) {
   const { data } = useSuspenseQuery(queries.connection(project.slug))
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <PageHeader title={`เชื่อมแอปกับ ${project.name}`} note="ใช้ OpenTelemetry มาตรฐาน ไม่ต้องแก้โค้ดของแอป" />
+      <PageHeader title={`เชื่อมแอปกับ ${project.name}`} note="เลือกเฟรมเวิร์กของแอป แล้วทำตามทีละขั้น" />
       <ConnectGuide endpoint={data.endpoint} apiKey={project.apiKey.secret}>
         <Step title="เรียก API ของแอปหนึ่งครั้ง">
           <FirstTrace project={project.slug} />

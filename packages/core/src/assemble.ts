@@ -143,32 +143,41 @@ function statusCodeOf({ attributes: a, layer }: Span) {
   return Number.isInteger(code) && code > 0 ? code : null
 }
 
-/** เฟรมเวิร์กมักบันทึก exception ตัวเดิมซ้ำทุกชั้นที่มันลอยผ่าน เก็บเฉพาะชั้นในสุดที่เป็นจุดเกิดเหตุ */
-function collectExceptions(nodes: Node[]): (ExceptionRecord & { node: Node })[] {
-  const seen = new Set<string>()
-  return nodes
-    .filter((node) => node.span.exceptions.length > 0)
-    .sort((a, b) => b.depth - a.depth)
+type FoundException = ExceptionRecord & { node: Node }
+
+/**
+ * exception ตัวเดิมถูกบันทึกซ้ำทุกชั้นที่มันลอยผ่าน จุดเกิดเหตุคือชั้นในสุด
+ * แต่ชั้นในสุดมักเป็น library ที่ไม่รู้ว่าแอปเรียกจากตรงไหน จึงใช้ stack จากชั้นนอกที่มีเฟรมของแอปแทน
+ */
+function collectExceptions(nodes: Node[]): FoundException[] {
+  const found = nodes
+    .toSorted((a, b) => b.depth - a.depth)
     .flatMap((node) =>
-      node.span.exceptions.flatMap(({ type, message, stacktrace }) => {
-        const key = `${type}\0${message}`
-        if (seen.has(key)) return []
-        seen.add(key)
-        const stack = parseStack(stacktrace)
-        const entry = enclosingEntry(node)
-        const route = entry && routeOf(entry.span)
-        const grouping = groupingOf({ type, message, stack, route: route && routeLabel(route) })
-        return {
-          node,
-          span: node.span,
-          route,
-          type,
-          message,
-          stack,
-          fingerprint: fingerprintOf(node.span.service, grouping),
-        }
-      }),
+      node.span.exceptions.map(({ type, message, stacktrace }) => ({
+        node,
+        type,
+        message,
+        stack: parseStack(stacktrace),
+      })),
     )
+  const occurrences = Map.groupBy(found, ({ type, message }) => `${type}\0${message}`)
+  return [...occurrences.values()].map((sameException) => {
+    const innermost = sameException[0]!
+    const { node, type, message } = innermost
+    const { stack } = sameException.find(({ stack }) => stack.some((frame) => frame.inApp)) ?? innermost
+    const entry = enclosingEntry(node)
+    const route = entry && routeOf(entry.span)
+    const grouping = groupingOf({ type, message, stack, route: route && routeLabel(route) })
+    return {
+      node,
+      span: node.span,
+      route,
+      type,
+      message,
+      stack,
+      fingerprint: fingerprintOf(node.span.service, grouping),
+    }
+  })
 }
 
 const isWithin = (node: Node, ancestor: Node) => {

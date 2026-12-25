@@ -6,6 +6,7 @@
 | --- | --- | --- | --- |
 | attribute `fw.*` และชั้น | `packages/semantics` | SDK และ adapter | `ingest` |
 | OTLP/HTTP พร้อม header `x-vitthas-key` | `apps/ingest/src/app.ts` | SDK, simulator, แอปใด ๆ | `ingest` |
+| ไฟล์ติดตั้ง SDK ที่ `GET /sdk/<ไฟล์>` | `packages/semantics/src/sdk.ts` | `scripts/pack-sdk.ts` ตอน build `ingest` | หน้าเชื่อมต่อ, แอปของผู้ใช้ |
 | `POST /v1/deploys` | `ReportDeployInputSchema` ใน `packages/contracts` | CI ของผู้ใช้ | `ingest` |
 | ตาราง telemetry | `packages/clickhouse/migrations` | `ingest` เท่านั้น | `web`, `worker` |
 | ตาราง metadata | `packages/postgres/src/schema` | `web`, `worker` | ทุก process |

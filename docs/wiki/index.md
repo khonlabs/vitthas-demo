@@ -17,7 +17,7 @@
 - [Tail-based Sampling และตัวรับ](sampling.md) เกณฑ์เก็บ trace ความทนทานของตัวรับ และผล load test
 - [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) กติกาของ fingerprint, ความถูกต้องที่วัดได้ และการเปิดปัญหาใหม่
 - [การตรวจจับปัญหา](detection.md) เทียบก่อนและหลัง deploy, เกณฑ์ของตัวตรวจจับแต่ละตัว และความถูกต้องที่วัดได้
-- [Adapter ของเฟรมเวิร์ก](adapters.md) attribute กลาง และข้อกำหนดของ SDK ที่จะทำ
+- [Adapter ของเฟรมเวิร์ก](adapters.md) attribute กลาง, SDK ของ Elysia และ NestJS และวิธีเพิ่มเฟรมเวิร์ก
 
 ## การใช้งานจริง
 
@@ -39,6 +39,7 @@
 - [0011 รอ trace ตามหลักฐานว่ายังขาดอะไร](decisions/0011-wait-by-evidence.md)
 - [0012 ถือข้อมูลไว้จนกว่าจะเขียนสำเร็จ](decisions/0012-hold-until-written.md)
 - [0013 เทียบก่อนและหลัง deploy ด้วยช่วงความเชื่อมั่น](decisions/0013-compare-deploys-with-confidence.md)
+- [0014 ตัวรับ trace แจก SDK เอง](decisions/0014-serve-sdk-from-ingest.md)
 
 ## ประวัติและต้นฉบับ
 

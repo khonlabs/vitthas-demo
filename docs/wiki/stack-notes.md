@@ -6,6 +6,9 @@
 
 - dependency แยกตาม package ไฟล์ที่ root จึง import dependency ของ package อื่นไม่ได้ สคริปต์อยู่ใน workspace `scripts` เพราะเหตุนี้
 - `bun test --bail` ข้าม `afterAll` ทำให้ process และ container ที่เทสต์เปิดไว้ค้าง อย่าใช้กับ `tests/e2e`
+- อ่าน `experimentalDecorators` จาก `tsconfig.json` ในโฟลเดอร์ที่รัน ไม่ใช่โฟลเดอร์ของไฟล์ แอป NestJS จึงต้องเปิดจากโฟลเดอร์ของตัวเอง
+- method ของ `Bun.RedisClient.prototype` เปลี่ยนค่าได้แต่ `configurable` เป็น false ครอบด้วย `Object.defineProperty` ต้องคง attribute เดิม
+- error ของ `Bun.sql` ไม่มี stack ต้องใช้ stack ของชั้นที่เรียก
 - stack ของ Bun ไม่มีชื่อ class และตัดฟังก์ชันที่จบด้วย `return other()` ออก ข้อความก็ต่างจาก Node.js เช่น `undefined is not an object (evaluating 'a.b')`
 - `Bun.Glob` ไม่รองรับ `/` ในวงเล็บปีกกา
 
@@ -16,6 +19,18 @@
 - handler ที่คืน `.then(genericFunction)` ทำให้ type ของ Eden หาย ใช้ `async` และ `await`
 - Eden แปลงข้อความที่หน้าตาเหมือนวันที่เป็น `Date` เราจึงตั้ง `parseDate: false`
 - route แบบ wildcard ไม่อยู่ใน type ของ treaty การเข้าและออกจากระบบจึงใช้ `fetch` ใน `lib/api.ts`
+
+## Elysia 1 (เฉพาะ adapter)
+
+- `.trace()` ไม่ส่งเหตุการณ์จบเมื่อ `resolve` หรือ `derive` คืน `status()` และส่ง `parse` สองครั้งเมื่อมี body
+- มีเหตุการณ์ `handle` แม้ guard ตอบไปแล้ว ดูว่า handler ทำงานจริงได้จาก `'response' in context` ซึ่งมีเฉพาะเมื่อ route มี `onAfterHandle` อย่างน้อยหนึ่งตัว
+- `mapDerive` และ `mapResolve` เปลี่ยน context เป็น object ใหม่ ส่วน `.trace()` ถือตัวเดิม
+- error ใน `onRequest` ได้คำตอบ HTTP 200 เป็นพฤติกรรมของ Elysia เอง
+
+## NestJS (เฉพาะ adapter)
+
+- decorator เก็บข้อมูลไว้กับตัวฟังก์ชัน ครอบ method แล้วต้องคัดลอก metadata ไม่อย่างนั้น route หายไป
+- middleware แบบฟังก์ชันถูกห่อเป็น class ที่ชื่อสุ่ม ต้องอ่านชื่อที่ `MiddlewareBuilder.apply`
 
 ## TanStack Start
 
@@ -64,9 +79,16 @@
 - SDK รวม span แล้วส่งทุก 5 วินาที นับแยกกันในแต่ละบริการ trace เดียวกันจึงมาถึงห่างกันได้ถึง 5 วินาทีแม้จบพร้อมกัน
 - OTLP exporter ลองใหม่เฉพาะ 429, 502, 503 และ 504 ถ้าได้ 500 จะทิ้งข้อมูลชุดนั้นทันที
 - `@opentelemetry/auto-instrumentations-node/register` ดัก SIGTERM แล้วไม่ปิด process แอปทดสอบต้องปิดด้วย SIGKILL
+- ใช้บน Bun ได้ด้วย `bun --preload @opentelemetry/auto-instrumentations-node/register` และเห็นชั้นของ Express ครบ
+- instrumentation ของ `pg` บันทึก exception เป็นข้อความรวม ข้อความจริงของฐานข้อมูลอยู่ในสถานะของ span
+- `Date.now()` ของ SDK 3 ละเอียดแค่ 1 ms ขั้นตอนสั้นจึงเรียงผิด เราตั้งเวลาเริ่มเองใน `packages/sdk/src/clock.ts`
 - `recordException` ใส่ `error.code` เป็น `exception.type` ถ้ามี ข้อผิดพลาดของ PostgreSQL จึงได้ชนิดเป็น `23505` ไม่ใช่ `DatabaseError`
 - ฟังก์ชันที่เขียน `return promise` โดยไม่มี `await` หายไปจาก stack ของ V8
 - Express 5 เรียก callback ของ `listen` พร้อม error เมื่อ port ไม่ว่าง ไม่ได้ throw
+
+## TypeScript 7 และ tsdown
+
+- ไม่สร้าง `.d.ts` ให้ไฟล์ที่หาผ่าน `node_modules` แม้เป็น workspace เดียวกัน adapter จึงมี `paths` ใน `tsconfig.json`
 
 ## Biome
 
