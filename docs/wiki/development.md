@@ -42,4 +42,6 @@ git push origin v0.1.0
 
 `.github/workflows/release.yml` repeats the CI checks, publishes the image to `ghcr.io`, installs it on Intel and ARM, and creates the release with its `docker-compose.yml` and `env.example`. A tag with a suffix, such as `v0.2.0-rc.1`, becomes a pre-release and does not reach people who install the latest version. The reasons are in [ADR 0019](decisions/0019-publish-one-compose-file.md).
 
+Some installations deploy `docker-compose.yml` straight from `main`, with the last published image. When a change to that file needs a new image, publish a version right after merging it.
+
 If the install job cannot pull the image, the package is still private. An owner of the organization makes it public in the package settings on GitHub, then re-runs that job.

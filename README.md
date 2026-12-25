@@ -125,6 +125,8 @@ The panel already has a proxy, so you only tell it where to send each domain.
 
 The web app also listens on port 4319 of the server, and the trace receiver on 4318. To make the domains the only way in, delete the two `ports:` lines before you deploy. To update, paste the file of the new release over the old one.
 
+If the panel deploys from this repository instead of a pasted file, it runs the image tagged `latest`, and a new deploy does not download it again by itself. In Dokploy, turn on **Pull latest images on deploy** in the settings of the service.
+
 ## Update
 
 Run the same two commands again in the same folder. Your accounts, projects and traces stay.
