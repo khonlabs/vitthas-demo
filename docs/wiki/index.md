@@ -45,6 +45,7 @@
 - [0015 ส่งการแจ้งเตือนอย่างน้อยหนึ่งครั้งด้วยรหัสคงที่](decisions/0015-deliver-alerts-at-least-once.md)
 - [0016 องค์กรเป็นขอบเขตของการมองเห็น](decisions/0016-organizations-own-projects.md)
 - [0017 ตรวจคำตอบของ AI กับหลักฐานด้วยโค้ด](decisions/0017-verify-ai-against-evidence.md)
+- [0019 Publish one compose file that names its own version](decisions/0019-publish-one-compose-file.md)
 
 ## ประวัติและต้นฉบับ
 
