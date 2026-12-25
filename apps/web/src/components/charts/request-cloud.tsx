@@ -124,7 +124,7 @@ export function RequestCloud({
       return
     }
     const hit = origin && nearest(locate(e))
-    if (points && hit != null) navigate({ to: '/traces/$traceId', params: { traceId: points.id[hit] } })
+    if (points && hit != null) void navigate({ to: '/traces/$traceId', params: { traceId: points.id[hit] } })
   }
 
   const rect = draft ?? (region && toRect(region, x.at, y.at))

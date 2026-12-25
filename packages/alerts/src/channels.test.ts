@@ -81,7 +81,7 @@ test('a webhook gets JSON in the agreed format, with an id for dropping duplicat
 test('chat rooms get only the fields they accept, and text from the app cannot mention everyone', async () => {
   const bodies: string[] = []
   const fetching = spyOn(globalThis, 'fetch').mockImplementation((async (_url: string, init: RequestInit) => {
-    bodies.push(String(init.body))
+    bodies.push(init.body as string)
     return new Response(null, { status: 204 })
   }) as unknown as typeof fetch)
   await send('webhook', 'https://hooks.slack.com/services/T/B/x')

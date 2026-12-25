@@ -270,6 +270,11 @@ classDiagram
   RegressionDetector --> DeployComparison : uses
   IssueDetection --> IssueStore : writes
   ErrorGrouping --> IssueStore : writes
+  class Settings {
+    +read(setting) value
+    +of(organizationId) Settings
+  }
+  IssueExplanation --> Settings : key of the issue's organization
   IssueExplanation --> Explainer : asks
   Explainer --> LanguageModel : evidence only
   Explainer --> Reviewer : checks every answer

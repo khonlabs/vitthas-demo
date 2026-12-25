@@ -13,6 +13,8 @@ import { createAuth } from './auth'
 const PASSWORD = 'correct-horse-battery'
 const OWNER = { name: 'Tak', email: 'tak@example.com', password: PASSWORD, organization: 'Backend' }
 
+const AI = { provider: 'anthropic', model: 'any', apiKey: 'any', baseUrl: '' } as const
+
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let app: App
 
@@ -99,7 +101,7 @@ describe('invitations', () => {
     for (const invalid of [forged, 'nope'])
       expect((await mali.api().invitations({ token: invalid }).get()).status).toBe(410)
     const statuses = await Promise.all([1, 2].map(async () => (await accept(visitor(), token, 'Nok')).status))
-    expect(statuses.sort()).toEqual([200, 410])
+    expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 410])
     expect((await mali.api().invitations({ token }).get()).status).toBe(410)
   })
 
@@ -177,6 +179,9 @@ describe('outsiders', () => {
       backendAs.projects.post({ name: 'x' }),
       backendAs['sample-project'].post(),
       backendAs.summaries.get({ query: {} }),
+      backendAs.ai.get(),
+      backendAs.ai.put(AI),
+      backendAs.ai.delete(),
       backendAs.patch({ name: 'x' }),
       backendAs.delete(),
     ])
@@ -193,10 +198,8 @@ describe('outsiders', () => {
   test("an owner cannot reset a member's password, because it also opens other organizations", async () => {
     const { data: own } = await stranger.api().organizations.get()
     expect(own).toMatchObject([{ name: 'Elsewhere', role: 'owner' }])
-    const reset = await stranger
-      .api()
-      .users({ user: await memberId('mali@example.com') })
-      ['password-reset'].post()
+    const mali = stranger.api().users({ user: await memberId('mali@example.com') })
+    const reset = await mali['password-reset'].post()
     expect(reset.status).toBe(403)
   })
 })
@@ -210,6 +213,9 @@ describe('roles', () => {
       at(mali).invitations.post({ email: 'x@example.com', role: 'owner' }),
       at(mali).members({ member }).patch({ role: 'member' }),
       at(mali).members({ member }).delete(),
+      at(mali).ai.get(),
+      at(mali).ai.put(AI),
+      at(mali).ai.delete(),
       at(mali).patch({ name: 'x' }),
       at(mali).delete(),
     ])

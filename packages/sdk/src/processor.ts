@@ -1,4 +1,4 @@
-import { type Span as ApiSpan, type Context, type HrTime, SpanKind, SpanStatusCode } from '@opentelemetry/api'
+import { type Context, type HrTime, type Span as ApiSpan, SpanKind, SpanStatusCode } from '@opentelemetry/api'
 import { hrTimeToMilliseconds, millisToHrTime } from '@opentelemetry/core'
 import type { ReadableSpan, Span, SpanProcessor } from '@opentelemetry/sdk-trace'
 import { FW } from '@vitthas/semantics'
@@ -59,7 +59,7 @@ function clean(span: Span, client: string) {
     if (described) {
       span
         .setAttribute('url.full', described.url)
-        .updateName(`${attributes['http.request.method']} ${described.target}`)
+        .updateName(`${String(attributes['http.request.method'])} ${described.target}`)
     } else delete attributes['url.full']
   }
   if (typeof sql === 'string') {

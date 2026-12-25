@@ -4,8 +4,8 @@ import {
   type DeployTarget,
   entriesThrough,
   instant,
-  type RouteImpact,
   rawAs,
+  type RouteImpact,
   type Side,
   sidesOf,
 } from '@vitthas/clickhouse'

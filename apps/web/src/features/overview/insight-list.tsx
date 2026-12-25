@@ -26,6 +26,8 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
           const active = item === focused
           const compact = index >= DETAILED
           return (
+            // Pointing at an item only highlights its dots in the chart. Nothing depends on it.
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
             <li
               key={insightKey(item)}
               onPointerEnter={() => onFocus(item)}

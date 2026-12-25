@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --watch src/main.ts",
-    "build": "bun build src/main.ts --target bun --sourcemap=linked --outdir dist",
-    "typecheck": "tsc --noEmit"
+    "build": "bun build src/main.ts --target bun --sourcemap=linked --outdir dist"
   },
   "dependencies": {
     "@vitthas/ai": "workspace:*",
@@ -22,7 +21,6 @@
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "@vitthas/testing": "workspace:*",
-    "typescript": "catalog:"
+    "@vitthas/testing": "workspace:*"
   }
 }

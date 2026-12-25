@@ -4,14 +4,16 @@ import { ChevronLeft } from 'lucide-react'
 import type { ComponentProps, ReactNode } from 'react'
 
 /** A link inside text. It checks the types of to, params and search like a normal Link. */
-export const TextLink = createLink(({ className, ...props }: ComponentProps<'a'>) => (
+export const TextLink = createLink(({ className, children, ...props }: ComponentProps<'a'>) => (
   <a
     {...props}
     className={cn(
       'font-medium text-primary underline-offset-4 hover:underline focus-visible:underline',
       className,
     )}
-  />
+  >
+    {children}
+  </a>
 ))
 
 export const BackLink = createLink(({ className, children, ...props }: ComponentProps<'a'>) => (

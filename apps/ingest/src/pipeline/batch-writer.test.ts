@@ -10,10 +10,10 @@ const rowsOf = (id: string) =>
 function setup(outcomes: ('ok' | 'down' | 'answer-lost')[]) {
   const stored = new Map<string, unknown[]>()
   const order: string[] = []
-  const insert: ClickHouse['insert'] = async (table, rows, { token } = {}) => {
+  const insert: ClickHouse['insert'] = async (table, rows, options) => {
     if (rows.length === 0) return
     const outcome = outcomes.shift() ?? 'ok'
-    if (outcome !== 'down') stored.set(`${table}:${token}`, rows)
+    if (outcome !== 'down') stored.set(`${table}:${options?.token}`, rows)
     if (outcome !== 'ok') throw new TypeError('Cannot connect')
     order.push(table)
   }

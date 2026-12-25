@@ -9,7 +9,7 @@ import {
   trace,
 } from '@opentelemetry/api'
 import { getRPCMetadata, type RPCMetadata } from '@opentelemetry/core'
-import { getRuntime, now, SCOPE, type Step, type StepOptions, startStep } from '@vitthas/sdk'
+import { getRuntime, now, SCOPE, startStep, type Step, type StepOptions } from '@vitthas/sdk'
 import { FW, NATIVE, SDK_VERSION } from '@vitthas/semantics'
 
 /**

@@ -123,6 +123,13 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - It switches to STARTTLS by itself when the server supports it, and checks the certificate. An internal relay with a self-signed certificate therefore fails even if encryption was never asked for
 - A bad certificate has the `code` `ESOCKET`, the same as a failed connection. The real cause is in `originalCode`
 
-## Biome
+## bun check, bun lint and bun fmt
 
-- It reformats every table in Markdown, so `.md` files are not checked
+The settings of `bun lint` and `bun fmt` are in `bunfig.toml`.
+
+- `bun check` needs a `tsconfig.json` where it starts, and the root has none. The `check` script in `package.json` names the folders, and `bun check` runs that script by itself
+- `bun lint` can't turn on all rules of a plugin at once. The category `correctness` brings the accessibility rules, and the rules from other categories are listed one by one
+- `bun lint` has no rules for CSS. A mistake in `styles.css` only shows up in the build or on the page
+- `@typescript-eslint/no-useless-default-assignment` is wrong when the function gets its type from another function whose parameter has a default value. `bun check` knows that the parameter is optional
+- `import/default` doesn't find the default export of a CommonJS package, so it is off. `bun check` checks the same thing
+- `bun fmt` would pad every table in Markdown and format the originals in `docs/sources`, so `.md` files are skipped

@@ -23,7 +23,9 @@ Only the conversation with the project owner is in Thai. Their own words stay in
 | `bun run eval:fingerprint` | Measures how accurate error grouping is. Run it whenever you change `fingerprint.ts`, `message.ts` or `stack.ts` |
 | `bun run eval:regressions` | Measures how accurate the before and after comparison is. Run it whenever you change `compare.ts`, `compare-deploy.ts` or `regressions.ts` |
 | `bun run eval:explanations` | Measures that AI explanations don't make things up, from recorded answers. Run it whenever you change `packages/ai` |
-| `bun run check` and `bun run typecheck` | Lint, code format and types |
+| `bun check` | Types |
+| `bun lint` | Lint. Add `--fix` to fix what can be fixed |
+| `bun fmt` | Formats the code. CI runs it with `--check` |
 | `bun run docs:check` | The ER diagram matches the schemas, and no wiki link is broken |
 | `bun run db:generate` / `bun run ch:generate` | Creates a PostgreSQL migration / ClickHouse types after a schema change |
 

@@ -79,7 +79,7 @@ test('an invented answer is sent back with what is missing from the evidence', a
 })
 
 test('inventing twice gives no explanation', async () => {
-  expect(explain(modelAnswering(invented, invented), subject)).rejects.toBeInstanceOf(UngroundedError)
+  await expect(explain(modelAnswering(invented, invented), subject)).rejects.toBeInstanceOf(UngroundedError)
 })
 
 test('an invented statement is dropped and the others stay', async () => {

@@ -27,14 +27,27 @@ const KINDS: SpanKind[] = ['internal', 'internal', 'server', 'client', 'producer
 const decode = (attributes: Encoded = []): Attributes =>
   Object.fromEntries(attributes.map(({ key, value }) => [key, String(Object.values(value)[0])]))
 
-// biome-ignore lint/suspicious/noExplicitAny: the shape of OTLP JSON comes from outside
-function decodeSpans(payload: any): CollectedSpan[] {
-  // biome-ignore lint/suspicious/noExplicitAny: same as above
-  return payload.resourceSpans.flatMap(({ resource, scopeSpans }: any) =>
-    // biome-ignore lint/suspicious/noExplicitAny: same as above
-    scopeSpans.flatMap(({ spans }: any) =>
-      // biome-ignore lint/suspicious/noExplicitAny: same as above
-      spans.map((span: any): CollectedSpan => {
+/** The parts of OTLP JSON that the tests read */
+type Payload = {
+  resourceSpans: { resource: { attributes: Encoded }; scopeSpans: { spans: EncodedSpan[] }[] }[]
+}
+type EncodedSpan = {
+  traceId: string
+  spanId: string
+  parentSpanId?: string
+  name: string
+  kind: number
+  startTimeUnixNano: string
+  endTimeUnixNano: string
+  attributes?: Encoded
+  status?: { code?: number; message?: string }
+  events?: { name: string; attributes?: Encoded }[]
+}
+
+function decodeSpans(payload: Payload): CollectedSpan[] {
+  return payload.resourceSpans.flatMap(({ resource, scopeSpans }) =>
+    scopeSpans.flatMap(({ spans }) =>
+      spans.map((span): CollectedSpan => {
         const attributes = decode(span.attributes)
         const kind = KINDS[span.kind] ?? 'internal'
         const startNano = BigInt(span.startTimeUnixNano)
@@ -51,8 +64,8 @@ function decodeSpans(payload: any): CollectedSpan[] {
           statusMessage: span.status?.message ?? '',
           attributes,
           exceptions: (span.events ?? [])
-            .filter((event: { name: string }) => event.name === 'exception')
-            .map((event: { attributes: Encoded }) => decode(event.attributes)),
+            .filter((event) => event.name === 'exception')
+            .map((event) => decode(event.attributes)),
           resource: decode(resource.attributes),
           startNano,
         }
@@ -177,7 +190,7 @@ export async function launchTracedApp(file: string, { runtime = 'bun', env }: La
     }
   }
   const drained = Promise.all([read(app.stdout), read(app.stderr)])
-  drained.then(() => ready.reject(new Error(`The app exited before it was ready\n${logs}`)))
+  void drained.then(() => ready.reject(new Error(`The app exited before it was ready\n${logs}`)))
   await ready.promise
   const url = `http://localhost:${port}`
 
