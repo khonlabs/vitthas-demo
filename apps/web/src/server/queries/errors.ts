@@ -51,7 +51,7 @@ async function groupsOf(
     groups.execute(),
     postgres.query.issue.findMany({
       columns: { fingerprint: true, status: true, reopenedAt: true, suspectDeploymentId: true },
-      where: { projectId, kind: 'error', fingerprint },
+      where: { projectId, kind: 'error', ...(fingerprint && { fingerprint }) },
     }),
   ])
   const suspects = issues.flatMap((row) => row.suspectDeploymentId ?? [])

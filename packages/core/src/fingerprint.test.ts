@@ -108,12 +108,14 @@ describe('parseStack', () => {
     at OrdersService.create [as handler] (/srv/app/src/orders/orders.service.ts:41:17)
     at async file:///srv/app/dist/main.js:31:12
     at Layer.handle (/srv/app/node_modules/express/lib/router/layer.js:95:5)
+    at Elysia.handle (node_modules/elysia/dist/index.mjs:1043:7)
     at Array.map (<anonymous>)
     at async node:internal/process/task_queues:95:5`)
     expect(frames.map((f) => [f.fn, f.file, f.inApp])).toEqual([
       ['OrdersService.create', 'src/orders/orders.service.ts', true],
       ['<anonymous>', 'dist/main.js', true],
       ['Layer.handle', 'express/lib/router/layer.js', false],
+      ['Elysia.handle', 'elysia/dist/index.mjs', false],
       ['<anonymous>', 'node:internal/process/task_queues', false],
     ])
   })
