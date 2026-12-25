@@ -14,7 +14,7 @@ export type AssembledSpan = Span & {
 export type RequestRecord = {
   entry: AssembledSpan
   route: Route
-  /** Started this trace itself, not called by another service in the system */
+  /** Nothing in the system was waiting for it: it started this trace itself, or came from a queue */
   isRoot: boolean
   /** Null for a background job */
   statusCode: number | null
@@ -126,10 +126,13 @@ function enclosingEntry(node: Node): Node | null {
   return null
 }
 
+/** Work from a queue. Whoever queued it had already moved on, so it is not part of their time or their failure. */
+const isQueued = ({ span, isEntry }: Node) => isEntry && span.kind === 'consumer'
+
 function sumLayers(root: Node, include: (node: Node) => boolean): LayerTimes {
   const times: Partial<Record<Layer, number>> = {}
   const visit = (node: Node) => {
-    if (!include(node)) return
+    if (node !== root && (isQueued(node) || !include(node))) return
     times[node.span.layer] = (times[node.span.layer] ?? 0) + node.span.selfMs
     node.children.forEach(visit)
   }
@@ -181,8 +184,10 @@ function collectExceptions(nodes: Node[]): FoundException[] {
 }
 
 const isWithin = (node: Node, ancestor: Node) => {
-  for (let current: Node | null = node; current; current = current.parent)
+  for (let current: Node | null = node; current; current = current.parent) {
     if (current === ancestor) return true
+    if (isQueued(current)) return false
+  }
   return false
 }
 
@@ -215,7 +220,7 @@ export function assembleTrace(
       return {
         entry: node.span,
         route: routeOf(node.span),
-        isRoot: node.span.parentSpanId === null || (node.parent === null && !rootSeen),
+        isRoot: node.span.parentSpanId === null || isQueued(node) || (node.parent === null && !rootSeen),
         statusCode,
         failed,
         layers: sumLayers(node, () => true),

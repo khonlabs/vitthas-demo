@@ -6,6 +6,10 @@ export const FW = {
   layer: 'fw.layer',
   /** What the framework itself calls this step, such as `preHandler hook` */
   native: 'fw.native',
+  /** The module or plugin that a step comes from, such as `OrdersModule` */
+  module: 'fw.module',
+  /** Declared fields that failed validation and the rule they broke, such as `body.amount: isInt`. Never the value. */
+  invalid: 'fw.invalid',
 } as const
 
 /** The header the SDK uses to send the project's API key */

@@ -1,4 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test'
+import { context, createContextKey } from '@opentelemetry/api'
 import { layerOf, traceJob, traceService } from '../src'
 import { recordSpans } from './recorder'
 import * as recorderModule from './recorder'
@@ -176,6 +177,25 @@ test('every background job is its own trace, even when started from a request', 
   const price = spans.find((span) => span.name === 'Orders.price')!
   expect(job.parentSpanContext).toBeUndefined()
   expect(price.spanContext().traceId).toBe(job.spanContext().traceId)
+})
+
+test('a value that another library puts in the context reaches every step inside, and stays out of the others', async () => {
+  const key = createContextKey('tenant')
+  const orders = new Orders()
+  const seen: unknown[] = []
+  class Tenants {
+    enter = () => context.with(context.active().setValue(key, 'a'), () => orders.nested().then(this.look))
+    look = () => void seen.push(context.active().getValue(key))
+  }
+  const tenants = traceService(new Tenants(), 'tenants')
+  const spans = await recorder.inRequest(async () => {
+    await tenants.enter()
+    tenants.look()
+  })
+  expect(seen).toEqual(['a', undefined])
+  const [load, nested, enter] = spans
+  expect([load!.name, nested!.name, enter!.name]).toEqual(['Orders.load', 'Orders.nested', 'tenants.enter'])
+  expect(nested!.parentSpanContext?.spanId).toBe(enter!.spanContext().spanId)
 })
 
 test('the layer of a function comes from its name and can be corrected with the layers option', () => {

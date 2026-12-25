@@ -14,7 +14,11 @@ const templatePath = (path: string) =>
     .join('/') || '/'
 
 const nameOf = ({ attributes: a, layer, name }: Span): Omit<Route, 'id'> => {
+  const operation = a['graphql.operation.name']
   const method = a['http.request.method']
+  // Every GraphQL request has the same URL, so the operation is the route: `QUERY Feed`
+  if (operation && layer !== 'job')
+    return { method: (a['graphql.operation.type'] ?? 'query').toUpperCase(), path: operation }
   if (method && layer !== 'job') {
     const path = a['http.route'] ?? templatePath(a['url.path'] ?? '/')
     return { method: method.toUpperCase(), path }

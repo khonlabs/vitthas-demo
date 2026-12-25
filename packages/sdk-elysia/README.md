@@ -37,6 +37,10 @@ A process without a web server calls `startVitthas()` once first.
 
 `Bun.sql`, `Bun.redis`, `pg`, `postgres` 4, `mysql2` 3.20, `ioredis` 5.11 and `redis` 5.12 or later, plus ORMs built on them such as Drizzle and TypeORM. For other databases, wrap the service that calls them with `traceService`.
 
+## The version of your app
+
+Vitthas compares requests before and after each deploy. On Coolify, Railway, Render and Heroku, and on a server that runs from a git checkout with `NODE_ENV=production`, the version is the commit. Anywhere else, set `OTEL_RESOURCE_ATTRIBUTES=service.version=...` with every deploy.
+
 ## Data it never collects
 
 Bodies, headers, query strings, values in SQL and Redis keys never leave the app.
