@@ -1,7 +1,7 @@
 import { type UseQueryResult, useQueryErrorResetBoundary } from '@tanstack/react-query'
 import { type ErrorComponentProps, useRouter } from '@tanstack/react-router'
 import { cn } from 'cn'
-import { Compass, Hammer, Lock, type LucideIcon, Unplug } from 'lucide-react'
+import { Compass, Lock, type LucideIcon, Unplug } from 'lucide-react'
 import { type ReactNode, useEffect } from 'react'
 import { TextLink } from '~/components/page'
 import { Button } from '~/components/ui/button'
@@ -14,7 +14,7 @@ import {
   EmptyTitle,
 } from '~/components/ui/empty'
 import { Skeleton } from '~/components/ui/skeleton'
-import { ApiError, isForbidden, isNotBuilt } from '~/lib/api-error'
+import { ApiError, isForbidden } from '~/lib/api-error'
 
 type EmptyStateProps = { icon: LucideIcon; title: ReactNode; children?: ReactNode; action?: ReactNode }
 
@@ -53,12 +53,6 @@ export function NotFound() {
 export function PageError({ error }: ErrorComponentProps) {
   const router = useRouter()
   const { reset } = useQueryErrorResetBoundary()
-  if (isNotBuilt(error))
-    return (
-      <EmptyState icon={Hammer} title={<h1>{error.message}</h1>}>
-        หน้าจอพร้อมแล้ว รอการคำนวณข้อมูลฝั่งเซิร์ฟเวอร์
-      </EmptyState>
-    )
   if (isForbidden(error))
     return (
       <EmptyState icon={Lock} title={<h1>คุณเปิดส่วนนี้ไม่ได้</h1>}>
@@ -86,8 +80,6 @@ export function PageError({ error }: ErrorComponentProps) {
 
 /** โหลดบางส่วนของหน้าไม่สำเร็จ ส่วนอื่นยังใช้งานได้ตามปกติ */
 export function SectionError({ query }: { query: Pick<UseQueryResult, 'error' | 'refetch' | 'isFetching'> }) {
-  if (isNotBuilt(query.error))
-    return <p className="rounded-xl border border-dashed p-5 text-muted-foreground">{query.error?.message}</p>
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed p-5">
       <p>{query.error?.message}</p>

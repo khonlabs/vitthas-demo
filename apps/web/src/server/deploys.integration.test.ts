@@ -130,6 +130,7 @@ test('deploy บอกว่า route ไหนช้าลงเท่าไร
     message: 'boom',
     thrownIn: 'pay',
     count: 1,
+    stack: [],
   }
   await saved({ kind: 'error', fingerprint: errorFingerprint, evidence: [exception] })
 

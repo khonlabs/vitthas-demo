@@ -11,7 +11,7 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   volumes: ["data:/data"]
-  # Linux ไม่มีชื่อนี้ให้เอง ปลายทางของ webhook มักอยู่บนเครื่องเดียวกัน
+  # Linux ไม่มีชื่อนี้ให้เอง ปลายทางของ webhook และโมเดล AI ที่รันเองมักอยู่บนเครื่องเดียวกัน
   extra_hosts: ["host.docker.internal:host-gateway"]
   environment: &env
     DATABASE_URL: postgres://vitthas:vitthas@postgres:5432/vitthas

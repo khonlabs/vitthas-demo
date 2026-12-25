@@ -1,0 +1,41 @@
+import { expect, test } from 'bun:test'
+import type { Evidence } from '@vitthas/contracts'
+import { factsOf } from './facts'
+
+const exceptionWith = (message: string): Evidence => ({
+  id: 'E1',
+  type: 'exception',
+  traceId: 'a'.repeat(32),
+  fingerprint: 'f1',
+  exceptionType: 'Error',
+  message,
+  thrownIn: 'OrdersService.create',
+  count: 4,
+  stack: [{ fn: 'OrdersService.create', file: 'src/orders.ts', line: 63, inApp: true }],
+})
+const sentFor = (message: string) =>
+  JSON.stringify(factsOf({ kind: 'error', title: `Error: ${message}`, evidence: [exceptionWith(message)] }))
+
+test.each([
+  ['550 mailbox unavailable: somchai@example.com', 'somchai'],
+  ['no reply from 10.0.3.15:6379', '10.0.3.15'],
+  ['duplicate phone 0812345678', '0812345678'],
+  ['card 4111 declined for "Somchai Jaidee"', 'Somchai'],
+  ['user 7f3c1a52-9b1e-4c55-8f0e-2d6a1b3c4d5e not found', '7f3c1a52'],
+])('ข้อมูลของผู้ใช้ใน "%s" ไม่ถูกส่งไปให้ AI', (message, secret) => {
+  expect(sentFor(message)).not.toContain(secret)
+})
+
+test.each([
+  ['Bank gateway returned 503 for reference ref_5g45oz', '503'],
+  ['could not serialize access (SQLSTATE 40001)', '40001'],
+  ['Lock wait timeout exceeded: 1205', '1205'],
+])('รหัสข้อผิดพลาดใน "%s" ยังอยู่ เพราะบอกสาเหตุได้', (message, code) => {
+  expect(sentFor(message)).toContain(code)
+})
+
+test('AI ได้เห็นจุดที่พังในโค้ดและจำนวนครั้ง', () => {
+  const sent = sentFor('boom')
+  expect(sent).toContain('OrdersService.create (src/orders.ts:63)')
+  expect(sent).toContain('4 ครั้ง')
+})

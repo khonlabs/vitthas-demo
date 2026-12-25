@@ -16,6 +16,7 @@
 | `bun run test:e2e` | ติดตั้งจากศูนย์ด้วย Docker แล้วทำตามหน้าจอในเบราว์เซอร์ |
 | `bun run eval:fingerprint` | วัดความถูกต้องของการจัดกลุ่มข้อผิดพลาด รันทุกครั้งที่แก้ `fingerprint.ts`, `message.ts` หรือ `stack.ts` |
 | `bun run eval:regressions` | วัดความถูกต้องของการเทียบก่อนและหลัง deploy รันทุกครั้งที่แก้ `compare.ts`, `compare-deploy.ts` หรือ `regressions.ts` |
+| `bun run eval:explanations` | วัดว่าคำอธิบายจาก AI ไม่แต่งข้อมูล จากคำตอบที่บันทึกไว้ รันทุกครั้งที่แก้ `packages/ai` |
 | `bun run check` และ `bun run typecheck` | lint, รูปแบบโค้ด และ type |
 | `bun run docs:check` | ER Diagram ตรงกับ schema และลิงก์ใน wiki ไม่เสีย |
 | `bun run db:generate` / `bun run ch:generate` | สร้าง migration ของ PostgreSQL / type ของ ClickHouse หลังแก้ schema |
@@ -24,6 +25,7 @@
 
 - `apps/web` หน้าเว็บและ API (`src/server`), `apps/ingest` รับ OTLP, `apps/worker` งานเบื้องหลัง, `apps/migrate` เตรียมฐานข้อมูล
 - `packages/semantics` ชื่อ attribute และชั้น, `contracts` Zod schema ของ API, `core` ตรรกะของ trace ที่ไม่แตะ I/O
+- `packages/ai` ถามโมเดลภาษาจากหลักฐานแล้วตรวจว่าคำตอบไม่แต่งข้อมูล
 - `packages/sdk` แกนกลางของ SDK ที่ติดตั้งในแอปของผู้ใช้, `sdk-elysia` และ `sdk-nestjs` คือ adapter
 - `packages/postgres`, `clickhouse`, `runtime`, `simulator`, `testing`
 - ทิศทางการ import และสิ่งที่ห้ามอยู่ในแต่ละ package ดู [สถาปัตยกรรม](docs/design/architecture.md)

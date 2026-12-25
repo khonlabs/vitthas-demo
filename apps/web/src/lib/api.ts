@@ -19,6 +19,7 @@ import type {
   RequestFilter,
   ResetPasswordInput,
   SamplingPolicy,
+  SaveAiSettingInput,
   SetupInput,
   SignInInput,
   SmtpSettings,
@@ -164,6 +165,10 @@ export const api = {
   issue: (project: string, issue: string) => read(client().projects({ project }).issues({ issue }).get()),
   setIssueStatus: (project: string, issue: string, status: IssueStatus) =>
     read(client().projects({ project }).issues({ issue }).patch({ status })),
+  explanation: (project: string, issue: string) =>
+    read(client().projects({ project }).issues({ issue }).explanation.get()),
+  requestExplanation: (project: string, issue: string) =>
+    read(client().projects({ project }).issues({ issue }).explanation.post()),
 
   deploys: (project: string, service: string) =>
     read(client().projects({ project }).deploys.get(serviceQuery(service))),
@@ -195,4 +200,8 @@ export const api = {
   saveEmailSettings: (input: SmtpSettings) => read(client().settings.email.put(input)),
   removeEmailSettings: () => read(client().settings.email.delete()),
   testEmailSettings: (input: SmtpSettings) => read(client().settings.email.test.post(input)),
+
+  aiSetting: () => read(client().settings.ai.get()),
+  saveAiSetting: (input: SaveAiSettingInput) => read(client().settings.ai.put(input)),
+  removeAiSetting: () => read(client().settings.ai.delete()),
 }

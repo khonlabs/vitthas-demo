@@ -10,13 +10,13 @@ export const EvidenceList = ({ evidence }: { evidence: Evidence[] }) => (
   <ol className="space-y-3">
     {evidence.map((item) => (
       <li key={item.id} className="rounded-xl border p-4">
-        <Item item={item} />
+        <EvidenceItem item={item} />
       </li>
     ))}
   </ol>
 )
 
-function Item({ item }: { item: Evidence }) {
+export function EvidenceItem({ item }: { item: Evidence }) {
   switch (item.type) {
     case 'metric':
       return <Metric item={item} />
@@ -78,6 +78,16 @@ function Item({ item }: { item: Evidence }) {
             เกิดที่ <Code>{item.thrownIn}</Code>
           </p>
           <CodeText>{item.message}</CodeText>
+          <ol className="space-y-1 font-mono text-[13px] break-all">
+            {item.stack.map(({ fn, file, line }) => (
+              <li key={`${file}:${line}`}>
+                <span className="text-foreground">{fn}</span>
+                <span className="block">
+                  {file}:{line}
+                </span>
+              </li>
+            ))}
+          </ol>
         </Body>
       )
     case 'dependency':
@@ -95,7 +105,7 @@ function Item({ item }: { item: Evidence }) {
 
 type MetricEvidence = Extract<Evidence, { type: 'metric' }>
 
-const METRIC_LABEL: Record<MetricEvidence['metric'], string> = {
+export const METRIC_LABEL: Record<MetricEvidence['metric'], string> = {
   p95: 'p95',
   error_rate: 'สัดส่วนที่ล้มเหลว',
   layer_time: 'เวลาเฉลี่ยในชั้น',

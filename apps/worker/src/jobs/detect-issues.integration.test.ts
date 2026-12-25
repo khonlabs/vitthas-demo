@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
 import type { Span } from '@vitthas/core'
 import { schema } from '@vitthas/postgres'
-import { createLogger } from '@vitthas/runtime'
 import {
   createTestDatabases,
   createTestProject,
@@ -10,6 +9,7 @@ import {
   storeTraces,
 } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
+import { testContext } from '../test-context'
 import { detectIssues } from './detect-issues'
 
 const MINUTE = 60_000
@@ -88,7 +88,7 @@ async function createShop() {
         ),
       ),
     detect: async () => {
-      await detectIssues.run({ ...db, log: createLogger('test') })
+      await detectIssues.run(testContext(db))
       return db.postgres.query.issue.findMany({
         where: { projectId: project.id },
         with: { suspectDeployment: { columns: { service: true, version: true } } },
@@ -144,7 +144,7 @@ test('หลายบริการ deploy พร้อมกัน โทษ�
     evidence: [
       { id: 'E1', type: 'deployment' },
       { id: 'E2', metric: 'error_rate', before: 0, after: 1 / 3 },
-      { id: 'E3', type: 'exception', exceptionType: 'TypeError', count: 20 },
+      { id: 'E3', type: 'exception', exceptionType: 'TypeError', count: 20, stack: [{ fn: 'save' }] },
     ],
   })
 })

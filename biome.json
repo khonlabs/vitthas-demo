@@ -10,6 +10,8 @@
       "!**/*.generated.ts",
       "!apps/ingest/src/otlp/gen",
       "!apps/web/src/components/ui",
+      "!packages/ai/evaluation/issues.json",
+      "!packages/ai/evaluation/answers",
       "!packages/core/evaluation/corpus.*.json",
       "!packages/postgres/migrations"
     ]

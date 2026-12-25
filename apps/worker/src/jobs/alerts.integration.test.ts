@@ -1,7 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from 'bun:test'
 import type { AlertWebhook } from '@vitthas/contracts'
 import { schema } from '@vitthas/postgres'
-import { createLogger } from '@vitthas/runtime'
 import {
   createTestDatabases,
   createTestProject,
@@ -11,6 +10,7 @@ import {
 } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import type { JobContext } from '../job'
+import { testContext } from '../test-context'
 import { deliverNotifications } from './deliver-notifications'
 import { enabledRules, evaluateAlerts, evaluateRule } from './evaluate-alerts'
 import { groupErrors } from './group-errors'
@@ -43,7 +43,7 @@ const titles = () => received.map(({ body }) => body.text.split('\n')[0])
 
 beforeAll(async () => {
   db = await createTestDatabases()
-  context = { ...db, log: createLogger('test'), publicUrl: 'https://vitthas.example.com' }
+  context = testContext(db, { publicUrl: 'https://vitthas.example.com' })
 })
 beforeEach(async () => {
   project = (await createTestProject(db.postgres, 'Shop')).project

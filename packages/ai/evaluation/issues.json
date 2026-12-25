@@ -1,0 +1,783 @@
+[
+ {
+  "kind": "error",
+  "title": "BankGatewayError: Bank gateway returned 503 for reference ref_bfsifo",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "exception",
+    "count": 1,
+    "stack": [
+     {
+      "fn": "BankClient.requestTopup",
+      "file": "src/modules/topup/bank.client.ts",
+      "line": 57,
+      "inApp": true
+     },
+     {
+      "fn": "TopupService.create",
+      "file": "src/modules/topup/topup.service.ts",
+      "line": 33,
+      "inApp": true
+     },
+     {
+      "fn": "topupRoutes.post",
+      "file": "src/modules/topup/index.ts",
+      "line": 21,
+      "inApp": true
+     }
+    ],
+    "message": "Bank gateway returned 503 for reference ref_bfsifo",
+    "traceId": "abffdd5688d42edbbfef11ef4ce17308",
+    "thrownIn": "BankClient.requestTopup",
+    "fingerprint": "ec697bb548a9e5d6",
+    "exceptionType": "BankGatewayError"
+   },
+   {
+    "id": "E2",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e88-7487-ae1f-81a8e80280ca",
+     "ts": 1798163887709,
+     "author": "mint",
+     "commit": "41d0c8e",
+     "source": "reported",
+     "message": "perf(transactions): switch to keyset pagination",
+     "service": "wallet-api",
+     "version": "v1.12.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/modules/transaction/transaction.service.ts",
+      "src/modules/transaction/model.ts"
+     ],
+     "previousVersion": "v1.11.4"
+    }
+   }
+  ]
+ },
+ {
+  "kind": "error",
+  "title": "SQLTransientConnectionException: HikariPool-1 - Connection is not available, request timed out after 1505ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "exception",
+    "count": 9,
+    "stack": [
+     {
+      "fn": "HikariPool.createTimeoutException",
+      "file": "pool/HikariPool.java",
+      "line": 696,
+      "inApp": true
+     },
+     {
+      "fn": "RiskProfileRepository.findByAccountId",
+      "file": "profile/RiskProfileRepository.java",
+      "line": 24,
+      "inApp": true
+     },
+     {
+      "fn": "RiskService.score",
+      "file": "risk/RiskService.java",
+      "line": 88,
+      "inApp": true
+     },
+     {
+      "fn": "RiskController.score",
+      "file": "risk/RiskController.java",
+      "line": 41,
+      "inApp": true
+     },
+     {
+      "fn": "InvocableHandlerMethod.doInvoke",
+      "file": "support/InvocableHandlerMethod.java",
+      "line": 255,
+      "inApp": true
+     }
+    ],
+    "message": "HikariPool-1 - Connection is not available, request timed out after 1505ms",
+    "traceId": "c8505dd46e04f0aaf22f259fa1647771",
+    "thrownIn": "RiskProfileRepository.findByAccountId",
+    "fingerprint": "d14326e5a19f3c20",
+    "exceptionType": "SQLTransientConnectionException"
+   },
+   {
+    "id": "E2",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e8c-7a2d-bd9c-5ee3ccda29af",
+     "ts": 1798213687709,
+     "author": "thee",
+     "commit": "a97f3b1",
+     "source": "reported",
+     "message": "feat(risk): screen every transfer against live sanctions list",
+     "service": "risk-engine",
+     "version": "v4.6.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/main/java/com/kapao/risk/RiskService.java",
+      "src/main/java/com/kapao/risk/sanctions/SanctionsClient.java",
+      "src/main/resources/application.yml"
+     ],
+     "previousVersion": "v4.5.2"
+    }
+   }
+  ]
+ },
+ {
+  "kind": "error",
+  "title": "TypeError: Cannot read properties of undefined (reading 'discountRate')",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "exception",
+    "count": 21,
+    "stack": [
+     {
+      "fn": "PricingService.applyCoupon",
+      "file": "src/pricing/pricing.service.ts",
+      "line": 48,
+      "inApp": true
+     },
+     {
+      "fn": "PricingService.quote",
+      "file": "src/pricing/pricing.service.ts",
+      "line": 27,
+      "inApp": true
+     },
+     {
+      "fn": "OrdersService.create",
+      "file": "src/orders/orders.service.ts",
+      "line": 63,
+      "inApp": true
+     },
+     {
+      "fn": "OrdersController.create",
+      "file": "src/orders/orders.controller.ts",
+      "line": 31,
+      "inApp": true
+     }
+    ],
+    "message": "Cannot read properties of undefined (reading 'discountRate')",
+    "traceId": "3cd867a9958aea6f68459f6f24a1c655",
+    "thrownIn": "PricingService.applyCoupon",
+    "fingerprint": "17bfe6b32431a333",
+    "exceptionType": "TypeError"
+   },
+   {
+    "id": "E2",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5edd-7cc2-acd1-ad7486406a9b",
+     "ts": 1798215607711,
+     "author": "korn",
+     "commit": "e91c5d2",
+     "source": "reported",
+     "message": "feat(orders): show items in order history, add coupon pricing",
+     "service": "orders-api",
+     "version": "v2.14.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/orders/orders.repository.ts",
+      "src/orders/orders.service.ts",
+      "src/pricing/pricing.service.ts"
+     ],
+     "previousVersion": "v2.13.4"
+    }
+   }
+  ]
+ },
+ {
+  "kind": "error",
+  "title": "runtime.Error: runtime error: invalid memory address or nil pointer dereference",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "exception",
+    "count": 26,
+    "stack": [
+     {
+      "fn": "fiber.(*App).next",
+      "file": "v3/router.go",
+      "line": 172,
+      "inApp": true
+     }
+    ],
+    "message": "runtime error: invalid memory address or nil pointer dereference",
+    "traceId": "ea9f0a1c4c56eee0cda0786fc1863b6f",
+    "thrownIn": "search.Filter.Apply",
+    "fingerprint": "8ff19917be93114d",
+    "exceptionType": "runtime.Error"
+   },
+   {
+    "id": "E2",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e89-70f3-89c4-17853bbbf4a2",
+     "ts": 1798209787711,
+     "author": "pluem",
+     "commit": "5bc27d9",
+     "source": "reported",
+     "message": "feat(search): filter by amenities",
+     "service": "search-api",
+     "version": "v1.10.0",
+     "environment": "default",
+     "filesChanged": [
+      "internal/search/filter.go",
+      "internal/handler/search.go"
+     ],
+     "previousVersion": "v1.9.2"
+    }
+   }
+  ]
+ },
+ {
+  "kind": "latency_regression",
+  "title": "GET /bookings ช้าลงจาก 36 ms เป็น 200 ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e8d-737f-aa3a-2788634c4705",
+     "ts": 1798216387711,
+     "author": "fern",
+     "commit": "d2e6a40",
+     "source": "reported",
+     "message": "feat(audit): record every booking request to audit service",
+     "service": "booking-api",
+     "version": "v5.3.0",
+     "environment": "default",
+     "filesChanged": [
+      "app/Http/Middleware/RecordAuditTrail.php",
+      "bootstrap/app.php",
+      "config/audit.php"
+     ],
+     "previousVersion": "v5.2.1"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ms",
+    "after": 199.823,
+    "label": "GET /bookings",
+    "before": 36.111,
+    "metric": "p95",
+    "sampleSize": {
+     "after": 82,
+     "before": 78
+    }
+   },
+   {
+    "id": "E3",
+    "type": "metric",
+    "unit": "ms",
+    "after": 118.03132926829268,
+    "label": "middleware",
+    "before": 1.4123333333333339,
+    "metric": "layer_time",
+    "sampleSize": {
+     "after": 82,
+     "before": 78
+    }
+   },
+   {
+    "id": "E4",
+    "type": "span",
+    "label": "RecordAuditTrail",
+    "spanId": "c029f5e657f60bab",
+    "traceId": "7b56956af22c7e50dc8d326326ae2bac",
+    "durationMs": 115.377
+   }
+  ]
+ },
+ {
+  "kind": "latency_regression",
+  "title": "GET /orders ช้าลงจาก 58 ms เป็น 328 ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5edd-7cc2-acd1-ad7486406a9b",
+     "ts": 1798215607711,
+     "author": "korn",
+     "commit": "e91c5d2",
+     "source": "reported",
+     "message": "feat(orders): show items in order history, add coupon pricing",
+     "service": "orders-api",
+     "version": "v2.14.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/orders/orders.repository.ts",
+      "src/orders/orders.service.ts",
+      "src/pricing/pricing.service.ts"
+     ],
+     "previousVersion": "v2.13.4"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ms",
+    "after": 327.567,
+    "label": "GET /orders",
+    "before": 57.505,
+    "metric": "p95",
+    "sampleSize": {
+     "after": 97,
+     "before": 93
+    }
+   },
+   {
+    "id": "E3",
+    "type": "metric",
+    "unit": "ms",
+    "after": 226.62337113402074,
+    "label": "db",
+    "before": 25.95633333333334,
+    "metric": "layer_time",
+    "sampleSize": {
+     "after": 97,
+     "before": 93
+    }
+   },
+   {
+    "id": "E4",
+    "type": "repeated_query",
+    "count": 22,
+    "totalMs": 213.67899999999997,
+    "traceId": "adf936112b66e41707394157d39a9062",
+    "statement": "SELECT * FROM order_items WHERE order_id = $1"
+   }
+  ]
+ },
+ {
+  "kind": "latency_regression",
+  "title": "PATCH /bookings/{booking} ช้าลงจาก 36 ms เป็น 202 ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e8d-737f-aa3a-2788634c4705",
+     "ts": 1798216387711,
+     "author": "fern",
+     "commit": "d2e6a40",
+     "source": "reported",
+     "message": "feat(audit): record every booking request to audit service",
+     "service": "booking-api",
+     "version": "v5.3.0",
+     "environment": "default",
+     "filesChanged": [
+      "app/Http/Middleware/RecordAuditTrail.php",
+      "bootstrap/app.php",
+      "config/audit.php"
+     ],
+     "previousVersion": "v5.2.1"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ms",
+    "after": 202.252,
+    "label": "PATCH /bookings/{booking}",
+    "before": 36.435,
+    "metric": "p95",
+    "sampleSize": {
+     "after": 43,
+     "before": 43
+    }
+   },
+   {
+    "id": "E3",
+    "type": "metric",
+    "unit": "ms",
+    "after": 116.85388095238093,
+    "label": "middleware",
+    "before": 1.4567142857142863,
+    "metric": "layer_time",
+    "sampleSize": {
+     "after": 43,
+     "before": 43
+    }
+   },
+   {
+    "id": "E4",
+    "type": "span",
+    "label": "RecordAuditTrail",
+    "spanId": "fb14dbd7de76a91c",
+    "traceId": "f88643935ea6d87e1b25381ccfd2973b",
+    "durationMs": 109.75
+   }
+  ]
+ },
+ {
+  "kind": "latency_regression",
+  "title": "POST /bookings ช้าลงจาก 409 ms เป็น 548 ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e8d-737f-aa3a-2788634c4705",
+     "ts": 1798216387711,
+     "author": "fern",
+     "commit": "d2e6a40",
+     "source": "reported",
+     "message": "feat(audit): record every booking request to audit service",
+     "service": "booking-api",
+     "version": "v5.3.0",
+     "environment": "default",
+     "filesChanged": [
+      "app/Http/Middleware/RecordAuditTrail.php",
+      "bootstrap/app.php",
+      "config/audit.php"
+     ],
+     "previousVersion": "v5.2.1"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ms",
+    "after": 548.001,
+    "label": "POST /bookings",
+    "before": 408.811,
+    "metric": "p95",
+    "sampleSize": {
+     "after": 83,
+     "before": 81
+    }
+   },
+   {
+    "id": "E3",
+    "type": "metric",
+    "unit": "ms",
+    "after": 125.86683544303794,
+    "label": "middleware",
+    "before": 1.5211351351351348,
+    "metric": "layer_time",
+    "sampleSize": {
+     "after": 83,
+     "before": 81
+    }
+   },
+   {
+    "id": "E4",
+    "type": "span",
+    "label": "RecordAuditTrail",
+    "spanId": "f2019ac4036692e2",
+    "traceId": "07403a7a6dbda22a5ee4f7e3d4b9d897",
+    "durationMs": 119.504
+   }
+  ]
+ },
+ {
+  "kind": "latency_regression",
+  "title": "POST /v1/transfers ช้าลงจาก 73 ms เป็น 375 ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e8c-7a2d-bd9c-5ee3ccda29af",
+     "ts": 1798213687709,
+     "author": "thee",
+     "commit": "a97f3b1",
+     "source": "reported",
+     "message": "feat(risk): screen every transfer against live sanctions list",
+     "service": "risk-engine",
+     "version": "v4.6.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/main/java/com/kapao/risk/RiskService.java",
+      "src/main/java/com/kapao/risk/sanctions/SanctionsClient.java",
+      "src/main/resources/application.yml"
+     ],
+     "previousVersion": "v4.5.2"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ms",
+    "after": 375.479,
+    "label": "POST /v1/transfers",
+    "before": 72.614,
+    "metric": "p95",
+    "sampleSize": {
+     "after": 154,
+     "before": 89
+    }
+   },
+   {
+    "id": "E3",
+    "type": "metric",
+    "unit": "ms",
+    "after": 215.31216858411824,
+    "label": "external",
+    "before": 5.409716665203653,
+    "metric": "layer_time",
+    "sampleSize": {
+     "after": 154,
+     "before": 89
+    }
+   },
+   {
+    "id": "E4",
+    "type": "span",
+    "label": "GET sanctions.example/v2/screen",
+    "spanId": "8a87247b9eec28e0",
+    "traceId": "6a7929cf1ad2c0ab488cbebbe967ab2e",
+    "durationMs": 195.484
+   }
+  ]
+ },
+ {
+  "kind": "error_rate_regression",
+  "title": "GET /search ล้มเหลวเพิ่มจาก 0% เป็น 8.4%",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5e89-70f3-89c4-17853bbbf4a2",
+     "ts": 1798209787711,
+     "author": "pluem",
+     "commit": "5bc27d9",
+     "source": "reported",
+     "message": "feat(search): filter by amenities",
+     "service": "search-api",
+     "version": "v1.10.0",
+     "environment": "default",
+     "filesChanged": [
+      "internal/search/filter.go",
+      "internal/handler/search.go"
+     ],
+     "previousVersion": "v1.9.2"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ratio",
+    "after": 0.08411214953271028,
+    "label": "GET /search",
+    "before": 0,
+    "metric": "error_rate",
+    "sampleSize": {
+     "after": 214,
+     "before": 103
+    }
+   },
+   {
+    "id": "E3",
+    "type": "exception",
+    "count": 18,
+    "stack": [
+     {
+      "fn": "fiber.(*App).next",
+      "file": "v3/router.go",
+      "line": 172,
+      "inApp": true
+     }
+    ],
+    "message": "runtime error: invalid memory address or nil pointer dereference",
+    "traceId": "67f7fdcab436ddb8333f9e9b1f10df2d",
+    "thrownIn": "search.Filter.Apply",
+    "fingerprint": "8ff19917be93114d",
+    "exceptionType": "runtime.Error"
+   }
+  ]
+ },
+ {
+  "kind": "error_rate_regression",
+  "title": "POST /orders ล้มเหลวเพิ่มจาก 1.2% เป็น 21%",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5edd-7cc2-acd1-ad7486406a9b",
+     "ts": 1798215607711,
+     "author": "korn",
+     "commit": "e91c5d2",
+     "source": "reported",
+     "message": "feat(orders): show items in order history, add coupon pricing",
+     "service": "orders-api",
+     "version": "v2.14.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/orders/orders.repository.ts",
+      "src/orders/orders.service.ts",
+      "src/pricing/pricing.service.ts"
+     ],
+     "previousVersion": "v2.13.4"
+    }
+   },
+   {
+    "id": "E2",
+    "type": "metric",
+    "unit": "ratio",
+    "after": 0.2087912087912088,
+    "label": "POST /orders",
+    "before": 0.011904761904761904,
+    "metric": "error_rate",
+    "sampleSize": {
+     "after": 91,
+     "before": 84
+    }
+   },
+   {
+    "id": "E3",
+    "type": "exception",
+    "count": 19,
+    "stack": [
+     {
+      "fn": "PricingService.applyCoupon",
+      "file": "src/pricing/pricing.service.ts",
+      "line": 48,
+      "inApp": true
+     },
+     {
+      "fn": "PricingService.quote",
+      "file": "src/pricing/pricing.service.ts",
+      "line": 27,
+      "inApp": true
+     },
+     {
+      "fn": "OrdersService.create",
+      "file": "src/orders/orders.service.ts",
+      "line": 63,
+      "inApp": true
+     },
+     {
+      "fn": "OrdersController.create",
+      "file": "src/orders/orders.controller.ts",
+      "line": 31,
+      "inApp": true
+     }
+    ],
+    "message": "Cannot read properties of undefined (reading 'discountRate')",
+    "traceId": "3cd867a9958aea6f68459f6f24a1c655",
+    "thrownIn": "PricingService.applyCoupon",
+    "fingerprint": "17bfe6b32431a333",
+    "exceptionType": "TypeError"
+   }
+  ]
+ },
+ {
+  "kind": "repeated_query",
+  "title": "GET /orders ส่ง query เดิมซ้ำราว 23 ครั้งต่อคำขอ",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "repeated_query",
+    "count": 18,
+    "totalMs": 167.20100000000002,
+    "traceId": "f9d34d82603f8fb34dacf8554d257ea9",
+    "statement": "SELECT * FROM order_items WHERE order_id = $1"
+   },
+   {
+    "id": "E2",
+    "type": "span",
+    "label": "OrdersRepository.findWithItems",
+    "spanId": "f44779d94ab25626",
+    "traceId": "f9d34d82603f8fb34dacf8554d257ea9",
+    "durationMs": 180.326
+   },
+   {
+    "id": "E3",
+    "type": "deployment",
+    "deploy": {
+     "id": "01a2ae5a-5edd-7cc2-acd1-ad7486406a9b",
+     "ts": 1798215607711,
+     "author": "korn",
+     "commit": "e91c5d2",
+     "source": "reported",
+     "message": "feat(orders): show items in order history, add coupon pricing",
+     "service": "orders-api",
+     "version": "v2.14.0",
+     "environment": "default",
+     "filesChanged": [
+      "src/orders/orders.repository.ts",
+      "src/orders/orders.service.ts",
+      "src/pricing/pricing.service.ts"
+     ],
+     "previousVersion": "v2.13.4"
+    }
+   }
+  ]
+ },
+ {
+  "kind": "repeated_query",
+  "title": "JOB SyncChannelRates ส่ง query เดิมซ้ำราว 11 ครั้งต่อคำขอ",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "repeated_query",
+    "count": 11,
+    "totalMs": 45.876,
+    "traceId": "ddde625b5524f7209165116da960246e",
+    "statement": "SELECT * FROM rates WHERE room_id = ?"
+   },
+   {
+    "id": "E2",
+    "type": "span",
+    "label": "SyncChannelRates->handle",
+    "spanId": "2cd58e7dda9ab761",
+    "traceId": "ddde625b5524f7209165116da960246e",
+    "durationMs": 251.586
+   }
+  ]
+ },
+ {
+  "kind": "slow_dependency",
+  "title": "JOB SyncChannelRates รอ PUT channels.example/rates นาน 3.96 s",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "dependency",
+    "share": 0.9789555044665329,
+    "target": "PUT channels.example/rates",
+    "usualMs": 278.466,
+    "typicalMs": 3956.072,
+    "sampleSize": 5
+   },
+   {
+    "id": "E2",
+    "type": "span",
+    "label": "PUT channels.example/rates",
+    "spanId": "f20b2c9d07024238",
+    "traceId": "6c30f0d7981ff7db2f63fd14f9f72bc1",
+    "durationMs": 4092.338
+   }
+  ]
+ },
+ {
+  "kind": "slow_dependency",
+  "title": "POST /identity รอ POST ocr.example/id-card นาน 646 ms",
+  "evidence": [
+   {
+    "id": "E1",
+    "type": "dependency",
+    "share": 0.9744376372978044,
+    "target": "POST ocr.example/id-card",
+    "usualMs": null,
+    "typicalMs": 645.534,
+    "sampleSize": 380
+   },
+   {
+    "id": "E2",
+    "type": "span",
+    "label": "POST ocr.example/id-card",
+    "spanId": "200d6e784323c5a5",
+    "traceId": "ac5013d9aa78319ccdfc187be9d21aeb",
+    "durationMs": 1104.547
+   }
+  ]
+ }
+]

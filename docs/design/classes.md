@@ -78,9 +78,13 @@ classDiagram
     +reopen() void
   }
   class Explanation {
-    +string summary
-    +Claim[] claims
-    +string[] nextSteps
+    +ExplanationStatus status
+    +string model
+    +Evidence[] evidence
+    +Cited summary
+    +Cited[] claims
+    +Cited[] nextSteps
+    +string[] unknowns
   }
   class AlertRule {
     +AlertMetric metric
@@ -230,15 +234,29 @@ classDiagram
   class RegressionDetector
   class RepeatedQueryDetector
   class SlowDependencyDetector
+  class IssueExplanation
   class Explainer {
-    +explain(issue) Explanation
-    -verifyCitations(explanation, evidence) void
+    +factsOf(issue) Facts
+    +explain(model, issue) Explanation
   }
+  class Reviewer {
+    +review(explanation, facts) Review
+    +inventedIn(text, facts) string[]
+  }
+  class LanguageModel {
+    <<interface>>
+    +doGenerate(options) Promise
+  }
+  class Anthropic
+  class OpenAI
+  class Google
+  class OpenAICompatible
   Job <|.. DeploymentDetection
   Job <|.. ErrorGrouping
   Job <|.. IssueDetection
   Job <|.. AlertEvaluation
   Job <|.. NotificationDelivery
+  Job <|.. IssueExplanation
   IssueDetection --> Detector : runs
   Detector <|.. RegressionDetector
   Detector <|.. RepeatedQueryDetector
@@ -252,5 +270,11 @@ classDiagram
   RegressionDetector --> DeployComparison : uses
   IssueDetection --> IssueStore : writes
   ErrorGrouping --> IssueStore : writes
-  Explainer ..> IssueStore : reads evidence
+  IssueExplanation --> Explainer : asks
+  Explainer --> LanguageModel : evidence only
+  Explainer --> Reviewer : checks every answer
+  LanguageModel <|.. Anthropic
+  LanguageModel <|.. OpenAI
+  LanguageModel <|.. Google
+  LanguageModel <|.. OpenAICompatible
 ```

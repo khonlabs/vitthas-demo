@@ -1,5 +1,7 @@
 import { z } from 'zod'
+import { AiSetting } from './ai-setting'
 import { DeploySchema } from './deploy'
+import { StackFrameSchema } from './trace'
 
 export const IssueKindSchema = z.enum([
   /** exception ที่ fingerprint เดียวกัน */
@@ -65,6 +67,8 @@ export const EvidenceSchema = z.discriminatedUnion('type', [
     message: z.string(),
     thrownIn: z.string(),
     count: z.number(),
+    /** จุดที่เกิดในโค้ดของแอป เรียงจากจุดที่พัง ว่างเมื่อแอปไม่ได้ส่ง stack trace มา */
+    stack: z.array(StackFrameSchema),
   }),
   z.object({
     id: EvidenceIdSchema,
@@ -82,24 +86,48 @@ export const EvidenceSchema = z.discriminatedUnion('type', [
 ])
 export type Evidence = z.infer<typeof EvidenceSchema>
 
-/** คำตอบที่บังคับให้ AI ส่งกลับ ข้อสรุปที่ไม่อ้างหลักฐานไม่ผ่าน schema */
+/** ข้อความหนึ่งข้อพร้อมหลักฐานที่รองรับ */
+const CitedSchema = z.object({ text: z.string(), evidence: z.array(EvidenceIdSchema).min(1) })
+export type Cited = z.infer<typeof CitedSchema>
+
+/** คำอธิบายจาก AI ทุกข้อสรุปต้องอ้างหลักฐาน ข้อที่หลักฐานบอกไม่ได้แยกไว้ใน `unknowns` */
 export const ExplanationSchema = z.object({
-  summary: z.string(),
-  claims: z.array(z.object({ text: z.string(), evidence: z.array(EvidenceIdSchema).min(1) })).min(1),
-  nextSteps: z.array(z.string()),
+  summary: CitedSchema,
+  claims: z.array(CitedSchema).min(1),
+  nextSteps: z.array(CitedSchema),
+  unknowns: z.array(z.string()),
 })
 export type Explanation = z.infer<typeof ExplanationSchema>
 
 export const ExplanationStatusSchema = z.enum(['pending', 'ready', 'failed'])
 
 export const IssueExplanationSchema = z.object({
-  status: ExplanationStatusSchema,
   model: z.string(),
-  content: ExplanationSchema.nullable(),
-  error: z.string().nullable(),
+  /** หลักฐานชุดที่ AI ได้เห็น ปัญหาที่เพิ่งพบยังมีหลักฐานเปลี่ยนไปได้ รหัสใน `content` จึงอ้างชุดนี้เท่านั้น */
+  evidence: z.array(EvidenceSchema),
+  content: ExplanationSchema,
   createdAt: z.number(),
+  /** พบหลักฐานเรื่องอื่นเพิ่มหลังจาก AI อธิบายไปแล้ว */
+  outdated: z.boolean(),
 })
 export type IssueExplanation = z.infer<typeof IssueExplanationSchema>
+
+export const ExplanationStateSchema = z.object({
+  /** AI ที่จะได้รับหลักฐานเมื่อกดขอ null คือผู้ดูแลระบบยังไม่ได้เชื่อมต่อ */
+  ai: AiSetting.schema.pick({ provider: true, model: true }).nullable(),
+  /** ล่าสุดที่ผ่านการตรวจกับหลักฐาน */
+  explanation: IssueExplanationSchema.nullable(),
+  /** คำขอที่ใหม่กว่า `explanation` ซึ่งยังรออยู่หรือไม่สำเร็จ ของเดิมยังอ่านได้ระหว่างนั้น */
+  attempt: z
+    .object({
+      status: ExplanationStatusSchema.exclude(['ready']),
+      model: z.string(),
+      error: z.string().nullable(),
+      createdAt: z.number(),
+    })
+    .nullable(),
+})
+export type ExplanationState = z.infer<typeof ExplanationStateSchema>
 
 export const IssueSchema = z.object({
   id: z.string(),
@@ -115,7 +143,6 @@ export const IssueSchema = z.object({
   lastSeen: z.number(),
   /** เวลาที่กลับมาเกิดอีกหลังแก้ไปแล้ว */
   reopenedAt: z.number().nullable(),
-  explanation: IssueExplanationSchema.nullable(),
 })
 export type Issue = z.infer<typeof IssueSchema>
 

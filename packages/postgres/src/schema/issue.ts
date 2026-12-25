@@ -5,7 +5,18 @@ import {
   IssueKindSchema,
   IssueStatusSchema,
 } from '@vitthas/contracts'
-import { index, integer, jsonb, pgEnum, snakeCase, text, unique, uuid } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import {
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  snakeCase,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core'
 import { user } from './account'
 import { createdAt, id, time, updatedAt } from './columns'
 import { deployment, project } from './project'
@@ -57,8 +68,8 @@ export const issueExplanation = snakeCase.table(
     status: explanationStatus().notNull().default('pending'),
     provider: text().notNull(),
     model: text().notNull(),
-    /** หลักฐานชุดเดิมไม่ต้องเรียก AI ซ้ำ */
-    evidenceHash: text().notNull(),
+    /** สำเนาของหลักฐานตอนที่ขอ รหัสที่ `content` อ้างจึงชี้ค่าเดิมเสมอแม้หลักฐานของปัญหาเปลี่ยนไป */
+    evidence: jsonb().$type<Evidence[]>().notNull(),
     content: jsonb().$type<Explanation>(),
     error: text(),
     inputTokens: integer(),
@@ -67,5 +78,9 @@ export const issueExplanation = snakeCase.table(
     createdAt: createdAt(),
     completedAt: time(),
   },
-  (table) => [index().on(table.issueId, table.createdAt), index().on(table.status)],
+  (table) => [
+    index().on(table.issueId, table.createdAt),
+    // หลายคนกดขอพร้อมกันได้คำอธิบายเดียว และ worker หางานที่รออยู่ได้โดยไม่อ่านทั้งตาราง
+    uniqueIndex('issue_explanation_pending').on(table.issueId).where(sql`${table.status} = 'pending'`),
+  ],
 )

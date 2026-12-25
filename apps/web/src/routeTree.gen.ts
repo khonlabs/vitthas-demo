@@ -30,6 +30,7 @@ import { Route as AppRoutesIndexRouteImport } from './routes/_app/routes.index'
 import { Route as AppRoutesRouteIdRouteImport } from './routes/_app/routes.$routeId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
 import { Route as AppSettingsAccountRouteImport } from './routes/_app/settings.account'
+import { Route as AppSettingsAiRouteImport } from './routes/_app/settings.ai'
 import { Route as AppSettingsEmailRouteImport } from './routes/_app/settings.email'
 import { Route as AppSettingsMembersRouteImport } from './routes/_app/settings.members'
 import { Route as AppSettingsOrganizationRouteImport } from './routes/_app/settings.organization'
@@ -144,6 +145,11 @@ const AppSettingsAccountRoute = AppSettingsAccountRouteImport.update({
   path: '/account',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsAiRoute = AppSettingsAiRouteImport.update({
+  id: '/ai',
+  path: '/ai',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsEmailRoute = AppSettingsEmailRouteImport.update({
   id: '/email',
   path: '/email',
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/ai': typeof AppSettingsAiRoute
   '/settings/email': typeof AppSettingsEmailRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
@@ -240,6 +247,7 @@ export interface FileRoutesByTo {
   '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
   '/settings/account': typeof AppSettingsAccountRoute
+  '/settings/ai': typeof AppSettingsAiRoute
   '/settings/email': typeof AppSettingsEmailRoute
   '/settings/members': typeof AppSettingsMembersRoute
   '/settings/organization': typeof AppSettingsOrganizationRoute
@@ -274,6 +282,7 @@ export interface FileRoutesById {
   '/_app/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/_app/routes/$routeId': typeof AppRoutesRouteIdRoute
   '/_app/settings/account': typeof AppSettingsAccountRoute
+  '/_app/settings/ai': typeof AppSettingsAiRoute
   '/_app/settings/email': typeof AppSettingsEmailRoute
   '/_app/settings/members': typeof AppSettingsMembersRoute
   '/_app/settings/organization': typeof AppSettingsOrganizationRoute
@@ -307,6 +316,7 @@ export interface FileRouteTypes {
     | '/issues/$issueId'
     | '/routes/$routeId'
     | '/settings/account'
+    | '/settings/ai'
     | '/settings/email'
     | '/settings/members'
     | '/settings/organization'
@@ -337,6 +347,7 @@ export interface FileRouteTypes {
     | '/issues/$issueId'
     | '/routes/$routeId'
     | '/settings/account'
+    | '/settings/ai'
     | '/settings/email'
     | '/settings/members'
     | '/settings/organization'
@@ -370,6 +381,7 @@ export interface FileRouteTypes {
     | '/_app/issues/$issueId'
     | '/_app/routes/$routeId'
     | '/_app/settings/account'
+    | '/_app/settings/ai'
     | '/_app/settings/email'
     | '/_app/settings/members'
     | '/_app/settings/organization'
@@ -543,6 +555,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsAccountRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/ai': {
+      id: '/_app/settings/ai'
+      path: '/ai'
+      fullPath: '/settings/ai'
+      preLoaderRoute: typeof AppSettingsAiRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/email': {
       id: '/_app/settings/email'
       path: '/email'
@@ -618,6 +637,7 @@ declare module '@tanstack/react-router' {
 
 interface AppSettingsRouteChildren {
   AppSettingsAccountRoute: typeof AppSettingsAccountRoute
+  AppSettingsAiRoute: typeof AppSettingsAiRoute
   AppSettingsEmailRoute: typeof AppSettingsEmailRoute
   AppSettingsMembersRoute: typeof AppSettingsMembersRoute
   AppSettingsOrganizationRoute: typeof AppSettingsOrganizationRoute
@@ -627,6 +647,7 @@ interface AppSettingsRouteChildren {
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsAccountRoute: AppSettingsAccountRoute,
+  AppSettingsAiRoute: AppSettingsAiRoute,
   AppSettingsEmailRoute: AppSettingsEmailRoute,
   AppSettingsMembersRoute: AppSettingsMembersRoute,
   AppSettingsOrganizationRoute: AppSettingsOrganizationRoute,

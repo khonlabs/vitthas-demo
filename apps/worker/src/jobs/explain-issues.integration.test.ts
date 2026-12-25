@@ -1,0 +1,114 @@
+import { afterAll, afterEach, beforeAll, expect, test } from 'bun:test'
+import { AiSetting, type Evidence } from '@vitthas/contracts'
+import { schema } from '@vitthas/postgres'
+import { createTestDatabases, createTestProject, startAiServer } from '@vitthas/testing'
+import { testContext } from '../test-context'
+import { explainIssues } from './explain-issues'
+
+const EVIDENCE: Evidence[] = [
+  {
+    id: 'E1',
+    type: 'repeated_query',
+    traceId: 'a'.repeat(32),
+    statement: 'SELECT * FROM products WHERE id = ?',
+    count: 41,
+    totalMs: 1230,
+  },
+]
+const cited = { evidence: ['E1'], text: 'คำขอเดียวส่ง query เดียวกัน 41 ครั้ง' }
+const ANSWER = { claims: [cited], summary: cited, nextSteps: [cited], unknowns: [] }
+
+let db: Awaited<ReturnType<typeof createTestDatabases>>
+let issueId: string
+let ai: ReturnType<typeof startAiServer> | undefined
+
+beforeAll(async () => {
+  db = await createTestDatabases()
+  const { project } = await createTestProject(db.postgres)
+  const [issue] = await db.postgres
+    .insert(schema.issue)
+    .values({
+      projectId: project.id,
+      kind: 'repeated_query',
+      fingerprint: 'f1',
+      title: 'GET /orders ส่ง query ซ้ำ',
+      service: 'shop',
+      evidence: EVIDENCE,
+      firstSeenAt: new Date(),
+      lastSeenAt: new Date(),
+    })
+    .returning({ id: schema.issue.id })
+  issueId = issue!.id
+})
+afterEach(() => ai?.stop())
+afterAll(() => db.drop())
+
+async function connectTo(reply: Parameters<typeof startAiServer>[0]) {
+  ai = startAiServer(reply)
+  const { baseUrl } = ai
+  await db.settings.save(AiSetting, { provider: 'compatible', model: 'llama', apiKey: null, baseUrl })
+  return ai
+}
+
+/** ผู้ใช้กดขอคำอธิบาย */
+async function request() {
+  const [row] = await db.postgres
+    .insert(schema.issueExplanation)
+    .values({ issueId, provider: 'compatible', model: 'llama', evidence: EVIDENCE })
+    .returning({ id: schema.issueExplanation.id })
+  return () => db.postgres.query.issueExplanation.findFirst({ where: { id: row!.id } })
+}
+
+const run = (signal?: AbortSignal) => explainIssues.run(testContext(db, signal && { signal }))
+
+test('คำขอที่รออยู่ได้คำอธิบายพร้อมโมเดลและจำนวน token ที่ใช้', async () => {
+  const { requests } = await connectTo(() => ANSWER)
+  const explanation = await request()
+  await run()
+  expect(await explanation()).toMatchObject({
+    status: 'ready',
+    model: 'llama',
+    content: ANSWER,
+    inputTokens: 100,
+    outputTokens: 50,
+    completedAt: expect.any(Date),
+  })
+  await run()
+  expect(requests).toHaveLength(1)
+})
+
+test('ผู้ให้บริการไม่รับ key ผู้ใช้เห็นว่าต้องแก้อะไร และไม่ถูกเรียกซ้ำเอง', async () => {
+  const { requests } = await connectTo(() => new Response(null, { status: 401 }))
+  const explanation = await request()
+  await run()
+  await run()
+  expect(await explanation()).toMatchObject({
+    status: 'failed',
+    content: null,
+    error: expect.stringContaining('API key'),
+  })
+  expect(requests).toHaveLength(1)
+})
+
+test('เจ้าของยกเลิกการเชื่อมต่อหลังมีคนขอไว้แล้ว คำขอนั้นไม่ค้าง', async () => {
+  await db.settings.remove(AiSetting)
+  const explanation = await request()
+  await run()
+  expect(await explanation()).toMatchObject({ status: 'failed', error: expect.stringContaining('ยกเลิก') })
+})
+
+test('worker ที่ปิดระหว่างรอ AI ทำต่อเมื่อเปิดใหม่', async () => {
+  const stopping = new AbortController()
+  await connectTo(() => {
+    stopping.abort()
+    return Bun.sleep(60_000).then(() => ANSWER)
+  })
+  const explanation = await request()
+  await expect(run(stopping.signal)).rejects.toThrow(DOMException)
+  expect(await explanation()).toMatchObject({ status: 'pending', completedAt: null })
+
+  ai?.stop()
+  await connectTo(() => ANSWER)
+  await run()
+  expect(await explanation()).toMatchObject({ status: 'ready' })
+})
