@@ -61,11 +61,13 @@ export function IssuePage() {
   )
 }
 
-/** คำแนะนำเริ่มต้นของปัญหาแต่ละชนิด */
+/** คำแนะนำเริ่มต้นตามต้นเหตุที่พบ */
 function NextStep({ issue: { kind, evidence } }: { issue: Issue }) {
-  const { advice } = KINDS[kind]
+  const repeated = evidence.find((item) => item.type === 'repeated_query')
+  // route ที่ช้าลงเพราะ query ซ้ำ แก้แบบเดียวกับปัญหา query ซ้ำ
+  const { advice } = KINDS[repeated ? 'repeated_query' : kind]
   if (!advice) return null
-  const statement = evidence.find((item) => item.type === 'repeated_query')?.statement ?? ''
+  const statement = repeated?.statement ?? ''
   const batched = batchedQuery(statement)
   return (
     <Section title="เริ่มแก้จากตรงไหน">

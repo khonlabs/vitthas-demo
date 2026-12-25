@@ -43,7 +43,7 @@ export function IssuesPage() {
       <PageHeader
         title={
           open.length
-            ? `ยังไม่แก้ ${open.length} ปัญหา${fromDeploy ? ` เริ่มหลัง deploy ${fromDeploy}` : ''}`
+            ? `ยังไม่แก้ ${open.length} ปัญหา${fromDeploy ? ` โดย ${fromDeploy} เรื่องเริ่มหลัง deploy` : ''}`
             : EMPTY.open.title
         }
         note="ทุกอย่างที่ระบบตรวจพบเอง จัดตาม deploy ที่น่าจะเป็นต้นเหตุ"

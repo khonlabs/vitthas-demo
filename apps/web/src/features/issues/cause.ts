@@ -2,11 +2,12 @@ import type { Issue } from '@vitthas/contracts'
 import { percent, signedMs } from '~/lib/format'
 
 /** ต้นเหตุแบบสั้นจากหลักฐานชิ้นที่บอกได้ตรงที่สุด ใช้ในรายการ */
-export function causeOf({ evidence }: Issue) {
+export function causeOf({ kind, evidence }: Issue) {
   for (const item of evidence)
     switch (item.type) {
       case 'exception':
-        return `${item.exceptionType} ที่ ${item.thrownIn}`
+        // ชื่อของข้อผิดพลาดมีชนิดอยู่แล้ว
+        return kind === 'error' ? `เกิดที่ ${item.thrownIn}` : `${item.exceptionType} ที่ ${item.thrownIn}`
       case 'repeated_query':
         return item.statement
       case 'dependency':
