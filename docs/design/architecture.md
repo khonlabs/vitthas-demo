@@ -25,7 +25,7 @@ flowchart LR
 | `migrate` | สร้าง secret ครั้งแรก แล้ว migrate ทั้งสองฐานข้อมูล จบแล้วออก | process อื่นยังไม่เริ่ม |
 | `web` | หน้าเว็บ, Query API, บัญชีผู้ใช้ | ยังรับ trace และแจ้งเตือนต่อได้ |
 | `ingest` | รับ OTLP, ประกอบ trace, ตัดสิน sampling, เขียน ClickHouse | SDK ลองส่งใหม่เอง หน้าเว็บยังดูข้อมูลเดิมได้ |
-| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที |
+| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI | งานทุกอย่างรันซ้ำได้ เมื่อกลับมาจึงทำรอบใหม่ต่อได้ทันที คำขออธิบายที่ค้างอยู่ก็ทำต่อ |
 
 ฐานข้อมูลไม่เปิดพอร์ตออกนอก Docker network ถ้าฐานข้อมูลหยุดชั่วคราว `ingest` ยังรับ trace ต่อได้ ดู [ADR 0012](../wiki/decisions/0012-hold-until-written.md)
 
@@ -40,6 +40,7 @@ flowchart TD
   web --> postgres[packages/postgres]
   web --> clickhouse[packages/clickhouse]
   web --> runtime[packages/runtime]
+  web --> ai[packages/ai]
   ingest[apps/ingest] --> core
   ingest --> postgres
   ingest --> clickhouse
@@ -48,10 +49,12 @@ flowchart TD
   worker --> postgres
   worker --> clickhouse
   worker --> runtime
+  worker --> ai
   migrate[apps/migrate] --> postgres
   migrate --> clickhouse
   migrate --> runtime
   clickhouse --> core
+  ai --> core
   postgres --> contracts
   core --> contracts
   contracts --> semantics[packages/semantics]
@@ -66,6 +69,7 @@ flowchart TD
 | `semantics` | ชื่อ attribute `fw.*`, ชั้น (layer), รายชื่อเฟรมเวิร์ก | dependency ใด ๆ เพราะติดไปกับ SDK ในแอปของผู้ใช้ |
 | `contracts` | Zod schema ของ API, หลักฐาน, คำอธิบาย, การตั้งค่า | โค้ดที่ทำงานกับฐานข้อมูล |
 | `core` | ประกอบ trace, คำนวณ self time, fingerprint, สรุปคำขอ | I/O ทุกชนิด จึงทดสอบได้โดยไม่ต้องมีฐานข้อมูล |
+| `ai` | แปลงหลักฐานเป็นข้อเท็จจริง, ถามโมเดล, ตรวจคำตอบ | ฐานข้อมูล และการส่งข้อมูลอื่นนอกจากหลักฐาน |
 | `postgres` | Drizzle schema, migration, client | ตรรกะของหน้าจอ |
 | `clickhouse` | SQL migration, type ที่ hypequery สร้าง, client, ตัวเขียน | ตรรกะของหน้าจอ |
 | `runtime` | อ่าน env, secret, log, ปิด process อย่างนุ่มนวล | ตรรกะของโดเมน |

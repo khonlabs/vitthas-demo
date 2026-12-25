@@ -11,6 +11,8 @@
 - error ของ `Bun.sql` ไม่มี stack ต้องใช้ stack ของชั้นที่เรียก
 - stack ของ Bun ไม่มีชื่อ class และตัดฟังก์ชันที่จบด้วย `return other()` ออก ข้อความก็ต่างจาก Node.js เช่น `undefined is not an object (evaluating 'a.b')`
 - `Bun.Glob` ไม่รองรับ `/` ในวงเล็บปีกกา
+- `fetch` ตัดการเชื่อมต่อที่ไม่มีข้อมูลไหล 5 นาที แม้ตั้ง `signal` ไว้นานกว่า ปิดด้วย `timeout: false` ซึ่ง type ไม่รู้จัก
+- `Bun.serve` ตัดคำขอที่ยังไม่ตอบใน 10 วินาที `web` จึงตั้ง `idleTimeout: 60` เพราะการลองเชื่อมต่อ AI นานกว่านั้น
 
 ## Elysia 2 RC
 
@@ -18,6 +20,7 @@
 - `.onError(Error, ...)` ดักข้อผิดพลาดของ Elysia เองด้วย ต้องคืน `undefined` ให้ `HTTPError` และ `ElysiaError`
 - handler ที่คืน `.then(genericFunction)` ทำให้ type ของ Eden หาย ใช้ `async` และ `await`
 - Eden แปลงข้อความที่หน้าตาเหมือนวันที่เป็น `Date` เราจึงตั้ง `parseDate: false`
+- handler ที่คืน `null` ตรง ๆ ได้คำตอบว่าง Eden อ่านเป็น `''` ให้ห่อเป็น object เช่น `{ connected: null }`
 - route แบบ wildcard ไม่อยู่ใน type ของ treaty การเข้าและออกจากระบบจึงใช้ `fetch` ใน `lib/api.ts`
 
 ## Elysia 1 (เฉพาะ adapter)
@@ -50,6 +53,14 @@
 - ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
 - `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
 - เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })` หรือ `value ?? EmptyFilter`
+
+- `drizzle-kit generate` ถามว่าเปลี่ยนชื่อหรือสร้างใหม่ เครื่องที่ไม่มีคนตอบใช้ `--hints '[{"type":"create",...}]'`
+
+## AI SDK 7
+
+- `Output.object` ของผู้ให้บริการแบบ `openai-compatible` ส่ง schema ไปบังคับจริงเมื่อตั้ง `supportsStructuredOutputs: true` เท่านั้น ไม่ตั้งจะเป็นแค่คำขอใน prompt
+- โมเดลที่ library ยังไม่รู้จักได้ `max_tokens` สั้น คำตอบจึงขาดกลางคัน ตั้ง `maxOutputTokens` เองใน `connectModel`
+- คำเตือนพิมพ์ลง `console` ตรง ๆ ปิดด้วย `globalThis.AI_SDK_LOG_WARNINGS = false`
 
 ## ClickHouse และ hypequery
 
