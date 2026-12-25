@@ -1,0 +1,129 @@
+/**
+ * ตรวจว่าเอกสารยังตรงกับโค้ด: ER Diagram เทียบกับ schema จริง และทุกลิงก์กับทุกหน้าใน wiki ยังหากันเจอ
+ *
+ *   bun run docs:check
+ */
+import { existsSync } from 'node:fs'
+import { dirname, join, relative, resolve } from 'node:path'
+import { schema } from '@vitthas/postgres'
+import { is } from 'drizzle-orm'
+import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
+
+const ROOT = join(import.meta.dir, '..')
+const ER_DIAGRAM = join(ROOT, 'docs/design/er-diagram.md')
+const CLICKHOUSE_SCHEMA = join(ROOT, 'packages/clickhouse/src/schema.generated.ts')
+
+/** แต่ละตารางเป็นรายการ `ชนิด ชื่อ คีย์` แบบที่เขียนใน Mermaid */
+type Tables = Map<string, string[]>
+
+const PG_TYPES: Record<string, string> = {
+  'timestamp with time zone': 'timestamptz',
+  'double precision': 'double',
+}
+
+function postgresTables(): Tables {
+  const tables = Object.values(schema).filter((value) => is(value, PgTable))
+  return new Map(
+    tables.map((table) => {
+      const { name, columns, foreignKeys } = getTableConfig(table)
+      const references = new Set(foreignKeys.flatMap((key) => key.reference().columns.map((c) => c.name)))
+      const lines = columns.map((column) => {
+        const type = column.getSQLType()
+        const suffix = column.dimensions ? '_array' : ''
+        const keys = [
+          column.primary && 'PK',
+          references.has(column.name) && 'FK',
+          column.isUnique && 'UK',
+        ].filter(Boolean)
+        return `${PG_TYPES[type] ?? type}${suffix} ${column.name} ${keys.join(', ')}`.trim()
+      })
+      return [name, lines]
+    }),
+  )
+}
+
+/** `SimpleAggregateFunction(sum, UInt64)` แสดงเป็น `UInt64` ส่วนชนิดซ้อนแสดงเฉพาะตัวนอก */
+const clickhouseType = (type: string) =>
+  type
+    .replace(/^SimpleAggregateFunction\(\w+, (.+)\)$/s, '$1')
+    .replace(/^LowCardinality\((.+)\)$/s, '$1')
+    .replace(/\(.*$/s, '')
+
+async function clickhouseTables(): Promise<Tables> {
+  const source = await Bun.file(CLICKHOUSE_SCHEMA).text()
+  const blocks = source.matchAll(/^ {2}(\w+): \{\n(.*?)^ {2}\};/gms)
+  return new Map(
+    [...blocks].map(([, name, body]) => {
+      const columns = body!.matchAll(/'(\w+)': "(.+)";/g)
+      return [name!, [...columns].map(([, column, type]) => `${clickhouseType(type!)} ${column}`)]
+    }),
+  )
+}
+
+function diagramTables(markdown: string): Tables {
+  const tables: Tables = new Map()
+  for (const [, diagram] of markdown.matchAll(/```mermaid\nerDiagram\n(.*?)```/gs))
+    for (const [, name, body] of diagram!.matchAll(/^ {2}(\w+) \{\n(.*?)^ {2}\}/gms))
+      tables.set(
+        name!,
+        body!
+          .trim()
+          .split('\n')
+          .map((line) => line.trim()),
+      )
+  return tables
+}
+
+function compareTables(actual: Tables, drawn: Tables) {
+  const problems: string[] = []
+  for (const name of new Set([...actual.keys(), ...drawn.keys()])) {
+    const columns = actual.get(name)
+    const lines = drawn.get(name)
+    if (!columns) problems.push(`ER Diagram มีตาราง ${name} แต่ในฐานข้อมูลไม่มี`)
+    else if (!lines) problems.push(`ER Diagram ขาดตาราง ${name}`)
+    else {
+      for (const line of columns)
+        if (!lines.includes(line)) problems.push(`ER Diagram ตาราง ${name} ขาด \`${line}\``)
+      for (const line of lines)
+        if (!columns.includes(line)) problems.push(`ER Diagram ตาราง ${name} มีเกินมา \`${line}\``)
+    }
+  }
+  return problems
+}
+
+const LINK = /\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#[^)]*)?\)/g
+
+/** ลิงก์ภายในของหน้าหนึ่ง ตัดโค้ดออกก่อนเพราะตัวอย่างในโค้ดไม่ใช่ลิงก์ */
+const linksOf = (markdown: string) =>
+  [...markdown.replace(/```.*?```/gs, '').matchAll(LINK)].map(([, target]) => target!)
+
+async function checkLinks() {
+  const files = ['*.md', 'docs/**/*.md'].flatMap((pattern) => [
+    ...new Bun.Glob(pattern).scanSync({ cwd: ROOT, absolute: true }),
+  ])
+  const problems: string[] = []
+  const linked = new Set<string>()
+  for (const file of files) {
+    for (const target of linksOf(await Bun.file(file).text())) {
+      const path = resolve(dirname(file), target)
+      if (existsSync(path)) linked.add(path)
+      else problems.push(`${relative(ROOT, file)} ลิงก์ไปที่ ${target} ซึ่งไม่มีอยู่`)
+    }
+  }
+  // หน้าที่ไม่มีใครลิงก์ถึงคือความรู้ที่ไม่มีใครหาเจอ
+  for (const file of files)
+    if (file.includes('/docs/') && !linked.has(file))
+      problems.push(`${relative(ROOT, file)} ไม่มีหน้าไหนลิงก์ถึง เพิ่มใน docs/wiki/index.md`)
+  return problems
+}
+
+const actual = new Map([...postgresTables(), ...(await clickhouseTables())])
+const problems = [
+  ...compareTables(actual, diagramTables(await Bun.file(ER_DIAGRAM).text())),
+  ...(await checkLinks()),
+]
+if (problems.length > 0) {
+  console.error(problems.map((problem) => `- ${problem}`).join('\n'))
+  process.exit(1)
+}
+console.log(`เอกสารตรงกับโค้ด ตรวจแล้ว ${actual.size} ตาราง`)

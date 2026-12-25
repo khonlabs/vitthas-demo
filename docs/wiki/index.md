@@ -1,0 +1,40 @@
+# Wiki ของ Vitthas
+
+ความจำของโปรเจกต์สำหรับคนและ LLM อ่านหน้านี้ก่อน แล้วเปิดเฉพาะหน้าที่เกี่ยวกับงาน กติกาการดูแลอยู่ใน [AGENTS.md](../../AGENTS.md)
+
+## เริ่มที่นี่
+
+- [ภาพรวมผลิตภัณฑ์](overview.md) ทำอะไร ให้ใคร และแต่ละวัตถุประสงค์อยู่ตรงไหนของระบบ
+- [แผนงาน](plan.md) อะไรเสร็จแล้ว อะไรเหลือ ใครรับส่วนไหน และอะไรต้องรออะไร
+- [การพัฒนาในเครื่อง](development.md) เปิดระบบ ใส่ข้อมูลจำลอง เขียนเทสต์
+
+## การออกแบบ
+
+- [เอกสารออกแบบ UML และ ER](../design/README.md) ต้นฉบับของบทที่ 3 และภาพสำหรับเล่ม
+- [จุดเชื่อมระหว่างส่วนงาน](contracts.md) สัญญาที่ทำให้หลายคนทำพร้อมกันได้
+- [หน้าจอและข้อความ](ui.md) รูปแบบของหน้าจอ สถานะที่ต้องมี และวิธีเขียนภาษาไทย
+- [การเริ่มใช้งานครั้งแรก](onboarding.md) ขั้นตอนที่ผู้ใช้ใหม่เห็น และกติกาที่ห้ามทำให้ยากขึ้น
+- [Adapter ของเฟรมเวิร์ก](adapters.md) attribute กลาง และข้อกำหนดของ SDK ที่จะทำ
+
+## การใช้งานจริง
+
+- [ติดตั้งและดูแลระบบ](operations.md) ตัวแปร, HTTPS, อัปเดต, สำรองข้อมูล
+- [ข้อควรรู้ของ stack](stack-notes.md) พฤติกรรมของ library ที่เคยทำให้เสียเวลา
+
+## การตัดสินใจ
+
+- [0001 ใช้ Bun workspaces อย่างเดียว](decisions/0001-bun-workspaces.md)
+- [0002 หนึ่ง image สาม process](decisions/0002-one-image-three-processes.md)
+- [0003 รับ OTLP เอง ไม่บังคับใช้ Collector](decisions/0003-otlp-without-collector.md)
+- [0004 นับทุกคำขอ เก็บ span เฉพาะที่เลือก](decisions/0004-count-every-request.md)
+- [0005 รูปแบบตารางใน ClickHouse](decisions/0005-clickhouse-schema.md)
+- [0006 Elysia อยู่ใน TanStack Start](decisions/0006-elysia-inside-start.md)
+- [0007 คนแรกที่เปิดเป็นเจ้าของ](decisions/0007-first-run-owner.md)
+- [0008 ยังไม่ใช้ object storage](decisions/0008-no-object-storage-yet.md)
+- [0009 ตรึงเวอร์ชันของ release candidate](decisions/0009-pin-release-candidates.md)
+
+## ประวัติและต้นฉบับ
+
+- [log](log.md) สิ่งที่เกิดขึ้นเรียงตามเวลา
+- [ข้อกำหนดของวิชาและเล่ม](course.md) อาจารย์ต้องการอะไร และใช้หลักฐานจากไหน
+- [แหล่งข้อมูลดิบ](../sources/README.md) โจทย์ของโครงงานและคำสั่งต้นฉบับ

@@ -1,0 +1,65 @@
+import {
+  OverviewSchema,
+  PointsSchema,
+  RequestsPageSchema,
+  RequestsQuerySchema,
+  ScopeQuerySchema,
+  TimelineQuerySchema,
+  TimelineSchema,
+  TraceDetailSchema,
+} from '@vitthas/contracts'
+import { Elysia } from 'elysia'
+import type { Context } from '../context'
+import { NotFoundError } from '../errors'
+import { guards } from '../guards'
+import { listDeployments } from '../queries/deployments'
+import { overviewOf } from '../queries/overview'
+import { bucketsOf, pageOf, pointsOf, selectRequests } from '../queries/requests'
+import { traceOf } from '../queries/trace'
+import { windowOf } from '../queries/window'
+
+export const telemetry = (context: Context) => {
+  const { clickhouse, postgres } = context
+  return new Elysia({ name: 'telemetry', prefix: '/projects/:project' })
+    .use(guards(context))
+    .get(
+      '/overview',
+      { project: true, query: ScopeQuerySchema, response: OverviewSchema },
+      ({ project, query }) => overviewOf(clickhouse, project.id, query),
+    )
+    .get(
+      '/timeline',
+      { project: true, query: TimelineQuerySchema, response: TimelineSchema },
+      async ({ project, query }) => {
+        const window = windowOf(query.range)
+        const [buckets, deploys] = await Promise.all([
+          selectRequests(clickhouse, project.id, query, window).then((rows) => bucketsOf(rows, window)),
+          listDeployments(postgres, project.id, {
+            ...window,
+            services: query.service ? [query.service] : undefined,
+          }),
+        ])
+        return { buckets, bucketMs: window.bucketMs, deploys: deploys.toReversed() }
+      },
+    )
+    .get(
+      '/points',
+      { project: true, query: TimelineQuerySchema, response: PointsSchema },
+      async ({ project, query }) =>
+        pointsOf(await selectRequests(clickhouse, project.id, query, windowOf(query.range))),
+    )
+    .get(
+      '/requests',
+      { project: true, query: RequestsQuerySchema, response: RequestsPageSchema },
+      async ({ project, query }) => {
+        const { from, to } = windowOf(query.range)
+        const window = { from: Math.max(from, query.from ?? from), to: Math.min(to, query.to ?? to) }
+        return pageOf(await selectRequests(clickhouse, project.id, query, window), query)
+      },
+    )
+    .get('/traces/:trace', { project: true, response: TraceDetailSchema }, async ({ project, params }) => {
+      const trace = await traceOf(context, project.id, params.trace)
+      if (!trace) throw new NotFoundError()
+      return trace
+    })
+}

@@ -1,0 +1,20 @@
+{
+  "name": "@vitthas/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/postgres": "workspace:*",
+    "@vitthas/runtime": "workspace:*",
+    "@vitthas/simulator": "workspace:*",
+    "drizzle-orm": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

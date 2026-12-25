@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# push ใหม่ใน PR เดิมยกเลิกรอบที่ค้างอยู่
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  code:
+    name: โค้ดและเทสต์
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun run typecheck
+      - run: bun run docs:check
+      - run: bun run test
+      - run: bun run infra
+      - run: bun run test:integration
+
+  install:
+    name: ติดตั้งจากศูนย์
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --cwd tests/e2e --frozen-lockfile
+      - run: bun run --cwd tests/e2e playwright install --with-deps --only-shell chromium
+      - run: bun run test:e2e

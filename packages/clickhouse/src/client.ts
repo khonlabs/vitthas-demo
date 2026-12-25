@@ -1,0 +1,33 @@
+import { type ClickHouseClient, createClient } from '@clickhouse/client'
+import { createQueryBuilder, logger } from '@hypequery/clickhouse'
+import type { TelemetryRows } from './rows'
+import type { IntrospectedSchema } from './schema.generated'
+
+export type ClickHouseOptions = { url: string; username: string; password: string; database: string }
+
+/** ตั้งค่าเดียวกันทุก process ระยะเวลาและจำนวนนับอยู่ในช่วงที่ number เก็บได้ตรง จึงไม่ต้องรับเป็นข้อความ */
+const SETTINGS = {
+  output_format_json_quote_64bit_integers: 0,
+  date_time_input_format: 'best_effort',
+} as const
+
+// hypequery พิมพ์ SQL ทุกคำสั่งลง console เป็นค่าเริ่มต้น
+logger.configure({ level: 'error', enabled: false })
+
+export function connectClickHouse(options: ClickHouseOptions) {
+  const client: ClickHouseClient = createClient({ ...options, clickhouse_settings: SETTINGS })
+  /** ทุก query ผ่าน hypequery ค่าที่ผู้ใช้ส่งมาจึงเป็นพารามิเตอร์เสมอ ไม่ถูกต่อเข้าไปใน SQL */
+  const query = createQueryBuilder<IntrospectedSchema>({
+    client,
+    parameterBinding: 'server',
+    // ไม่อย่างนั้น hypequery จะสั่งทับ SETTINGS ให้ส่งจำนวนนับมาเป็นข้อความ
+    integerJsonEncoding: 'server-default',
+  })
+  /** type ของแถวผูกกับชื่อตาราง เขียนผิดตารางไม่ผ่าน typecheck */
+  const insert = async <T extends keyof TelemetryRows>(table: T, values: TelemetryRows[T]) => {
+    if (values.length > 0) await client.insert<unknown>({ table, values, format: 'JSONEachRow' })
+  }
+  return { client, query, insert, close: () => client.close() }
+}
+export type ClickHouse = ReturnType<typeof connectClickHouse>
+export type ClickHouseQuery = ClickHouse['query']

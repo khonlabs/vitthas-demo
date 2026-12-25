@@ -1,0 +1,238 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/anuphan";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --radius: 0.625rem;
+
+  --background: #ffffff;
+  --foreground: #0c1f1e;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --muted: #f1f5f4;
+  --muted-foreground: #566967;
+  --accent: #e0f0ed;
+  --border: #e0e8e6;
+  --input: #84938f;
+  --primary: #00706a;
+  --primary-foreground: #ffffff;
+
+  --sidebar: #0b2f2d;
+  --sidebar-foreground: #b4cfcb;
+  --sidebar-accent: #17453f;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1c4742;
+  --sidebar-brand: #6fe0cd;
+
+  /* สถานะ ใช้คู่กับไอคอนและข้อความเสมอ */
+  --critical: #dc3c3d;
+  --critical-ink: #b3262b;
+  --critical-soft: #fdeceb;
+  --critical-strong: #b3262b;
+  --good-ink: #00701d;
+  --good-soft: #e3f5e6;
+  --warn-ink: #7a5000;
+  --warn-soft: #fdf1d5;
+
+  /* กราฟ */
+  --axis: #b5c3c0;
+  --dot: #7b9590;
+  --bar: #87a09b;
+
+  /* สีของแต่ละชั้น ใช้ความหมายเดียวกันทุกหน้า ห้ามนำไปใช้กับอย่างอื่น */
+  --l-request: #86938f;
+  --l-job: #5f7da8;
+  --l-middleware: #257de0;
+  --l-guard: #e8621d;
+  --l-pipe: #00a283;
+  --l-handler: #c08400;
+  --l-provider: #e0639a;
+  --l-db: #008a17;
+  --l-external: #6a4ce2;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0c1413;
+  --foreground: #e6efed;
+  --card: #121c1b;
+  --popover: #172322;
+  --muted: #1a2625;
+  --muted-foreground: #97aaa7;
+  --accent: #16332f;
+  --border: #22302e;
+  --input: #5f726d;
+  --primary: #5cc9bd;
+  --primary-foreground: #04211e;
+
+  --sidebar: #091010;
+  --sidebar-foreground: #9db2ae;
+  --sidebar-accent: #15302c;
+  --sidebar-border: #1a2726;
+
+  --critical: #e8595a;
+  --critical-ink: #ff9d99;
+  --critical-soft: #3a1c1d;
+  --good-ink: #74d580;
+  --good-soft: #15321a;
+  --warn-ink: #f5c65c;
+  --warn-soft: #372b10;
+
+  --axis: #465753;
+  --dot: #6f8a85;
+  --bar: #5d7570;
+
+  --l-request: #6f7f7c;
+  --l-job: #7f9bc4;
+  --l-middleware: #338ced;
+  --l-guard: #e76624;
+  --l-pipe: #00a888;
+  --l-handler: #d28e05;
+  --l-provider: #e24d8b;
+  --l-db: #0aac23;
+  --l-external: #9887ef;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --font-sans: "Anuphan Variable", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "Anuphan Variable", ui-monospace, monospace;
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--critical-ink);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--primary);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-brand);
+  --color-sidebar-primary-foreground: var(--sidebar);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-brand);
+
+  --color-axis: var(--axis);
+  --color-critical: var(--critical);
+  --color-critical-ink: var(--critical-ink);
+  --color-critical-soft: var(--critical-soft);
+  --color-critical-strong: var(--critical-strong);
+  --color-good-ink: var(--good-ink);
+  --color-good-soft: var(--good-soft);
+  --color-warn-ink: var(--warn-ink);
+  --color-warn-soft: var(--warn-soft);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-sm leading-relaxed text-foreground antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  a,
+  button,
+  summary,
+  [role="button"],
+  [role="switch"],
+  [role="tab"],
+  [role="combobox"] {
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 25%, transparent);
+  }
+}
+
+/* แถวที่คลิกได้ทั้งแถว: ลิงก์หลักของแถวขยายพื้นที่คลิกด้วย ::after */
+@utility row-link {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  &:focus-visible {
+    outline: none;
+  }
+  &:focus-visible::after {
+    outline: 2px solid var(--ring, var(--primary));
+    outline-offset: -2px;
+  }
+}
+
+/* เปลี่ยนหน้า: เฉพาะเนื้อหาจางเข้าและขยับเล็กน้อย เมนูกับแถบบนอยู่นิ่ง */
+@layer utilities {
+  .page-surface {
+    view-transition-name: page;
+  }
+}
+::view-transition-group(*),
+::view-transition-image-pair(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(root) {
+  display: none;
+}
+::view-transition-old(page) {
+  animation: page-out 90ms ease-in both;
+}
+::view-transition-new(page) {
+  animation: page-in 260ms cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

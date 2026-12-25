@@ -1,0 +1,215 @@
+import { describe, expect, test } from 'bun:test'
+import { create, fromBinary, toBinary } from '@bufbuild/protobuf'
+import { DEFAULT_SAMPLING_POLICY, type ReportDeployInput } from '@vitthas/contracts'
+import type { Span } from '@vitthas/core'
+import { createLogger } from '@vitthas/runtime'
+import { API_KEY_HEADER } from '@vitthas/semantics'
+import { createApp } from './app'
+import {
+  ExportTraceServiceRequestSchema,
+  ExportTraceServiceResponseSchema,
+} from './otlp/gen/opentelemetry/proto/collector/trace/v1/trace_service_pb'
+
+const TRACE_ID = '5b8efff798038103d269b633813fc60c'
+const SPAN_ID = 'eee19b7ec3c1b174'
+const START = BigInt(Date.now()) * 1_000_000n
+const attribute = (key: string, stringValue: string) => ({ key, value: { stringValue } })
+
+const jsonBody = (span = {}) => ({
+  resourceSpans: [
+    {
+      resource: { attributes: [attribute('service.name', 'shop'), attribute('service.version', '1.4.0')] },
+      scopeSpans: [
+        {
+          spans: [
+            {
+              traceId: TRACE_ID,
+              spanId: SPAN_ID,
+              name: 'GET /orders',
+              kind: 2,
+              startTimeUnixNano: String(START),
+              endTimeUnixNano: String(START + 25_500_000n),
+              attributes: [
+                attribute('fw.name', 'fastify'),
+                { key: 'http.status_code', value: { intValue: '500' } },
+              ],
+              status: { code: 2 },
+              events: [
+                {
+                  name: 'exception',
+                  attributes: [
+                    attribute('exception.type', 'TypeError'),
+                    attribute('exception.message', 'boom'),
+                  ],
+                },
+              ],
+              ...span,
+            },
+          ],
+        },
+      ],
+    },
+  ],
+})
+
+const protobufBody = () =>
+  toBinary(
+    ExportTraceServiceRequestSchema,
+    create(ExportTraceServiceRequestSchema, {
+      resourceSpans: [
+        {
+          resource: {
+            attributes: [
+              { key: 'service.name', value: { value: { case: 'stringValue', value: 'shop' } } },
+              { key: 'service.version', value: { value: { case: 'stringValue', value: '1.4.0' } } },
+            ],
+          },
+          scopeSpans: [
+            {
+              spans: [
+                {
+                  traceId: Buffer.from(TRACE_ID, 'hex'),
+                  spanId: Buffer.from(SPAN_ID, 'hex'),
+                  name: 'GET /orders',
+                  kind: 2,
+                  startTimeUnixNano: START,
+                  endTimeUnixNano: START + 25_500_000n,
+                  attributes: [
+                    { key: 'fw.name', value: { value: { case: 'stringValue', value: 'fastify' } } },
+                    { key: 'http.response.status_code', value: { value: { case: 'intValue', value: 500n } } },
+                  ],
+                  status: { code: 2 },
+                  events: [
+                    {
+                      name: 'exception',
+                      attributes: [
+                        {
+                          key: 'exception.type',
+                          value: { value: { case: 'stringValue', value: 'TypeError' } },
+                        },
+                        {
+                          key: 'exception.message',
+                          value: { value: { case: 'stringValue', value: 'boom' } },
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    }),
+  )
+
+function setup({ full = false } = {}) {
+  const received: Span[] = []
+  const deploys: ReportDeployInput[] = []
+  const keys = {
+    resolve: async (key: string) =>
+      key === 'vt_ok' ? { projectId: 'p1', policy: DEFAULT_SAMPLING_POLICY } : null,
+  }
+  const pipeline = {
+    accept: (_: string, spans: Span[]) => {
+      if (!full) received.push(...spans)
+      return !full
+    },
+  }
+  const app = createApp({
+    keys,
+    pipeline,
+    reportDeploy: async (_, input) => void deploys.push(input),
+    log: { ...createLogger('test'), error: () => {} },
+  })
+  const send = (
+    body: string | Uint8Array<ArrayBuffer>,
+    headers: Record<string, string> = {},
+    path = '/v1/traces',
+  ) =>
+    app.fetch(
+      new Request(`http://localhost${path}`, {
+        method: 'POST',
+        body,
+        headers: { [API_KEY_HEADER]: 'vt_ok', 'content-type': 'application/json', ...headers },
+      }),
+    )
+  return { received, deploys, send }
+}
+
+describe('POST /v1/traces', () => {
+  test('protobuf, JSON ที่ใช้ชื่อ attribute รุ่นเก่า และ gzip ได้ span เดียวกัน', async () => {
+    const { received, send } = setup()
+    const protobuf = { 'content-type': 'application/x-protobuf' }
+    const responses = await Promise.all([
+      send(JSON.stringify(jsonBody())),
+      send(protobufBody(), protobuf),
+      send(Bun.gzipSync(protobufBody()), { ...protobuf, 'content-encoding': 'gzip' }),
+    ])
+    expect(responses.map((r) => r.status)).toEqual([200, 200, 200])
+    const [first, second, third] = received
+    expect(first).toMatchObject({
+      traceId: TRACE_ID,
+      parentSpanId: null,
+      service: 'shop',
+      serviceVersion: '1.4.0',
+      framework: 'fastify',
+      layer: 'request',
+      durationMs: 25.5,
+      failed: true,
+      exceptions: [{ type: 'TypeError', message: 'boom', stacktrace: '' }],
+    })
+    expect(second).toEqual(first!)
+    expect(third).toEqual(first!)
+  })
+
+  test('span ที่ใช้ไม่ได้ถูกข้าม และบอกจำนวนกลับไป', async () => {
+    const { received, send } = setup()
+    const response = await send(JSON.stringify(jsonBody({ startTimeUnixNano: '1000', traceId: 'xyz' })))
+    expect(await response.json()).toMatchObject({ partialSuccess: { rejectedSpans: '1' } })
+    expect(received).toEqual([])
+  })
+
+  test('ตอบ protobuf เมื่อส่งมาเป็น protobuf', async () => {
+    const response = await setup().send(protobufBody(), { 'content-type': 'application/x-protobuf' })
+    expect(response.headers.get('content-type')).toBe('application/x-protobuf')
+    const body = fromBinary(ExportTraceServiceResponseSchema, new Uint8Array(await response.arrayBuffer()))
+    expect(body.partialSuccess).toBeUndefined()
+  })
+
+  test.each([
+    ['ไม่มี key', '{}', { [API_KEY_HEADER]: '' }, 401],
+    ['key ผิด', '{}', { [API_KEY_HEADER]: 'vt_no' }, 401],
+    ['JSON เสีย', '{', {}, 400],
+    ['protobuf เสีย', 'not protobuf', { 'content-type': 'application/x-protobuf' }, 400],
+    ['gzip เสีย', 'not gzip', { 'content-encoding': 'gzip' }, 400],
+  ])('%s', async (_, body, headers, status) => {
+    const response = await setup().send(body, headers as Record<string, string>)
+    expect(response.status).toBe(status)
+    expect(response.headers.get('content-type')).toContain('application/problem+json')
+  })
+
+  test('buffer เต็มแล้วบอกให้ส่งใหม่', async () => {
+    const response = await setup({ full: true }).send(JSON.stringify(jsonBody()))
+    expect(response.status).toBe(503)
+    expect(response.headers.get('retry-after')).toBe('5')
+  })
+})
+
+describe('POST /v1/deploys', () => {
+  test('รับข้อมูล deploy จาก CI โดยบังคับแค่ชื่อบริการและเวอร์ชัน', async () => {
+    const { deploys, send } = setup()
+    const response = await send(JSON.stringify({ service: 'shop', version: '1.5.0' }), {}, '/v1/deploys')
+    expect(response.status).toBe(204)
+    expect(deploys).toEqual([{ service: 'shop', version: '1.5.0', environment: 'default', filesChanged: [] }])
+  })
+
+  test('ข้อมูลไม่ครบบอกช่องที่ผิด และต้องมี API key', async () => {
+    const { send } = setup()
+    const invalid = await send(JSON.stringify({ service: 'shop' }), {}, '/v1/deploys')
+    expect(invalid.status).toBe(422)
+    expect(await invalid.json()).toMatchObject({ property: '/version' })
+    const body = JSON.stringify({ service: 'shop', version: '1' })
+    expect((await send(body, { [API_KEY_HEADER]: 'vt_no' }, '/v1/deploys')).status).toBe(401)
+  })
+})

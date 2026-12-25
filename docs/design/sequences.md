@@ -1,0 +1,112 @@
+# Sequence diagram
+
+## ติดตั้งครั้งแรกจนเห็น trace แรก
+
+```mermaid
+sequenceDiagram
+  actor User as ผู้ติดตั้ง
+  participant Docker as Docker Compose
+  participant Migrate as migrate
+  participant Web as web
+  participant DB as PostgreSQL
+  participant Ingest as ingest
+  participant App as แอปของผู้ใช้
+  User->>Docker: docker compose up -d
+  Docker->>Migrate: เริ่มเมื่อฐานข้อมูลพร้อม
+  Migrate->>Migrate: สร้าง secret ถ้ายังไม่มี
+  Migrate->>DB: สร้างตาราง
+  Docker->>Web: เริ่มเมื่อ migrate สำเร็จ
+  User->>Web: เปิด http://localhost:3000
+  Web->>DB: มีบัญชีแล้วหรือยัง
+  DB-->>Web: ยังไม่มี
+  Web-->>User: หน้าสร้างบัญชีแรก
+  User->>Web: ชื่อ อีเมล รหัสผ่าน
+  Web->>DB: สร้างบัญชี Owner
+  Web-->>User: เข้าสู่ระบบแล้ว ให้ตั้งชื่อโปรเจกต์
+  User->>Web: ชื่อโปรเจกต์และเฟรมเวิร์ก
+  Web->>DB: สร้างโปรเจกต์และ API key
+  Web-->>User: โค้ดที่มี key ใส่ไว้แล้ว และเริ่มรอ trace
+  User->>App: วางโค้ดแล้วรัน
+  App->>Ingest: POST /v1/traces
+  Ingest-->>App: 200
+  Web-->>User: ได้รับ trace แรกแล้ว เปิดดูได้เลย
+```
+
+## รับ trace และ tail-based sampling
+
+```mermaid
+sequenceDiagram
+  participant SDK as SDK ในแอป
+  participant API as OTLP receiver
+  participant Keys as API key cache
+  participant Buffer as TraceBuffer
+  participant Core as Trace assembler
+  participant Writer as BatchWriter
+  participant CH as ClickHouse
+  SDK->>API: POST /v1/traces
+  API->>Keys: หา project จาก key
+  Keys-->>API: project และ sampling policy
+  API->>Buffer: เพิ่ม span
+  API-->>SDK: 200 หรือ 503 เมื่อ buffer เต็ม
+  loop ทุก 500 ms
+    Buffer->>Buffer: หา trace ที่ไม่มี span ใหม่แล้ว
+    Buffer->>Core: trace ทั้งตัว
+    Core->>Core: self time, สรุปคำขอ, fingerprint
+    Core->>Core: ตัดสิน sampling
+    Core->>Writer: requests และ exceptions ทุกแถว
+    Core->>Writer: spans เฉพาะ trace ที่เก็บ
+  end
+  Writer->>CH: INSERT เป็นชุด
+```
+
+## ตรวจจับปัญหาและอธิบายด้วยหลักฐาน
+
+```mermaid
+sequenceDiagram
+  participant Worker as worker
+  participant CH as ClickHouse
+  participant PG as PostgreSQL
+  actor Dev as นักพัฒนา
+  participant Web as web
+  participant AI as ผู้ให้บริการ AI
+  loop ทุก 1 นาที
+    Worker->>CH: อ่านข้อมูลช่วงล่าสุดเทียบกับช่วงก่อนหน้า
+    CH-->>Worker: ข้อผิดพลาด latency และ query ซ้ำ
+    Worker->>PG: หา deploy ที่ใกล้ที่สุด
+    Worker->>PG: สร้างหรืออัปเดตปัญหาพร้อมหลักฐาน
+  end
+  Dev->>Web: เปิดปัญหาแล้วขอคำอธิบาย
+  Web->>PG: สร้างคำขอสถานะ pending
+  Worker->>PG: รับงาน pending
+  Worker->>AI: ส่งเฉพาะหลักฐานที่มีรหัส E1, E2
+  AI-->>Worker: ข้อสรุปที่อ้างรหัสหลักฐาน
+  Worker->>Worker: ตัดข้อสรุปที่อ้างหลักฐานไม่มีจริง
+  Worker->>PG: บันทึกคำอธิบาย
+  Web-->>Dev: คำอธิบายที่กดดูหลักฐานได้
+```
+
+## แจ้งเตือน
+
+```mermaid
+sequenceDiagram
+  participant Worker as worker
+  participant CH as ClickHouse
+  participant PG as PostgreSQL
+  participant Out as Webhook หรือ SMTP
+  loop ทุก 30 วินาที
+    Worker->>PG: อ่านกฎที่เปิดอยู่
+    Worker->>CH: ค่าของ metric ในหน้าต่างเวลา
+    alt เกินเกณฑ์และยังไม่มีเหตุการณ์เปิดอยู่
+      Worker->>PG: เปิดเหตุการณ์และสร้างรายการส่ง
+    else กลับมาปกติ
+      Worker->>PG: ปิดเหตุการณ์และสร้างรายการส่ง
+    end
+  end
+  Worker->>PG: หยิบรายการที่ถึงเวลาส่ง
+  Worker->>Out: ส่งการแจ้งเตือน
+  alt ส่งไม่สำเร็จ
+    Worker->>PG: นัดส่งใหม่โดยเว้นช่วงนานขึ้น
+  else ส่งสำเร็จ
+    Worker->>PG: บันทึกเวลาที่ส่ง
+  end
+```

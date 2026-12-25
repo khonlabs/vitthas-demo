@@ -1,0 +1,300 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { treaty } from '@elysia/eden'
+import { toRows } from '@vitthas/clickhouse'
+import type { ProjectConnection } from '@vitthas/contracts'
+import { assembleTrace, keepEverything, type Span } from '@vitthas/core'
+import { schema } from '@vitthas/postgres'
+import { createLogger } from '@vitthas/runtime'
+import { createTestDatabases } from '@vitthas/testing'
+import { type App, createApp } from './app'
+import { createAuth } from './auth'
+import { createIngestEndpoint } from './context'
+
+/* ทดสอบผ่าน HTTP ของแอปจริงกับฐานข้อมูลจริง ลำดับของเทสต์คือลำดับที่ผู้ใช้ติดตั้งครั้งแรก */
+
+const ORIGIN = 'http://vitthas.lan:3000'
+const OWNER = { name: 'Dev', email: 'Dev@Example.com', password: 'correct-horse-battery' }
+
+let db: Awaited<ReturnType<typeof createTestDatabases>>
+let app: App
+let cookie = ''
+
+const api = () => treaty(app, { headers: { cookie }, parseDate: false }).api
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  app.fetch(
+    new Request(`${ORIGIN}/api${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', host: 'vitthas.lan:3000', origin: ORIGIN, ...headers },
+      body: JSON.stringify(body),
+    }),
+  )
+const get = (path: string) =>
+  app.fetch(new Request(`${ORIGIN}/api${path}`, { headers: { cookie, host: 'vitthas.lan:3000' } }))
+const cookieOf = (response: Response) =>
+  response.headers
+    .getSetCookie()
+    .map((value) => value.split(';')[0])
+    .join('; ')
+
+beforeAll(async () => {
+  db = await createTestDatabases()
+  const auth = createAuth(db.postgres, { secret: 'integration-test-secret-0123456789' })
+  app = createApp({
+    ...db,
+    auth,
+    log: createLogger('test'),
+    ingestEndpoint: createIngestEndpoint({ port: 4318 }),
+  })
+})
+afterAll(() => db.drop())
+
+describe('ติดตั้งครั้งแรก', () => {
+  test('ยังไม่มีบัญชี หน้าเว็บรู้ว่าต้องพาไปสร้างเจ้าของ', async () => {
+    expect((await api().session.get()).data).toEqual({ needsOwner: true, user: null })
+    expect((await api().projects.get()).status).toBe(401)
+  })
+
+  test('ส่งฟอร์มพร้อมกันสองคน มีคนเดียวที่ได้เป็นเจ้าของและเข้าสู่ระบบทันที', async () => {
+    const responses = await Promise.all([
+      post('/setup', OWNER),
+      post('/setup', { ...OWNER, email: 'other@example.com' }),
+    ])
+    expect(responses.map((r) => r.status).sort()).toEqual([200, 409])
+    expect(await db.postgres.$count(schema.user)).toBe(1)
+    cookie = cookieOf(responses.find((r) => r.ok)!)
+    const { data } = await api().session.get()
+    expect(data).toMatchObject({ needsOwner: false, user: { role: 'owner' } })
+  })
+
+  test('บัญชีใหม่เกิดจากการสมัครเองไม่ได้', async () => {
+    expect((await post('/auth/sign-up/email', OWNER)).status).toBe(400)
+    const [owner] = await db.postgres.select().from(schema.user)
+    const credentials = { email: owner!.email, password: OWNER.password }
+    expect((await post('/auth/sign-in/email', credentials)).status).toBe(200)
+  })
+
+  test('แอปอื่นบนเครื่องเดียวกันสั่งแก้ข้อมูลแทนผู้ใช้ไม่ได้ แม้ browser แนบ cookie ไปด้วย', async () => {
+    const project = { name: 'จากที่อื่น' }
+    const foreign = await post('/projects', project, { cookie, origin: 'http://vitthas.lan:8080' })
+    expect([foreign.status, await foreign.json()]).toMatchObject([403, { detail: expect.any(String) }])
+    expect(await db.postgres.$count(schema.project)).toBe(0)
+  })
+})
+
+describe('โปรเจกต์', () => {
+  test('ชื่อซ้ำได้ slug ใหม่ และ API key แสดงครั้งเดียวตอนสร้าง', async () => {
+    const first = await api().projects.post({ name: 'Talad Shop' })
+    const second = await api().projects.post({ name: 'Talad Shop' })
+    expect([first.data?.slug, second.data?.slug]).toEqual(['talad-shop', 'talad-shop-2'])
+    expect(first.data?.apiKey.secret).toStartWith(first.data!.apiKey.prefix)
+    const [stored] = await db.postgres.select().from(schema.apiKey)
+    expect(JSON.stringify(stored)).not.toContain(first.data!.apiKey.secret)
+  })
+
+  test('ยังไม่มี trace บอกว่ากำลังรอ และ slug ที่ไม่มีอยู่ได้ 404', async () => {
+    const { data } = await api().projects({ project: 'talad-shop' }).activity.get()
+    expect(data).toEqual({ firstTrace: null, lastSeenAt: null })
+    expect((await api().projects({ project: 'nope' }).activity.get()).status).toBe(404)
+  })
+
+  test('สร้างและยกเลิก API key ได้ และที่อยู่ของตัวรับตรงกับเครื่องที่เปิดหน้าเว็บ', async () => {
+    const project = api().projects({ project: 'talad-shop' })
+    const { data: created } = await project['api-keys'].post({ name: 'production' })
+    const response = await get('/projects/talad-shop/connection')
+    const { endpoint, apiKeys } = (await response.json()) as ProjectConnection
+    expect(endpoint).toBe('http://vitthas.lan:4318')
+    expect(apiKeys.map((key) => key.name)).toEqual(['คีย์แรก', 'production'])
+    expect(JSON.stringify(apiKeys)).not.toContain(created!.secret)
+
+    const other = api().projects({ project: 'talad-shop-2' })
+    expect((await other['api-keys']({ key: created!.id }).delete()).status).toBe(404)
+    expect((await project['api-keys']({ key: created!.id }).delete()).status).toBe(204)
+    expect((await project.connection.get()).data?.apiKeys).toHaveLength(1)
+  })
+})
+
+describe('telemetry', () => {
+  const now = Date.now()
+  const root: Span = {
+    traceId: 'a'.repeat(32),
+    spanId: 'b'.repeat(16),
+    parentSpanId: null,
+    name: 'GET /orders/:id',
+    kind: 'server',
+    startMs: now - 60_000,
+    durationMs: 100,
+    service: 'gateway',
+    serviceVersion: '1.1.0',
+    environment: 'default',
+    framework: 'express',
+    layer: 'request',
+    native: 'HTTP request',
+    failed: true,
+    statusMessage: '',
+    attributes: {
+      'http.request.method': 'GET',
+      'http.route': '/orders/:id',
+      'http.response.status_code': '500',
+    },
+    exceptions: [
+      {
+        type: 'TypeError',
+        message: '2026-12-25',
+        stacktrace: 'TypeError: x\n    at get (/srv/src/orders.ts:3:1)',
+      },
+    ],
+  }
+  const downstream: Span = {
+    ...root,
+    spanId: 'c'.repeat(16),
+    parentSpanId: root.spanId,
+    service: 'orders',
+    framework: 'nestjs',
+    durationMs: 60,
+    startMs: root.startMs + 20.5,
+    failed: false,
+    attributes: { ...root.attributes, 'http.response.status_code': '200' },
+    exceptions: [],
+  }
+  const fast: Span = {
+    ...root,
+    traceId: 'd'.repeat(32),
+    durationMs: 10,
+    failed: false,
+    attributes: { 'http.request.method': 'POST', 'http.route': '/pay', 'http.response.status_code': '201' },
+    exceptions: [],
+  }
+  const job: Span = {
+    ...fast,
+    traceId: 'e'.repeat(32),
+    service: 'mailer',
+    framework: 'nestjs',
+    layer: 'job',
+    kind: 'consumer',
+    name: 'send-receipt',
+    durationMs: 5000,
+    attributes: {},
+  }
+  const shop = () => api().projects({ project: 'talad-shop' })
+
+  beforeAll(async () => {
+    const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop' } }))!
+    for (const spans of [[root, downstream], [fast], [job]] as [Span, ...Span[]][]) {
+      const trace = assembleTrace(spans)
+      const drop = spans[0] === fast
+      const rows = toRows(
+        project.id,
+        trace,
+        drop ? { keep: false, reason: null } : keepEverything(trace, {} as never),
+      )
+      await db.clickhouse.insert('requests', rows.requests)
+      await db.clickhouse.insert('spans', rows.spans)
+      await db.clickhouse.insert('exceptions', rows.exceptions)
+    }
+    const common = {
+      projectId: project.id,
+      service: 'gateway',
+      environment: 'default',
+      source: 'detected' as const,
+    }
+    await db.postgres.insert(schema.deployment).values([
+      { ...common, version: '1.0.0', deployedAt: new Date(now - 3 * 3_600_000) },
+      { ...common, version: '1.1.0', deployedAt: new Date(now - 120_000) },
+    ])
+  })
+
+  test('บริการและ route มาจาก trace โดยไม่ต้องลงทะเบียน', async () => {
+    const { data } = await api().projects.get()
+    const project = data!.find((p) => p.slug === 'talad-shop')!
+    expect(project.services).toEqual([
+      { id: 'gateway', framework: 'express', kind: 'http' },
+      { id: 'mailer', framework: 'nestjs', kind: 'worker' },
+      { id: 'orders', framework: 'nestjs', kind: 'http' },
+    ])
+    expect(project.routes).toHaveLength(4)
+  })
+
+  test('ภาพรวมนับคำขอที่จุดเข้าระบบ ไม่รวมงานเบื้องหลังและบริการที่ถูกเรียกต่อ', async () => {
+    const { data } = await shop().overview.get({ query: { range: '1h' } })
+    expect(data?.stats).toMatchObject({ count: 2, errorRate: 0.5 })
+    expect(data?.previous).toBeNull()
+    expect(data?.services.map((s) => [s.service, s.count])).toEqual([
+      ['gateway', 2],
+      ['mailer', 1],
+      ['orders', 1],
+    ])
+    expect(data?.services[0]?.layers).toEqual({ request: 25 })
+  })
+
+  test('กราฟ จุด และรายการได้คำขอชุดเดียวกันทุกตัวกรอง', async () => {
+    const [{ data: all }] = await Promise.all([shop().requests.get({ query: {} })])
+    const pay = all!.items.find((r) => r.path === '/pay')!
+    const { data: projects } = await api().projects.get()
+    const called = projects!.flatMap((p) => p.routes).find((r) => r.service === 'orders')!
+    const filters = [
+      { query: {}, expected: 2 },
+      { query: { status: 'error' as const }, expected: 1 },
+      { query: { status: 'ok' as const }, expected: 1 },
+      { query: { q: 'get /ord' }, expected: 1 },
+      { query: { q: 'D'.repeat(8) }, expected: 1 },
+      { query: { q: '%' }, expected: 0 },
+      { query: { route: pay.routeId }, expected: 1 },
+      { query: { route: called.id }, expected: 1 },
+      { query: { service: 'mailer' }, expected: 1 },
+      { query: { service: 'orders' }, expected: 1 },
+    ]
+    for (const { query, expected } of filters) {
+      const [requests, points, timeline] = await Promise.all([
+        shop().requests.get({ query }),
+        shop().points.get({ query }),
+        shop().timeline.get({ query }),
+      ])
+      expect([query, requests.data?.total]).toEqual([query, expected])
+      expect(points.data?.id).toHaveLength(expected)
+      expect(timeline.data?.buckets.reduce((sum, b) => sum + b.count, 0)).toBe(expected)
+    }
+  })
+
+  test('เรียงตามความช้า เลือกพื้นที่บนกราฟ และหน้าที่เกินพากลับหน้าสุดท้าย', async () => {
+    const slow = await shop().requests.get({ query: { sort: 'slow' } })
+    expect(slow.data?.items.map((r) => r.duration)).toEqual([100, 10])
+    const region = await shop().requests.get({ query: { from: now - 90_000, to: now, min: 50 } })
+    expect(region.data?.items.map((r) => r.id)).toEqual([root.traceId])
+    const beyond = await shop().requests.get({ query: { page: 9 } })
+    expect(beyond.data).toMatchObject({ page: 1, total: 2 })
+  })
+
+  test('เปิด trace เห็นทุก span ตามเวลา ข้อผิดพลาด และ deploy ที่น่าจะเกี่ยวข้อง', async () => {
+    const { data } = await shop().traces({ trace: root.traceId }).get()
+    expect(data?.trace).toMatchObject({ method: 'GET', status: 500, failed: true, sampled: true })
+    expect(data?.spans.map((s) => [s.service, s.start, s.self])).toEqual([
+      ['gateway', 0, 40],
+      ['orders', 20.5, 60],
+    ])
+    expect(data?.spans[0]?.error).toMatchObject({ type: 'TypeError', message: '2026-12-25' })
+    expect(data?.deploy).toMatchObject({ service: 'gateway', version: '1.1.0', previousVersion: '1.0.0' })
+  })
+
+  test('trace ที่ sampling ไม่เก็บยังเปิดดูสรุปได้ ส่วน trace ที่ไม่มีได้ 404', async () => {
+    const { data } = await shop().traces({ trace: fast.traceId }).get()
+    expect(data).toMatchObject({ trace: { sampled: false }, spans: [] })
+    expect(
+      (
+        await shop()
+          .traces({ trace: 'f'.repeat(32) })
+          .get()
+      ).status,
+    ).toBe(404)
+  })
+
+  test('เวอร์ชันแรกที่เห็นไม่นับเป็น deploy', async () => {
+    const { data } = await shop().timeline.get({ query: { range: '6h' } })
+    expect(data?.deploys.map((d) => d.version)).toEqual(['1.1.0'])
+  })
+})
+
+test('ส่วนที่ยังไม่ได้ทำตอบ 501 พร้อมข้อความที่แสดงให้ผู้ใช้ได้', async () => {
+  const { status, error } = await api().projects({ project: 'talad-shop' }).insights.get({ query: {} })
+  expect(status).toBe(501)
+  expect(error?.value).toMatchObject({ detail: 'ส่วนนี้กำลังพัฒนา' })
+})
