@@ -1,7 +1,7 @@
 import type { AlertDelivery, AlertRule } from '@vitthas/contracts'
 import { describeCondition, formatAlertValue } from '@vitthas/core/alert'
 import { cn } from 'cn'
-import { Mail, Trash2, Webhook } from 'lucide-react'
+import { Mail, Pencil, Trash2, Webhook } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { RouteName, ToneBadge } from '~/components/badges'
 import { Button } from '~/components/ui/button'
@@ -20,6 +20,7 @@ import { pageHeading } from '~/lib/focus'
 import { dateTime, time } from '~/lib/format'
 import { useProject } from '~/lib/scope'
 import { RuleChart } from './rule-chart'
+import { RuleSheet } from './rule-sheet'
 import { useDeleteAlert, useToggleAlert } from './use-alert-mutations'
 
 const INCIDENTS_SHOWN = 3
@@ -38,6 +39,14 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
               checked={rule.enabled}
               aria-label={`เปิดใช้กฎ ${rule.name}`}
               onCheckedChange={(enabled) => toggle.mutate({ id: rule.id, enabled })}
+            />
+            <RuleSheet
+              rule={rule}
+              trigger={
+                <Button variant="ghost" size="icon-lg" aria-label={`แก้กฎ ${rule.name}`}>
+                  <Pencil className="text-muted-foreground" aria-hidden />
+                </Button>
+              }
             />
             <DeleteRule rule={rule} />
           </div>

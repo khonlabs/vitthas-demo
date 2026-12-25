@@ -33,9 +33,8 @@ const toIncident = ({ startedAt, endedAt, peakValue }: SavedIncident): AlertInci
 })
 
 /** นาทีแรกที่ยังไม่ได้ตัดสิน ข้อมูลที่มาช้าจึงไม่ทำให้เรื่องที่แจ้งไปแล้วถูกแจ้งซ้ำ */
-function undecidedFrom({ updatedAt, incidents: [last] }: Rule) {
-  // กฎเปลี่ยนได้แค่เปิดหรือปิด updatedAt จึงเป็นเวลาที่เริ่มเฝ้าดู
-  const watching = startOfMinute(updatedAt.getTime())
+function undecidedFrom({ watchingSince, incidents: [last] }: Rule) {
+  const watching = startOfMinute(watchingSince.getTime())
   const decided = last ? (last.endedAt ?? last.startedAt).getTime() + MINUTE : 0
   return Math.max(watching, decided)
 }
@@ -125,12 +124,12 @@ async function changesOf(stores: Stores, rule: Rule, points: AlertPoint[]): Prom
 const saveChanges = (postgres: Database, rule: Rule, changes: Change[]) =>
   postgres.transaction(async (tx) => {
     const [current] = await tx
-      .select({ updatedAt: alertRule.updatedAt })
+      .select({ enabled: alertRule.enabled, watchingSince: alertRule.watchingSince })
       .from(alertRule)
       .where(eq(alertRule.id, rule.id))
       .for('update')
-    // กฎถูกปิดหรือลบไประหว่างที่คำนวณ
-    if (current?.updatedAt.getTime() !== rule.updatedAt.getTime()) return
+    // กฎถูกปิด ลบ หรือเปลี่ยนเงื่อนไขระหว่างที่คำนวณ ผลนี้จึงใช้ไม่ได้แล้ว
+    if (!current?.enabled || current.watchingSince.getTime() !== rule.watchingSince.getTime()) return
     for (const { id, incident, notice } of changes) {
       const values = {
         startedAt: new Date(incident.start),

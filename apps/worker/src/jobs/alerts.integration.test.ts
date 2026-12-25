@@ -67,7 +67,7 @@ async function createRule(values: Partial<typeof alertRule.$inferInsert> = {}) {
       windowMinutes: 15,
       channel: 'webhook',
       target: receiver.url.href,
-      updatedAt: new Date(START),
+      watchingSince: new Date(START),
       ...values,
     })
     .returning()
@@ -250,12 +250,15 @@ test('ปลายทางไม่รับเลยเป็นชั่ว�
   expect(triedAt.at(-1)! - triedAt[0]!).toBeGreaterThan(120)
 })
 
-test('กฎที่ถูกปิดระหว่างที่กำลังประเมินไม่แจ้งเตือน', async () => {
+test.each([
+  ['ปิด', { enabled: false }],
+  ['เปลี่ยนเงื่อนไข', { threshold: 2_000, watchingSince: new Date(START + 2 * MINUTE) }],
+])('กฎที่ถูก%sระหว่างที่กำลังประเมินไม่แจ้งเตือนตามเงื่อนไขเดิม', async (_, change) => {
   const { id } = await createRule()
   await traffic(0, 3, 900)
   at(2)
   const [rule] = await enabledRules(db.postgres)
-  await db.postgres.update(alertRule).set({ enabled: false }).where(eq(alertRule.id, id))
+  await db.postgres.update(alertRule).set(change).where(eq(alertRule.id, id))
   await evaluateRule(context, rule!, Date.now())
   expect(await incidents()).toEqual([])
 })

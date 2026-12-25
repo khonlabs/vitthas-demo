@@ -20,6 +20,7 @@ import {
   listAlerts,
   previewAlert,
   setAlertEnabled,
+  updateAlert,
 } from '../queries/alerts'
 import { confirmDelivery, sampleNotice } from '../test-message'
 
@@ -56,6 +57,14 @@ export const alerts = (context: Context) => {
       )
       return status(204)
     })
+    .put(
+      '/:alert',
+      { project: true, params: AlertParamsSchema, body: AlertInputSchema },
+      async ({ project, params, body, status }) => {
+        if (!(await updateAlert(postgres, project.id, params.alert, body))) throw new NotFoundError()
+        return status(204)
+      },
+    )
     .patch(
       '/:alert',
       { project: true, params: AlertParamsSchema, body: z.object({ enabled: z.boolean() }) },

@@ -8,6 +8,7 @@ import {
   AlertInputSchema,
   type AlertMetric,
   AlertMetricSchema,
+  type AlertRule,
   AlertTargetSchema,
 } from '@vitthas/contracts'
 import { ALERT_METRIC_LABELS } from '@vitthas/core/alert'
@@ -28,7 +29,7 @@ import { queries } from '~/lib/queries'
 import { useProject, useScope } from '~/lib/scope'
 import { useCurrentUser } from '~/lib/session'
 import { RuleChart } from './rule-chart'
-import { useCreateAlert } from './use-alert-mutations'
+import { useSaveAlert } from './use-alert-mutations'
 
 /** ช่องกรอกเกณฑ์ของแต่ละค่า */
 const THRESHOLDS: Record<AlertMetric, { label: string; unit: string; suggested: number }> = {
@@ -57,17 +58,28 @@ const INITIAL: AlertCondition & { name: string; channel: AlertChannel; target: s
   target: '',
 }
 
-export function CreateAlertForm({ onDone }: { onDone: () => void }) {
+const valuesOf = ({ name, metric, routeId, threshold, windowMinutes, channel, target }: AlertRule) => ({
+  name,
+  metric,
+  routeId,
+  threshold,
+  windowMinutes,
+  channel,
+  target,
+})
+
+/** ฟอร์มสร้างกฎ หรือแก้กฎเดิมเมื่อมี `rule` */
+export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => void }) {
   const routeSelect = useId()
   const { project } = useScope()
   const { routes } = useProject()
-  const create = useCreateAlert(onDone)
+  const save = useSaveAlert(rule?.id, onDone)
   const channels = useQuery({ ...queries.alertChannels(project), throwOnError: false })
   const form = useAppForm({
-    defaultValues: INITIAL,
+    defaultValues: rule ? valuesOf(rule) : INITIAL,
     validationLogic: validateOnSubmit,
     validators: { onDynamic: AlertInputSchema },
-    onSubmit: ({ value }) => create.mutateAsync(value).catch(() => {}),
+    onSubmit: ({ value }) => save.mutateAsync(value).catch(() => {}),
   })
   const values = useStore(form.store, (state) => state.values)
   const threshold = THRESHOLDS[values.metric]
@@ -170,8 +182,8 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
           <Button type="button" variant="ghost" size="lg" onClick={onDone}>
             ยกเลิก
           </Button>
-          <Button type="submit" size="lg" focusableWhenDisabled disabled={create.isPending || emailMissing}>
-            สร้างกฎ
+          <Button type="submit" size="lg" focusableWhenDisabled disabled={save.isPending || emailMissing}>
+            {rule ? 'บันทึก' : 'สร้างกฎ'}
           </Button>
         </SheetFooter>
       </form.FormBody>
@@ -179,7 +191,7 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** ลองกฎกับข้อมูลจริงย้อนหลังระหว่างกรอก จะได้รู้ก่อนสร้างว่าเกณฑ์นี้เตือนบ่อยแค่ไหน */
+/** ลองกฎกับข้อมูลจริงย้อนหลังระหว่างกรอก จะได้รู้ก่อนบันทึกว่าเกณฑ์นี้เตือนบ่อยแค่ไหน */
 function Preview({ values }: { values: AlertCondition }) {
   const { project } = useScope()
   const condition = AlertConditionSchema.safeParse(useDebounced(values)).data
@@ -194,12 +206,12 @@ function Preview({ values }: { values: AlertCondition }) {
         {!condition
           ? 'กรอกเกณฑ์เพื่อดูผลย้อนหลัง'
           : error
-            ? 'ดูผลย้อนหลังไม่ได้ในตอนนี้ แต่ยังสร้างกฎได้'
+            ? 'ดูผลย้อนหลังไม่ได้ในตอนนี้ แต่ยังบันทึกกฎได้'
             : !data
               ? 'กำลังลองกับข้อมูล 24 ชั่วโมงที่ผ่านมา'
               : count
-                ? `ถ้ามีกฎนี้ จะแจ้งเตือน ${count} ครั้งใน 24 ชั่วโมงที่ผ่านมา`
-                : 'ถ้ามีกฎนี้ จะไม่แจ้งเตือนเลยใน 24 ชั่วโมงที่ผ่านมา'}
+                ? `ถ้าใช้เกณฑ์นี้ จะแจ้งเตือน ${count} ครั้งใน 24 ชั่วโมงที่ผ่านมา`
+                : 'ถ้าใช้เกณฑ์นี้ จะไม่แจ้งเตือนเลยใน 24 ชั่วโมงที่ผ่านมา'}
       </p>
       <div className="mt-2 h-[116px]">
         {condition && data && (
