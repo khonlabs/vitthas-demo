@@ -13,13 +13,13 @@ type FirstConnectionProps = {
   keyHelp?: ReactNode
 }
 
-/** ต่อแอปแรกของโปรเจกต์ตั้งแต่วาง .env จนเห็น trace */
+/** Connects a project's first app, from pasting .env to seeing a trace. */
 export function FirstConnection(props: FirstConnectionProps) {
   const { organizationId, project, endpoint, apiKey, keyHelp } = props
   return (
     <>
       <ConnectGuide endpoint={endpoint} apiKey={apiKey} keyHelp={keyHelp}>
-        <Step title="เรียก API ของแอปหนึ่งครั้ง">
+        <Step title="Call your app's API once">
           <FirstTrace project={project} />
           <Troubleshooting endpoint={endpoint} apiKey={apiKey} />
         </Step>
@@ -32,21 +32,27 @@ export function FirstConnection(props: FirstConnectionProps) {
 function Troubleshooting({ endpoint, apiKey }: Pick<FirstConnectionProps, 'endpoint' | 'apiKey'>) {
   return (
     <details className="mt-3 text-[13px]">
-      <summary className="w-fit cursor-pointer font-medium text-primary">เรียกแล้วแต่ trace ยังไม่มา</summary>
+      <summary className="w-fit cursor-pointer font-medium text-primary">
+        I called it, but no trace arrived
+      </summary>
       <ol className="mt-3 list-decimal space-y-3 pl-5">
-        <li>เปิดแอปใหม่หลังแก้ไฟล์ .env แล้วเรียก API อีกครั้ง trace ใช้เวลาไม่กี่วินาทีจึงมาถึง</li>
         <li>
-          ดู log ของแอป บรรทัดที่ขึ้นต้นด้วย <code className="font-mono">[vitthas]</code> บอกสาเหตุเมื่อส่งไม่ได้
+          Restart your app after changing .env, then call the API again. A trace takes a few seconds to
+          arrive.
+        </li>
+        <li>
+          Check your app's log. Lines that start with <code className="font-mono">[vitthas]</code> say why
+          sending failed.
         </li>
         <li className="space-y-2">
-          <p>รันคำสั่งนี้จากที่เดียวกับที่แอปรันอยู่ เพื่อดูว่าส่งถึงหรือไม่</p>
-          <CodeBlock title="ทดสอบการเชื่อมต่อ" code={testCommand({ endpoint, apiKey })} />
+          <p>Run this command from the same place your app runs, to see if it can reach Vitthas.</p>
+          <CodeBlock title="Test the connection" code={testCommand({ endpoint, apiKey })} />
           <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
-            <li>ได้ 200 แปลว่าที่อยู่และ key ถูกต้อง ให้กลับไปดูข้อ 1 และ 2</li>
-            <li>ได้ 401 แปลว่า key ผิด ให้คัดลอก .env ใหม่ทั้งไฟล์</li>
+            <li>200 means the address and the key are right. Go back to steps 1 and 2.</li>
+            <li>401 means the key is wrong. Copy the whole .env again.</li>
             <li>
-              ต่อไม่ได้เลย แปลว่าแอปมองไม่เห็นที่อยู่นี้
-              {isLocal(endpoint) && ' แอปที่รันใน Docker หรือเครื่องอื่นใช้ localhost ไม่ได้'}
+              No connection at all means your app can't reach this address.
+              {isLocal(endpoint) && " Apps in Docker or on another machine can't use localhost."}
             </li>
           </ul>
         </li>

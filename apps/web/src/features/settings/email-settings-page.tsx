@@ -16,7 +16,10 @@ export function EmailSettingsPage() {
   const { saved } = useSuspenseQuery(queries.emailSettings()).data
   return (
     <>
-      <PageHeader title="อีเมล" note="เซิร์ฟเวอร์ที่ใช้ส่งการแจ้งเตือนทางอีเมล ใช้ร่วมกันทุกองค์กรในระบบนี้" />
+      <PageHeader
+        title="Email"
+        note="The server that sends alert emails. Every organization on this installation shares it."
+      />
       <div className="space-y-14">
         <SmtpForm saved={saved} />
         {saved && <TurnOffEmail />}
@@ -25,7 +28,7 @@ export function EmailSettingsPage() {
   )
 }
 
-/** ฟอร์มเลือกกฎแจ้งเตือนต้องรู้ด้วยว่าใช้อีเมลได้หรือยัง */
+/** The alert rule form also needs to know whether email works yet. */
 function useRefreshEmail() {
   const queryClient = useQueryClient()
   return () =>
@@ -42,7 +45,7 @@ function SmtpForm({ saved }: { saved: EmailSettings | null }) {
     mutationFn: api.saveEmailSettings,
     onSuccess: async () => {
       await refresh()
-      toast.success('บันทึกค่าอีเมลแล้ว')
+      toast.success('Email settings saved')
     },
   })
   const { hasPassword = false, ...visible } = saved ?? {}
@@ -65,7 +68,7 @@ function SmtpForm({ saved }: { saved: EmailSettings | null }) {
           <form.AppField name="host">
             {(field) => (
               <field.TextField
-                label="เซิร์ฟเวอร์ SMTP"
+                label="SMTP server"
                 placeholder="smtp.example.com"
                 autoComplete="off"
                 spellCheck={false}
@@ -79,40 +82,44 @@ function SmtpForm({ saved }: { saved: EmailSettings | null }) {
         <form.AppField name="username">
           {(field) => (
             <field.TextField
-              label="ชื่อผู้ใช้"
+              label="Username"
               autoComplete="off"
               spellCheck={false}
-              hint="เว้นว่างถ้าเซิร์ฟเวอร์ไม่ต้องเข้าสู่ระบบ"
+              hint="Leave empty if the server doesn't need a sign-in."
             />
           )}
         </form.AppField>
         <form.AppField name="password">
           {(field) => (
             <field.TextField
-              label="รหัสผ่าน"
+              label="Password"
               type="password"
               autoComplete="new-password"
-              hint={hasPassword ? 'เว้นว่างเพื่อใช้รหัสผ่านที่บันทึกไว้' : 'Gmail ต้องใช้รหัสผ่านสำหรับแอป ไม่ใช่รหัสผ่านของบัญชี'}
+              hint={
+                hasPassword
+                  ? 'Leave empty to keep the saved password.'
+                  : 'Gmail needs an app password, not your account password.'
+              }
             />
           )}
         </form.AppField>
         <form.AppField name="from">
           {(field) => (
             <field.TextField
-              label="อีเมลผู้ส่ง"
+              label="Sender"
               type="email"
               autoComplete="off"
               placeholder="alerts@example.com"
-              hint="ผู้ให้บริการส่วนใหญ่ให้ใช้เฉพาะอีเมลที่ยืนยันแล้ว"
+              hint="Most providers only accept a verified address."
             />
           )}
         </form.AppField>
         <div className="flex flex-wrap items-center gap-3">
-          <form.SubmitButton className="w-auto px-5">บันทึก</form.SubmitButton>
+          <form.SubmitButton className="w-auto px-5">Save</form.SubmitButton>
           <SendTest
             key={JSON.stringify(values)}
             send={smtp && (() => api.testEmailSettings(smtp))}
-            sent={`ส่งไปที่ ${email} แล้ว ถ้าไม่เห็นให้ดูในอีเมลขยะ`}
+            sent={`Sent to ${email}. If it isn't there, check your spam folder.`}
           />
         </div>
       </form.FormBody>
@@ -126,22 +133,25 @@ function TurnOffEmail() {
     mutationFn: api.removeEmailSettings,
     onSuccess: async () => {
       await refresh()
-      toast.success('เลิกใช้อีเมลแล้ว')
+      toast.success('Email turned off')
     },
     onError: (error) => toast.error(error.message),
   })
   return (
-    <Section title="เลิกใช้อีเมล" note="ลบค่าและรหัสผ่านที่บันทึกไว้ กฎที่ส่งทางอีเมลจะส่งไม่ถึงจนกว่าจะตั้งค่าใหม่">
+    <Section
+      title="Turn off email"
+      note="Deletes these settings and the saved password. Rules that send email won't reach anyone until you set it up again."
+    >
       <ConfirmButton
         variant="destructive"
         size="lg"
         disabled={remove.isPending}
-        title="เลิกใช้อีเมลหรือไม่"
-        description="กฎที่ส่งทางอีเมลของทุกองค์กรจะส่งไม่ถึงจนกว่าจะตั้งค่าใหม่"
-        action="เลิกใช้อีเมล"
+        title="Turn off email?"
+        description="Email alerts in every organization will stop arriving until you set it up again."
+        action="Turn off email"
         onConfirm={() => remove.mutate()}
       >
-        เลิกใช้อีเมล
+        Turn off email
       </ConfirmButton>
     </Section>
   )

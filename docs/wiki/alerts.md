@@ -1,60 +1,60 @@
-# การแจ้งเตือน
+# Alerts
 
-ผู้ใช้ตั้งกฎต่อโปรเจกต์ worker ประเมินทุก 30 วินาทีแล้วส่งข้อความผ่าน webhook หรืออีเมล เหตุผลของวิธีส่งอยู่ใน [ADR 0015](decisions/0015-deliver-alerts-at-least-once.md) ส่วนค่าที่ผู้ติดตั้งต้องตั้งอยู่ใน [ติดตั้งและดูแลระบบ](operations.md#การแจ้งเตือน)
+People set rules per project. The worker evaluates them every 30 seconds and sends messages by webhook or email. The reasons for how it delivers are in [ADR 0015](decisions/0015-deliver-alerts-at-least-once.md), and what the installer has to set is in [Installing and operating](operations.md).
 
-## กฎ
+## Rules
 
-| ค่า | แจ้งเมื่อ | ข้อมูลที่ต้องมีจึงประเมิน |
+| Value | Alerts when | Data it needs |
 | --- | --- | --- |
-| `p95` | เกินเกณฑ์ (ms) | คำขออย่างน้อย 20 ครั้งในช่วง |
-| `errorRate` | เกินเกณฑ์ (เปอร์เซ็นต์) | คำขออย่างน้อย 20 ครั้ง หรือล้มเหลวอย่างน้อย 5 ครั้ง |
-| `newError` | พบชนิดใหม่ตั้งแต่จำนวนที่ตั้ง | ไม่มี |
+| `p95` | It goes above the limit (ms) | At least 20 requests in the window |
+| `errorRate` | It goes above the limit (percent) | At least 20 requests, or at least 5 failures |
+| `newError` | At least that many new errors appear | None |
 
-- ช่วงยาว 15, 30 หรือ 60 นาที เลื่อนทีละนาที ค่ามาจาก `request_stats_1m` ซึ่งนับทุกคำขอ จึงไม่เปลี่ยนตาม [นโยบาย sampling](sampling.md)
-- เหตุการณ์จบเมื่อค่าต่ำกว่าเกณฑ์ต่อเนื่อง 5 นาที ค่าที่แกว่งอยู่แถวเกณฑ์จึงได้ข้อความเดียว
-- ข้อมูลไม่พอไม่ได้แปลว่าปกติ จึงไม่เปิดและไม่ปิดเหตุการณ์ ถ้าไม่มีข้อมูลเกิน 3 ชั่วโมงจะปิดเงียบ ๆ โดยไม่บอกว่าหายแล้ว
-- `newError` ไม่มีคำว่าหาย ตอนจบจึงส่งอีกครั้งเฉพาะเมื่อพบชนิดอื่นเพิ่มหลังข้อความแรก
-- กฎเริ่มเฝ้าตั้งแต่สร้าง เปิดใหม่ หรือเปลี่ยนเงื่อนไข (`watching_since`) ปิดกฎหรือเปลี่ยนเงื่อนไขแล้วเหตุการณ์ที่ค้างจบทันที และข้อความที่ยังส่งไม่ถึงถูกยกเลิก ถ้าเงื่อนไขใหม่ยังเกินเกณฑ์อยู่จะได้ข้อความใหม่ในรอบถัดไป
-- แก้แค่ชื่อหรือปลายทาง เหตุการณ์ไม่สะดุด และข้อความที่ค้างอยู่ส่งไปปลายทางใหม่ทันที
+- A window is 15, 30 or 60 minutes and moves a minute at a time. Values come from `request_stats_1m`, which counts every request, so they don't change with the [sampling policy](sampling.md)
+- An incident ends when the value stays below the limit for 5 minutes, so a value hovering around the limit gives a single message
+- Too little data doesn't mean all is well, so it neither opens nor closes an incident. After 3 hours without data the incident closes quietly, without saying that things are back to normal
+- `newError` can't go back to normal. When it ends, another message is only sent if other new errors appeared after the first one
+- A rule starts watching when it is created, turned on again or given a new condition (`watching_since`). Turning it off or changing its condition ends an open incident right away and drops messages that haven't arrived. If the new condition is still broken, a new message comes with the next evaluation
+- Changing only the name or destination doesn't disturb an incident, and a waiting message goes to the new destination right away
 
-## ดูย้อนหลังต้องตรงกับที่ได้รับจริง
+## The preview has to match what people really get
 
-ฟอร์มสร้างกฎบอกว่าใน 24 ชั่วโมงที่ผ่านมากฎนี้จะแจ้งกี่ครั้ง ตัวเลขเชื่อได้เพราะใช้โค้ดชุดเดียวกับ worker คือ `measureAlert` ใน `packages/alerts` และ `incidentsOf` ใน `packages/core` แก้เกณฑ์ที่นี่ที่เดียวแล้วเปลี่ยนทั้งสองฝั่ง
+The rule form says how often the rule would have alerted in the last 24 hours. The number can be trusted because it uses the worker's own code: `measureAlert` in `packages/alerts` and `incidentsOf` in `packages/core`. A change there changes both sides.
 
-ค่าหนึ่งกฎย้อนหลัง 24 ชั่วโมงทุก 1 นาทีใช้เวลาราว 0.2 วินาทีเมื่อมี 5,000 คำขอต่อนาทีและช่วง 15 นาที ช่วง 60 นาทีราว 0.8 วินาที หน้ารายการจึงวาดทุก 5 นาที และเมนูด้านข้างใช้ `/alerts/firing` ซึ่งนับอย่างเดียว
+Evaluating one rule every minute over 24 hours takes about 0.2 seconds at 5,000 requests per minute with a 15 minute window, and about 0.8 seconds with a 60 minute one. The list therefore draws a point every 5 minutes, and the side menu uses `/alerts/firing`, which only counts.
 
-## การส่ง
+## Delivery
 
-1. เหตุการณ์กับแถวใน `notification_delivery` บันทึกใน transaction เดียวกัน พร้อมข้อเท็จจริงของตอนนั้นใน `notice` ลองใหม่กี่ครั้งจึงได้ข้อความเดิม
-2. `deliver-notifications` หยิบรายการที่ถึงเวลาทุก 5 วินาที จองไว้ 30 วินาทีแล้วส่ง
-3. ส่งไม่ได้จะลองใหม่ใน 10 วินาที แล้วเว้นเป็นสองเท่าจนถึงครั้งละ 30 นาที รวม 12 ครั้งในกว่า 2 ชั่วโมง จากนั้นขึ้นว่าส่งไม่ถึงในหน้ากฎพร้อมสาเหตุ
-4. ข้อความว่ากลับมาปกติรอให้ข้อความแรกส่งจบก่อนเสมอ
+1. An incident and its row in `notification_delivery` are saved in one transaction, together with the facts of that moment in `notice`. Every retry sends the same message
+2. `deliver-notifications` picks up what is due every 5 seconds, reserves it for 30 seconds, then sends it
+3. If sending fails, it tries again after 10 seconds, then doubles the wait up to 30 minutes, for 12 tries over more than 2 hours. After that the rule page says that the message didn't arrive and why
+4. A message that things are back to normal always waits until the first message is done
 
-| worker หยุดตอนไหน | ผล |
+| When the worker stops | Result |
 | --- | --- |
-| ก่อนหรือระหว่างประเมิน | รอบถัดไปประเมินซ้ำย้อนหลังได้ถึง 3 ชั่วโมง |
-| บันทึกแล้วแต่ยังไม่ส่ง | ส่งหนึ่งครั้งหลังกลับมา |
-| ปิดปกติ (`docker compose stop`, อัปเดต) ระหว่างส่ง | รอผลก่อนปิด จึงไม่ส่งซ้ำ |
-| ถูกฆ่าหรือไฟดับระหว่างรอคำตอบ | ส่งอีกครั้งด้วยรหัสและเนื้อหาเดิม ปลายทางใช้รหัสตัดตัวซ้ำได้ |
+| Before or while evaluating | The next run evaluates again, up to 3 hours back |
+| Saved but not sent yet | Sent once after it comes back |
+| A normal stop (`docker compose stop`, an update) while sending | It waits for the result before stopping, so nothing is sent twice |
+| Killed or losing power while waiting for the answer | Sent again with the same ID and content. The destination can use the ID to drop the duplicate |
 
-สามแถวหลังมีเทสต์ที่เปิดแล้วหยุด worker จริงใน `apps/worker/src/restart.integration.test.ts` แถวแรกอยู่ใน `jobs/alerts.integration.test.ts`
+Tests that start and stop a real worker cover the last three rows, in `apps/worker/src/restart.integration.test.ts`. The first row is in `jobs/alerts.integration.test.ts`.
 
-## รูปแบบข้อความ
+## Message format
 
-ข้อความเดียวกันทุกช่องทาง บอกชื่อกฎ ค่าที่เกิน เวลาที่เริ่ม deploy ที่เกิดก่อนหน้าไม่นาน และลิงก์ไปหน้าที่ควรดูก่อน
+Every channel gets the same message: the rule's name, the value above the limit, when it started, a deploy shortly before it, and a link to the page to open first.
 
-| ปลายทาง | สิ่งที่ส่ง |
+| Destination | What is sent |
 | --- | --- |
 | `hooks.slack.com` | `{ text }` |
-| `discord.com` | `{ content }` ยาวไม่เกิน 2,000 ตัวอักษร และไม่ ping ใคร |
-| `chat.googleapis.com` | `{ text }` เท่านั้น ช่องอื่นถูกปฏิเสธ |
-| ที่อื่น | `AlertWebhookSchema` ใน `packages/contracts` มีทั้ง `text` และข้อมูลแยกช่อง |
-| อีเมล | ข้อความธรรมดาและ HTML, `Message-ID` เป็นรหัสของการส่ง |
+| `discord.com` | `{ content }`, at most 2,000 characters, and nobody is pinged |
+| `chat.googleapis.com` | Only `{ text }`. Other fields are rejected |
+| Anywhere else | `AlertWebhookSchema` in `packages/contracts`, with `text` and separate fields |
+| Email | Plain text and HTML. `Message-ID` is the ID of the delivery |
 
-ทุกคำขอมี header `webhook-id` ที่ไม่เปลี่ยนเมื่อลองใหม่ ถือว่าสำเร็จเมื่อได้ 2xx ภายใน 15 วินาที ไม่ตาม redirect
+Every request has a `webhook-id` header that stays the same across retries. A 2xx within 15 seconds counts as delivered. Redirects are not followed.
 
-## ความปลอดภัย
+## Security
 
-- สมาชิกทุกคนตั้งปลายทางเป็นที่อยู่ในเครือข่ายภายในได้ เพราะทีมที่ติดตั้งเองมักมีปลายทางอยู่ข้างใน ระบบจึงไม่แสดงเนื้อหาที่ปลายทางตอบ บอกแค่รหัส HTTP และไม่ตาม redirect
-- รหัสผ่าน SMTP เข้ารหัสในฐานข้อมูลและไม่ถูกส่งกลับหน้าจอ เว้นว่างแปลว่าใช้ค่าเดิมได้เฉพาะเมื่อเซิร์ฟเวอร์กับชื่อผู้ใช้ไม่เปลี่ยน ไม่อย่างนั้นรหัสผ่านจะถูกส่งไปเซิร์ฟเวอร์อื่นได้
-- มีชื่อผู้ใช้แล้วต้องเข้ารหัสและตรวจใบรับรองเสมอ เซิร์ฟเวอร์ภายในที่ไม่ต้องเข้าสู่ระบบใช้แบบไม่เข้ารหัสได้
+- Any member can set a destination inside the internal network, because teams that host this themselves often have one there. So Vitthas never shows what the destination answered, only its HTTP status, and doesn't follow redirects
+- The SMTP password is encrypted in the database and never sent back to the page. Leaving it empty only keeps the old one while the server and username stay the same. Otherwise the password could be sent to another server
+- With a username, the connection is always encrypted and the certificate is checked. An internal server without a sign-in can be used unencrypted

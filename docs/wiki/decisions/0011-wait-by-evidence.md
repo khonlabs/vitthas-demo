@@ -1,35 +1,35 @@
-# 0011 รอ trace ตามหลักฐานว่ายังขาดอะไร
+# 0011 Wait for a trace by evidence of what is missing
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-Tail-based sampling ต้องรู้ผลของ trace ทั้งตัวก่อนตัดสิน แต่ OpenTelemetry ไม่มีสัญญาณว่า trace จบแล้ว เดิมถือว่าจบเมื่อไม่มี span ใหม่ 3 วินาที ซึ่งผิดในสองกรณีที่เกิดเป็นปกติ
+Tail-based sampling has to know the outcome of the whole trace before it decides, but OpenTelemetry has no signal that a trace has ended. We used to call it ended after 3 seconds without a new span, which is wrong in two common cases.
 
-- SDK ส่ง span ตอนที่ span จบ คำขอที่ใช้เวลา 10 วินาทีจึงส่ง guard มาก่อน แล้วเงียบไปจนจบ trace ที่ช้าซึ่งอยากเก็บที่สุดกลับถูกตัดสินก่อนรู้ว่าช้า
-- แต่ละบริการส่งทุก 5 วินาทีไม่พร้อมกัน บริการปลายทางที่มาก่อนถูกนับเป็นคำขอใหม่ จำนวนคำขอจึงเกินจริง
+- An SDK sends a span when the span ends. A request that takes 10 seconds sends its guard first, then goes quiet until it ends. The slow traces we want to keep most were decided before we knew they were slow.
+- Each service sends every 5 seconds, but not at the same moment. A downstream service that arrived first was counted as a new request, so there seemed to be more requests than there were.
 
-## ตัดสินใจ
+## Decision
 
-ดูจาก span ที่มีว่ายังขาดอะไร แล้วรอเท่าที่จำเป็น (`missingFrom` ใน `packages/core`)
+Look at the spans we have to see what is missing, and wait only as long as needed (`missingFrom` in `packages/core`).
 
-| หลักฐาน | รอ |
+| Evidence | Wait |
 | --- | --- |
-| ครบ ทุก span มีแม่และทุกการเรียกออกมีคำตอบ | 3 วินาทีหลัง span สุดท้าย |
-| ขาดอีกฝั่งของการเรียกข้ามบริการ | 8 วินาทีหลัง span สุดท้าย นานกว่ารอบส่งของ SDK |
-| ขาดแม่ในบริการเดียวกัน แปลว่าคำขอยังทำงานอยู่ | ถึง 60 วินาทีนับจาก span แรก |
+| Complete: every span has its parent and every outgoing call has an answer | 3 seconds after the last span |
+| The other side of a call between services is missing | 8 seconds after the last span, longer than the SDK's sending interval |
+| A parent in the same service is missing, so the request is still running | Up to 60 seconds after the first span |
 
-- รอครบ 60 วินาทีแล้วแม่ยังไม่มา ถือว่าช้าและเก็บไว้ เพราะช้ากว่าทุกเกณฑ์ที่ตั้งได้หรือแอปหยุดไปกลางคัน
-- จำผลของ 50,000 trace ล่าสุด ส่วนที่มาหลังจากนั้นถูกเก็บตามส่วนแรกและไม่นับเป็นจุดเริ่มใหม่ ถ้าส่วนที่มาช้าล้มเหลวหรือช้าแต่ส่วนแรกไม่ถูกเก็บ ยังเก็บเท่าที่เหลือ
-- การสุ่มใช้ xxHash64 ของ trace id ไม่ใช้ตัวเลขใน trace id ตรง ๆ เพราะ SDK บางภาษาสุ่มจากตัวเลขเดียวกันมาก่อนแล้ว ผลจะเอนไปทางใดทางหนึ่ง ClickHouse คำนวณ hash เดียวกันได้ ผลล่วงหน้าจึงตรงกับของจริงทุก trace
+- If the parent still hasn't come after 60 seconds, the trace counts as slow and is kept, because it is slower than any limit that can be set, or the app stopped halfway.
+- We remember the outcome of the latest 50,000 traces. Parts that arrive later are kept or not like the first part, and don't count as a new start. If a late part failed or was slow but the first part wasn't kept, we still keep what is left.
+- Random sampling uses the xxHash64 of the trace ID and not digits of the ID itself, because SDKs in some languages have already sampled by those digits, which would skew the result. ClickHouse can compute the same hash, so the preview matches the real decision for every trace.
 
-## ผลที่ตามมา
+## Consequences
 
-- trace ที่ครบเห็นบนหน้าจอเร็วเท่าเดิม trace ที่เรียกบริการภายนอกช้าลงราว 5 วินาที
-- แอปที่อยู่หลังระบบอื่นซึ่งส่ง `traceparent` มาแต่ไม่ได้ส่ง trace ให้เรา รอ 8 วินาทีทุกครั้ง
-- ยังนับเกินได้หนึ่งกรณี: ผู้เรียกทำงานต่ออีกเกิน 8 วินาทีหลังบริการปลายทางตอบ ปลายทางจะถูกนับเป็นจุดเริ่มด้วย
+- Complete traces show up as fast as before. Traces that call an external service show up about 5 seconds later.
+- An app behind another system that sends `traceparent` but no traces to us always waits 8 seconds.
+- One case is still counted twice: if a caller keeps working for more than 8 seconds after the service it called has answered, that service is counted as a start too.
 
-## ทางเลือกที่ไม่เลือก
+## Alternatives
 
-- **รอนานเท่ากันทุก trace** แบบ `decision_wait` ของ OpenTelemetry Collector ง่ายกว่า แต่ต้องเลือกระหว่างหน้าจอช้าทุก trace กับ trace ที่ช้าไม่ครบ
-- **ให้ SDK บอกว่าจบแล้ว** ใช้ได้เฉพาะแอปที่มี adapter ของเรา
+- **Waiting equally long for every trace**, like `decision_wait` in the OpenTelemetry Collector, is simpler. But then either every trace shows up late, or slow traces are incomplete.
+- **Letting the SDK say that a trace has ended** only works for apps with our adapter.

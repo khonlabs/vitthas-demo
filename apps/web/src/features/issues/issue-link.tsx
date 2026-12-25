@@ -3,7 +3,7 @@ import type { Issue } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { KINDS } from '~/lib/issue-kinds'
 
-/** ชื่อปัญหาที่กดได้ทั้งแถว ข้อผิดพลาดมีหน้าของตัวเองที่เห็น stack trace จึงพาไปที่นั่นเลย */
+/** An issue title that makes the whole row clickable. Errors have their own page with the stack trace, so it goes there. */
 export function IssueLink({ issue, className }: { issue: Issue; className?: string }) {
   const style = cn('row-link', className)
   return issue.kind === 'error' ? (

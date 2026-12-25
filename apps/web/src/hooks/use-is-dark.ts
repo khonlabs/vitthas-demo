@@ -6,7 +6,7 @@ const subscribe = (notify: () => void) => {
   return () => observer.disconnect()
 }
 
-/** canvas ใช้ CSS variable ตรง ๆ ไม่ได้ จึงต้องวาดใหม่เมื่อธีมเปลี่ยน */
+/** Canvas can't use CSS variables directly, so it has to be redrawn when the theme changes. */
 export const useIsDark = () =>
   useSyncExternalStore(
     subscribe,

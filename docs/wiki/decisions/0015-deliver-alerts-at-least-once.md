@@ -1,26 +1,26 @@
-# 0015 ส่งการแจ้งเตือนอย่างน้อยหนึ่งครั้งด้วยรหัสคงที่
+# 0015 Deliver alerts at least once with a fixed ID
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-worker หยุดกลางคันได้เสมอ การแจ้งเตือนต้องไม่หายและไม่ควรซ้ำ แต่เมื่อ worker ถูกฆ่าหลังส่งออกไปแล้วและก่อนได้คำตอบ ไม่มีทางรู้จากฝั่งเราว่าปลายทางได้รับหรือยัง ต้องเลือกระหว่างเสี่ยงหายกับเสี่ยงซ้ำ
+The worker can stop at any moment. An alert must never be lost and shouldn't be sent twice. But if the worker is killed after sending and before the answer arrives, we can't know whether it got there. We have to choose between risking a loss and risking a duplicate.
 
-## ตัดสินใจ
+## Decision
 
-- บันทึกเหตุการณ์และรายการส่งใน transaction เดียวของ PostgreSQL (transactional outbox) แล้วให้อีกงานหนึ่งส่ง
-- เก็บข้อเท็จจริงของข้อความตอนเกิดเหตุไว้ในรายการส่ง ข้อความที่ลองใหม่จึงเหมือนเดิมทุกตัวอักษร
-- จองรายการก่อนส่งด้วยการเลื่อน `next_attempt_at` ออกไป 30 วินาที ไม่ใช้สถานะแยก worker ที่หยุดไปจึงไม่ทิ้งรายการค้าง
-- ไม่แน่ใจว่าถึงหรือไม่ ให้ส่งอีกครั้งด้วยรหัสเดิมใน `webhook-id` หรือ `Message-ID`
-- ปิดปกติให้รอผลของการส่งที่ทำอยู่ก่อน `stop_grace_period` ของ worker จึงเป็น 30 วินาที
+- Save the incident and its message in one PostgreSQL transaction (a transactional outbox), and let another job send it.
+- Store the facts of the message at the moment it happened, so a retry sends exactly the same text.
+- Reserve a message before sending by moving `next_attempt_at` 30 seconds ahead, without a separate status, so a worker that stops leaves nothing stuck.
+- When it isn't certain that a message arrived, send it again with the same ID in `webhook-id` or `Message-ID`.
+- On a normal stop, wait for the result of the send in progress first. That is why the worker's `stop_grace_period` is 30 seconds.
 
-## ผลที่ตามมา
+## Consequences
 
-- ไม่มีการแจ้งเตือนที่หายเพราะ worker หยุด และไม่ซ้ำเมื่อปิดหรืออัปเดตตามปกติ
-- ซ้ำได้กรณีเดียวคือถูกฆ่าระหว่างรอคำตอบ ปลายทางที่เราเขียนเองใช้รหัสตัดตัวซ้ำได้ แต่ Slack, Discord และ Google Chat ไม่ดูรหัสนี้ ทีมจึงเห็นข้อความเดิมสองครั้ง
-- ปลายทางหยุดนานกว่าราว 2 ชั่วโมง ข้อความนั้นไม่ถูกส่งอีก แต่หน้ากฎบอกว่าส่งไม่ถึง
+- No alert is lost because the worker stopped, and none is sent twice on a normal stop or update.
+- A duplicate can only happen when the worker is killed while waiting for an answer. Destinations people write themselves can use the ID to drop it. Slack, Discord and Google Chat don't look at it, so the team sees the message twice.
+- If a destination is down for more than about 2 hours, the message isn't sent again, but the rule page says that it didn't arrive.
 
-## ทางเลือกที่ไม่เลือก
+## Alternatives
 
-- **ส่งก่อนแล้วค่อยบันทึก หรือบันทึกว่าส่งแล้วก่อนส่ง** ง่ายกว่า แต่แบบแรกซ้ำบ่อย แบบหลังทำข้อความหาย ซึ่งแย่กว่าซ้ำสำหรับการแจ้งเหตุ
-- **ใช้ job queue เช่น pg-boss** ได้การลองใหม่มาให้ แต่ยังต้องเขียนให้เหตุการณ์กับรายการส่งอยู่ใน transaction เดียวกันเอง และเพิ่มตารางอีกชุดให้ดูแล ทั้งที่ worker มีตัวเดียว
+- **Sending first and saving later, or saving "sent" before sending** is simpler. But the first often sends twice, and the second loses messages, which is worse than a duplicate for an alert.
+- **A job queue such as pg-boss** brings retries, but we would still have to put the incident and the message in one transaction ourselves, and look after another set of tables, all for a single worker.

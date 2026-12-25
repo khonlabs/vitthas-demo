@@ -3,7 +3,7 @@ import type { Bucket, Deploy, Points } from '@vitthas/contracts'
 import { type PointerEvent, useCallback, useMemo, useRef, useState } from 'react'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
 import { useWidth } from '~/hooks/use-width'
-import { int, ms, time, timeSec } from '~/lib/format'
+import { count, int, ms, time, timeSec } from '~/lib/format'
 import {
   barPath,
   LATENCY_DOMAIN,
@@ -25,7 +25,7 @@ const VOLUME = 44
 const GAP = 12
 const DRAG_MIN = 5
 
-/** ไม่มี min หรือ max คือไม่จำกัดด้านนั้น */
+/** Without min or max, that side has no limit. */
 export type Region = { from: number; to: number; min?: number; max?: number }
 type Rect = { x0: number; x1: number; y0: number; y1: number }
 
@@ -36,14 +36,14 @@ type RequestCloudProps = {
   deploys: Deploy[]
   height?: number
   focusRoute?: string
-  /** พื้นที่ที่เลือกอยู่ แสดงค้างไว้บนกราฟ */
+  /** The current selection, kept visible on the chart. */
   region?: Region
   onSelectRegion: (region: Region) => void
 }
 
 /**
- * หนึ่งจุดคือหนึ่งคำขอ แกนตั้งคือเวลาตอบสนองแบบ log ด้านล่างคือจำนวนคำขอในแกนเวลาเดียวกัน
- * กดจุดเพื่อเปิด trace หรือลากเพื่อเลือกคำขอในพื้นที่นั้น
+ * Each dot is one request. The vertical axis is response time on a log scale, with request counts below on the same time axis.
+ * Click a dot to open its trace, or drag to select the requests in an area.
  */
 export function RequestCloud({
   points,
@@ -120,7 +120,7 @@ export function RequestCloud({
       onSelectRegion({
         from: Math.round(x.invert(draft.x0)),
         to: Math.round(x.invert(draft.x1)),
-        // จุดที่เกินแกนถูกวาดไว้ที่ขอบ ลากถึงขอบจึงหมายถึงไม่จำกัด
+        // Dots beyond the axis are drawn at its edge, so dragging to the edge means no limit
         min: draft.y1 >= plotBottom ? undefined : Math.floor(y.invert(draft.y1)),
         max: draft.y0 <= PAD.top ? undefined : Math.ceil(y.invert(draft.y0)),
       })
@@ -194,7 +194,7 @@ export function RequestCloud({
       )}
       {draft && points && (
         <Tip x={draft.x1} y={draft.y0} width={width}>
-          <span className="font-medium">{int(countIn(points, draft, x.at, y.at))} คำขอ</span>
+          <span className="font-medium">{count(countIn(points, draft, x.at, y.at), 'request')}</span>
         </Tip>
       )}
       {points && hovered !== null && (
@@ -203,11 +203,11 @@ export function RequestCloud({
       {hovered === null && !draft && bucket && cursor && !cursor.touch && (
         <Tip x={cursor.x} y={cursor.y} width={width}>
           <p className="text-muted-foreground">
-            {time(bucket.ts)}–{time(bucket.ts + bucketMs)} น.
+            {time(bucket.ts)}–{time(bucket.ts + bucketMs)}
           </p>
           <p>
-            <span className="font-medium">{int(bucket.count)}</span> คำขอ
-            {bucket.errors > 0 && <span className="text-critical-ink"> ล้มเหลว {int(bucket.errors)}</span>}
+            <span className="font-medium">{count(bucket.count, 'request')}</span>
+            {bucket.errors > 0 && <span className="text-critical-ink">, {int(bucket.errors)} failed</span>}
           </p>
           {bucket.p95 !== null && (
             <p>
@@ -313,7 +313,7 @@ function PointTip({
   width: number
 }) {
   const { routes } = useProject()
-  // route ที่เพิ่งถูกเรียกครั้งแรกอาจยังไม่อยู่ในรายชื่อที่โหลดไว้
+  // A route called for the first time just now may not be in the loaded list yet
   const route = routes.find((r) => r.id === points.routes[points.route[index]])
   const [px, py] = [x(points.ts[index]), y(points.duration[index])]
   const failed = points.failed[index]
@@ -324,11 +324,11 @@ function PointTip({
         style={{ left: px, top: py }}
       />
       <Tip x={px} y={py} width={width}>
-        <p className="font-mono font-medium">{route ? `${route.method} ${route.path}` : 'route ใหม่'}</p>
+        <p className="font-mono font-medium">{route ? `${route.method} ${route.path}` : 'New route'}</p>
         <p>
           <span className="font-medium">{ms(points.duration[index])}</span>{' '}
-          {failed && <span className="text-critical-ink">ล้มเหลว </span>}
-          <span className="text-muted-foreground">{timeSec(points.ts[index])} น.</span>
+          {failed && <span className="text-critical-ink">failed </span>}
+          <span className="text-muted-foreground">at {timeSec(points.ts[index])}</span>
         </p>
       </Tip>
     </>

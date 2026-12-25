@@ -8,7 +8,7 @@ import { PageHeader, TextLink } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
-import { ago, dateTime } from '~/lib/format'
+import { ago, count, dateTime } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
@@ -20,11 +20,11 @@ const pageRoute = getRouteApi('/_app/issues/')
 
 const EMPTY: Record<IssueStatus, { title: string; note?: string }> = {
   open: {
-    title: 'ไม่มีปัญหาค้างอยู่',
-    note: 'ระบบตรวจทุก 1 นาที ถ้าพบข้อผิดพลาดใหม่ คำขอที่ช้าลง หรือ query ที่ซ้ำ จะขึ้นที่นี่เอง',
+    title: 'No open issues',
+    note: 'Vitthas checks every minute. New errors, slower requests and repeated queries show up here.',
   },
-  resolved: { title: 'ยังไม่มีปัญหาที่แก้แล้ว' },
-  ignored: { title: 'ไม่มีปัญหาที่เลิกติดตาม' },
+  resolved: { title: 'No resolved issues yet' },
+  ignored: { title: 'No ignored issues' },
 }
 
 export function IssuesPage() {
@@ -43,13 +43,13 @@ export function IssuesPage() {
       <PageHeader
         title={
           open.length
-            ? `ยังไม่แก้ ${open.length} ปัญหา${fromDeploy ? ` โดย ${fromDeploy} เรื่องเริ่มหลัง deploy` : ''}`
+            ? `${count(open.length, 'open issue')}${fromDeploy ? `, ${fromDeploy} started after a deploy` : ''}`
             : EMPTY.open.title
         }
-        note="ทุกอย่างที่ระบบตรวจพบเอง จัดตาม deploy ที่น่าจะเป็นต้นเหตุ"
+        note="Everything Vitthas found on its own, grouped by the deploy that probably caused it."
       />
       <Segmented
-        label="สถานะ"
+        label="Status"
         className="mb-6 w-full max-w-md"
         value={status}
         onChange={(next) =>
@@ -98,24 +98,24 @@ export function IssuesPage() {
 
 type Group = { deploy: Deploy | null; issues: Issue[] }
 
-/** deploy ล่าสุดอยู่บนสุด เรื่องที่ไม่ได้มาจาก deploy อยู่ท้าย */
+/** The latest deploy comes first. Issues without a deploy come last. */
 const groupsOf = (issues: Issue[]): Group[] =>
   [...Map.groupBy(issues, (issue) => issue.suspectDeploy?.id).values()]
     .map((members) => ({ deploy: members[0]?.suspectDeploy ?? null, issues: members }))
     .sort((a, b) => (b.deploy?.ts ?? 0) - (a.deploy?.ts ?? 0))
 
 function GroupHeading({ deploy }: { deploy: Deploy | null }) {
-  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-semibold">ไม่ได้เริ่มจาก deploy</h2>
+  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-semibold">Not started by a deploy</h2>
   return (
     <div className="mb-3">
       <h2 className="text-[17px] leading-snug font-semibold">
-        หลัง deploy{' '}
+        After{' '}
         <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>
           {deploy.service} {deploy.version}
         </TextLink>
       </h2>
       <p className="text-[13px] break-words text-muted-foreground">
-        {dateTime(deploy.ts)} น. {deploy.message}
+        {dateTime(deploy.ts)} {deploy.message}
       </p>
     </div>
   )
@@ -130,8 +130,8 @@ function Row({ issue }: { issue: Issue }) {
         <IssueLink issue={issue} className="line-clamp-2 text-[15px] font-semibold break-words" />
         <p className="truncate font-mono text-[13px]">{causeOf(issue)}</p>
         <p className="text-[13px] text-muted-foreground">
-          {KINDS[issue.kind].label} ใน <ServiceTag service={issue.service} /> พบล่าสุด {ago(issue.lastSeen)}
-          {issue.reopenedAt && issue.status === 'open' && ' เคยแก้แล้วแต่กลับมาอีก'}
+          {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen {ago(issue.lastSeen)}
+          {issue.reopenedAt && issue.status === 'open' && ', came back after it was resolved'}
         </p>
       </div>
       <div className="relative shrink-0 max-md:hidden">

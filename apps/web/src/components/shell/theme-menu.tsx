@@ -10,9 +10,9 @@ import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '~/components/ui
 import { type Theme, useUi } from '~/stores/ui'
 
 export const THEMES: { value: Theme; label: string; Icon: typeof Sun }[] = [
-  { value: 'light', label: 'สว่าง', Icon: Sun },
-  { value: 'dark', label: 'มืด', Icon: Moon },
-  { value: 'system', label: 'ตามเครื่อง', Icon: Monitor },
+  { value: 'light', label: 'Light', Icon: Sun },
+  { value: 'dark', label: 'Dark', Icon: Moon },
+  { value: 'system', label: 'System', Icon: Monitor },
 ]
 
 export function ThemeMenu() {
@@ -23,9 +23,9 @@ export function ThemeMenu() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu>
-          <DropdownMenuTrigger render={<SidebarMenuButton className="h-9" aria-label={`ธีม: ${label}`} />}>
+          <DropdownMenuTrigger render={<SidebarMenuButton className="h-9" aria-label={`${label} theme`} />}>
             <Icon aria-hidden />
-            <span>ธีม{label}</span>
+            <span>{label} theme</span>
           </DropdownMenuTrigger>
           <DropdownMenuContent side="top" align="start" className="min-w-40">
             <DropdownMenuRadioGroup value={theme} onValueChange={(v) => setTheme(v as Theme)}>

@@ -11,7 +11,7 @@ type SegmentedProps<T extends string> = {
   className?: string
 }
 
-/** เลือกหนึ่งจากไม่กี่ตัวเลือก แถบที่เลือกเลื่อนไปหาตัวเลือกใหม่ */
+/** Pick one of a few options. The highlight slides to the new choice. */
 export function Segmented<T extends string>({
   label,
   value,

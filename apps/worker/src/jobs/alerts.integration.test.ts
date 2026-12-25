@@ -219,7 +219,7 @@ test('when the receiver is down it retries with the same id and body, and sends 
   await deliverAt(2)
   expect(received).toHaveLength(1)
   expect(await deliveries()).toMatchObject([
-    { status: 'pending', attempts: 1, lastError: 'The receiver answered HTTP 503' },
+    { status: 'pending', attempts: 1, lastError: 'The destination answered HTTP 503' },
   ])
 
   await traffic(3, 30, 50)
@@ -251,7 +251,7 @@ test('it gives up only after the receiver has refused for hours, and keeps the r
     if (received.length > before) triedAt.push(minute)
   }
   expect(await deliveries()).toMatchObject([
-    { status: 'failed', attempts: 12, lastError: 'The receiver answered HTTP 404' },
+    { status: 'failed', attempts: 12, lastError: 'The destination answered HTTP 404' },
   ])
   expect(triedAt.at(-1)! - triedAt[0]!).toBeGreaterThan(120)
 })

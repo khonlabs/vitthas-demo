@@ -8,7 +8,7 @@ import { OneTimeLink } from '~/components/share-link'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
 import { api } from '~/lib/api'
-import { day } from '~/lib/format'
+import { count, day } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { ROLES } from '~/lib/roles'
 import { useOrganization } from '~/lib/scope'
@@ -19,11 +19,11 @@ import { RoleSelect } from './role-select'
 export function MembersPage() {
   const organization = useOrganization()
   return (
-    // ลิงก์ที่เพิ่งสร้างเป็นขององค์กรเดิม
+    // A link created just now belongs to the previous organization
     <div key={organization.id}>
       <PageHeader
-        title={`สมาชิกของ ${organization.name}`}
-        note="ทุกคนในองค์กรเห็นทุกโปรเจกต์ขององค์กร เจ้าของเชิญและนำคนออกได้"
+        title={`Members of ${organization.name}`}
+        note="Everyone here sees all of the organization's projects. Owners can invite and remove people."
       />
       <div className="space-y-14">
         {organization.role === 'owner' && <Invitations organization={organization} />}
@@ -40,7 +40,7 @@ function useMemberMutations(organization: string) {
   const refresh = (member: Member) =>
     Promise.all([
       queryClient.invalidateQueries(queries.members(organization)),
-      // เปลี่ยนบทบาทของตัวเองแล้วเมนูที่เห็นต้องเปลี่ยนตาม
+      // Changing your own role changes what the menu shows
       member.id === me.id && queryClient.invalidateQueries(queries.organizations()),
     ])
   return {
@@ -49,7 +49,7 @@ function useMemberMutations(organization: string) {
         api.setMemberRole(organization, member.id, role),
       onSuccess: async (_, { member, role }) => {
         await refresh(member)
-        toast.success(`${member.name} เป็น${ROLES[role].label}แล้ว`)
+        toast.success(`${member.name} is now ${role === 'owner' ? 'an owner' : 'a member'}`)
       },
       onError,
     }),
@@ -57,7 +57,7 @@ function useMemberMutations(organization: string) {
       mutationFn: (member: Member) => api.removeMember(organization, member.id),
       onSuccess: async (_, member) => {
         await refresh(member)
-        toast.success(`นำ ${member.name} ออกแล้ว`)
+        toast.success(`Removed ${member.name}`)
       },
       onError,
     }),
@@ -74,11 +74,11 @@ function Members({ organization }: { organization: Organization }) {
   const { setRole, remove, resetPassword } = useMemberMutations(organization.id)
   const editable = organization.role === 'owner'
   return (
-    <Section title={`อยู่ในองค์กร ${members.length} คน`}>
+    <Section title={count(members.length, 'member')}>
       {resetPassword.data && (
         <div className="mb-4">
           <OneTimeLink
-            title={`ส่งลิงก์นี้ให้ ${resetPassword.variables.name} ตั้งรหัสผ่านใหม่ ใช้ได้ครั้งเดียวใน 24 ชั่วโมง`}
+            title={`Send this link to ${resetPassword.variables.name} to set a new password. It works once, within 24 hours.`}
             path={`/reset-password/${resetPassword.data.token}`}
           />
         </div>
@@ -89,16 +89,16 @@ function Members({ organization }: { organization: Organization }) {
             <div className="min-w-48 flex-1">
               <p className="flex items-center gap-2 font-medium">
                 <span className="truncate">{member.name}</span>
-                {member.id === me.id && <Badge variant="outline">คุณ</Badge>}
+                {member.id === me.id && <Badge variant="outline">You</Badge>}
               </p>
               <p className="truncate text-[13px] text-muted-foreground">
-                {member.email} เข้าร่วม {day(member.joinedAt)}
+                {member.email}, joined on {day(member.joinedAt)}
               </p>
             </div>
             <div className="flex items-center gap-1">
               {editable ? (
                 <RoleSelect
-                  label={`บทบาทของ ${member.name}`}
+                  label={`Role of ${member.name}`}
                   value={member.role}
                   disabled={setRole.isPending}
                   onChange={(role) => setRole.mutate({ member, role })}
@@ -106,13 +106,13 @@ function Members({ organization }: { organization: Organization }) {
               ) : (
                 <span className="px-2 text-muted-foreground">{ROLES[member.role].label}</span>
               )}
-              {/* รหัสผ่านเปิดได้ทุกองค์กรที่คนนั้นอยู่ จึงให้เฉพาะผู้ดูแลระบบ */}
+              {/* A password opens every organization that person is in, so only the admin can do this */}
               {me.isAdmin && member.id !== me.id && (
                 <Button
                   variant="ghost"
                   size="icon-lg"
-                  title="สร้างลิงก์ตั้งรหัสผ่านใหม่"
-                  aria-label={`สร้างลิงก์ตั้งรหัสผ่านใหม่ให้ ${member.name}`}
+                  title="Create a password reset link"
+                  aria-label={`Create a password reset link for ${member.name}`}
                   disabled={resetPassword.isPending}
                   onClick={() => resetPassword.mutate(member)}
                 >
@@ -123,10 +123,10 @@ function Members({ organization }: { organization: Organization }) {
                 <ConfirmButton
                   variant="ghost"
                   size="icon-lg"
-                  title={`นำ ${member.name} ออกหรือไม่`}
-                  aria-label={`นำ ${member.name} ออก`}
-                  description="คนนี้เห็นโปรเจกต์ในองค์กรนี้ไม่ได้ทันที ส่วนโปรเจกต์ กฎแจ้งเตือน และ API key ที่สร้างไว้ยังใช้ได้ต่อ"
-                  action="นำออก"
+                  title={`Remove ${member.name}?`}
+                  aria-label={`Remove ${member.name}`}
+                  description="They lose access to this organization's projects right away. Projects, alert rules and API keys they created keep working."
+                  action="Remove"
                   onConfirm={() => remove.mutate(member)}
                 >
                   <UserMinus aria-hidden />

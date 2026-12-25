@@ -4,19 +4,21 @@ import { Fragment } from 'react'
 import { Section } from '~/components/page'
 import { int } from '~/lib/format'
 
-/** อธิบายว่าทำไมหลายข้อความจึงเป็นปัญหาเดียวกัน ให้ผู้ใช้ตรวจการจัดกลุ่มเองได้ */
+/** Explains why different messages are the same error, so people can check the grouping themselves. */
 export function Grouping({ group, grouping, rawMessages }: ErrorDetail) {
   const { type, message, place, route } = grouping
   const varies = rawMessages.length > 1 || messageParts(group.message).some((part) => part.kind)
   return (
     <Section
-      title={group.count > 1 ? `ทำไม ${int(group.count)} ครั้งนี้เป็นปัญหาเดียวกัน` : 'ใช้อะไรจัดกลุ่ม'}
+      title={
+        group.count > 1 ? `Why these ${int(group.count)} are the same error` : 'How this error is grouped'
+      }
       note={
         message === null
-          ? 'ข้อความเปลี่ยนตามข้อมูลที่ได้รับ จึงดูจากชนิดและจุดที่เกิดเท่านั้น'
+          ? 'The message changes with the input, so only the type and the place it was thrown count.'
           : varies
-            ? 'ส่วนที่เน้นไว้เป็นค่าที่ต่างกันได้ในแต่ละครั้ง จึงไม่นำมาใช้จัดกลุ่ม'
-            : 'ข้อความเหมือนกันทุกครั้ง'
+            ? 'The highlighted parts can differ each time, so they are left out of the grouping.'
+            : 'The message is the same every time.'
       }
     >
       {varies && (
@@ -29,11 +31,11 @@ export function Grouping({ group, grouping, rawMessages }: ErrorDetail) {
         </ul>
       )}
       <dl className="grid gap-2 rounded-xl border bg-muted p-4 text-[13px] [ul+&]:rounded-t-none">
-        <Key label="บริการ">{group.service}</Key>
-        <Key label="ชนิด">{type}</Key>
-        {message !== null && <Key label="ข้อความ">{message}</Key>}
+        <Key label="Service">{group.service}</Key>
+        <Key label="Type">{type}</Key>
+        {message !== null && <Key label="Message">{message}</Key>}
         {place.length > 0 && (
-          <Key label="โค้ดของแอป">
+          <Key label="App code">
             {place.map((name) => (
               <span key={name} className="block">
                 {name}

@@ -22,7 +22,7 @@ import { LayerBreakdown } from './layer-breakdown'
 import { StepDetail } from './span-detail'
 import { Waterfall } from './waterfall'
 
-/** ช้ากว่าค่ากลางเกินเท่านี้จึงควรพูดถึง */
+/** Only mention being slower than the median beyond this. */
 const SLOW_RATIO = 1.5
 
 export function TracePage() {
@@ -41,7 +41,7 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
   const ratio = trace.duration / routeP50
   return (
     <PageHeader
-      back={<BackLink to="/requests">คำขอ</BackLink>}
+      back={<BackLink to="/requests">Requests</BackLink>}
       title={
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <RouteName method={trace.method} path={trace.path} className="text-[1.5rem]" />
@@ -50,9 +50,9 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
       }
       note={
         <>
-          ใช้เวลา <strong className="font-semibold text-foreground">{ms(trace.duration)}</strong>
-          {ratio >= SLOW_RATIO && ` ช้ากว่าค่ากลาง ${ms(routeP50)} ของ route นี้ ${times(ratio)}`} เมื่อ{' '}
-          {dateTime(trace.ts)} น.
+          Took <strong className="font-semibold text-foreground">{ms(trace.duration)}</strong>
+          {ratio >= SLOW_RATIO && `, ${times(ratio)} the median of ${ms(routeP50)} for this route,`} on{' '}
+          {dateTime(trace.ts)}
         </>
       }
       actions={
@@ -64,23 +64,23 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
   )
 }
 
-/** ทุกคำขอถูกนับและสรุปไว้เสมอ แต่ span มีเฉพาะที่นโยบายเลือกเก็บและยังไม่หมดอายุ */
+/** Every request is counted and summarized, but spans exist only if the policy kept them and they haven't expired. */
 const SummaryOnly = ({ trace }: { trace: TraceSummary }) => (
   <>
-    <Section title="เวลาหมดไปกับชั้นไหน">
+    <Section title="Where the time goes">
       <LayerBar layers={trace.layers} className="h-7 rounded-lg" />
       <LayerLegend />
     </Section>
     <EmptyState
       icon={ListTree}
-      title="เก็บไว้แค่สรุปของคำขอนี้"
+      title="Only a summary of this request was kept"
       action={
         <TextLink to="/connect" hash="sampling">
-          เลือกว่าจะเก็บ trace ไหน
+          Choose which traces to keep
         </TextLink>
       }
     >
-      ลำดับการทำงานไม่ได้ถูกเลือกเก็บตามนโยบาย sampling หรือหมดอายุไปแล้ว
+      Its steps were not kept by your sampling settings, or they have expired.
     </EmptyState>
   </>
 )
@@ -95,7 +95,7 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
   const thrower = spans.find((s) => s.error)
   const nPlusOne = findNPlusOne(spans)
   const ratio = trace.duration / routeP50
-  // N+1 และข้อผิดพลาดอธิบายได้ชัดกว่า จึงหาคอขวดเมื่อไม่มีทั้งสองอย่าง
+  // N+1 and errors explain more, so only look for a bottleneck when there is neither
   const bottleneck = thrower || nPlusOne || ratio < SLOW_RATIO ? null : findBottleneck(spans)
   const [selectedKey, setSelectedKey] = useState(
     thrower?.id ?? nPlusOne?.key ?? bottleneck?.id ?? spans[0].id,
@@ -137,18 +137,18 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
           onInspect={inspect}
           actions={
             <Segmented
-              label="มุมมอง"
+              label="View"
               value={traceView}
               onChange={setTraceView}
               options={[
-                { value: 'framework', label: 'ระดับเฟรมเวิร์ก' },
-                { value: 'plain', label: 'ไม่มี adapter' },
+                { value: 'framework', label: 'With adapter' },
+                { value: 'plain', label: 'Without adapter' },
               ]}
             />
           }
         />
         <aside
-          aria-label="รายละเอียดขั้นตอนที่เลือก"
+          aria-label="Details of the selected step"
           className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border bg-card max-xl:hidden"
         >
           <StepDetail row={selected} total={trace.duration} plain={plain} />
@@ -157,12 +157,14 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
       {!wide && (
         <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} showSwipeHandle>
           <DrawerContent>
-            <DrawerTitle className="sr-only">รายละเอียดขั้นตอน</DrawerTitle>
+            <DrawerTitle className="sr-only">Step details</DrawerTitle>
             <div className="overflow-y-auto">
               <StepDetail row={selected} total={trace.duration} plain={plain} />
             </div>
             <div className="border-t p-3">
-              <DrawerClose render={<Button variant="outline" size="lg" className="w-full" />}>ปิด</DrawerClose>
+              <DrawerClose render={<Button variant="outline" size="lg" className="w-full" />}>
+                Close
+              </DrawerClose>
             </div>
           </DrawerContent>
         </Drawer>

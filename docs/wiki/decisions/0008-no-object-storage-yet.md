@@ -1,18 +1,18 @@
-# 0008 ยังไม่ใช้ object storage
+# 0008 No object storage yet
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-เจ้าของโปรเจกต์ให้ใช้ RustFS หากจำเป็นต้องมี object storage ตรวจแล้ว RustFS มีรุ่นเสถียร (1.1.0) และใช้ API ของ S3
+The project owner chose RustFS if object storage is needed. We checked that RustFS has a stable release (1.1.0) and uses the S3 API.
 
-## ตัดสินใจ
+## Decision
 
-ยังไม่ใส่ใน Docker Compose เพราะไม่มีข้อมูลที่เป็นไฟล์ trace ทั้งหมดอยู่ใน ClickHouse ซึ่งบีบอัดได้ดีกว่า
+It is not in Docker Compose yet, because no data is stored as files. All traces are in ClickHouse, which compresses them better.
 
-## เพิ่มเมื่อไร
+## When to add it
 
-- รับ source map เพื่อแปลง stack trace ของโค้ดที่ผ่านการ bundle
-- สำรองข้อมูลออกนอกเครื่อง หรือย้าย partition เก่าของ ClickHouse ไปเก็บที่ถูกกว่า
+- To receive source maps, for translating stack traces of bundled code.
+- To back up data to another machine, or to move old ClickHouse partitions somewhere cheaper.
 
-เมื่อถึงตอนนั้นใช้ client ของ S3 ในตัว Bun (`Bun.S3Client`) โดยไม่ต้องเพิ่ม dependency
+When that happens, use Bun's built-in S3 client (`Bun.S3Client`), with no new dependency.

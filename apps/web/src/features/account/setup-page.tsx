@@ -5,7 +5,7 @@ import { PageHeader } from '~/components/page'
 import { api } from '~/lib/api'
 import { useSignedIn } from './use-signed-in'
 
-/** หน้าแรกที่เห็นหลังติดตั้ง มีฟอร์มเดียวแล้วไปต่อได้เลย */
+/** The first page after installing: one form, then straight on. */
 export function SetupPage() {
   const onSignedIn = useSignedIn()
   const create = useMutation({
@@ -20,36 +20,39 @@ export function SetupPage() {
   })
   return (
     <div className="mx-auto w-full max-w-sm">
-      <PageHeader title="เริ่มใช้งาน Vitthas" note="คุณเป็นคนแรกที่เปิดระบบนี้ บัญชีนี้จึงเป็นผู้ดูแลระบบ" />
+      <PageHeader
+        title="Welcome to Vitthas"
+        note="You are the first one here, so this account will be the admin."
+      />
       <form.AppForm>
         <form.FormBody error={create.error} className="space-y-5">
           <form.AppField name="name">
-            {(field) => <field.TextField label="ชื่อ" autoComplete="name" autoFocus />}
+            {(field) => <field.TextField label="Name" autoComplete="name" autoFocus />}
           </form.AppField>
           <form.AppField name="email">
-            {(field) => <field.TextField label="อีเมล" type="email" autoComplete="email" />}
+            {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
           </form.AppField>
           <form.AppField name="password">
             {(field) => (
               <field.TextField
-                label="รหัสผ่าน"
+                label="Password"
                 type="password"
                 autoComplete="new-password"
-                hint="อย่างน้อย 10 ตัวอักษร"
+                hint="At least 10 characters"
               />
             )}
           </form.AppField>
           <form.AppField name="organization">
             {(field) => (
               <field.TextField
-                label="ชื่อองค์กร"
-                placeholder="เช่น ชื่อทีมหรือบริษัท"
+                label="Organization name"
+                placeholder="Your team or company"
                 autoComplete="organization"
-                hint="รวมโปรเจกต์และคนที่ดูด้วยกัน เปลี่ยนชื่อภายหลังได้"
+                hint="Holds your projects and the people who work on them. You can rename it later."
               />
             )}
           </form.AppField>
-          <form.SubmitButton>เริ่มใช้งาน</form.SubmitButton>
+          <form.SubmitButton>Get started</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </div>

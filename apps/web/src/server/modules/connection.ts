@@ -22,7 +22,7 @@ export const toApiKey = ({ id, name, prefix, createdAt, lastUsedAt }: ApiKeyRow)
   lastUsedAt: lastUsedAt?.getTime() ?? null,
 })
 
-/** วิธีต่อแอปเข้ากับโปรเจกต์: ที่อยู่ของตัวรับและ API key */
+/** How to connect an app to a project: the receiver's address and API keys. */
 export const connection = (context: Context) => {
   const { postgres, ingestEndpoint } = context
   return new Elysia({ name: 'connection', prefix: '/projects/:project' })

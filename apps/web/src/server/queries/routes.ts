@@ -3,12 +3,12 @@ import type { Range, RouteDetail, RouteStats, ScopeQuery } from '@vitthas/contra
 import { averageLayers, STATS, selectRequests, summariesOf, toStats } from './requests'
 import { slotOf, type TimeBuckets, windowOf } from './window'
 
-/** จำนวนตัวอย่างในหน้าของ route หนึ่ง ดูทั้งหมดได้ในหน้าคำขอ */
+/** How many examples a route page shows. The requests page has them all. */
 const EXAMPLES = 6
 
 type Selection = { service?: string; route?: string }
 
-/** นับทุกครั้งที่ route ถูกเรียก รวมที่บริการอื่นเรียกต่อมาและงานเบื้องหลัง ตรงกับตัวเลขเมื่อกดเข้าไปดู */
+/** Counts every call to a route, including calls from other services and background jobs, so it matches what opens on click. */
 async function statsIn(
   { query }: ClickHouse,
   projectId: string,
@@ -54,7 +54,7 @@ async function statsIn(
 export const listRoutes = (clickhouse: ClickHouse, projectId: string, { range, service }: ScopeQuery) =>
   statsIn(clickhouse, projectId, { service }, windowOf(range))
 
-/** route ที่เคยเห็นแต่ไม่มีคนเรียกในช่วงที่เลือก */
+/** A route that has been seen before but had no calls in the selected range. */
 async function quietRoute(
   { query }: ClickHouse,
   projectId: string,

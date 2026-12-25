@@ -1,6 +1,6 @@
 /**
- * เข้าหน้าใหม่ให้รอข้อมูลก่อนจึงเปลี่ยนหน้า ส่วนเปลี่ยนตัวกรองในหน้าเดิมไม่ต้องรอ
- * useQuery ในหน้าจะแสดงชุดเดิมไว้จนกว่าชุดใหม่จะมา และเป็นคนรายงานเมื่อโหลดไม่สำเร็จ
+ * A new page waits for its data before it shows. Changing a filter on the same page doesn't wait.
+ * useQuery in the page keeps the old data until the new data arrives, and reports it when loading fails.
  */
 export async function awaitOnEnter(cause: 'enter' | 'stay' | 'preload', ...data: Promise<unknown>[]) {
   const loaded = Promise.all(data)

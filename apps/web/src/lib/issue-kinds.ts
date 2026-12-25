@@ -4,31 +4,34 @@ import { Bug, CircleAlert, Hourglass, type LucideIcon, Repeat2, Timer } from 'lu
 type Kind = {
   label: string
   Icon: LucideIcon
-  /** ลองทำอะไรต่อ หน้าข้อผิดพลาดมีรายละเอียดของตัวเองจึงไม่ต้องแนะนำที่นี่ */
+  /** What to try next. The errors page has its own details, so it needs no advice here. */
   advice?: string
 }
 
-/** ชื่อและคำแนะนำของปัญหาแต่ละชนิด ใช้เหมือนกันทุกหน้า */
+/** The name and advice for each kind of issue, the same on every page. */
 export const KINDS: Record<IssueKind, Kind> = {
-  error: { label: 'ข้อผิดพลาด', Icon: Bug },
+  error: { label: 'Error', Icon: Bug },
   error_rate_regression: {
-    label: 'ล้มเหลวบ่อยขึ้น',
+    label: 'More failures',
     Icon: CircleAlert,
-    advice: 'เปิดข้อผิดพลาดที่เกิดบ่อยที่สุดในหลักฐาน แล้วเทียบ stack trace กับไฟล์ที่เปลี่ยนใน deploy นี้',
+    advice:
+      'Open the most frequent error in the evidence, then compare its stack trace with the files changed in this deploy.',
   },
   latency_regression: {
-    label: 'ช้าลง',
+    label: 'Slower',
     Icon: Timer,
-    advice: 'เปิด trace ตัวอย่างไปที่ขั้นตอนที่ใช้เวลาเพิ่ม แล้วเทียบกับไฟล์ที่เปลี่ยนใน deploy นี้',
+    advice:
+      'Open an example trace at the step that grew, then compare it with the files changed in this deploy.',
   },
   repeated_query: {
-    label: 'Query ซ้ำ',
+    label: 'Repeated query',
     Icon: Repeat2,
-    advice: 'ดึงทุกแถวด้วย query เดียวแทนการวนส่งทีละแถว',
+    advice: 'Fetch all rows with one query, not one row at a time in a loop.',
   },
   slow_dependency: {
-    label: 'รอบริการภายนอก',
+    label: 'Waiting on another service',
     Icon: Hourglass,
-    advice: 'ตั้ง timeout ให้สั้นลง เก็บคำตอบไว้ใช้ซ้ำ หรือย้ายไปทำในงานเบื้องหลังถ้าผู้ใช้ไม่ต้องรอผล',
+    advice:
+      "Set a shorter timeout, cache the response, or move the call to a background job if users don't need the result.",
   },
 }

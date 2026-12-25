@@ -9,7 +9,7 @@ import { queries } from '~/lib/queries'
 import { useProjectsIn } from '~/lib/scope'
 import { useCreateSample } from './use-create-sample'
 
-/** อยู่เหนือทุกหน้าของโปรเจกต์ตัวอย่าง กันไม่ให้เข้าใจว่าเป็นระบบจริง และเป็นทางออกไปต่อแอปของตัวเอง */
+/** Sits above every page of the sample project, so nobody takes it for a real system, and leads to connecting a real app. */
 export function SampleBanner({ project }: { project: Project }) {
   const own = useProjectsIn(project.organizationId).find(({ sample }) => !sample)
   const { data } = useQuery({ ...queries.activity(project.slug), throwOnError: false })
@@ -19,38 +19,38 @@ export function SampleBanner({ project }: { project: Project }) {
   const primary = buttonVariants({ size: 'sm', className: 'px-3' })
   return (
     <aside
-      aria-label="ข้อมูลตัวอย่าง"
+      aria-label="Sample data"
       className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-accent/60 py-2 pr-2 pl-4"
     >
       <p className="mr-auto text-[13px]">
-        <strong className="font-semibold">นี่คือข้อมูลตัวอย่าง</strong>{' '}
-        {/* ข้อมูลไม่ได้ไหลเข้ามาเพิ่ม พอเก่ากว่าช่วงเวลาที่เลือกหน้าจอจะว่าง */}
-        {data?.lastSeenAt && `คำขอล่าสุด ${ago(data.lastSeenAt)}`}
+        <strong className="font-semibold">This is sample data.</strong>{' '}
+        {/* No new data comes in, so the pages go empty once it is older than the selected range */}
+        {data?.lastSeenAt && `Last request ${ago(data.lastSeenAt)}.`}
       </p>
       <div className="flex flex-wrap items-center gap-1">
         {project.name === SAMPLE_PROJECT && (
           <Button size="sm" variant="ghost" disabled={busy} onClick={() => create.mutate()}>
-            สร้างชุดใหม่
+            Create a fresh set
           </Button>
         )}
         <ConfirmButton
           size="sm"
           variant="ghost"
           disabled={busy}
-          title="ลบข้อมูลตัวอย่างหรือไม่"
-          description="โปรเจกต์ของคุณไม่เปลี่ยนแปลง และสร้างข้อมูลตัวอย่างใหม่ได้ทุกเมื่อ"
-          action="ลบข้อมูลตัวอย่าง"
+          title="Delete the sample data?"
+          description="Your own projects stay as they are, and you can create the sample data again at any time."
+          action="Delete sample data"
           onConfirm={() => remove.mutate()}
         >
-          ลบ
+          Delete
         </ConfirmButton>
         {own ? (
           <Link to="/" search={{ project: own.slug }} className={primary}>
-            ไปที่ {own.name}
+            Go to {own.name}
           </Link>
         ) : (
           <Link to="/projects/new" search={{ organization: project.organizationId }} className={primary}>
-            ต่อแอปของคุณ
+            Connect your app
           </Link>
         )}
       </div>

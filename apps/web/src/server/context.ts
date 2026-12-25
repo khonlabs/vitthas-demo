@@ -12,28 +12,28 @@ import {
 import { z } from 'zod'
 import { type Auth, createAuth } from './auth'
 
-/** สิ่งที่ทุก module ของ API ใช้ร่วมกัน เทสต์ส่งฐานข้อมูลของตัวเองเข้ามาแทนได้ */
+/** What every API module shares. Tests pass in their own databases. */
 export type Context = {
   postgres: Database
   clickhouse: ClickHouse
   auth: Auth
   settings: Settings
   log: Logger
-  /** ที่อยู่ของหน้าเว็บเมื่ออยู่หลัง reverse proxy */
+  /** The address of the web app behind a reverse proxy. */
   publicUrl?: string
-  /** ที่อยู่ของตัวรับ OTLP ที่ผู้ใช้ต้องนำไปตั้งในแอป */
+  /** The address of the OTLP receiver that users put in their app. */
   ingestEndpoint: (host: string | null) => string
 }
 
 const WebEnvSchema = z.object({
-  /** จำเป็นเมื่อตัวรับ OTLP อยู่คนละโดเมนกับหน้าเว็บ เช่น อยู่หลัง reverse proxy */
+  /** Needed when the OTLP receiver has a different domain than the web app, such as behind a reverse proxy. */
   PUBLIC_INGEST_URL: z.url().optional(),
   INGEST_PORT: z.coerce.number().int().default(4318),
 })
 
 type IngestAddress = { port: number; publicUrl?: string }
 
-/** ทั้งสองส่วนรันบนเครื่องเดียวกัน ที่อยู่ที่เปิดหน้าเว็บได้จึงใช้ส่ง trace ได้ด้วย ต่างกันแค่ port */
+/** Both run on the same machine, so the address that opens the web app also receives traces. Only the port differs. */
 export const createIngestEndpoint =
   ({ port, publicUrl }: IngestAddress) =>
   (host: string | null) =>

@@ -27,7 +27,7 @@ const shop = () => api().projects({ project: 'shop' })
 
 type Failure = { minutesAgo: number; message?: string; project?: string }
 
-/** ลูกค้าเรียก `gateway` ซึ่งเรียก `orders` ต่อ แล้ว `orders` ล้มเหลวใน `fn` */
+/** A client calls `gateway`, which calls `orders`, and `orders` fails in `fn`. */
 function fail(fn: string, { minutesAgo, message, project = projectId }: Failure) {
   const startMs = NOW - minutesAgo * MINUTE - 100
   const gateway = requestSpan({ service: 'gateway', startMs, durationMs: 100, failed: true })
@@ -50,7 +50,7 @@ const succeed = (minutesAgo: number, durationMs: number, project = projectId) =>
     requestSpan({ service: 'gateway', startMs: NOW - minutesAgo * MINUTE, durationMs }),
   ])
 
-/** สิ่งที่ worker บันทึกให้ */
+/** What the worker would have saved. */
 const saveIssue = (fingerprint: string, more: Partial<typeof schema.issue.$inferInsert> = {}) =>
   db.postgres.insert(schema.issue).values({
     projectId,
@@ -93,7 +93,7 @@ beforeAll(async () => {
 })
 afterAll(() => db.drop())
 
-describe('ข้อผิดพลาด', () => {
+describe('errors', () => {
   let coupon: string
   let stock: string
 
@@ -106,7 +106,7 @@ describe('ข้อผิดพลาด', () => {
     stock = other.exceptions[0]!.fingerprint
   })
 
-  test('ข้อผิดพลาดใหม่เห็นได้ทันทีโดยไม่ต้องรอ worker และนับเฉพาะ 24 ชั่วโมงล่าสุด', async () => {
+  test('a new error shows up without waiting for the worker, and only the last 24 hours count', async () => {
     const { data } = await shop().errors.get({ query: {} })
     expect(data?.map((group) => [group.fingerprint, group.count, group.status])).toEqual([
       [coupon, 2, 'open'],
@@ -124,7 +124,7 @@ describe('ข้อผิดพลาด', () => {
     expect((await shop().errors.get({ query: { service: 'gateway' } })).data).toEqual([])
   })
 
-  test('เปิดดูได้ว่าทำไมจึงเป็นกลุ่มเดียวกัน และคำขอไหนเจอบ้าง', async () => {
+  test('shows why errors are in one group, and which requests hit it', async () => {
     const { data } = await shop().errors({ fingerprint: coupon }).get()
     expect(data).toMatchObject({
       group: { fingerprint: coupon, count: 2 },
@@ -132,15 +132,15 @@ describe('ข้อผิดพลาด', () => {
       rawMessages: ['coupon 3 expired', 'coupon 2 expired', 'coupon 1 expired'],
       grouping: { type: 'TypeError', message: 'coupon <num> expired', place: ['applyCoupon @ orders'] },
     })
-    // แสดงจุดที่คำขอเข้าระบบ ไม่ใช่บริการที่เกิดเหตุ
+    // Shows where the request entered the system, not the service that failed
     expect(data?.traces.map((trace) => trace.service)).toEqual(['gateway', 'gateway', 'gateway'])
     expect(data?.buckets.reduce((sum, bucket) => sum + bucket.count, 0)).toBe(2)
     expect((await shop().errors({ fingerprint: 'nope' }).get()).status).toBe(404)
   })
 
-  test('แก้แล้วจำว่าใครปิดเมื่อไร และเปิดกลับได้', async () => {
+  test('remembers who resolved an error and when, and it can be reopened', async () => {
     const error = shop().errors({ fingerprint: coupon })
-    // worker ยังไม่ผ่านมา จึงยังไม่มีที่เก็บสถานะ
+    // The worker hasn't run yet, so there is nowhere to store the status
     const early = await error.patch({ status: 'resolved' })
     expect([early.status, early.error?.value]).toMatchObject([409, { detail: expect.any(String) }])
 
@@ -159,7 +159,7 @@ describe('ข้อผิดพลาด', () => {
     expect(await find()).toMatchObject({ status: 'open', resolvedBy: null, resolvedAt: null })
   })
 
-  test('บอก deploy ที่น่าสงสัยพร้อมเวอร์ชันก่อนหน้า', async () => {
+  test('names the suspected deploy and its previous version', async () => {
     const common = { projectId, service: 'orders', environment: 'production', source: 'detected' as const }
     const [, suspect] = await db.postgres
       .insert(schema.deployment)
@@ -178,7 +178,7 @@ describe('ข้อผิดพลาด', () => {
 })
 
 describe('route', () => {
-  test('แต่ละ route นับทุกครั้งที่ถูกเรียก และแนวโน้มเว้นช่วงที่ไม่มีคำขอ', async () => {
+  test('a route counts every call, and its trend has gaps where there were no requests', async () => {
     await succeed(5, 300)
     const { data } = await shop().routes.get({ query: { range: '6h' } })
     const [gateway, orders] = ['gateway', 'orders'].map(
@@ -202,7 +202,7 @@ describe('route', () => {
     )
   })
 
-  test('route ที่เงียบไปในช่วงที่เลือกยังเปิดได้ ส่วน route ที่ไม่เคยมีได้ 404', async () => {
+  test('a route that went quiet still opens, and one that never existed gives a 404', async () => {
     const quiet = await storeTrace(db.clickhouse, projectId, [
       requestSpan({ startMs: NOW - 20 * 60 * MINUTE, attributes: { 'http.route': '/reports' } }),
     ])
@@ -215,10 +215,10 @@ describe('route', () => {
   })
 })
 
-test('สรุปของแต่ละโปรเจกต์ใช้ตัวเลขชุดเดียวกับหน้าภาพรวมและหน้าข้อผิดพลาด', async () => {
+test('project summaries use the same numbers as the overview and errors pages', async () => {
   const other = (await createTestProject(db.postgres, 'Quiet')).project
   await succeed(5, 40, other.id)
-  // telemetry ของโปรเจกต์ที่ลบไปแล้ว
+  // Telemetry of a deleted project
   await fail('list', { minutesAgo: 5, project: crypto.randomUUID() })
   const { fingerprint } = (await db.postgres.query.issue.findFirst({ where: { title: 'TypeError' } }))!
   await shop().errors({ fingerprint }).patch({ status: 'ignored' })

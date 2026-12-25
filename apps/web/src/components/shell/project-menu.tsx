@@ -13,6 +13,7 @@ import {
   DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '~/components/ui/sidebar'
+import { count } from '~/lib/format'
 import { frameworksOf } from '~/lib/frameworks'
 import { queries } from '~/lib/queries'
 import {
@@ -24,7 +25,7 @@ import {
   useSwitchProject,
 } from '~/lib/scope'
 
-/** สลับโปรเจกต์และองค์กร บอกจำนวนข้อผิดพลาดที่ค้างไว้ให้รู้ว่าโปรเจกต์ไหนต้องดู */
+/** Switches project and organization. Open error counts show which project needs a look. */
 export function ProjectMenu() {
   const project = useProjectIfAny()
   const organization = useOrganization()
@@ -32,7 +33,7 @@ export function ProjectMenu() {
   const others = useOrganizations().filter(({ id }) => id !== organization.id)
   const { range } = useScope()
   const [opened, setOpened] = useState(false)
-  // ต้องคำนวณข้อมูลของทุกโปรเจกต์ จึงรอจนกว่าจะเปิดเมนู
+  // This needs data from every project, so wait until the menu opens
   const summaries = useQuery({
     ...queries.projectSummaries(organization.id, range),
     enabled: opened,
@@ -58,7 +59,7 @@ export function ProjectMenu() {
             <ProjectMark name={title} className="bg-sidebar-primary text-sidebar" />
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate font-medium text-sidebar-accent-foreground">{title}</span>
-              <span className="truncate text-xs">{project ? organization.name : 'ยังไม่มีโปรเจกต์'}</span>
+              <span className="truncate text-xs">{project ? organization.name : 'No projects yet'}</span>
             </span>
             <ChevronsUpDown aria-hidden />
           </DropdownMenuTrigger>
@@ -80,7 +81,7 @@ export function ProjectMenu() {
                       <span className="font-medium">{p.name}</span>
                       <span className="truncate text-[13px] text-muted-foreground">{frameworksOf(p)}</span>
                       {!!open && (
-                        <span className="text-[13px] text-critical-ink">ยังไม่แก้ {open} ข้อผิดพลาด</span>
+                        <span className="text-[13px] text-critical-ink">{count(open, 'open error')}</span>
                       )}
                     </span>
                   </DropdownMenuRadioItem>
@@ -88,21 +89,21 @@ export function ProjectMenu() {
               })}
             </DropdownMenuRadioGroup>
             <DropdownMenuItem className="h-9" render={<Link to="/projects" onClick={close} />}>
-              <LayoutGrid aria-hidden /> ดูทุกโปรเจกต์
+              <LayoutGrid aria-hidden /> All projects
             </DropdownMenuItem>
             <DropdownMenuItem
               className="h-9"
               render={<Link to="/projects/new" search={{ organization: organization.id }} onClick={close} />}
             >
-              <Plus aria-hidden /> สร้างโปรเจกต์
+              <Plus aria-hidden /> Create project
             </DropdownMenuItem>
             {organization.role === 'owner' && (
               <DropdownMenuItem className="h-9" render={<Link to="/settings/members" onClick={close} />}>
-                <UserPlus aria-hidden /> เชิญคนเข้าองค์กร
+                <UserPlus aria-hidden /> Invite people
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            {others.length > 0 && <Caption>เปลี่ยนองค์กร</Caption>}
+            {others.length > 0 && <Caption>Switch organization</Caption>}
             {others.map(({ id, name }) => (
               <DropdownMenuItem
                 key={id}
@@ -119,7 +120,7 @@ export function ProjectMenu() {
               </DropdownMenuItem>
             ))}
             <DropdownMenuItem className="h-9" render={<Link to="/organizations/new" onClick={close} />}>
-              <Plus aria-hidden /> สร้างองค์กร
+              <Plus aria-hidden /> Create organization
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

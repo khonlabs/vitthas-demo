@@ -13,9 +13,12 @@ export function OrganizationSettingsPage() {
   const organization = useOrganization()
   const isOwner = organization.role === 'owner'
   return (
-    // ชื่อที่พิมพ์ค้างไว้เป็นขององค์กรเดิม
+    // A half-typed name belongs to the previous organization
     <div key={organization.id}>
-      <PageHeader title={organization.name} note="คนในองค์กรนี้เท่านั้นที่เห็นโปรเจกต์และข้อมูลข้างใน" />
+      <PageHeader
+        title={organization.name}
+        note="Only people in this organization can see its projects and their data."
+      />
       <div className="space-y-14">
         {isOwner && <RenameOrganization organization={organization} />}
         <LeaveOrganization organization={organization} />
@@ -31,14 +34,14 @@ function RenameOrganization({ organization }: { organization: Organization }) {
     mutationFn: (input: OrganizationInput) => api.renameOrganization(organization.id, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries(queries.organizations())
-      toast.success('บันทึกชื่อแล้ว')
+      toast.success('Name saved')
     },
   })
   return (
-    <Section title="เปลี่ยนชื่อ">
+    <Section title="Rename">
       <OrganizationForm
         name={organization.name}
-        action="บันทึก"
+        action="Save"
         error={rename.error}
         onSubmit={rename.mutateAsync}
       />
@@ -46,7 +49,7 @@ function RenameOrganization({ organization }: { organization: Organization }) {
   )
 }
 
-/** โหลดใหม่ทั้งหน้า ข้อมูลขององค์กรที่ไม่มีสิทธิ์เห็นแล้วจะได้ไม่ค้างอยู่ในหน่วยความจำ */
+/** A full reload, so data from an organization the user can no longer see doesn't stay in memory. */
 const useExit = (exit: () => Promise<unknown>) =>
   useMutation({
     mutationFn: exit,
@@ -62,27 +65,31 @@ function LeaveOrganization({ organization }: { organization: Organization }) {
   if (organization.role === 'owner' && !hasOtherOwner)
     return (
       <Section
-        title="ออกจากองค์กร"
+        title="Leave organization"
         note={
           <>
-            คุณเป็นเจ้าของคนเดียว ให้คนอื่นเป็นเจ้าของใน<TextLink to="/settings/members">หน้าสมาชิก</TextLink>ก่อน
-            แล้วจึงออกได้
+            You are the only owner. Make someone else an owner on the{' '}
+            <TextLink to="/settings/members">members page</TextLink>
+            before you leave.
           </>
         }
       />
     )
   return (
-    <Section title="ออกจากองค์กร" note="คุณจะไม่เห็นโปรเจกต์ในองค์กรนี้อีก จนกว่าเจ้าของจะเชิญกลับเข้ามา">
+    <Section
+      title="Leave organization"
+      note="You will no longer see its projects, unless an owner invites you back."
+    >
       <ConfirmButton
         variant="outline"
         size="lg"
         disabled={leave.isPending}
-        title={`ออกจาก ${organization.name} หรือไม่`}
-        description="บัญชีและองค์กรอื่นของคุณยังอยู่เหมือนเดิม"
-        action="ออกจากองค์กร"
+        title={`Leave ${organization.name}?`}
+        description="Your account and your other organizations stay as they are."
+        action="Leave organization"
         onConfirm={() => leave.mutate()}
       >
-        ออกจากองค์กร
+        Leave organization
       </ConfirmButton>
     </Section>
   )
@@ -93,20 +100,20 @@ function DeleteOrganization({ organization }: { organization: Organization }) {
   const remove = useExit(() => api.deleteOrganization(organization.id))
   return (
     <Section
-      title="ลบองค์กร"
-      note={`${projects > 1 ? `ทั้ง ${projects} โปรเจกต์` : 'โปรเจกต์'}และข้อมูลข้างในหายไปถาวร ส่วนบัญชีของสมาชิกยังอยู่`}
+      title="Delete organization"
+      note={`${projects > 1 ? `All ${projects} projects` : 'Its project'} and their data are gone for good. The members keep their accounts.`}
     >
       <ConfirmButton
         variant="destructive"
         size="lg"
         disabled={remove.isPending}
-        title={`ลบ ${organization.name} หรือไม่`}
-        description="ทุกคนในองค์กรจะเข้าโปรเจกต์ไม่ได้ทันที และกู้คืนไม่ได้"
-        action="ลบองค์กร"
+        title={`Delete ${organization.name}?`}
+        description="Everyone in it loses access to its projects right away. This can't be undone."
+        action="Delete organization"
         typeToConfirm={organization.name}
         onConfirm={() => remove.mutate()}
       >
-        ลบองค์กร
+        Delete organization
       </ConfirmButton>
     </Section>
   )

@@ -11,6 +11,6 @@ export const Route = createFileRoute('/_app/errors/')({
   loaderDeps: ({ search }) => scopeOf(search),
   loader: ({ context, deps, cause }) =>
     awaitOnEnter(cause, context.queryClient.ensureQueryData(queries.errors(deps.project, deps.service))),
-  head: () => ({ meta: [{ title: 'ข้อผิดพลาด | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Errors | Vitthas' }] }),
   component: ErrorsPage,
 })

@@ -1,12 +1,12 @@
 import { type ClickHouse, epochMs, instant, rawAs } from '@vitthas/clickhouse'
 import type { ProjectActivity, RouteRef, Service } from '@vitthas/contracts'
 
-/** route ที่ไม่มีคนเรียกนานกว่านี้ไม่แสดงในรายการให้เลือก */
+/** Routes that nobody has called for longer than this are left out of the list. */
 const ROUTE_AGE_MS = 7 * 24 * 60 * 60_000
 
 type Catalog = { services: Service[]; routes: RouteRef[] }
 
-/** บริการและ route มาจาก trace ที่ส่งเข้ามา ผู้ใช้จึงไม่ต้องลงทะเบียนเอง */
+/** Services and routes come from incoming traces, so users never register them. */
 export async function listCatalog({ query }: ClickHouse) {
   const [services, routes] = await Promise.all([
     query
@@ -48,7 +48,7 @@ export async function listCatalog({ query }: ClickHouse) {
   }
 }
 
-/** ข้อมูลแรกและล่าสุดที่ได้รับ ใช้บอกผู้ใช้ว่าต่อแอปสำเร็จแล้ว */
+/** When data first and last arrived. Tells users that connecting their app worked. */
 export async function activityOf({ query }: ClickHouse, projectId: string): Promise<ProjectActivity> {
   const requests = query
     .table('requests')

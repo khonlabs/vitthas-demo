@@ -51,13 +51,22 @@ Its first answers, before the check:
 
 | Model | Issues answered | Statements | Dropped | Asked again | Tokens in / out | Average time |
 | --- | --- | --- | --- | --- | --- | --- |
-| qwen3-4b | TBD |
+| qwen3-4b | 15/15 | 135 | 6 (4.4%) | 1 | 638 / 508 | 106 s |
+
+Other work ran on the same machine, so the time is not a fair speed for the model.
+
+Reading the six dropped statements shows what the check is for. One says that a layer became 8,270% slower, although the evidence says 8,175%: the model did its own arithmetic. The other five mention a real file or number but do not cite the evidence it comes from, so a reader who opens the cited evidence could not confirm them.
 
 The model rarely invents anything, so its answers alone cannot show how good the check is. The second measurement takes correct statements, makes each one wrong in one place, and counts how many are caught. The baseline only checks that the cited evidence exists.
 
 | Made wrong with | Cases | Baseline | **Vitthas** |
 | --- | --- | --- | --- |
-| TBD |
+| A number off by half | 50 | 0.0% | 100.0% |
+| Seconds instead of milliseconds | 27 | 0.0% | 100.0% |
+| A version that is not in the evidence | 12 | 0.0% | 100.0% |
+| A file that is not in the evidence | 14 | 0.0% | 100.0% |
+| The wrong piece of evidence | 62 | 0.0% | 93.5% |
+| Evidence that does not exist | 50 | 100.0% | 100.0% |
 
 What gets through with the wrong piece of evidence is a statement without a number or name to compare, or one whose numbers and names are all in the title of the issue.
 

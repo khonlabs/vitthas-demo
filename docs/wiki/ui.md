@@ -1,30 +1,49 @@
-# หน้าจอและข้อความ
+# Screens and writing
 
-หน้าจอพัฒนาต่อจากเดโมเดิม คงรูปแบบที่ผ่านการตรวจ UX และ accessibility แล้ว
+The pages grew out of the earlier demo and keep the patterns that passed its UX and accessibility review.
 
-## โครงสร้าง
+## Structure
 
-- `apps/web/src/routes/_app` ทุกหน้าที่ต้องเข้าสู่ระบบ โปรเจกต์ ช่วงเวลา และบริการอยู่ใน URL เสมอ อ่านด้วย `useScope()` องค์กรรู้จากโปรเจกต์ อ่านด้วย `useOrganization()` มี `organization` ใน URL เฉพาะองค์กรที่ยังไม่มีโปรเจกต์
-- `apps/web/src/routes/_focus` หน้าที่ทำทีละเรื่องไม่มีเมนู: ติดตั้ง เข้าสู่ระบบ รับคำเชิญ สร้างองค์กรและโปรเจกต์
-- `apps/web/src/features/<เรื่อง>` หน้าจอและส่วนประกอบเฉพาะเรื่อง ส่วนที่ใช้ร่วมอยู่ใน `components`
-- `apps/web/src/lib/queries.ts` query ทุกตัวของ TanStack Query key เป็น `[ชนิด, slug ของโปรเจกต์หรือ id ขององค์กร, ...]`
-- ฟอร์มใช้ `useAppForm` กับ schema เดียวกับ API ฟอร์มเตือนครั้งแรกตอนกดส่ง
-- กราฟเขียนเองด้วย SVG และ canvas ใน `components/charts` วาดได้หลายหมื่นจุดโดยไม่ต้องโหลด library เพิ่ม จึงไม่ใช้ ECharts
+- `apps/web/src/routes/_app`: every page that needs a sign-in. The project, time range and service are always in the URL, read with `useScope()`. The project tells which organization it is, read with `useOrganization()`. `organization` is only in the URL while an organization has no project
+- `apps/web/src/routes/_focus`: pages that do one thing at a time without a menu: setup, signing in, accepting an invitation, creating an organization or a project
+- `apps/web/src/features/<topic>`: the pages and parts of one topic. Shared parts are in `components`
+- `apps/web/src/lib/queries.ts`: every TanStack Query query. Keys are `[kind, project slug or organization ID, ...]`
+- Forms use `useAppForm` with the same schema as the API, and first complain on submit
+- Charts are our own SVG and canvas in `components/charts`. They draw tens of thousands of dots without loading another library, so we don't use ECharts
 
-## สถานะที่ทุกส่วนต้องมี
+## States every part needs
 
-| สถานะ | ทำอย่างไร |
+| State | What to do |
 | --- | --- |
-| กำลังโหลดครั้งแรก | loader รอข้อมูลหลัก ถ้านานกว่า 300 ms แสดง `PageSkeleton` |
-| เปลี่ยนตัวกรอง | แสดงข้อมูลเดิมไว้แล้วจางลงด้วย `Stale` |
-| ว่าง | `EmptyState` บอกว่าทำไมว่างและทำอะไรต่อได้ |
-| ทั้งหน้าโหลดไม่ได้ | `PageError` แสดง `detail` จาก API |
-| บางส่วนโหลดไม่ได้ | `SectionError` ส่วนอื่นใช้ต่อได้ ใช้ `throwOnError: false` |
-| ยังไม่มี trace เลย | `_app.tsx` แสดงขั้นตอนเชื่อมต่อแทน ยกเว้น route ที่ตั้ง `worksWithoutData` |
+| Loading for the first time | The loader waits for the main data. After 300 ms it shows `PageSkeleton` |
+| Changing a filter | Keep showing the old data, faded with `Stale` |
+| Empty | `EmptyState` says why it is empty and what to do next |
+| The whole page failed to load | `PageError` shows the `detail` from the API |
+| One part failed to load | `SectionError`, and the rest keeps working. Use `throwOnError: false` |
+| No trace yet | `_app.tsx` shows the connection steps, except on routes with `worksWithoutData` |
 
-## ข้อความ
+## Writing
 
-- ภาษาไทยธรรมดา ประโยคสั้น ขึ้นต้นด้วยผลที่ผู้ใช้สนใจ ไม่ใช้ศัพท์ภายในระบบ
-- ข้อผิดพลาดบอกว่าเกิดอะไรและทำอะไรต่อได้ เขียนครั้งเดียวที่ `apps/web/src/server/errors.ts` หน้าจอแสดงตามนั้น
-- คำที่นักพัฒนาใช้กันเป็นภาษาอังกฤษคงไว้ เช่น trace, deploy, route, p95
-- ตัวเลขและเวลาใช้ `lib/format.ts` เวลาเป็นเวลาไทยเหมือนกันทั้ง server และ browser
+The whole system is in English. There is no language switch.
+
+- Plain words and short sentences. Start with the result the reader cares about, and leave out internal terms
+- Sentence case for titles, buttons and labels. American spelling
+- Titles, labels and buttons have no period. Full sentences in notes and messages do
+- Buttons name what happens: "Delete project", never "OK"
+- An error says what happened and what to do next. It is written once, in `apps/web/src/server/errors.ts`, and the page shows it as is
+- No long dashes or arrows in place of words
+- Numbers, counts and times go through `lib/format.ts`. Use `count(n, 'request')` for plurals. Times are in Thailand time (UTC+7) on both the server and the browser
+
+The words for things are in the [glossary](overview.md#glossary). Use these for everything else, so the same thing always has the same name:
+
+| Say | Not |
+| --- | --- |
+| Open, Resolved, Ignored | Active, Closed, Muted |
+| Mark as resolved, Reopen, Ignore | Close, Restore |
+| failed request, failure rate | error request, error rate |
+| limit (of an alert rule) | threshold |
+| firing, back to normal | triggered, recovered |
+| evidence | proof, facts |
+| sign in, sign out | log in, log out |
+| sample data | demo data, example data |
+| Connect (the page that connects an app) | Connection, Integration |

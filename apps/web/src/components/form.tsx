@@ -10,7 +10,7 @@ const { fieldContext, formContext, useFieldContext, useFormContext } = createFor
 
 type FrameProps = { label: string; hint?: ReactNode }
 
-/** ป้าย คำแนะนำ และปัญหาของช่องหนึ่งช่อง ปัญหาแทนที่คำแนะนำ หน้าจอจึงไม่ขยับมาก */
+/** The label, hint and problem of one field. The problem replaces the hint, so the page barely moves. */
 function FieldFrame({ label, hint, children }: FrameProps & { children: (control: object) => ReactNode }) {
   const field = useFieldContext()
   const id = useId()
@@ -52,7 +52,7 @@ function TextField({ label, hint, ...props }: FrameProps & InputProps) {
   )
 }
 
-/** ช่องที่ยังว่างมีค่าเป็น NaN ซึ่ง schema ไม่รับ */
+/** An empty field is NaN, which the schema rejects. */
 function NumberField({ label, hint, unit, ...props }: FrameProps & InputProps & { unit?: string }) {
   const field = useFieldContext<number>()
   return (
@@ -78,7 +78,7 @@ function NumberField({ label, hint, unit, ...props }: FrameProps & InputProps & 
   )
 }
 
-/** ฟอร์มหนึ่งใบ กด Enter ส่งได้ และบอกปัญหาที่เซิร์ฟเวอร์ตอบกลับเหนือปุ่ม */
+/** One form. Enter submits it, and problems from the server show above the button. */
 function FormBody({
   error,
   className,
@@ -120,7 +120,7 @@ function SubmitButton({ className, children }: { className?: string; children: R
   )
 }
 
-/** ฟอร์มทุกใบใช้ schema เดียวกับ API ตรวจครั้งแรกตอนกดส่ง หลังจากนั้นตรวจทุกครั้งที่แก้ */
+/** Every form uses the API's schema. It checks on submit first, then on every change. */
 export const { useAppForm } = createFormHook({
   fieldContext,
   formContext,

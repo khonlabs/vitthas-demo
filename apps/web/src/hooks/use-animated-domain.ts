@@ -3,7 +3,7 @@ import type { Domain } from '~/lib/scale'
 import { tween } from '~/lib/tween'
 import { useReducedMotion } from './use-reduced-motion'
 
-/** ซูมแกนเวลาจากช่วงเดิมไปช่วงใหม่ จุดเดิมจึงเลื่อนไปที่ของมันแทนที่จะกระโดด */
+/** Animates the time axis to its new range, so a dot slides to its place and doesn't jump. */
 export function useAnimatedDomain(from: number, to: number): Domain {
   const [domain, setDomain] = useState<Domain>([from, to])
   const shown = useRef(domain)

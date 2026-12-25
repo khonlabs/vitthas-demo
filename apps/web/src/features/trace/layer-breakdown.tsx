@@ -6,21 +6,21 @@ import { LAYERS, presentLayers, totalOf } from '~/lib/layers'
 
 type LayerBreakdownProps = {
   layers: LayerTimes
-  /** ไม่มีข้อมูลชั้นเมื่อดูแบบไม่มี adapter */
+  /** There is no layer data in the view without an adapter. */
   active: boolean
   focus: Layer | null
   onFocus: (layer: Layer | null) => void
 }
 
-/** เวลาของคำขอแยกตามชั้น กดชั้นเพื่อเน้นขั้นตอนของชั้นนั้นในลำดับการทำงาน */
+/** The request's time by layer. Click a layer to highlight its steps in the timeline. */
 export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdownProps) {
   const total = totalOf(layers)
   const parts = presentLayers(layers)
   return (
-    <section aria-label="เวลาแยกตามชั้น" className="mb-8">
-      <h2 className="text-[17px] leading-snug font-semibold">เวลาหมดไปกับชั้นไหน</h2>
+    <section aria-label="Time by layer" className="mb-8">
+      <h2 className="text-[17px] leading-snug font-semibold">Where the time goes</h2>
       <p className="mb-3 text-[13px] text-muted-foreground">
-        {active ? 'กดที่ชั้นเพื่อเน้นเฉพาะขั้นตอนของชั้นนั้น' : 'ข้อมูลนี้มาจาก adapter ของเฟรมเวิร์ก'}
+        {active ? 'Click a layer to highlight its steps.' : 'This comes from the framework adapter.'}
       </p>
       <div aria-hidden className={cn('flex h-7 overflow-hidden rounded-lg', active && 'gap-0.5')}>
         {parts.map(({ layer: l, time }) => (
@@ -40,8 +40,8 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
         ))}
       </div>
       <div className="mt-2 grid *:[grid-area:1/1]">
-        {!active && <p className="self-center text-[13px]">ไม่มีข้อมูลชั้น รู้เพียงเวลารวม {ms(total)}</p>}
-        {/* ซ่อนแต่ยังกินที่ เนื้อหาข้างล่างจึงไม่ขยับเมื่อสลับมุมมอง */}
+        {!active && <p className="self-center text-[13px]">No layer data, only the total of {ms(total)}</p>}
+        {/* Hidden but still takes up space, so the content below stays put when the view changes */}
         <ul className={cn('-ml-2 flex flex-wrap gap-x-1', !active && 'invisible')}>
           {parts.map(({ layer: l, time }) => (
             <li key={l}>

@@ -6,6 +6,6 @@ import { requireUser } from '~/lib/session'
 export const Route = createFileRoute('/_focus/organizations/new')({
   beforeLoad: requireUser,
   loader: ({ context }) => context.queryClient.ensureQueryData(queries.organizations()),
-  head: () => ({ meta: [{ title: 'สร้างองค์กร | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Create organization | Vitthas' }] }),
   component: NewOrganizationPage,
 })

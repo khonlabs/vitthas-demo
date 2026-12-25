@@ -4,7 +4,7 @@ import type { Context } from './context'
 import { AdminOnlyError, NotFoundError, OwnerOnlyError } from './errors'
 import { memberOf, projectFor } from './queries/access'
 
-export const problemOfSignIn = { detail: 'เข้าสู่ระบบก่อนใช้งานส่วนนี้' } as const
+export const problemOfSignIn = { detail: 'Sign in first' } as const
 
 export async function currentUser(
   { auth }: Pick<Context, 'auth'>,
@@ -16,17 +16,17 @@ export async function currentUser(
   return { id, name, email, isAdmin }
 }
 
-/** เงื่อนไขก่อนเข้า handler ประกาศไว้ที่ route เช่น `{ project: true }` handler จึงได้ค่าที่ตรวจแล้วเสมอ */
+/** Checks that run before a handler. Routes declare them, such as `{ project: true }`, so handlers always get a verified value. */
 export const guards = ({ auth, postgres }: Context) =>
   new Elysia({ name: 'guards' }).macro({
-    /** ต้องเข้าสู่ระบบ */
+    /** Must be signed in. */
     user: {
       async derive({ request, status }) {
         const user = await currentUser({ auth }, request.headers)
         return user ? { user } : status(401, problemOfSignIn)
       },
     },
-    /** ต้องเป็นผู้ดูแลระบบ ใช้กับการตั้งค่าที่ทุกองค์กรใช้ร่วมกัน */
+    /** Must be the admin. For settings that all organizations share. */
     admin: {
       async derive({ request, status }) {
         const user = await currentUser({ auth }, request.headers)
@@ -35,7 +35,7 @@ export const guards = ({ auth, postgres }: Context) =>
         return { user }
       },
     },
-    /** `:organization` ต้องเป็นองค์กรที่ผู้ใช้เป็นสมาชิก `'owner'` ให้เฉพาะเจ้าขององค์กร */
+    /** `:organization` must be one the user is in. `'owner'` only lets its owners through. */
     organization: (needed: OrganizationRole) => ({
       async derive({ request, params, status }) {
         const user = await currentUser({ auth }, request.headers)
@@ -47,7 +47,7 @@ export const guards = ({ auth, postgres }: Context) =>
         return { user, organizationId: membership.organizationId, role: membership.role }
       },
     }),
-    /** `:project` ต้องเป็น slug ของโปรเจกต์ในองค์กรที่ผู้ใช้เป็นสมาชิก คนนอกได้คำตอบเดียวกับโปรเจกต์ที่ไม่มีอยู่ */
+    /** `:project` must be the slug of a project in an organization the user is in. Outsiders get the same answer as for a project that doesn't exist. */
     project: {
       async derive({ request, params, status }) {
         const user = await currentUser({ auth }, request.headers)

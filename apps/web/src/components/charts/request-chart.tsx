@@ -18,12 +18,12 @@ type RequestChartProps = {
   filter?: RequestFilter
   focusRoute?: string
   region?: Region
-  /** ค่าเริ่มต้นคือไปที่หน้าคำขอพร้อมพื้นที่ที่เลือก */
+  /** By default this opens the requests page with the selected area. */
   onSelectRegion?: (region: Region) => void
   height?: number
 }
 
-/** กราฟคำขอพร้อมหัวเรื่องและมุมมองตาราง */
+/** The request chart with its heading and table view. */
 export function RequestChart({
   scope,
   filter,
@@ -35,7 +35,7 @@ export function RequestChart({
   const [asTable, setAsTable] = useState(false)
   const navigate = useNavigate()
   const timeline = useQuery(queries.timeline(scope, filter))
-  // จุดมีหลายพันรายการ จึงไม่อยู่ใน loader เพื่อไม่ให้ถูกฝังไว้ใน HTML
+  // Thousands of points, so they stay out of the loader and are not embedded in the HTML
   const points = useQuery(queries.points(scope, filter))
   const openRegion = (region: Region) =>
     navigate({ to: '/requests', search: { ...region, ...filter, service: scopeSearch(scope).service } })
@@ -46,10 +46,10 @@ export function RequestChart({
         <div>
           <h2 className="text-[17px] leading-snug font-semibold">{title}</h2>
           <p className="text-[13px] text-muted-foreground">
-            หนึ่งจุดคือหนึ่งคำขอ
-            <Key color="var(--critical)">ล้มเหลว</Key>
+            Each dot is one request.
+            <Key color="var(--critical)">Failed</Key>
             <span className="ml-3 max-sm:hidden pointer-coarse:hidden">
-              กดจุดเพื่อเปิด trace หรือลากเพื่อเลือกคำขอในพื้นที่นั้น
+              Click a dot to open its trace, or drag to select the requests in an area.
             </span>
           </p>
         </div>
@@ -60,7 +60,7 @@ export function RequestChart({
           onClick={() => setAsTable(!asTable)}
         >
           {asTable ? <ChartScatter aria-hidden /> : <Table2 aria-hidden />}
-          {asTable ? 'ดูกราฟ' : 'ดูตาราง'}
+          {asTable ? 'Show chart' : 'Show table'}
         </Button>
       </div>
       {!timeline.data ? (
@@ -99,17 +99,17 @@ type BucketTableProps = {
   onSelect: (region: Region) => void
 }
 
-/** ข้อมูลเดียวกับกราฟ เลือกช่วงเวลาได้โดยไม่ต้องลาก */
+/** The same data as the chart, so a time range can be picked without dragging. */
 function BucketTable({ buckets, bucketMs, height, onSelect }: BucketTableProps) {
-  const value = (v: number | null) => (v === null ? 'ไม่มีข้อมูล' : ms(v))
+  const value = (v: number | null) => (v === null ? 'No data' : ms(v))
   return (
     <div className="overflow-auto rounded-xl border" style={{ height }}>
       <Table className="tabular-nums">
         <TableHeader className="sticky top-0 bg-card">
           <TableRow>
-            <TableHead>เวลา</TableHead>
-            <TableHead className="text-right">คำขอ</TableHead>
-            <TableHead className="text-right">ล้มเหลว</TableHead>
+            <TableHead>Time</TableHead>
+            <TableHead className="text-right">Requests</TableHead>
+            <TableHead className="text-right">Failed</TableHead>
             <TableHead className="text-right">p50</TableHead>
             <TableHead className="text-right">p95</TableHead>
           </TableRow>

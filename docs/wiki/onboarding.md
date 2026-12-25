@@ -1,32 +1,32 @@
-# การเริ่มใช้งานครั้งแรก
+# First run
 
-เป้าหมายคือจาก `docker compose up -d` จนเห็น trace แรกของแอปตัวเองโดยไม่ต้องอ่านเอกสาร
+The goal is to get from `docker compose up -d` to the first trace of your own app without reading any docs.
 
-## คนที่ติดตั้ง
+## The person who installs it
 
-1. เปิด `http://localhost:3000` ได้ฟอร์มเดียว: ชื่อ อีเมล รหัสผ่าน และชื่อองค์กร
-2. ตั้งชื่อโปรเจกต์ ช่องเดียว หรือกด **ลองกับข้อมูลตัวอย่าง** เพื่อดูก่อนว่าได้อะไร
-3. เลือกเฟรมเวิร์ก (Elysia, NestJS หรืออื่น ๆ) ได้ไฟล์ `.env` ที่ใส่ API key จริงและที่อยู่ของเครื่องนี้ไว้แล้ว คำสั่งติดตั้งหนึ่งบรรทัด และโค้ดที่ต้องเพิ่ม
-4. เรียก API ของแอปหนึ่งครั้ง หน้าจอเปลี่ยนเองเมื่อ trace มาถึงพร้อมปุ่มเปิดดู ถ้ารอนาน หน้าจอบอกสิ่งที่ควรตรวจตามที่ระบบรู้ เช่น key ยังไม่เคยถูกใช้
-5. หน้าภาพรวมแนะนำขั้นต่อไปที่ยังไม่ได้ทำ เช่น เชิญทีมและตั้งกฎแจ้งเตือน ซ่อนได้
+1. Open `http://localhost:3000` and get a single form: name, email, password and organization name
+2. Name a project, one field, or press **Try the sample data** to see first what you get
+3. Pick a framework (Elysia, NestJS or other). You get an `.env` file with the real API key and the address of this machine already in it, a one-line install command, and the code to add
+4. Call your app's API once. The page changes on its own when the trace arrives, with a button to open it. If it takes long, the page says what to check from what the system knows, such as a key that has never been used
+5. The overview suggests next steps that are not done yet, such as inviting the team and setting up alerts. They can be hidden
 
-## คนที่ถูกเชิญ
+## People who are invited
 
-1. เจ้าขององค์กรเพิ่มอีเมลที่ **ตั้งค่า > สมาชิก** แล้วปุ่มคัดลอกลิงก์จึงปรากฏ ส่งลิงก์ทางแชตเอง ไม่ต้องตั้ง SMTP
-2. เพื่อนเปิดลิงก์ ตั้งชื่อกับรหัสผ่าน แล้วเข้าสู่ภาพรวมขององค์กรทันที อีเมลที่มีบัญชีแล้วเข้าสู่ระบบแล้วกดเข้าร่วม
+1. An organization owner adds an email at **Settings > Members**, and only then does the button to copy the link appear. They send the link in chat. No SMTP needed
+2. The friend opens the link, picks a name and password, and lands on the organization's overview. An email that already has an account signs in and presses join
 
-ใครก็สร้างองค์กรของตัวเองเพิ่มได้จากเมนูโปรเจกต์ และเชิญคนได้ก่อนมีโปรเจกต์ เหตุผลของการออกแบบอยู่ใน [ADR 0016](decisions/0016-organizations-own-projects.md)
+Anyone can create another organization from the project menu, and invite people before it has a project. The reasons are in [ADR 0016](decisions/0016-organizations-own-projects.md).
 
-## ข้อมูลตัวอย่าง
+## Sample data
 
-- ปุ่มสร้างโปรเจกต์ที่ `sample` เป็น `preparing` แล้ว worker ส่งระบบจำลองผ่าน `ingest` จริงและตรวจปัญหาให้เสร็จก่อนเปลี่ยนเป็น `ready` ใช้ราว 15 วินาที
-- ข้อมูลไม่ไหลเข้ามาเพิ่ม แถบบนทุกหน้าของโปรเจกต์ตัวอย่างบอกว่าเป็นของจำลอง สร้างชุดใหม่ ลบ หรือไปต่อแอปจริงได้จากแถบนี้
-- องค์กรหนึ่งมีได้ชุดเดียว ปุ่มหายไปเมื่อมีข้อมูลจริงแล้ว
+- The button creates a project with `sample` set to `preparing`. The worker then sends a simulated system through the real `ingest` and finishes detecting issues before changing it to `ready`. This takes about 15 seconds
+- No new data comes in. A bar on every page of the sample project says that it is simulated, and lets you create a fresh set, delete it, or go connect a real app
+- An organization can have one set. The button goes away once there is real data
 
-## กติกาที่ห้ามทำให้แย่ลง
+## Rules that must not get worse
 
-- ไม่บังคับให้แก้ไฟล์หรือตั้งตัวแปรก่อนเปิดครั้งแรก
-- โค้ดบนหน้าจอคัดลอกไปใช้ได้จริง `tests/e2e/first-run.test.ts` อ่านจากหน้าจอแล้วรันกับแอป Elysia, NestJS และ Express จริงทุกครั้ง ไฟล์เดียวกันทดสอบการเชิญ ข้อมูลตัวอย่าง และการตั้งรหัสผ่านใหม่
-- คำสั่งเป็นของ Bun ส่วน Node.js อยู่ในหมายเหตุ
-- ออกกลางคันแล้วกลับมาได้ โปรเจกต์ที่ยังไม่มีข้อมูลแสดงขั้นตอนเดิมต่อ แต่ API key ต้องสร้างใหม่จากหน้านั้น เพราะระบบเก็บแค่ hash
-- แอปที่ไม่มี adapter ต้องได้ชื่อเฟรมเวิร์กและชั้นเท่าที่ OpenTelemetry บอก (`packages/core/src/infer-layer.ts`)
+- Nobody has to edit a file or set a variable before the first start
+- The code on the page works when copied. `tests/e2e/first-run.test.ts` reads it from the page and runs it with real Elysia, NestJS and Express apps every time. The same file tests invitations, sample data and password resets
+- Commands are for Bun, and Node.js is in a note
+- You can leave halfway and come back. A project without data shows the same steps again, but the API key has to be created again from that page, because only its hash is stored
+- An app without an adapter still gets the framework name and the layers that OpenTelemetry reports (`packages/core/src/infer-layer.ts`)

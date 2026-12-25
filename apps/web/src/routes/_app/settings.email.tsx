@@ -5,6 +5,6 @@ import { queries } from '~/lib/queries'
 export const Route = createFileRoute('/_app/settings/email')({
   staticData: { worksWithoutData: true },
   loader: ({ context }) => context.queryClient.ensureQueryData(queries.emailSettings()),
-  head: () => ({ meta: [{ title: 'ตั้งค่าอีเมล | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Email settings | Vitthas' }] }),
   component: EmailSettingsPage,
 })

@@ -1,8 +1,8 @@
 const READ_ONLY = new Set(['GET', 'HEAD', 'OPTIONS'])
 
 /**
- * ที่อยู่ที่เปิดหน้าเว็บนี้ได้ ไม่ได้กำหนด PUBLIC_URL ก็ใช้ได้จากทุกที่อยู่ที่เปิดถึงเครื่องนี้
- * เช่น localhost หรือ IP ในวงแลน คำขอจากเว็บอื่นมี Origin ไม่ตรงกับ Host จึงยังแยกออก
+ * Addresses that can open this web app. Without PUBLIC_URL it works from any address that reaches this machine,
+ * such as localhost or a local IP. Requests from another site have an Origin that differs from Host, so they are still told apart.
  */
 export function trustedOrigins(headers: Headers, publicUrl?: string) {
   const host = headers.get('host')
@@ -12,7 +12,7 @@ export function trustedOrigins(headers: Headers, publicUrl?: string) {
   ]
 }
 
-/** cookie แบบ SameSite=Lax ยังถูกส่งจากแอปอื่นบน localhost คนละ port จึงต้องตรวจ Origin เองก่อนแก้ข้อมูล */
+/** SameSite=Lax cookies are still sent from another app on a different localhost port, so check Origin before changing data. */
 export function isForeignWrite({ method, headers }: Request, publicUrl?: string) {
   const origin = headers.get('origin')
   return !!origin && !READ_ONLY.has(method) && !trustedOrigins(headers, publicUrl).includes(origin)

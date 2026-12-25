@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Theme = 'light' | 'dark' | 'system'
-/** framework = เห็นทุกชั้นจาก adapter, plain = เห็นเฉพาะ span HTTP และ DB */
+/** framework = every layer from the adapter, plain = only HTTP and DB spans */
 export type TraceView = 'framework' | 'plain'
 
 type UiState = {
@@ -18,7 +18,7 @@ type UiState = {
   setCommandOpen: (open: boolean) => void
 }
 
-/** สถานะของหน้าจอเท่านั้น ข้อมูลอยู่ใน TanStack Query และตัวกรองอยู่ใน URL */
+/** Screen state only. Data lives in TanStack Query and filters live in the URL. */
 export const useUi = create<UiState>()(
   persist(
     (set) => ({
@@ -35,7 +35,7 @@ export const useUi = create<UiState>()(
     }),
     {
       name: 'vitthas-ui',
-      // เรียก rehydrate() เองหลัง mount เพื่อให้ HTML จาก server ตรงกับรอบแรกใน browser
+      // rehydrate() is called after mount, so the server's HTML matches the first render in the browser
       skipHydration: true,
       partialize: ({ theme, traceView, sidebarOpen, nextStepsHidden }) => ({
         theme,

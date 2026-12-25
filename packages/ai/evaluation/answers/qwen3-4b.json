@@ -286,15 +286,591 @@
    "outputTokens": 486,
    "tookMs": 67111
   },
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null,
-  null
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E2",
+       "E3",
+       "E4"
+      ],
+      "text": "The GET /orders endpoint slowed significantly after a deploy to version v2.14.0, with the p95 latency jumping from 58ms to 328ms and database time increasing from 26ms to 227ms. A single request ran the same query 22 times, which suggests a loop or repeated database call."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "One request executed the query SELECT * FROM order_items WHERE order_id = $1 twenty-two times, indicating inefficient or repeated database access."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The deploy changed files in src/orders/orders.service.ts and src/orders/orders.repository.ts, which are responsible for order data access and could be introducing a loop or inefficient query."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+     ],
+     "text": "The performance degradation is caused by a new implementation in the orders service that re-executes the order items query 22 times per request, leading to a massive increase in database time."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Open the trace from E4 and find where the query is being called 22 times in the code, especially in src/orders/orders.service.ts."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check the new code in src/orders/orders.repository.ts for any new query calls or loops that might be fetching order items repeatedly."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Compare the query execution plan before and after the deploy to see if the new code is scanning or joining unnecessarily."
+     }
+    ],
+    "unknowns": [
+     "Is the query being called 22 times because of a loop in the order history feature or due to a missing cache?",
+     "Are there any rate limits or client-side code changes that might be causing the same query to be repeated?",
+     "Is the query optimized for performance in the database, or is it just a simple SELECT that could be cached or batched?"
+    ]
+   },
+   "inputTokens": 738,
+   "outputTokens": 668,
+   "tookMs": 140749
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E3",
+       "E4"
+      ],
+      "text": "The new audit middleware added in v5.3.0 is now spending 117 ms per request on average, up from 1.5 ms before, and in a real trace it took 110 ms, which is almost entirely responsible for the 202 ms delay."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The p95 latency for the PATCH route increased from 36 ms to 202 ms — a 455% increase — showing a clear degradation in performance."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The deploy introduced a new middleware `RecordAuditTrail` that was not present before, which is now the only new code in the system."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E3",
+      "E4"
+     ],
+     "text": "The new audit middleware introduced in the deploy is causing the request to slow down by spending most of the time (over 100 ms) in a single step that was previously negligible."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check the `RecordAuditTrail` middleware in `app/Http/Middleware/RecordAuditTrail.php` to see if it's making a network call, querying a database, or doing heavy processing in the request lifecycle."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Look at the trace from E4 to confirm the 110 ms is spent in the audit step and not in other parts of the request flow."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Measure the time taken to execute the audit step in a real request to isolate whether it's the only bottleneck."
+     }
+    ],
+    "unknowns": [
+     "Is the audit middleware making a slow network call or hitting a database to store logs?",
+     "Are there any other performance issues in the route or service layer that could be contributing?",
+     "Is the audit trail being stored in a service that has latency under load?"
+    ]
+   },
+   "inputTokens": 712,
+   "outputTokens": 609,
+   "tookMs": 128102
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E3",
+       "E4"
+      ],
+      "text": "The deploy added a new middleware that logs booking requests, which now takes 120 ms per request in traces, and the average time in the middleware layer jumped from 1.5 ms to 126 ms, an 8,270% increase."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The overall p95 latency for POST /bookings increased from 409 ms to 548 ms, a 34% rise."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E3",
+      "E4"
+     ],
+     "text": "The new audit middleware introduced in the deploy is causing a massive delay in request processing, with each request spending 126 ms in the middleware layer, mostly due to logging that takes 120 ms per request."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1",
+       "E3"
+      ],
+      "text": "Check if the RecordAuditTrail middleware is being called on every booking request, and whether it's blocking or delaying other processing."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Look at the trace data to see if the audit logging is only happening on some requests or if it's consistently taking 120 ms."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Add a small log or performance marker in the middleware to see if it's running in a synchronous way, or if it's blocking the request."
+     }
+    ],
+    "unknowns": []
+   },
+   "inputTokens": 707,
+   "outputTokens": 342,
+   "tookMs": 57024
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E2",
+       "E3",
+       "E4"
+      ],
+      "text": "The deploy introduced a new feature to screen every transfer against a live sanctions list, and the latency spike in the external layer and in a specific sanctions lookup step strongly points to that new code being responsible for the slowdown."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "A single trace shows a 195 ms call to GET sanctions.example/v2/screen, which is now a major contributor to the delay in POST /v1/transfers."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "The time spent in the external layer jumped from 5.4 ms to 215 ms — a 3880% increase — indicating that an external call is now dominating the request duration."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3",
+      "E4"
+     ],
+     "text": "The new feature to screen every transfer against a live sanctions list is causing a large delay due to expensive real-time calls to the sanctions API, which now dominate the request time."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check the RiskService.java and SanctionsClient.java files in the v4.6.0 commit to find where the new screening logic is called, especially if it's called for every transfer."
+     },
+     {
+      "evidence": [
+       "E4"
+      ],
+      "text": "Verify if the GET sanctions.example/v2/screen endpoint is being called in every transfer and whether it's being made without caching or rate limiting."
+     },
+     {
+      "evidence": [
+       "E2",
+       "E3"
+      ],
+      "text": "Add a trace or log to the new screening code to see how often it's called and whether it's only happening on specific transfer types or sizes."
+     }
+    ],
+    "unknowns": [
+     "Is the sanctions lookup being called for every transfer or only under certain conditions?",
+     "Are there any caches or rate limits in place for the sanctions API that are not being used?",
+     "Does the new code handle errors or timeouts gracefully, or does it cause retries or long waits?"
+    ]
+   },
+   "inputTokens": 733,
+   "outputTokens": 742,
+   "tookMs": 143934
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "A deploy to search-api version v1.10.0 introduced a new filter by amenities feature, changing two key files: internal/search/filter.go and internal/handler/search.go. This suggests the change might be related to the search filtering logic."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The failure rate for GET /search requests jumped from 0% to 8.4% after the deploy, which is a significant increase. This points to a regression in the search endpoint behavior after the update."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "The error occurred in the search.Filter.Apply step with a nil pointer dereference, meaning the code tried to access a field on a nil object. This is a clear sign of a bug in the filter logic, likely in the new amenity filter code."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "text": "The new amenity filter feature introduced in version v1.10.0 likely caused a nil pointer dereference in the filter logic, leading to failures in GET /search requests."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check internal/search/filter.go for any nil pointer issues when applying amenity filters, especially around initialization or when the filter input is missing."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Look at the stack trace from the runtime error to find exactly where in search.Filter.Apply the nil pointer occurs. Focus on the function that handles amenity filtering."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "Verify if the error rate is consistently tied to specific query parameters, like amenity= or missing amenities, to confirm the failure correlates with the new filter logic."
+     }
+    ],
+    "unknowns": [
+     "Is the nil pointer occurring only when amenities are not provided in the query?",
+     "Did any tests exist for the amenity filter before the deploy that would have caught this issue?",
+     "Are there any edge cases in the data model where a property might be missing that the filter assumes is present?"
+    ]
+   },
+   "inputTokens": 627,
+   "outputTokens": 529,
+   "tookMs": 168107
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "A deploy to version v2.14.0 of orders-api introduced a failure rate in POST /orders requests that jumped from 1.2% to 21%."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "The error occurs specifically in PricingService.applyCoupon when trying to access 'discountRate' on an undefined object, which suggests a missing or invalid price data input."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The failure rate increased by 19.7 percentage points, reaching 17.5 times the original rate, indicating a significant regression in stability."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E3"
+     ],
+     "text": "The POST /orders failures increased after a deploy that changed pricing logic, and the error occurs when trying to read 'discountRate' from an undefined object in PricingService.applyCoupon."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Check the input data to PricingService.applyCoupon to ensure that price objects are always defined before accessing discountRate."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Review the changes in src/pricing/pricing.service.ts and src/orders/orders.service.ts from commit e91c0d2 to identify any new logic that could cause undefined price inputs."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Add defensive programming, like null checks or defaults, to PricingService.applyCoupon to avoid reading properties on undefined objects."
+     }
+    ],
+    "unknowns": [
+     "Are there other error types or paths in the flow that could have contributed to the failure?",
+     "Is the input data to pricing service consistently malformed or missing after the deploy?",
+     "Is the same issue present in other routes or services that use similar pricing logic?"
+    ]
+   },
+   "inputTokens": 698,
+   "outputTokens": 405,
+   "tookMs": 55803
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The same query is executed 18 times per request, totaling 167 ms, which is high and indicates inefficient query execution."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "OrdersRepository.findWithItems took 180 ms, which matches the total query time, suggesting it's the method calling the repeated query."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "The deploy to v2.14.0 introduced changes to orders.repository.ts and orders.service.ts, which are responsible for order item fetching, and likely caused the repeated query behavior."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2",
+      "E3"
+     ],
+     "text": "The repeated query is likely caused by a new feature in v2.14.0 that fetches order items for each order in history, leading to multiple calls to findWithItems in the repository."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Open the trace for the request that ran the query 18 times and check the call stack to see which function calls findWithItems and where it's being invoked."
+     },
+     {
+      "evidence": [
+       "E3"
+      ],
+      "text": "Review the changes in src/orders/orders.service.ts and src/orders/orders.repository.ts, especially around the new order history feature, to find where the query is being called multiple times."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "Add a log or trace inside OrdersRepository.findWithItems to confirm it's being called multiple times and to see the order IDs being passed."
+     }
+    ],
+    "unknowns": [
+     "Is the repeated query happening in the service layer or in a loop over orders in the repository?",
+     "Are any orders being fetched with items in a loop, such as iterating over a list of orders and fetching items for each?",
+     "Is there a configuration or filter that is causing the same order to be re-fetched multiple times?"
+    ]
+   },
+   "inputTokens": 609,
+   "outputTokens": 645,
+   "tookMs": 87212
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The SyncChannelRates job runs the same query 11 times per request, spending 46 ms total (4.2 ms per call), which is a major part of the 252 ms execution time in handle."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "The handle step in SyncChannelRates took 252 ms, which includes the 46 ms from the repeated queries, indicating that this repeated work is a significant bottleneck."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2"
+     ],
+     "text": "The SyncChannelRates job is running the same query 11 times per request, which adds up to 46 ms and significantly delays the handle step. This is likely due to inefficient loop logic or a repeated fetch instead of batching."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Open the SyncChannelRates handler code and look for a loop that calls the rates query 11 times, such as a for loop over a list of room IDs or a misconfigured mapping."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Check if the query is being called in a way that could be replaced with a single query that fetches all rates for multiple room_ids at once."
+     },
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "Add logging or instrumentation to see what data is being passed to the query each time to confirm if it's truly redundant or if there's a business logic flaw."
+     }
+    ],
+    "unknowns": [
+     "Is there a specific room_id list or array being iterated over that causes the 11 calls?",
+     "Are there any other steps in handle that could also be contributing to the 252 ms time?",
+     "Is this behavior consistent across all requests or only in certain cases?"
+    ]
+   },
+   "inputTokens": 517,
+   "outputTokens": 570,
+   "tookMs": 79259
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The PUT request to channels.example/rates now takes 3.96 seconds on average, which is 14.2 times slower than the normal 278 ms, and accounts for 98% of the request duration."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "A traced example shows the PUT channels.example/rates step took 4.09 seconds, confirming the significant delay in that specific step."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2"
+     ],
+     "text": "The PUT channels.example/rates endpoint is now delayed by over 3 seconds, causing the sync job to hang. This is likely due to a performance issue in that endpoint or a blocking operation in the sync logic."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Check the implementation of the PUT channels.example/rates endpoint in the syncChannelRates function to see if there's a blocking operation, like a large database query or a missing index."
+     },
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Look at the logs or traces for that endpoint to see if there are any errors, timeouts, or retries that could explain the delay."
+     },
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Compare the performance of the endpoint before and after the last deploy to see if the delay started then."
+     }
+    ],
+    "unknowns": [
+     "Is the delay caused by a database query, network latency, or a missing index in the PUT endpoint?",
+     "Was this delay introduced by a recent deploy or change to the syncChannelRates function?",
+     "Are there any errors or retries in the logs that could explain why the request is taking so long?"
+    ]
+   },
+   "inputTokens": 534,
+   "outputTokens": 558,
+   "tookMs": 89565
+  },
+  {
+   "content": {
+    "claims": [
+     {
+      "evidence": [
+       "E1"
+      ],
+      "text": "The POST /identity request spends most of its time waiting for a response from POST ocr.example/id-card, which takes 646 ms on average and accounts for 97% of the total request time."
+     },
+     {
+      "evidence": [
+       "E2"
+      ],
+      "text": "In a specific trace, the POST ocr.example/id-card step took 1.10 seconds, which is significantly longer than typical."
+     }
+    ],
+    "summary": {
+     "evidence": [
+      "E1",
+      "E2"
+     ],
+     "text": "The main delay in POST /identity is coming from a slow POST request to ocr.example/id-card, which takes nearly 1.1 seconds and accounts for almost all of the request time."
+    },
+    "nextSteps": [
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Check the ocr.example/id-card endpoint code to see if it has a slow or blocking operation, like a large file upload or database query."
+     },
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Look at the logs for POST ocr.example/id-card to see if there are errors, timeouts, or retries happening."
+     },
+     {
+      "evidence": [
+       "E1",
+       "E2"
+      ],
+      "text": "Measure the response time of POST ocr.example/id-card with a simple test to confirm it's not just a network delay."
+     }
+    ],
+    "unknowns": []
+   },
+   "inputTokens": 522,
+   "outputTokens": 311,
+   "tookMs": 306925
+  }
  ]
 }

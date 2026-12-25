@@ -3,7 +3,7 @@ import { Button } from '~/components/ui/button'
 import { useProjectsIn } from '~/lib/scope'
 import { useCreateSample } from './use-create-sample'
 
-/** ทางเลือกของคนที่อยากเห็นก่อนว่าได้อะไร หายไปเมื่อมีข้อมูลจริงของตัวเองแล้ว */
+/** For people who want to see what they get first. Gone once they have real data. */
 export function TrySample({ organizationId }: { organizationId: string }) {
   const projects = useProjectsIn(organizationId)
   const create = useCreateSample(organizationId)
@@ -12,8 +12,10 @@ export function TrySample({ organizationId }: { organizationId: string }) {
   return (
     <aside className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-6">
       <div className="min-w-0">
-        <p className="font-medium">อยากเห็นก่อนว่าใช้ทำอะไรได้</p>
-        <p className="text-[13px] text-muted-foreground">ลองกับร้านค้าจำลองที่มีปัญหาให้หา ลบออกได้ทุกเมื่อ</p>
+        <p className="font-medium">Want to see what it does first?</p>
+        <p className="text-[13px] text-muted-foreground">
+          Explore a sample store with problems to find. You can delete it at any time.
+        </p>
       </div>
       {existing ? (
         <Button
@@ -23,7 +25,7 @@ export function TrySample({ organizationId }: { organizationId: string }) {
           nativeButton={false}
           render={<Link to="/" search={{ project: existing.slug }} />}
         >
-          เปิดข้อมูลตัวอย่าง
+          Open sample data
         </Button>
       ) : (
         <Button
@@ -34,7 +36,7 @@ export function TrySample({ organizationId }: { organizationId: string }) {
           disabled={create.isPending || create.isSuccess}
           onClick={() => create.mutate()}
         >
-          ลองกับข้อมูลตัวอย่าง
+          Try the sample data
         </Button>
       )}
     </aside>

@@ -3,7 +3,7 @@ import type { Overview, ScopeQuery } from '@vitthas/contracts'
 import { averageLayers, STATS, selectRequests, statsOf, toStats } from './requests'
 import { previousWindow, type Window, windowOf } from './window'
 
-/** แต่ละบริการนับทุกครั้งที่ถูกเรียก และใช้เฉพาะเวลาของตัวเอง ไม่รวมบริการที่เรียกต่อ */
+/** Each service counts every call to it and only its own time, not the services it calls. */
 async function servicesIn(
   { query }: ClickHouse,
   projectId: string,

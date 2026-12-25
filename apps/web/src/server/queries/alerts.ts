@@ -8,14 +8,14 @@ const { alertIncident, alertRule, notificationDelivery } = schema
 
 const MINUTE = 60_000
 const DAY = 24 * 60 * MINUTE
-/** ละเอียดพอให้เห็นช่วงที่เกินเกณฑ์โดยไม่ต้องอ่านทุกนาทีของทุกกฎ */
+/** Fine enough to show when the limit was passed, without reading every minute of every rule. */
 const CHART_STEP_MINUTES = 5
 
 type Chart = Pick<AlertRule, 'current' | 'series'>
 
 /**
- * ค่าตลอด 24 ชั่วโมงและค่าล่าสุด
- * จุดของกราฟอยู่ตามนาฬิกา เส้นจึงไม่ขยับย้อนหลังทุกครั้งที่รีเฟรช
+ * The values of the last 24 hours, and the latest one.
+ * Points sit on clock times, so the line doesn't shift on every refresh.
  */
 async function chartOf(
   stores: AlertStores,
@@ -27,7 +27,7 @@ async function chartOf(
   const stepMinutes = metric === 'newError' ? windowMinutes : CHART_STEP_MINUTES
   const stepMs = stepMinutes * MINUTE
   const lastStep = Math.floor(now / stepMs) * stepMs
-  // ข้อผิดพลาดใหม่เป็นแท่งที่ไม่ซ้อนกัน จึงวัดตอนจบของแต่ละแท่ง แต่บอกเวลาเริ่ม
+  // New errors are in buckets that don't overlap, so measure at the end of each but report its start
   const shift = metric === 'newError' ? stepMs - MINUTE : 0
   const to = startOfMinute(now)
   const [points, [latest]] = await Promise.all([
@@ -43,7 +43,7 @@ async function chartOf(
   return { current: latest!.value, series }
 }
 
-/** ผลที่กฎนี้จะให้ถ้ามีมาตั้งแต่ 24 ชั่วโมงก่อน ประเมินทุกนาทีด้วยเกณฑ์เดียวกับ worker */
+/** What this rule would have done over the last 24 hours, evaluated every minute with the worker's own logic. */
 export async function previewAlert(
   stores: AlertStores,
   projectId: string,
@@ -69,7 +69,7 @@ const toDelivery = ({ event, status, sentAt, nextAttemptAt, lastError }: SavedDe
   error: lastError,
 })
 
-/** กฎของโปรเจกต์จากใหม่ไปเก่า พร้อมค่าย้อนหลังและเหตุการณ์ที่แจ้งจริง */
+/** The project's rules, newest first, with past values and the incidents that were really alerted. */
 export async function listAlerts(
   stores: AlertStores,
   projectId: string,
@@ -123,7 +123,7 @@ export async function listAlerts(
   )
 }
 
-/** จำนวนกฎที่กำลังแจ้งเตือน ทุกหน้าแสดงในเมนู จึงไม่คำนวณกราฟไปด้วย */
+/** The number of rules firing. Every page shows it in the menu, so this doesn't compute charts. */
 export async function countFiring(postgres: Database, projectId: string) {
   const rows = await postgres
     .select({ id: alertIncident.id })
@@ -141,7 +141,7 @@ type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 const incidentsOfRule = (tx: Transaction, ruleId: string) =>
   tx.select({ id: alertIncident.id }).from(alertIncident).where(eq(alertIncident.ruleId, ruleId))
 
-/** เงื่อนไขเดิมใช้ไม่ได้แล้ว เหตุการณ์ที่ค้างจบทันที และข้อความที่ยังส่งไม่ถึงไม่ถูกส่งตามมา */
+/** The old condition no longer applies, so open incidents end now and unsent messages are dropped. */
 async function stopWatching(tx: Transaction, ruleId: string) {
   await tx
     .delete(notificationDelivery)
@@ -157,7 +157,7 @@ async function stopWatching(tx: Transaction, ruleId: string) {
     .where(and(eq(alertIncident.ruleId, ruleId), isNull(alertIncident.endedAt)))
 }
 
-/** เปิดหรือปิดกฎ ได้ `false` เมื่อโปรเจกต์นี้ไม่มีกฎนั้น */
+/** Turns a rule on or off. Returns `false` when the project has no such rule. */
 export const setAlertEnabled = (postgres: Database, projectId: string, id: string, enabled: boolean) =>
   postgres.transaction(async (tx) => {
     const [rule] = await tx
@@ -172,8 +172,8 @@ export const setAlertEnabled = (postgres: Database, projectId: string, id: strin
 const CONDITION = ['metric', 'routeId', 'threshold', 'windowMinutes'] as const
 
 /**
- * แก้กฎ ได้ `false` เมื่อโปรเจกต์นี้ไม่มีกฎนั้น
- * เปลี่ยนเงื่อนไขแล้วเริ่มเฝ้าใหม่ ส่วนชื่อและปลายทางเปลี่ยนได้โดยเหตุการณ์ที่เปิดอยู่ไม่สะดุด
+ * Updates a rule. Returns `false` when the project has no such rule.
+ * Changing the condition starts watching over. The name and destination can change without disturbing an open incident.
  */
 export const updateAlert = (postgres: Database, projectId: string, id: string, input: AlertInput) =>
   postgres.transaction(async (tx) => {
@@ -190,7 +190,7 @@ export const updateAlert = (postgres: Database, projectId: string, id: string, i
       .set({ ...input, ...(conditionChanged && { watchingSince: now }) })
       .where(eq(alertRule.id, id))
     if (conditionChanged) await stopWatching(tx, id)
-    // เหตุผลที่แก้ปลายทางมักเป็นเพราะส่งไม่ถึง จึงไม่ต้องรอรอบลองใหม่ของปลายทางเดิม
+    // People usually change the destination because delivery failed, so don't wait for the old one's next retry
     else if (saved.channel !== input.channel || saved.target !== input.target)
       await tx
         .update(notificationDelivery)

@@ -11,17 +11,17 @@ import { Slider } from '~/components/ui/slider'
 import { Switch } from '~/components/ui/switch'
 import { useDebounced } from '~/hooks/use-debounced'
 import { api } from '~/lib/api'
-import { int, percent } from '~/lib/format'
+import { count, int, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 
-/** หนึ่งช่องคือ 0.5% ของ trace ทั้งหมด */
+/** One cell is 0.5% of all traces. */
 const CELLS = 200
 
 const PARTS = [
-  { key: 'errors', label: 'ล้มเหลว', color: 'var(--critical)' },
-  { key: 'slow', label: 'ช้า', color: 'var(--foreground)' },
-  { key: 'baseline', label: 'สุ่มเก็บ', color: 'var(--primary)' },
-  { key: 'dropped', label: 'ไม่เก็บ', color: 'var(--border)' },
+  { key: 'errors', label: 'Failed', color: 'var(--critical)' },
+  { key: 'slow', label: 'Slow', color: 'var(--foreground)' },
+  { key: 'baseline', label: 'Random sample', color: 'var(--primary)' },
+  { key: 'dropped', label: 'Not kept', color: 'var(--border)' },
 ] as const
 
 const isSame = (a: SamplingPolicy, b: SamplingPolicy) =>
@@ -33,7 +33,7 @@ function useSavePolicy(project: string) {
     mutationFn: (policy: SamplingPolicy) => api.saveSamplingPolicy(project, policy),
     onSuccess: (_, policy) => {
       client.setQueryData(queries.samplingPolicy(project).queryKey, policy)
-      toast.success('บันทึกแล้ว มีผลกับ trace ใหม่ภายใน 30 วินาที')
+      toast.success('Saved. New traces will follow it within 30 seconds.')
     },
     onError: (error) => toast.error(error.message),
   })
@@ -54,23 +54,23 @@ export function Sampling({ project }: { project: string }) {
     <Section
       id="sampling"
       className="scroll-mt-20"
-      title="เลือกว่าจะเก็บ trace ไหน"
-      note="ระบบรอให้ trace จบก่อนจึงตัดสินใจ จำนวนคำขอ latency และอัตราล้มเหลวนับจากทุกคำขอเสมอ ค่านี้เลือกแค่ว่า trace ไหนเปิดดูลำดับการทำงานได้"
+      title="Choose which traces to keep"
+      note="Vitthas decides once a trace has finished. Request counts, latency and failure rates always cover every request. This only decides which traces can be opened step by step."
     >
       <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-7">
           <div className="flex items-center justify-between gap-4">
-            <label htmlFor={id}>เก็บทุก trace ที่ล้มเหลว</label>
+            <label htmlFor={id}>Keep every failed trace</label>
             <Switch
               id={id}
               checked={policy.keepErrors}
               onCheckedChange={(keepErrors) => set({ keepErrors })}
             />
           </div>
-          <Control label="เก็บทุก trace ที่ช้ากว่า" value={`${int(policy.slowMs)} ms`}>
+          <Control label="Keep every trace slower than" value={`${int(policy.slowMs)} ms`}>
             <Slider
-              aria-label="เก็บทุก trace ที่ช้ากว่า"
-              valueText={(v) => `${int(v)} มิลลิวินาที`}
+              aria-label="Keep every trace slower than"
+              valueText={(v) => `${int(v)} milliseconds`}
               min={50}
               max={5000}
               step={50}
@@ -78,10 +78,10 @@ export function Sampling({ project }: { project: string }) {
               onValueChange={(v) => set({ slowMs: [v].flat()[0] })}
             />
           </Control>
-          <Control label="สุ่มเก็บที่เหลือ" value={`${policy.baselinePercent}%`}>
+          <Control label="Keep a random sample of the rest" value={`${policy.baselinePercent}%`}>
             <Slider
-              aria-label="สุ่มเก็บที่เหลือ"
-              valueText={(v) => `${v} เปอร์เซ็นต์`}
+              aria-label="Keep a random sample of the rest"
+              valueText={(v) => `${v} percent`}
               min={0}
               max={100}
               value={[policy.baselinePercent]}
@@ -95,11 +95,11 @@ export function Sampling({ project }: { project: string }) {
               disabled={unchanged || save.isPending}
               onClick={() => save.mutate(policy)}
             >
-              บันทึก
+              Save
             </Button>
             {!unchanged && (
               <Button variant="ghost" size="lg" onClick={() => setPolicy(saved)}>
-                คืนค่าเดิม
+                Reset
               </Button>
             )}
           </div>
@@ -113,15 +113,16 @@ export function Sampling({ project }: { project: string }) {
 }
 
 function Result({ data }: { data: SamplingResult }) {
-  if (data.total === 0) return <p className="text-muted-foreground">ยังไม่มี trace ใน 24 ชั่วโมงล่าสุดให้ลองดูผล</p>
+  if (data.total === 0)
+    return <p className="text-muted-foreground">No traces in the last 24 hours to try this on</p>
   const kept = data.total - data.dropped
   return (
     <div>
       <p aria-live="polite" className="text-[1.625rem] leading-tight font-semibold tabular-nums">
-        เก็บ {int(kept)} จาก {int(data.total)} trace
+        Keeps {int(kept)} of {count(data.total, 'trace')}
       </p>
       <p className="text-muted-foreground">
-        ถ้าใช้ค่านี้ใน 24 ชั่วโมงที่ผ่านมา จะลดจำนวนที่ต้องเก็บลง {percent(data.dropped / data.total)}
+        Over the last 24 hours, this would have stored {percent(data.dropped / data.total)} fewer traces.
       </p>
       <div
         aria-hidden
@@ -148,14 +149,14 @@ function Result({ data }: { data: SamplingResult }) {
       </dl>
       <p className={cn('mt-4', data.errorsLost > 0 && 'font-medium text-critical-ink')}>
         {data.errorsLost > 0
-          ? `trace ที่ล้มเหลวหายไป ${int(data.errorsLost)} จาก ${int(data.errorsTotal)}`
-          : `เก็บ trace ที่ล้มเหลวครบทั้ง ${int(data.errorsTotal)}`}
+          ? `Loses ${int(data.errorsLost)} of ${count(data.errorsTotal, 'failed trace')}`
+          : `Keeps all ${count(data.errorsTotal, 'failed trace')}`}
       </p>
     </div>
   )
 }
 
-/** ส่วนที่มีค่าแม้น้อยมากต้องเห็นอย่างน้อยหนึ่งช่อง */
+/** Any part that isn't zero gets at least one cell. */
 function cellColors(data: SamplingResult) {
   const colors = PARTS.flatMap(({ key, color }) => {
     const cells = data[key] && Math.max(1, Math.round((data[key] / data.total) * CELLS))

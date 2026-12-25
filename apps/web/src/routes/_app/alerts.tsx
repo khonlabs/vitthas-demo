@@ -6,6 +6,6 @@ import { scopeOf } from '~/lib/scope'
 export const Route = createFileRoute('/_app/alerts')({
   loaderDeps: ({ search }) => ({ project: scopeOf(search).project }),
   loader: ({ context, deps }) => context.queryClient.ensureQueryData(queries.alerts(deps.project)),
-  head: () => ({ meta: [{ title: 'การแจ้งเตือน | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Alerts | Vitthas' }] }),
   component: AlertsPage,
 })

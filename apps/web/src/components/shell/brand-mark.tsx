@@ -1,4 +1,4 @@
-/** ช่วงเวลาซ้อนกันแบบ waterfall */
+/** Overlapping time spans, like a waterfall. */
 export const BrandMark = () => (
   <svg width={20} height={20} viewBox="0 0 20 20" aria-hidden className="shrink-0 text-sidebar-primary">
     <g fill="currentColor">

@@ -10,7 +10,7 @@ import {
 } from '~/components/ui/sheet'
 import { RuleForm } from './rule-form'
 
-/** ปุ่มที่เปิดฟอร์มของกฎ ไม่มี `rule` คือสร้างใหม่ */
+/** The button that opens the rule form. Without `rule` it creates a new one. */
 export function RuleSheet({ rule, trigger }: { rule?: AlertRule; trigger: ReactElement }) {
   const [open, setOpen] = useState(false)
   return (
@@ -18,9 +18,11 @@ export function RuleSheet({ rule, trigger }: { rule?: AlertRule; trigger: ReactE
       <SheetTrigger render={trigger} />
       <SheetContent className="w-full! gap-0 sm:max-w-md!">
         <SheetHeader className="p-5">
-          <SheetTitle className="text-lg font-semibold">{rule ? 'แก้กฎ' : 'สร้างกฎใหม่'}</SheetTitle>
+          <SheetTitle className="text-lg font-semibold">{rule ? 'Edit rule' : 'Create rule'}</SheetTitle>
           <SheetDescription>
-            {rule ? 'ถ้าเปลี่ยนเงื่อนไข ระบบเริ่มเฝ้าใหม่ตั้งแต่ตอนบันทึก' : 'ปรับเกณฑ์แล้วดูได้ทันทีว่าจะเตือนบ่อยแค่ไหน'}
+            {rule
+              ? 'If you change the condition, watching starts over when you save.'
+              : 'Change the limit and see right away how often it would alert.'}
           </SheetDescription>
         </SheetHeader>
         <RuleForm rule={rule} onDone={() => setOpen(false)} />

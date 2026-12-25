@@ -10,6 +10,6 @@ export const Route = createFileRoute('/_focus/projects/$project/preparing')({
     const project = projects.find(({ slug }) => slug === params.project)
     if (project?.sample !== 'preparing') throw redirect({ to: '/', search: { project: project?.slug } })
   },
-  head: () => ({ meta: [{ title: 'กำลังเตรียมข้อมูลตัวอย่าง | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Preparing sample data | Vitthas' }] }),
   component: PreparingSamplePage,
 })

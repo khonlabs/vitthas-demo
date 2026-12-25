@@ -1,6 +1,6 @@
 # Class diagram
 
-## โดเมนหลัก
+## Main domain
 
 ```mermaid
 classDiagram
@@ -114,9 +114,9 @@ classDiagram
   AlertRule "1" *-- "*" AlertIncident
 ```
 
-## Adapter ของเฟรมเวิร์ก
+## Framework adapters
 
-ทุก adapter แปลงขั้นตอนของเฟรมเวิร์กตัวเองเป็น `Layer` ชุดเดียวกัน หน้าเว็บอ่านแค่ `Layer` จึงเพิ่มเฟรมเวิร์กใหม่ได้โดยไม่ต้องแก้ UI
+Every adapter turns the steps of its framework into the same set of `Layer` values. The web app only reads `Layer`, so a new framework needs no UI change.
 
 ```mermaid
 classDiagram
@@ -160,7 +160,7 @@ classDiagram
   CleaningProcessor --> ReportingExporter : batches spans
 ```
 
-## Pipeline รับข้อมูล
+## Ingest pipeline
 
 ```mermaid
 classDiagram
@@ -212,7 +212,7 @@ classDiagram
   Pipeline ..> SamplingDecider : assembled trace
 ```
 
-## ตัวตรวจจับปัญหาและคำอธิบาย
+## Issue detectors and explanations
 
 ```mermaid
 classDiagram

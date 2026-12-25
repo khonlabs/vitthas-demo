@@ -36,7 +36,7 @@ async function sendWebhook(url: string, id: string, body: unknown) {
     throw new DeliveryError(
       cause.name === 'TimeoutError'
         ? `The receiver did not answer within ${SEND_TIMEOUT_MS / 1000} seconds`
-        : "Couldn't reach the receiver. Check the URL and the network.",
+        : "Couldn't reach the destination. Check the URL and the network.",
       { cause },
     )
   })
@@ -44,7 +44,7 @@ async function sendWebhook(url: string, id: string, body: unknown) {
   if (response.status >= 300 && response.status < 400)
     throw new DeliveryError('The receiver redirects to another address. Use the final URL instead.')
   // The response body is not shown, because the URL may point to an internal service the user should not read
-  if (!response.ok) throw new DeliveryError(`The receiver answered HTTP ${response.status}`)
+  if (!response.ok) throw new DeliveryError(`The destination answered HTTP ${response.status}`)
 }
 
 type Email = { to: string; id: string; subject: string; text: string; html: string }

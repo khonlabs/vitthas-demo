@@ -9,7 +9,7 @@ import { PageHeader } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
-import { ago, int } from '~/lib/format'
+import { ago, count } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { OriginBadge } from './origin-badge'
@@ -18,9 +18,9 @@ import { useErrorStatus } from './use-error-status'
 const pageRoute = getRouteApi('/_app/errors/')
 
 const EMPTY: Record<IssueStatus, string> = {
-  open: 'ไม่มีข้อผิดพลาดค้างอยู่',
-  resolved: 'ยังไม่มีข้อผิดพลาดที่แก้แล้ว',
-  ignored: 'ไม่มีข้อผิดพลาดที่เลิกติดตาม',
+  open: 'No open errors',
+  resolved: 'No resolved errors yet',
+  ignored: 'No ignored errors',
 }
 
 export function ErrorsPage() {
@@ -38,13 +38,13 @@ export function ErrorsPage() {
       <PageHeader
         title={
           byStatus.open
-            ? `ยังไม่แก้ ${byStatus.open.length} ข้อผิดพลาด${fresh ? ` เป็นของใหม่หลัง deploy ${fresh}` : ''}`
-            : 'ไม่มีข้อผิดพลาดค้างอยู่'
+            ? `${count(byStatus.open.length, 'open error')}${fresh ? `, ${fresh} new since a deploy` : ''}`
+            : 'No open errors'
         }
-        note="ข้อผิดพลาดจากสาเหตุเดียวกันถูกรวมเป็นกลุ่มเดียว นับย้อนหลัง 24 ชั่วโมง"
+        note="Errors with the same cause are grouped into one. Counts cover the last 24 hours."
       />
       <Segmented
-        label="สถานะ"
+        label="Status"
         className="mb-4 w-full max-w-md"
         value={status}
         onChange={(next) =>
@@ -101,14 +101,14 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
         </div>
         <p className="truncate font-mono text-[13px]">{g.message}</p>
         <p className="truncate text-[13px] text-muted-foreground">
-          <ServiceTag service={g.service} /> ที่ {g.thrownIn}
+          <ServiceTag service={g.service} /> in {g.thrownIn}
         </p>
       </div>
       <div className="max-lg:hidden">
-        <SparkBars values={g.trend} label="จำนวนครั้งรายชั่วโมงใน 24 ชั่วโมง" />
+        <SparkBars values={g.trend} label="Count per hour over the last 24 hours" />
       </div>
       <div className="text-right tabular-nums max-lg:row-start-1 max-lg:col-start-2">
-        <p className="font-semibold">{int(g.count)} ครั้ง</p>
+        <p className="font-semibold">{count(g.count, 'time')}</p>
         <p className="text-[13px] text-muted-foreground">{ago(g.lastSeen)}</p>
       </div>
       <div className="relative w-24 text-right max-lg:hidden">

@@ -10,7 +10,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const hasProject = useProjectIfAny() !== undefined
   return (
     <div className="grid gap-x-12 gap-y-6 lg:grid-cols-[12rem_minmax(0,42rem)]">
-      <nav aria-label="ตั้งค่า" className="-mx-1 overflow-x-auto px-1 lg:sticky lg:top-20 lg:self-start">
+      <nav aria-label="Settings" className="-mx-1 overflow-x-auto px-1 lg:sticky lg:top-20 lg:self-start">
         <ul className="flex gap-1 lg:flex-col">
           {sectionsFor({ isAdmin, isOwner, hasProject }).map(({ to, label, Icon }) => (
             <li key={to}>

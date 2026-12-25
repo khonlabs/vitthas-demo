@@ -1,80 +1,80 @@
-# การตรวจจับปัญหา
+# Issue detection
 
-worker ตรวจทุก 1 นาทีว่ามีอะไรแย่ลงหรือช้าผิดปกติ แล้วบันทึกเป็นปัญหาพร้อมหลักฐาน ผู้ใช้จึงไม่ต้องเฝ้ากราฟ ข้อผิดพลาดมีหน้าของตัวเองที่ [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) เหตุผลของวิธีเทียบอยู่ใน [ADR 0013](decisions/0013-compare-deploys-with-confidence.md)
+Every minute the worker checks whether anything got worse or is unusually slow, and saves it as an issue with evidence, so nobody has to watch charts. Errors have their own page, [Error grouping](error-grouping.md). The reasons for how we compare are in [ADR 0013](decisions/0013-compare-deploys-with-confidence.md).
 
-## ตัวตรวจจับ
+## Detectors
 
-อยู่ใน `apps/worker/src/detect` แต่ละตัวอ่านข้อมูล 24 ชั่วโมงล่าสุดซ้ำทุกรอบ ผลจึงเหมือนเดิมเมื่อข้อมูลเหมือนเดิม
+They are in `apps/worker/src/detect`. Each one reads the last 24 hours again on every run, so the same data always gives the same result.
 
-| ชนิด | แจ้งเมื่อ |
+| Kind | Raised when |
 | --- | --- |
-| `latency_regression` | มั่นใจ 99.9% ว่า route ช้าลงเกิน 20% หลัง deploy และ p95 เพิ่มอย่างน้อย 10 ms |
-| `error_rate_regression` | มั่นใจ 99% ว่าสัดส่วนที่ล้มเหลวเพิ่มเกิน 1 จุดหลัง deploy และล้มเหลวอย่างน้อย 5 ครั้ง |
-| `repeated_query` | query เดียวกันซ้ำตั้งแต่ 5 ครั้งในขั้นตอนเดียว รวมกันเกิน 20 ms และพบอย่างน้อย 3 คำขอ |
-| `slow_dependency` | ในชั่วโมงหนึ่ง คำขออย่างน้อยครึ่งหนึ่งรอบริการภายนอกนานเกินเกณฑ์ช้าของโปรเจกต์ การรอกินเวลาเกินครึ่งของคำขอ และโอกาสเกิดโดยบังเอิญต่ำกว่า 1 ใน 100,000 |
+| `latency_regression` | We are 99.9% sure that a route got more than 20% slower after a deploy, and its p95 grew by at least 10 ms |
+| `error_rate_regression` | We are 99% sure that the share of failures grew by more than 1 point after a deploy, with at least 5 failures |
+| `repeated_query` | The same query runs 5 or more times in one step, takes more than 20 ms in total, and this happens in at least 3 requests |
+| `slow_dependency` | Within an hour, at least half of the requests wait for an external service longer than the project's slow limit, waiting takes more than half of the request, and the odds of this being chance are below 1 in 100,000 |
 
-latency คิดจากคำขอที่สำเร็จเท่านั้น คำขอที่ล้มเหลวมักจบเร็วหรือรอจนหมดเวลา ถ้านับรวมข้อผิดพลาดใหม่จะดูเหมือน route เร็วขึ้น
+Latency only counts successful requests. Failed ones tend to end early or wait until they time out, so counting them would make a new error look like a faster route.
 
-## เทียบก่อนและหลัง deploy
+## Comparing before and after a deploy
 
-`compareDeploy` ใน `packages/clickhouse` ใช้ทั้งใน worker และหน้า deploy ส่วนการตัดสินอยู่ใน `packages/core/src/compare.ts`
+`compareDeploy` in `packages/clickhouse` serves both the worker and the deploy page. The verdict is in `packages/core/src/compare.ts`.
 
-1. เลือก trace ที่ผ่านบริการที่ deploy แล้วแยกเป็นก่อนและหลังด้วยเวอร์ชันที่ trace นั้นรันจริง
-2. เทียบ 2 ชั่วโมงก่อนกับ 2 ชั่วโมงหลัง ข้าม 2 นาทีแรกที่ process ใหม่ยังไม่อุ่น
-3. route ที่คำขอน้อยเกินสรุปขยายได้ถึง 24 ชั่วโมง แต่ไม่ข้าม deploy ของบริการใดในโปรเจกต์
-4. ถ้าหลายบริการ deploy ห่างกันไม่เกิน 2 ชั่วโมงแล้ว route เดียวกันแย่ลง โทษตัวที่เวลาเพิ่มในบริการตัวเองมากกว่า หรือมีข้อผิดพลาดใหม่ในบริการตัวเองมากกว่า
+1. Take the traces that pass through the deployed service, and split them into before and after by the version each trace really ran on
+2. Compare the 2 hours before with the 2 hours after, skipping the first 2 minutes while the new process warms up
+3. Routes with too few requests look further, up to 24 hours, but never past a deploy of any service in the project
+4. If several services deploy within 2 hours and the same route gets worse, blame the one whose own time grew more, or that has more new errors of its own
 
-ผลมีห้าแบบ: ล้มเหลวมากขึ้น ช้าลง เร็วขึ้น ใกล้เคียงเดิม และคำขอน้อยเกินสรุป
+There are five verdicts: failing more, slower, faster, about the same, and too few requests to compare.
 
-## เมื่อลดการเก็บ trace
+## When fewer traces are kept
 
-จำนวน เวลา และเวลาแยกตามชั้นมาจากตาราง `requests` ซึ่งมีทุกคำขอ ผลตรวจจึงไม่เปลี่ยนตาม [นโยบาย sampling](sampling.md) เหลือสองอย่างที่ต้องอ่านจาก trace ที่เก็บไว้
+Counts, times and time by layer come from the `requests` table, which has every request, so detection doesn't change with the [sampling policy](sampling.md). Two things need kept traces:
 
-- `repeated_query` ของ route ที่เร็ว ต้องมี trace ที่เก็บไว้อย่างน้อย 3 ตัวใน 24 ชั่วโมงจึงจะพบ
-- ขั้นตอนที่ช้าลง ถ้าไม่มี trace ก่อน deploy ให้เทียบ หลักฐานจะบอกแค่ชั้น ไม่เดาขั้นตอน
+- `repeated_query` on a fast route needs at least 3 kept traces within 24 hours
+- The step that got slower. Without a trace from before the deploy to compare with, the evidence only names the layer and doesn't guess the step
 
-ทดสอบกับระบบจำลองทั้งสามแล้ว เก็บคำขอปกติ 100%, 25% และ 5% พบปัญหาและต้นเหตุชุดเดียวกัน ถ้าเก็บ 0% ยังพบ route ที่แย่ลงครบ แต่ไม่พบ query ซ้ำของ route ที่เร็ว
+We tested this with all three simulated systems. Keeping 100%, 25% or 5% of normal requests finds the same issues and causes. Keeping 0% still finds every route that got worse, but not repeated queries on fast routes.
 
-## หลักฐาน
+## Evidence
 
-ทุกปัญหามี `Evidence` รหัส E1, E2 เรียงตามลำดับที่ควรอ่าน เก็บเป็นตัวเลขและข้อความ จึงอ่านได้แม้ trace หมดอายุ [คำอธิบายจาก AI](explanations.md) ใช้หลักฐานชุดเดียวกันนี้เท่านั้น
+Every issue has `Evidence` with IDs E1, E2 and so on, in the order to read them. It is stored as numbers and text, so it can be read after the traces expire. [AI explanations](explanations.md) only use this same evidence.
 
-- ช้าลง: deploy, p95 ก่อนและหลัง, ชั้นที่เวลาเพิ่มมากที่สุด, ขั้นตอนหรือ query ที่ใช้เวลาเพิ่มพร้อม trace กลาง ๆ หนึ่งตัว
-- ล้มเหลวมากขึ้น: deploy, สัดส่วนก่อนและหลัง, ข้อผิดพลาดที่เกิดบ่อยขึ้นไม่เกินสามกลุ่ม
-- ข้อผิดพลาด: ชนิด ข้อความ จุดที่เกิด และไม่เกิน 5 เฟรมของโค้ดในแอปจากครั้งล่าสุด
-- query ซ้ำ: query ที่ตัดค่าจริงออกแล้ว, ขั้นตอนที่เรียก, deploy ที่เริ่มซ้ำถ้ารู้
-- บริการภายนอกช้า: ปลายทาง, เวลาที่รอเทียบกับช่วงปกติ, trace ตัวอย่าง
+- Slower: the deploy, p95 before and after, the layer that grew the most, and the step or query that takes more time, with one typical trace
+- Failing more: the deploy, the share before and after, and up to three groups of errors that became more frequent
+- Error: the type, the message, where it was thrown, and up to 5 frames of app code from the latest one
+- Repeated query: the query without its values, the step that runs it, and the deploy it started with, if known
+- Slow external service: the destination, the time spent waiting compared with normal, and an example trace
 
-## สถานะของปัญหา
+## Issue status
 
-ใช้กติกาเดียวกับข้อผิดพลาดใน `apps/worker/src/issues.ts` ที่ต่างคือปัญหาที่กดว่าแก้แล้วจะตรวจซ้ำเฉพาะข้อมูลหลังเวลาที่กด ข้อมูลเก่าที่ยังอยู่ในช่วง 24 ชั่วโมงจึงไม่ทำให้เปิดใหม่ และ deploy ที่เคยทำให้แย่ลงดูต่ออีก 7 วันว่ายังแย่อยู่ไหม
+Issues follow the same rules as errors, in `apps/worker/src/issues.ts`. The difference is that an issue marked as resolved is only checked again on data after that moment, so old data still within 24 hours doesn't reopen it. A deploy that made something worse is watched for 7 more days to see whether it still is.
 
-## ความถูกต้อง
+## Accuracy
 
-`simulator.integration.test.ts` ส่งระบบจำลองทั้งสามผ่านตัวรับจริง ทั้งแบบเก็บคำขอปกติ 100% และ 5% แล้วตรวจว่าพบทุกปัญหาที่ใส่ไว้ ชี้ deploy ถูกตัว และไม่แจ้งเรื่องอื่นเลยไม่ว่าตรวจเวลาไหนใน 24 ชั่วโมง ทุก 30 นาที
+`simulator.integration.test.ts` sends all three simulated systems through the real receiver, keeping 100% and then 5% of normal requests. It checks that every planted problem is found, that the right deploy is blamed, and that nothing else is raised at any time in the 24 hours, in steps of 30 minutes.
 
-`bun run eval:regressions` เทียบการหา route ที่แย่ลงกับวิธีตั้งเกณฑ์ทั่วไป คือ p95 เพิ่มเกิน 20% และ 10 ms หรือล้มเหลวเพิ่มเกิน 1 จุด บนข้อมูลจำลอง 30 วันจาก 3 ระบบที่ไม่เคยใช้ปรับเกณฑ์ นับว่าถูกเมื่อตรงทั้งชนิด route และ deploy
+`bun run eval:regressions` compares how we find routes that got worse with the usual fixed thresholds: p95 up by more than 20% and 10 ms, or failures up by more than 1 point. It uses 30 simulated days from 3 systems that were never used for tuning. A result only counts as correct when the kind, route and deploy all match.
 
-| วิธี | พบปัญหาที่ใส่ไว้ | แจ้งผิด | แจ้งผิดต่อระบบต่อวัน | Precision |
+| Method | Planted problems found | False alarms | False alarms per system per day | Precision |
 | --- | --- | --- | --- | --- |
-| เกินเกณฑ์ ดูแค่เวลา | 70/70 | 32 | 1.1 | 70.9% |
-| เกินเกณฑ์ ดูแค่เวลา อย่างน้อย 20 คำขอ | 70/70 | 23 | 0.8 | 77.2% |
-| เกินเกณฑ์ แยกตามเวอร์ชันที่รันจริง อย่างน้อย 20 คำขอ | 70/70 | 23 | 0.8 | 77.2% |
+| Fixed thresholds, by time only | 70/70 | 32 | 1.1 | 70.9% |
+| Fixed thresholds, by time only, at least 20 requests | 70/70 | 23 | 0.8 | 77.2% |
+| Fixed thresholds, by the version that really ran, at least 20 requests | 70/70 | 23 | 0.8 | 77.2% |
 | **Vitthas** | 70/70 | 0 | 0.0 | 100.0% |
 
-การแยกตามเวอร์ชันไม่เห็นผลในตารางนี้เพราะระบบจำลองเปลี่ยนเวอร์ชันทันที ผลตอนสองเวอร์ชันทำงานพร้อมกันตรวจใน `detect-issues.integration.test.ts`
+Splitting by version makes no difference in this table because the simulated systems switch versions instantly. `detect-issues.integration.test.ts` covers two versions running side by side.
 
-**ข้อจำกัดของตัวเลข** ไม่แจ้งผิดเลยใน 30 วันแปลว่าอัตราจริงน่าจะไม่เกิน 0.1 ครั้งต่อระบบต่อวัน ไม่ใช่ศูนย์ ระบบจำลองมีคำขอสม่ำเสมอกว่าของจริง และปัญหาถูกใส่โดยคนเขียนโครงงาน ต้องวัดกับระบบจริงอีกครั้งในส่วน H ของ [แผนงาน](plan.md)
+**Limits of these numbers.** No false alarm in 30 days means the real rate is probably below 0.1 per system per day, not zero. The simulated systems have steadier traffic than real ones, and the project's authors planted the problems. This has to be measured again on a real system in part H of the [plan](plan.md).
 
-## สิ่งที่ยังตรวจไม่พบ
+## What it can't find yet
 
-- route ที่ช้าลงโดยไม่มี deploy และไม่ได้รอบริการภายนอก เช่นตารางที่โตขึ้นจน query ช้า ใช้การแจ้งเตือนของส่วน F แทน
-- route ที่มีคำขอน้อยกว่า 20 ครั้งต่อฝั่ง
-- แอปที่ไม่ส่ง `service.version` และไม่มี CI แจ้ง deploy
+- A route that gets slower without a deploy and without waiting for an external service, such as a table that grows until a query is slow. Use [alerts](alerts.md) for that
+- Routes with fewer than 20 requests on each side
+- Apps that don't send `service.version` and have no CI reporting deploys
 
-## เพิ่มตัวตรวจจับ
+## Adding a detector
 
-1. เพิ่มชนิดใน `IssueKindSchema` และหลักฐานใน `EvidenceSchema` ถ้าของเดิมไม่พอ
-2. เขียน `Detector` ใน `apps/worker/src/detect` แล้วใส่ใน `DETECTORS` ของ `detect-issues.ts` ชนิดที่ `knownIssues` อ่านต้องเพิ่มด้วย
-3. ใส่ปัญหาใน `packages/simulator` พร้อมเฉลยใน `problems` เทสต์จะตรวจให้ทั้งพบและแจ้งผิด
-4. เพิ่มชื่อ ไอคอน และคำแนะนำใน `apps/web/src/lib/issue-kinds.ts`
+1. Add a kind to `IssueKindSchema`, and evidence to `EvidenceSchema` if the existing types aren't enough
+2. Write a `Detector` in `apps/worker/src/detect` and add it to `DETECTORS` in `detect-issues.ts`. The kinds that `knownIssues` reads need it too
+3. Plant the problem in `packages/simulator` with its answer in `problems`. The tests then check both finding it and false alarms
+4. Add its name, icon and advice in `apps/web/src/lib/issue-kinds.ts`

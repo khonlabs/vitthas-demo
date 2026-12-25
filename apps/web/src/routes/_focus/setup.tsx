@@ -7,6 +7,6 @@ export const Route = createFileRoute('/_focus/setup')({
     const { needsSetup } = await context.queryClient.ensureQueryData(queries.session())
     if (!needsSetup) throw redirect({ to: '/' })
   },
-  head: () => ({ meta: [{ title: 'เริ่มใช้งาน | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Get started | Vitthas' }] }),
   component: SetupPage,
 })

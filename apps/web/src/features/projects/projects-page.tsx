@@ -12,7 +12,7 @@ import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { TrySample } from '~/features/onboarding/try-sample'
-import { int, ms, percent } from '~/lib/format'
+import { count, int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { scopeSearch, useOrganization, useProjectsIn, useScope } from '~/lib/scope'
 
@@ -27,12 +27,12 @@ export function ProjectsPage() {
     <Stale active={isPlaceholderData}>
       <PageHeader
         title={headline(data)}
-        note={`ทุกโปรเจกต์ใน ${organization.name} แต่ละบริการใช้ adapter ของเฟรมเวิร์กตัวเอง แต่ส่งข้อมูลมาในรูปแบบเดียวกัน`}
+        note={`Every project in ${organization.name}. Each service uses the adapter for its own framework, but they all send the same kind of data.`}
         actions={<NewProjectLink organization={organization} />}
       />
       <ul className="grid gap-4">
         {projects.map((project) => {
-          // โปรเจกต์ที่เพิ่งสร้างยังไม่มีตัวเลขจนกว่าจะโหลดรอบใหม่
+          // A new project has no numbers until the next load
           const summary = data.find((s) => s.slug === project.slug)
           return summary && <ProjectRow key={project.id} project={project} summary={summary} range={range} />
         })}
@@ -47,16 +47,16 @@ const NewProjectLink = ({ organization }: { organization: Organization }) => (
     search={{ organization: organization.id }}
     className={buttonVariants({ size: 'lg', className: 'px-4' })}
   >
-    <Plus aria-hidden /> สร้างโปรเจกต์
+    <Plus aria-hidden /> Create project
   </Link>
 )
 
-/** องค์กรที่เพิ่งสร้าง ชวนคนเข้ามาก่อนหรือสร้างโปรเจกต์ก่อนก็ได้ */
+/** For a new organization, inviting people first or creating a project first are both fine. */
 const NoProjects = ({ organization }: { organization: Organization }) => (
   <div className="mx-auto w-full max-w-2xl">
     <EmptyState
       icon={Boxes}
-      title={<h1>{organization.name} ยังไม่มีโปรเจกต์</h1>}
+      title={<h1>{organization.name} has no projects yet</h1>}
       action={
         <div className="flex flex-wrap justify-center gap-2">
           <NewProjectLink organization={organization} />
@@ -68,25 +68,27 @@ const NoProjects = ({ organization }: { organization: Organization }) => (
               nativeButton={false}
               render={<Link to="/settings/members" />}
             >
-              <UserPlus aria-hidden /> เชิญคนเข้าองค์กร
+              <UserPlus aria-hidden /> Invite people
             </Button>
           )}
         </div>
       }
     >
-      หนึ่งโปรเจกต์รวมทุกบริการที่ทำงานด้วยกัน คนในองค์กรนี้เห็นทุกโปรเจกต์ที่สร้างที่นี่
+      A project holds all services that work together. Everyone in this organization sees the projects you
+      create here.
     </EmptyState>
     <TrySample organizationId={organization.id} />
   </div>
 )
 
-/** เรื่องที่ควรดูก่อนที่สุดของทุกโปรเจกต์รวมกัน */
+/** The most urgent thing across all projects. */
 function headline(summaries: ProjectSummary[]) {
   const slower = summaries.filter((s) => s.insights.length > 0).length
-  if (slower) return `${slower} จาก ${summaries.length} โปรเจกต์มี route ที่แย่ลงหลัง deploy`
+  if (slower) return `Routes got worse after a deploy in ${slower} of ${count(summaries.length, 'project')}`
   const failing = summaries.filter((s) => s.openErrors > 0).length
-  if (failing) return `${failing} จาก ${summaries.length} โปรเจกต์มีข้อผิดพลาดที่ยังไม่แก้`
-  return 'ไม่มีข้อผิดพลาดค้างอยู่ในทุกโปรเจกต์'
+  if (failing)
+    return `${failing} of ${count(summaries.length, 'project')} ${failing === 1 ? 'has' : 'have'} open errors`
+  return 'No open errors in any project'
 }
 
 function ProjectRow({
@@ -115,7 +117,7 @@ function ProjectRow({
               </Link>
             </h2>
             <p className="text-[13px] text-muted-foreground">
-              {project.sample ? 'ข้อมูลตัวอย่าง' : project.slug}
+              {project.sample ? 'Sample data' : project.slug}
             </p>
           </div>
         </div>
@@ -132,11 +134,11 @@ function ProjectRow({
         <Status insights={insights} openErrors={openErrors} />
       </div>
       <div className="flex min-w-0 flex-wrap items-center justify-between gap-x-8 gap-y-3 lg:justify-end">
-        <SparkLine values={trend} width={200} height={64} label={`แนวโน้ม p95 ของ ${project.name}`} />
+        <SparkLine values={trend} width={200} height={64} label={`p95 trend for ${project.name}`} />
         <dl className="grid grid-cols-3 gap-6 tabular-nums">
           <Figure label="p95" value={ms(stats.p95)} />
-          <Figure label="ล้มเหลว" value={percent(stats.errorRate)} />
-          <Figure label="คำขอ" value={int(stats.count)} />
+          <Figure label="Failed" value={percent(stats.errorRate)} />
+          <Figure label="Requests" value={int(stats.count)} />
         </dl>
       </div>
     </li>
@@ -158,12 +160,12 @@ function Status({ insights, openErrors }: Pick<ProjectSummary, 'insights' | 'ope
       ))}
       {rest > 0 && (
         <li>
-          <ToneBadge tone="critical">อีก {rest} route</ToneBadge>
+          <ToneBadge tone="critical">{count(rest, 'more route')}</ToneBadge>
         </li>
       )}
       <li>
         <ToneBadge tone={openErrors ? 'warn' : 'good'}>
-          {openErrors ? `ข้อผิดพลาดที่ยังไม่แก้ ${openErrors} กลุ่ม` : 'ไม่มีข้อผิดพลาดค้างอยู่'}
+          {openErrors ? count(openErrors, 'open error') : 'No open errors'}
         </ToneBadge>
       </li>
     </ul>

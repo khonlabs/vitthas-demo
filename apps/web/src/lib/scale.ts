@@ -2,7 +2,7 @@ import { HOUR, MIN } from './duration'
 
 export type Domain = readonly [from: number, to: number]
 
-/** latency กระจายหลายเท่าตัว แกนแบบ log จึงเห็นทั้งคำขอปกติและคำขอที่ช้ามากพร้อมกัน */
+/** Latency spans several orders of magnitude, so a log axis shows normal and very slow requests together. */
 export const LATENCY_DOMAIN: Domain = [3, 5000]
 export const LATENCY_TICKS = [10, 100, 1000]
 
@@ -19,7 +19,7 @@ export function log([from, to]: Domain, start: number, end: number) {
   }
 }
 
-/** ค่าสูงสุดของแกนที่ปัดเป็นเลขอ่านง่าย */
+/** The top of the axis, rounded to a readable number. */
 export function niceMax(v: number) {
   if (v <= 0) return 1
   const base = 10 ** Math.floor(Math.log10(v))
@@ -29,7 +29,7 @@ export function niceMax(v: number) {
 const STEPS = [5, 10, 15, 30, 60, 120, 180, 240, 360].map((m) => m * MIN)
 const BANGKOK = 7 * HOUR
 
-/** เวลาบนแกนที่ลงตัวตามนาฬิกาไทย ห่างกันพอให้ป้ายไม่ชน */
+/** Round clock times in Thailand, far enough apart that labels don't collide. */
 export function timeTicks([from, to]: Domain, width: number, minGap = 72) {
   const step = STEPS.find((s) => (s / (to - from)) * width >= minGap) ?? STEPS.at(-1)!
   const first = Math.ceil((from + BANGKOK) / step) * step - BANGKOK
@@ -38,13 +38,13 @@ export function timeTicks([from, to]: Domain, width: number, minGap = 72) {
   return ticks
 }
 
-/** แท่งที่มนเฉพาะปลายบน */
+/** A bar with only its top end rounded. */
 export function barPath(x: number, y: number, w: number, h: number, r = 2.5) {
   const q = Math.min(r, h, w / 2)
   return `M${x},${y + h}V${y + q}Q${x},${y} ${x + q},${y}H${x + w - q}Q${x + w},${y} ${x + w},${y + q}V${y + h}Z`
 }
 
-/** เส้นที่ขาดตรงช่วงที่ไม่มีข้อมูล จุดที่อยู่ลำพังยังเห็นเป็นจุดเมื่อปลายเส้นมน */
+/** A line that breaks where data is missing. A lone point still shows as a dot when line caps are round. */
 export function linePath(points: ([x: number, y: number] | null)[]) {
   let drawing = false
   return points
@@ -61,7 +61,7 @@ export function linePath(points: ([x: number, y: number] | null)[]) {
     .join('')
 }
 
-/** ระยะห่างของขีดบนแกนเชิงเส้นที่ลงท้ายด้วย 1, 2 หรือ 5 */
+/** The step between ticks on a linear axis, ending in 1, 2 or 5. */
 export function niceStep(rough: number) {
   const base = 10 ** Math.floor(Math.log10(rough))
   return [1, 2, 5, 10].map((m) => m * base).find((s) => s >= rough)!

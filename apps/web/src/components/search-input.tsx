@@ -13,12 +13,12 @@ type SearchInputProps = {
   className?: string
 }
 
-/** ช่องค้นหาที่เก็บค่าไว้ใน URL พิมพ์ได้ทันทีและรอให้หยุดพิมพ์ก่อนจึงส่งค่าออกไป */
+/** A search field kept in the URL. Typing is instant, and the value is sent once typing stops. */
 export function SearchInput({ value, onChange, label, placeholder, className }: SearchInputProps) {
   const [draft, setDraft] = useState(value)
   const typing = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(typing.current), [])
-  // URL เปลี่ยนจากที่อื่น เช่น ล้างตัวกรองหรือกดย้อนกลับ แต่ระหว่างพิมพ์ให้ยึดสิ่งที่พิมพ์
+  // The URL can change elsewhere, such as by clearing filters or going back, but typing wins while it lasts
   useEffect(() => {
     if (typing.current === undefined) setDraft(value)
   }, [value])

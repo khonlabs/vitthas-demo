@@ -10,12 +10,12 @@ const RESET_AGE_MS = 24 * 60 * 60_000
 
 type Stores = { postgres: Database; auth: Auth }
 
-/** รูปแบบที่ `resetPassword` ของ Better Auth ใช้หา token */
+/** The format Better Auth's `resetPassword` uses to find a token. */
 const identifierOf = (token: string) => `reset-password:${token}`
 
 /**
- * ลิงก์ตั้งรหัสผ่านใหม่ ผู้ดูแลระบบเป็นคนส่งต่อเอง จึงใช้ได้แม้ไม่ได้ตั้งค่า SMTP
- * สร้างใหม่แล้วลิงก์ก่อนหน้าของคนเดิมใช้ไม่ได้
+ * A link to set a new password. The admin passes it on, so it works without SMTP.
+ * A new link replaces that person's previous one.
  */
 export async function createPasswordReset(
   { postgres, auth }: Stores,
@@ -35,7 +35,7 @@ export async function createPasswordReset(
   return { token, expiresAt: expiresAt.getTime() }
 }
 
-/** เจ้าของบัญชีของลิงก์นี้ ให้คนเปิดรู้ว่ากำลังตั้งรหัสผ่านของใคร */
+/** Whose account a link is for, so people know whose password they are setting. */
 export async function passwordResetOf({ postgres, auth }: Stores, token: string): Promise<PasswordReset> {
   const { internalAdapter } = await auth.$context
   const found = await internalAdapter.findVerificationValue(identifierOf(token))

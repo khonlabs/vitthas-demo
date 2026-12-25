@@ -5,7 +5,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 
 type RouteSelectProps = {
   routes: RouteRef[]
-  /** รหัส route หรือ null เมื่อเลือกทุก route */
+  /** The route ID, or null for all routes. */
   value: string | null
   onChange: (id: string | null) => void
   id?: string
@@ -13,7 +13,7 @@ type RouteSelectProps = {
 }
 
 export function RouteSelect({ routes, value, onChange, id, className }: RouteSelectProps) {
-  // path เดียวกันมีได้หลายบริการ เช่น gateway ที่ส่งคำขอต่อ
+  // The same path can exist in several services, such as a gateway that forwards requests
   const showService = new Set(routes.map((r) => r.service)).size > 1
   const selected = routes.find((r) => r.id === value)
   return (
@@ -27,15 +27,15 @@ export function RouteSelect({ routes, value, onChange, id, className }: RouteSel
           {selected ? (
             <RouteName method={selected.method} path={selected.path} />
           ) : value ? (
-            'ไม่มีคำขอของ route นี้แล้ว'
+            'This route has no requests anymore'
           ) : (
-            'ทุก route'
+            'All routes'
           )}
         </SelectValue>
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start" className="w-max min-w-64">
         <SelectItem value={null} className="h-9">
-          ทุก route
+          All routes
         </SelectItem>
         {routes.map((r) => (
           <SelectItem key={r.id} value={r.id} className="h-9">

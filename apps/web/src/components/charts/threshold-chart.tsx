@@ -7,7 +7,7 @@ import { Tip } from './tip'
 const PAD = { left: 4, right: 4, top: 18, bottom: 22 }
 
 type ThresholdChartProps = {
-  /** ค่าที่วัดได้ ณ เวลา `ts` เรียงตามเวลา ระยะห่างไม่ต้องเท่ากัน */
+  /** The value measured at `ts`, in time order. The gaps don't have to be equal. */
   series: { ts: number; value: number | null }[]
   threshold: number
   format: (v: number) => string
@@ -17,23 +17,23 @@ type ThresholdChartProps = {
 const nearest = (series: ThresholdChartProps['series'], ts: number) =>
   series.reduce((best, point) => (Math.abs(point.ts - ts) < Math.abs(best.ts - ts) ? point : best))
 
-/** ค่าตลอด 24 ชั่วโมงเทียบกับเกณฑ์ ส่วนที่เกินเกณฑ์เป็นสีแดง */
+/** The last 24 hours against the limit. The part above the limit is red. */
 export function ThresholdChart({ series, threshold, format, height = 116 }: ThresholdChartProps) {
   const id = useId()
   const [ref, width] = useWidth<HTMLDivElement>(700)
-  /** เวลาที่ชี้อยู่ */
+  /** The time under the pointer. */
   const [hover, setHover] = useState<number | null>(null)
   const latest = series.at(-1)!
   const domain = [series[0].ts, latest.ts] as const
   const peak = Math.max(...series.map((s) => s.value ?? 0))
-  // เกณฑ์ที่สูงกว่าค่าจริงมากไม่ควรกดเส้นจนแบน
+  // A limit far above the real values must not flatten the line
   const max = Math.max(peak * 1.1, Math.min(threshold * 1.25, peak * 3), 1e-6)
   const x = linear(domain, PAD.left, width - PAD.right)
   const y = linear([0, max], height - PAD.bottom, PAD.top)
   const line = linePath(series.map(({ ts, value }) => (value === null ? null : [x.at(ts), y.at(value)])))
   const limit = y.at(threshold)
   const visible = limit >= PAD.top - 1
-  // ไม่ได้ชี้อยู่ก็ทำเครื่องหมายที่ค่าล่าสุด
+  // Mark the latest value when nothing is hovered
   const marked = hover === null ? latest : nearest(series, hover)
   return (
     <div
@@ -47,7 +47,7 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
         width={width}
         height={height}
         role="img"
-        aria-label={`ค่าตลอด 24 ชั่วโมง สูงสุด ${format(peak)} เกณฑ์ ${format(threshold)}`}
+        aria-label={`Last 24 hours. Highest ${format(peak)}, limit ${format(threshold)}`}
         className="absolute inset-0 text-[12px] tabular-nums"
       >
         <defs>
@@ -82,8 +82,8 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
           strokeWidth={4}
           paintOrder="stroke"
         >
-          เกณฑ์ {format(threshold)}
-          {!visible && ' (สูงกว่าค่าทั้งหมดมาก)'}
+          Limit {format(threshold)}
+          {!visible && ' (far above every value)'}
         </text>
         {marked.value !== null && (
           <circle
@@ -98,8 +98,8 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
       </svg>
       {hover !== null && (
         <Tip x={x.at(marked.ts)} y={PAD.top} width={width}>
-          <p className="text-muted-foreground">{dateTime(marked.ts)} น.</p>
-          <p className="font-medium">{marked.value === null ? 'ข้อมูลไม่พอ' : format(marked.value)}</p>
+          <p className="text-muted-foreground">{dateTime(marked.ts)}</p>
+          <p className="font-medium">{marked.value === null ? 'Not enough data' : format(marked.value)}</p>
         </Tip>
       )}
     </div>

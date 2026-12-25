@@ -8,7 +8,7 @@ import { PageHeader } from '~/components/page'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { TraceList } from '~/components/trace-list'
 import { Button } from '~/components/ui/button'
-import { int, ms, time } from '~/lib/format'
+import { count, int, ms, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import type { RequestsSearch } from '~/lib/search'
@@ -22,10 +22,10 @@ const regionOf = ({ from, to, min, max }: RequestsSearch): Region | undefined =>
   from === undefined || to === undefined ? undefined : { from, to, min, max }
 
 function describeRegion({ from, to, min, max }: Region) {
-  const span = `${time(from)}–${time(to)} น.`
-  if (min !== undefined && max !== undefined) return `${span} ช่วง ${ms(min)} ถึง ${ms(max)}`
-  if (min !== undefined) return `${span} ช้ากว่า ${ms(min)}`
-  if (max !== undefined) return `${span} เร็วกว่า ${ms(max)}`
+  const span = `${time(from)}–${time(to)}`
+  if (min !== undefined && max !== undefined) return `${span}, ${ms(min)} to ${ms(max)}`
+  if (min !== undefined) return `${span}, slower than ${ms(min)}`
+  if (max !== undefined) return `${span}, faster than ${ms(max)}`
   return span
 }
 
@@ -37,7 +37,7 @@ export function RequestsPage() {
   const countRef = useRef<HTMLParagraphElement>(null)
   if (!data) return <PageSkeleton />
 
-  // เปลี่ยนตัวกรองแล้วเริ่มที่หน้าแรกเสมอ
+  // Changing a filter always starts at the first page
   const update = (patch: RequestsSearch) =>
     navigate({
       search: (prev) => ({ ...prev, page: undefined, ...patch }),
@@ -52,9 +52,12 @@ export function RequestsPage() {
   const { total, page, pageSize, items } = data
   return (
     <>
-      <PageHeader title="คำขอ" note="ลากบนกราฟเพื่อเลือกช่วงเวลาและความช้าที่สนใจ หรือกดช่วงเวลาในมุมมองตาราง" />
+      <PageHeader
+        title="Requests"
+        note="Drag on the chart to pick a time range and how slow, or click a time in the table view."
+      />
       <RequestChart
-        title="เวลาตอบสนอง"
+        title="Response time"
         scope={scope}
         filter={search}
         height={300}
@@ -64,30 +67,30 @@ export function RequestsPage() {
       <Filters search={search} onChange={update} />
       <div className="mb-2 flex min-h-8 flex-wrap items-center gap-x-4 gap-y-1">
         <p ref={countRef} tabIndex={-1} aria-live="polite" className="font-medium tabular-nums outline-none">
-          {int(total)} คำขอ
+          {count(total, 'request')}
         </p>
         {region && (
           <Button variant="secondary" size="sm" className="tabular-nums" onClick={clearRegion}>
             {describeRegion(region)}
             <X aria-hidden />
-            <span className="sr-only">ล้างพื้นที่ที่เลือก</span>
+            <span className="sr-only">Clear the selected area</span>
           </Button>
         )}
       </div>
       {total === 0 ? (
         <EmptyState
           icon={SearchX}
-          title="ไม่พบคำขอที่ตรงกับตัวกรอง"
+          title="No requests match these filters"
           action={
             <Button
               variant="outline"
               onClick={() => update({ ...NO_REGION, q: undefined, status: undefined, route: undefined })}
             >
-              ล้างตัวกรอง
+              Clear filters
             </Button>
           }
         >
-          ลองขยายช่วงเวลาหรือล้างตัวกรอง
+          Try a longer time range or clear the filters.
         </EmptyState>
       ) : (
         <Stale active={isPlaceholderData}>
@@ -95,9 +98,9 @@ export function RequestsPage() {
         </Stale>
       )}
       {total > pageSize && (
-        <nav aria-label="เปลี่ยนหน้า" className="mt-4 flex items-center justify-between gap-4 tabular-nums">
+        <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-4 tabular-nums">
           <span className="text-[13px] text-muted-foreground">
-            {int((page - 1) * pageSize + 1)}–{int(Math.min(total, page * pageSize))} จาก {int(total)}
+            {int((page - 1) * pageSize + 1)}–{int(Math.min(total, page * pageSize))} of {int(total)}
           </span>
           <div className="flex gap-2">
             <Button
@@ -107,7 +110,7 @@ export function RequestsPage() {
               disabled={page === 1}
               onClick={() => update({ page: page - 1 })}
             >
-              ก่อนหน้า
+              Previous
             </Button>
             <Button
               variant="outline"
@@ -116,7 +119,7 @@ export function RequestsPage() {
               disabled={page * pageSize >= total}
               onClick={() => update({ page: page + 1 })}
             >
-              ถัดไป
+              Next
             </Button>
           </div>
         </nav>
