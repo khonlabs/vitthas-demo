@@ -5,6 +5,7 @@ import type { Context } from './context'
 import { ForeignOriginError } from './errors'
 import { account } from './modules/account'
 import { connection } from './modules/connection'
+import { errors } from './modules/errors'
 import { planned } from './modules/planned'
 import { projects } from './modules/projects'
 import { sampling } from './modules/sampling'
@@ -34,6 +35,7 @@ export const createApp = (context: Context) =>
     .use(connection(context))
     .use(sampling(context))
     .use(telemetry(context))
+    .use(errors(context))
     .use(planned(context))
 
 export type App = ReturnType<typeof createApp>

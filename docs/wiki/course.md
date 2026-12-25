@@ -8,6 +8,8 @@
 | Deep Tech ใช้จริงในระบบ | ตารางใน [ภาพรวม](overview.md) | ดู [แผนงาน](plan.md) |
 | ห้ามใช้ NoSQL แทน RDB | PostgreSQL พร้อม foreign key เก็บ metadata ทั้งหมด ClickHouse เก็บเฉพาะ telemetry | ครบ |
 | ติดตั้งด้วย Docker Compose คำสั่งเดียว | `docker-compose.yml` และ `tests/e2e/first-run.test.ts` | ครบ |
+| Tail-based Sampling วัดผลได้ | ผล load test ใน [Tail-based Sampling](sampling.md) และ `bun run load-test` | ครบ |
+| Error Fingerprinting วัดผลได้ | ตารางความถูกต้องเทียบ 6 วิธีใน [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) และ `bun run eval:fingerprint` | ครบ |
 | วัด overhead ของ SDK | ยังไม่มี | รอ SDK |
 | วัดว่าหาสาเหตุได้เร็วกว่าใช้ log | ยังไม่มี | รอระบบครบ |
 

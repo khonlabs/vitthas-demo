@@ -6,7 +6,7 @@ import { barPath, linear, niceMax, timeTicks } from '~/lib/scale'
 import { DeployMarkers } from './deploy-markers'
 import { Tip } from './tip'
 
-const PAD = { left: 36, right: 12, top: 32, bottom: 24 }
+const PAD = { left: 36, right: 18, top: 32, bottom: 24 }
 
 type CountChartProps = {
   buckets: { ts: number; count: number }[]

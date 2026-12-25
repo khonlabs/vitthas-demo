@@ -1,0 +1,68 @@
+--- src/accounts/accounts.service.ts
++++ src/accounts/accounts.service.ts
+@@ -4,8 +4,14 @@
+ 
+ type Account = { id: string; balance: number; profile?: { currency: string } }
+ 
++const DEFAULT_CURRENCY = 'THB'
++
+ @Injectable()
+ export class AccountsService {
++  defaultCurrency() {
++    return DEFAULT_CURRENCY
++  }
++
+   private readonly pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 })
+   private readonly unreachable = new pg.Pool({ connectionString: process.env.CLOSED_URL!.replace('http', 'postgres') })
+ 
+--- src/common/retry.ts
++++ src/common/retry.ts
+@@ -6,7 +6,9 @@
+   for (let attempt = 0; attempt < attempts; attempt++) {
+     try {
+       return await run()
+-    } catch {}
++    } catch {
++      await new Promise((resolve) => setTimeout(resolve, 2 ** attempt))
++    }
+   }
+   throw new RetryError(`Gave up after ${attempts} attempts`)
+ }
+--- src/controllers.ts
++++ src/controllers.ts
+@@ -29,7 +29,7 @@
+     return { page }
+   }
+   @Post('deposit')
+-  deposit(@Body() body: { amount: string }) {
++  async depositMoney(@Body() body: { amount: string }) {
+     return this.accounts.deposit(body.amount)
+   }
+   @Post('rename')
+@@ -52,6 +52,7 @@
+   }
+   @Post('schedule')
+   schedule(@Body() body: { balance: number; amount: number }) {
++    if (body.amount === 0) return { scheduled: false }
+     return this.transfers.schedule(body.balance, body.amount)
+   }
+   @Get('limit/:phone')
+--- src/transfers/transfers.service.ts
++++ src/transfers/transfers.service.ts
+@@ -13,11 +13,15 @@
+ @Injectable()
+ export class TransfersService {
+   create(balance: number, amount: number) {
++    this.assertFunds(balance, amount)
++    return { amount }
++  }
++
++  private assertFunds(balance: number, amount: number) {
+     if (amount > balance)
+       throw new InsufficientFundsError(
+         `Insufficient funds: balance ${balance.toFixed(2)} THB, requested ${amount.toFixed(2)} THB`,
+       )
+-    return { amount }
+   }
+ 
+   schedule(balance: number, amount: number) {

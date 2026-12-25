@@ -1,7 +1,7 @@
 import type { LayerTimes, StackFrame } from '@vitthas/contracts'
 import type { Layer } from '@vitthas/semantics'
-import { fingerprintOf } from './fingerprint'
-import { type Route, routeOf } from './route'
+import { fingerprintOf, groupingOf } from './fingerprint'
+import { type Route, routeLabel, routeOf } from './route'
 import type { Span } from './span'
 import { parseStack } from './stack'
 
@@ -156,14 +156,16 @@ function collectExceptions(nodes: Node[]): (ExceptionRecord & { node: Node })[] 
         seen.add(key)
         const stack = parseStack(stacktrace)
         const entry = enclosingEntry(node)
+        const route = entry && routeOf(entry.span)
+        const grouping = groupingOf({ type, message, stack, route: route && routeLabel(route) })
         return {
           node,
           span: node.span,
-          route: entry && routeOf(entry.span),
+          route,
           type,
           message,
           stack,
-          fingerprint: fingerprintOf(type, message, stack),
+          fingerprint: fingerprintOf(node.span.service, grouping),
         }
       }),
     )

@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test'
-import { toRows } from '@vitthas/clickhouse'
-import { assembleTrace, type Span } from '@vitthas/core'
 import { createProject, schema } from '@vitthas/postgres'
 import { createLogger } from '@vitthas/runtime'
-import { createTestDatabases } from '@vitthas/testing'
+import { createTestDatabases, requestSpan, storeTrace } from '@vitthas/testing'
 import { detectDeployments } from './detect-deployments'
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
@@ -11,30 +9,8 @@ let projectId: string
 
 const NOW = Date.UTC(2026, 11, 25, 12)
 
-async function receive(project: string, serviceVersion: string, startMs: number) {
-  const span: Span = {
-    traceId: crypto.randomUUID().replaceAll('-', ''),
-    spanId: 'b'.repeat(16),
-    parentSpanId: null,
-    name: 'GET /orders',
-    kind: 'server',
-    startMs,
-    durationMs: 10,
-    service: 'shop',
-    serviceVersion,
-    environment: 'production',
-    framework: 'express',
-    layer: 'request',
-    native: 'HTTP request',
-    failed: false,
-    statusMessage: '',
-    attributes: { 'http.request.method': 'GET', 'http.route': '/orders', 'http.response.status_code': '200' },
-    exceptions: [],
-  }
-  const trace = assembleTrace([span])
-  const { requests } = toRows(project, trace, { keep: false, reason: null })
-  await db.clickhouse.insert('requests', requests)
-}
+const receive = (project: string, serviceVersion: string, startMs: number) =>
+  storeTrace(db.clickhouse, project, [requestSpan({ serviceVersion, startMs })])
 const run = () => detectDeployments.run({ ...db, log: createLogger('test') })
 
 beforeAll(async () => {

@@ -102,9 +102,24 @@ test('คำขอที่ล้มเหลวบอกข้อผิดพ�
   expect(await page.getByRole('complementary').innerText()).toContain('express-app.cjs')
 })
 
+test('ข้อผิดพลาดที่ปิดเรื่องไปแล้วเปิดใหม่เองเมื่อเกิดซ้ำ', async () => {
+  await page.goto(`${WEB}/errors`)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('link', { name: 'TypeError' }).click()
+  await page.getByRole('button', { name: 'ทำเครื่องหมายว่าแก้แล้ว' }).click()
+  await page.getByText('TypeError: แก้แล้ว').waitFor()
+
+  await callWhenReady('/orders/0')
+  // รอ trace ครบแล้วรอ worker อีกหนึ่งรอบ
+  await Bun.sleep(25_000)
+  await page.goto(`${WEB}/errors`)
+  await page.getByText('กลับมาเกิดซ้ำ').waitFor()
+  await page.getByText('2 ครั้ง').waitFor()
+})
+
 test('ปิดแล้วเปิดทั้งระบบใหม่ ข้อมูลยังอยู่และไม่ต้องเข้าสู่ระบบซ้ำ', async () => {
   await compose('down')
   await start()
   await page.goto(`${WEB}/requests`)
-  await page.getByText('2 คำขอ').waitFor()
+  await page.getByText('3 คำขอ').waitFor()
 })

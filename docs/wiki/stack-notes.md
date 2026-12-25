@@ -6,6 +6,7 @@
 
 - dependency แยกตาม package ไฟล์ที่ root จึง import dependency ของ package อื่นไม่ได้ สคริปต์อยู่ใน workspace `scripts` เพราะเหตุนี้
 - `bun test --bail` ข้าม `afterAll` ทำให้ process และ container ที่เทสต์เปิดไว้ค้าง อย่าใช้กับ `tests/e2e`
+- stack ของ Bun ไม่มีชื่อ class และตัดฟังก์ชันที่จบด้วย `return other()` ออก ข้อความก็ต่างจาก Node.js เช่น `undefined is not an object (evaluating 'a.b')`
 - `Bun.Glob` ไม่รองรับ `/` ในวงเล็บปีกกา
 
 ## Elysia 2 RC
@@ -33,6 +34,7 @@
 
 - ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
 - `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
+- เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })`
 
 ## ClickHouse และ hypequery
 
@@ -43,6 +45,9 @@
 - ClickHouse 26 เปิด `async_insert` เป็นค่าเริ่มต้น เรารวมชุดเองแล้วจึงปิดในคำสั่งเขียน
 - ตารางที่ตั้ง `non_replicated_deduplication_window` ทิ้งชุดที่เนื้อหาเหมือนกันเมื่อไม่ได้ส่ง token `insert` ของเราจึงสร้าง token ให้ทุกครั้ง
 - ข้อความที่ถูกตัดกลาง emoji กลายเป็น JSON ที่ ClickHouse ไม่รับทั้งชุด แก้ด้วย `input_format_json_throw_on_bad_escape_sequence: 0`
+- `SimpleAggregateFunction(max, Tuple(...))` เทียบจากช่องแรกของ tuple ใส่เวลาไว้หน้าสุดก็ได้ทั้งแถวของครั้งล่าสุด แก้ชื่อช่องแล้วต้องแก้ใน view ด้วย
+- `intDiv` ปัดค่าติดลบเข้าหาศูนย์ ข้อมูลก่อนช่วงเวลาจึงไหลเข้าแท่งแรก ใช้ `slotOf` ใน `queries/window.ts`
+- `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
 - `docker/clickhouse.yaml` ลดหน่วยความจำและปิด system log ให้พอดีกับเครื่องเล็ก
 
 ## Docker
@@ -55,6 +60,8 @@
 - SDK รวม span แล้วส่งทุก 5 วินาที นับแยกกันในแต่ละบริการ trace เดียวกันจึงมาถึงห่างกันได้ถึง 5 วินาทีแม้จบพร้อมกัน
 - OTLP exporter ลองใหม่เฉพาะ 429, 502, 503 และ 504 ถ้าได้ 500 จะทิ้งข้อมูลชุดนั้นทันที
 - `@opentelemetry/auto-instrumentations-node/register` ดัก SIGTERM แล้วไม่ปิด process แอปทดสอบต้องปิดด้วย SIGKILL
+- `recordException` ใส่ `error.code` เป็น `exception.type` ถ้ามี ข้อผิดพลาดของ PostgreSQL จึงได้ชนิดเป็น `23505` ไม่ใช่ `DatabaseError`
+- ฟังก์ชันที่เขียน `return promise` โดยไม่มี `await` หายไปจาก stack ของ V8
 - Express 5 เรียก callback ของ `listen` พร้อม error เมื่อ port ไม่ว่าง ไม่ได้ throw
 
 ## Biome

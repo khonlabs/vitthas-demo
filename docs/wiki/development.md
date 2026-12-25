@@ -22,6 +22,8 @@ bun run seed    # อีกหน้าต่าง: โปรเจกต์ต
 
 `bun run load-test` เปิดตัวรับจริงกับฐานข้อมูลชั่วคราว แล้วพิสูจน์ว่าตัวเลขไม่เปลี่ยนตาม sampling และหน่วยความจำมีเพดาน ผลล่าสุดอยู่ใน [Tail-based Sampling](sampling.md) รันใหม่เมื่อแก้ `apps/ingest`
 
+ความถูกต้องของการจัดกลุ่มข้อผิดพลาดวัดด้วย `bun run eval:fingerprint` วิธีเพิ่มตัวอย่างอยู่ใน [การจัดกลุ่มข้อผิดพลาด](error-grouping.md)
+
 ## แก้ schema
 
 - PostgreSQL: แก้ `packages/postgres/src/schema` แล้ว `bun run db:generate`

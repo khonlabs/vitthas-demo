@@ -16,6 +16,9 @@ const hasStatus = (error: unknown, status: number): error is ApiError =>
 /** session หมดอายุหรือถูกยกเลิก */
 export const isSignedOut = (error: unknown) => hasStatus(error, 401)
 
+/** ข้อมูลเพิ่งเข้ามาและ worker ยังบันทึกไม่เสร็จ ลองใหม่ในไม่กี่วินาทีจะสำเร็จ */
+export const isStillSaving = (error: unknown) => hasStatus(error, 409)
+
 /** API ส่วนนี้ยังไม่ได้เขียนการทำงาน ดู docs/wiki/plan.md */
 export const isNotBuilt = (error: unknown): error is ApiError => hasStatus(error, 501)
 

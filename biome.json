@@ -10,11 +10,13 @@
       "!**/*.generated.ts",
       "!apps/ingest/src/otlp/gen",
       "!apps/web/src/components/ui",
+      "!packages/core/evaluation/corpus.*.json",
       "!packages/postgres/migrations"
     ]
   },
   "formatter": { "indentStyle": "space", "lineWidth": 110 },
   "javascript": {
+    "parser": { "unsafeParameterDecoratorsEnabled": true },
     "formatter": { "quoteStyle": "single", "semicolons": "asNeeded" }
   },
   "css": { "parser": { "tailwindDirectives": true } },

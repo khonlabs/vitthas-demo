@@ -4,7 +4,7 @@ import { type ErrorGroup, type IssueStatus, IssueStatusSchema } from '@vitthas/c
 import { Check, CircleCheck, RotateCcw } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
 import type { MouseEvent } from 'react'
-import { ServiceTag, ToneBadge } from '~/components/badges'
+import { ServiceTag } from '~/components/badges'
 import { SparkBars } from '~/components/charts/spark'
 import { PageHeader } from '~/components/page'
 import { Segmented } from '~/components/segmented'
@@ -14,6 +14,7 @@ import { focusHeading } from '~/lib/focus'
 import { ago, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
+import { OriginBadge } from './origin-badge'
 import { STATUS_LABEL, useErrorStatus } from './use-error-status'
 
 const pageRoute = getRouteApi('/_app/errors/')
@@ -33,7 +34,7 @@ export function ErrorsPage() {
 
   const byStatus = Object.groupBy(data, (g) => g.status)
   const shown = byStatus[status] ?? []
-  const fresh = byStatus.open?.filter((g) => g.suspectDeploy).length ?? 0
+  const fresh = byStatus.open?.filter((g) => g.suspectDeploy && !g.reopenedAt).length ?? 0
   return (
     <>
       <PageHeader
@@ -112,11 +113,7 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
           >
             {g.type}
           </Link>
-          {g.suspectDeploy && (
-            <ToneBadge tone="critical">
-              ใหม่หลัง {g.suspectDeploy.service} {g.suspectDeploy.version}
-            </ToneBadge>
-          )}
+          <OriginBadge group={g} />
         </div>
         <p className="truncate font-mono text-[13px]">{g.message}</p>
         <p className="truncate text-[13px] text-muted-foreground">

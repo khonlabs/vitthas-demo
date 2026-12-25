@@ -3,18 +3,22 @@ import {
   PointsSchema,
   RequestsPageSchema,
   RequestsQuerySchema,
+  RouteDetailSchema,
+  RouteStatsSchema,
   ScopeQuerySchema,
   TimelineQuerySchema,
   TimelineSchema,
   TraceDetailSchema,
 } from '@vitthas/contracts'
+import { listDeployments } from '@vitthas/postgres'
 import { Elysia } from 'elysia'
+import { z } from 'zod'
 import type { Context } from '../context'
 import { NotFoundError } from '../errors'
 import { guards } from '../guards'
-import { listDeployments } from '../queries/deployments'
 import { overviewOf } from '../queries/overview'
 import { bucketsOf, pageOf, pointsOf, selectRequests } from '../queries/requests'
+import { listRoutes, routeDetailOf } from '../queries/routes'
 import { traceOf } from '../queries/trace'
 import { windowOf } from '../queries/window'
 
@@ -55,6 +59,20 @@ export const telemetry = (context: Context) => {
         const { from, to } = windowOf(query.range)
         const window = { from: Math.max(from, query.from ?? from), to: Math.min(to, query.to ?? to) }
         return pageOf(await selectRequests(clickhouse, project.id, query, window), query)
+      },
+    )
+    .get(
+      '/routes',
+      { project: true, query: ScopeQuerySchema, response: z.array(RouteStatsSchema) },
+      ({ project, query }) => listRoutes(clickhouse, project.id, query),
+    )
+    .get(
+      '/routes/:route',
+      { project: true, query: ScopeQuerySchema.pick({ range: true }), response: RouteDetailSchema },
+      async ({ project, params, query }) => {
+        const detail = await routeDetailOf(clickhouse, project.id, params.route, query.range)
+        if (!detail) throw new NotFoundError()
+        return detail
       },
     )
     .get('/traces/:trace', { project: true, response: TraceDetailSchema }, async ({ project, params }) => {

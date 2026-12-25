@@ -27,3 +27,5 @@ export function routeOf(entry: Span): Route {
   const { method, path } = nameOf(entry)
   return { id: shortHash([entry.service, method, path]), method, path }
 }
+
+export const routeLabel = ({ method, path }: Omit<Route, 'id'>) => `${method} ${path}`
