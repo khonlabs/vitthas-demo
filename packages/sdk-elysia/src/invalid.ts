@@ -1,4 +1,4 @@
-import { InvalidFileType, ValidationError } from 'elysia'
+import { type InvalidFileType, ValidationError } from 'elysia'
 
 type Schema = Record<string, unknown>
 type Problem = {
@@ -49,9 +49,13 @@ function ruleOf(problem: Problem, isStandard: boolean) {
   return [problem.code, problem.type].find((rule) => typeof rule === 'string')
 }
 
+/** Older versions of Elysia throw this error but do not export its class, and importing it would stop the app */
+const isInvalidFile = (error: unknown): error is InvalidFileType =>
+  error instanceof Error && 'code' in error && error.code === 'INVALID_FILE_TYPE'
+
 /** The first field that did not match and its rule, such as `body.amount: Expected number`. Without the value that was sent. */
 export function invalidField(error: unknown): string | undefined {
-  if (error instanceof InvalidFileType) return `${error.property}: Expected ${String(error.expected)}`
+  if (isInvalidFile(error)) return `${error.property}: Expected ${String(error.expected)}`
   if (!(error instanceof ValidationError)) return undefined
   const problem = (error.valueError ?? {}) as Problem
   const schema = child(error.validator, 'schema') ?? error.validator

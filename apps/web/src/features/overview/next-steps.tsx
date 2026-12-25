@@ -40,7 +40,7 @@ export function NextSteps() {
             to="/connect"
             icon={Rocket}
             title="Set the version on every deploy"
-            note="Change service.version in .env, and Vitthas can tell what got worse after which deploy."
+            note="The .env on the Connect page says how, and Vitthas can tell what got worse after which deploy."
           />
         )}
         {unwatched && (

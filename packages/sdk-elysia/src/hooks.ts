@@ -1,4 +1,12 @@
-import { type AnyFunction, layerOf, NOTABLE_MS, type RequestLayer, safely, type Step } from '@vitthas/sdk'
+import {
+  type AnyFunction,
+  layerOf,
+  NOTABLE_MS,
+  type RequestLayer,
+  safely,
+  type Step,
+  type StepOptions,
+} from '@vitthas/sdk'
 import { FW, NATIVE } from '@vitthas/semantics'
 import { ParseError } from 'elysia'
 import type { AnyHook, App, ElysiaContext, Hook, Hooks, Route } from './app'
@@ -77,9 +85,10 @@ export function traceHooks(app: App) {
     const adds = SUB_KINDS[original.subType ?? kind]
     const { layer, native, notableMs, ...effects } = adds ?? KINDS[kind]!
     let label: HookLabel | undefined
+    let step: StepOptions | undefined
     const nameOf = ({ name, adds, module }: HookLabel) =>
       name ?? (adds ? `${native} ${adds}` : module ? `${module} ${native}` : native)
-    const stepOf = (known: HookLabel) => ({
+    const stepOf = (known: HookLabel): StepOptions => ({
       name: nameOf(known),
       layer: known.name ? layerOf(known.name, layer) : layer,
       native,
@@ -94,13 +103,15 @@ export function traceHooks(app: App) {
       label ??= labelOf(original)
       const known = label
       // The first run shows what a `derive` without a name is for
-      const learn = (value: unknown, step: Step) => {
+      const learn = (value: unknown, current: Step) => {
         if (isStatus(value)) return
         known.adds = addedKeys(value)
-        step.describe({ name: nameOf(known) })
+        step = stepOf(known)
+        current.describe(step)
       }
       const returned = adds && !known.name && known.adds === undefined ? learn : undefined
-      return request.call({ ...effects, step: stepOf(known), returned }, run, context)
+      step ??= stepOf(known)
+      return request.call({ ...effects, step, returned }, run, context)
     })
     return { ...original, fn }
   }
@@ -111,8 +122,7 @@ export function traceHooks(app: App) {
     }
   }
   /** Elysia checks the schemas after the last `transform`, so one of ours tells when that starts */
-  const traceRoute = (hooks: Hooks, routeOf: () => Route | undefined) => {
-    trace(hooks)
+  const traceCheck = (hooks: Hooks, routeOf: () => Route | undefined) => {
     const isOurs = (hook: AnyHook) =>
       typeof hook === 'object' && originals.get(hook.fn as AnyFunction) === mark
     const beforeCheck = surround(mark, (_, context) => {
@@ -120,5 +130,5 @@ export function traceHooks(app: App) {
     })
     hooks.transform = [...asList(hooks.transform).filter((hook) => !isOurs(hook)), { fn: beforeCheck }]
   }
-  return { trace, traceRoute }
+  return { trace, traceCheck }
 }

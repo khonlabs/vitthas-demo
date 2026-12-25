@@ -41,7 +41,7 @@ export function vitthas(options?: VitthasOptions) {
     // Without a key nothing is sent, so the app is left as it was
     if (!getRuntime()) return elysia
     const app = elysia as unknown as App
-    const { trace, traceRoute } = traceHooks(app)
+    const { trace, traceCheck } = traceHooks(app)
 
     const tracer: Tracer = {
       handler: (handler, routeOf) =>
@@ -60,7 +60,7 @@ export function vitthas(options?: VitthasOptions) {
           return request.call({ route, step, returned, answers: isWhole }, run, context)
         }),
       hooks: trace,
-      routeHooks: traceRoute,
+      beforeCheck: traceCheck,
       added: (route) => {
         if (route.method === 'WS') traceSocket(route)
       },

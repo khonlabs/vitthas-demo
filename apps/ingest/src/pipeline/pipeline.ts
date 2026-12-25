@@ -37,7 +37,12 @@ export function startPipeline({ clickhouse, log, policyOf, waits, maxBytes }: Pi
       const earlier = settled.get(key)
       const trace = assembleTrace(spans, { rootSeen: earlier?.rootSeen })
       const sampling = decideSampling(trace, policyOf(projectId), earlier?.sampling)
-      const rootSeen = earlier?.rootSeen || trace.requests.some((request) => request.isRoot)
+      // A job that a request put in a queue is a root too, but the request itself may still be on its way
+      const rootSeen =
+        earlier?.rootSeen ||
+        trace.requests.some(
+          ({ isRoot, entry }) => isRoot && (entry.kind !== 'consumer' || entry.parentSpanId === null),
+        )
       settled.set(key, { sampling, rootSeen })
       writer.add(toRows(projectId, trace, sampling))
     } catch (error) {

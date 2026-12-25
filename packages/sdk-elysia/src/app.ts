@@ -55,11 +55,21 @@ export type Tracer = {
   handler: (handler: AnyFunction, route: () => Route | undefined) => AnyFunction
   /** Puts ours around every hook in the object. Called again with the same ones, it leaves them as they are. */
   hooks: (hooks: Hooks) => void
-  /** Called with the hooks of a new route, before Elysia adds those of the app around it */
-  routeHooks: (hooks: Hooks, route: () => Route | undefined) => void
+  /** Called with the hooks of a new route, before Elysia adds those of the app around it, to learn when it checks the schemas */
+  beforeCheck: (hooks: Hooks, route: () => Route | undefined) => void
   added: (route: Route) => void
   request: (handle: Handle) => Handle
   error: (error: unknown) => void
+}
+
+/** Elysia compiles `fetch` on first use. New versions do that in a getter, older ones start with a function that replaces itself. */
+function fetchMaker(app: App): () => Handle {
+  for (let owner = Object.getPrototypeOf(app); owner; owner = Object.getPrototypeOf(owner)) {
+    const getter = Object.getOwnPropertyDescriptor(owner, 'fetch')?.get
+    if (getter) return () => getter.call(app) as Handle
+  }
+  const { fetch } = app
+  return () => fetch
 }
 
 /**
@@ -72,7 +82,7 @@ export function instrument(app: App, tracer: Tracer) {
   const add = app.add.bind(app)
   const applyMacro = app.applyMacro.bind(app)
   const compile = app.compile.bind(app)
-  const fetchOf = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(app), 'fetch')!.get!
+  const makeFetch = fetchMaker(app)
   const seen = new WeakSet<Route>(app.router.history)
   const isCompiled = app.config.aot !== false
 
@@ -85,7 +95,12 @@ export function instrument(app: App, tracer: Tracer) {
     // Inside `add`, Elysia puts the hooks of macros into those of the route, and may compile the route right after
     app.applyMacro = (target, ...nested) => {
       applyMacro(target, ...nested)
-      if (nested.length === 0) safely(() => tracer.routeHooks(target, routeOf))
+      if (nested.length > 0) return
+      safely(() => {
+        tracer.hooks(target)
+        // Up to Elysia 1.4.20, a constant answer with all kinds of hooks skips every one of them, so ours must not be the last kind
+        if (typeof handler === 'function') tracer.beforeCheck(target, routeOf)
+      })
     }
     try {
       add(method, path, traced, hooks, ...rest)
@@ -101,13 +116,11 @@ export function instrument(app: App, tracer: Tracer) {
     safely(() => tracer.added(route))
   }
 
-  const setFetch = (fetch: Handle) =>
-    Object.defineProperty(app, 'fetch', {
-      configurable: true,
-      writable: true,
-      // Elysia leaves out `.wrap()` when it does not compile
-      value: isCompiled ? fetch : tracer.request(fetch),
-    })
+  const setFetch = (fetch: Handle) => {
+    // Elysia leaves out `.wrap()` when it does not compile
+    const traced = isCompiled ? fetch : tracer.request(fetch)
+    Object.defineProperty(app, 'fetch', { configurable: true, get: () => traced, set: setFetch })
+  }
   if (isCompiled) app.wrap((handle) => tracer.request(handle))
   app.compile = () => {
     safely(() => tracer.hooks(app.event))
@@ -119,9 +132,10 @@ export function instrument(app: App, tracer: Tracer) {
     configurable: true,
     get() {
       safely(() => tracer.hooks(app.event))
-      setFetch(fetchOf.call(app) as Handle)
+      setFetch(makeFetch())
       return app.fetch
     },
+    set: setFetch,
   })
 
   const traceErrors =

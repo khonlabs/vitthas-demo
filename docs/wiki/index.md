@@ -50,6 +50,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [0019 Publish one compose file that names its own version](decisions/0019-publish-one-compose-file.md)
 - [0020 Keep every published SDK file](decisions/0020-keep-every-sdk-file.md)
 - [0021 Hide health checks when reading, never drop them](decisions/0021-hide-health-checks-when-reading.md)
+- [0022 Queued work continues the trace, but is measured apart](decisions/0022-link-queued-work-but-measure-it-apart.md)
 
 ## History and sources
 

@@ -21,3 +21,15 @@ test.each([
 ])('without http.route it guesses from the URL %s', (url, path) =>
   expect(routeOf(entry({ 'http.request.method': 'GET', 'url.path': url })).path).toBe(path),
 )
+
+test('the route of a GraphQL request is its operation, because every one of them has the same URL', () =>
+  expect(
+    routeOf(
+      entry({
+        'http.request.method': 'POST',
+        'http.route': '/graphql',
+        'graphql.operation.name': 'Feed',
+        'graphql.operation.type': 'query',
+      }),
+    ),
+  ).toMatchObject({ method: 'QUERY', path: 'Feed' }))

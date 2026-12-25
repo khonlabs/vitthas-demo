@@ -1,5 +1,6 @@
 import { type Context, context, createContextKey } from '@opentelemetry/api'
 import {
+  chain,
   endWhenSettled,
   NOTABLE_MS,
   now,
@@ -127,16 +128,11 @@ export class RequestTrace {
           end(undefined, response)
           return response
         }
-        return response.then(
-          (value) => {
-            end(undefined, value)
-            return value
-          },
-          (error) => {
-            end(error)
-            throw error
-          },
-        ) as T
+        const answered = (value: unknown) => {
+          end(undefined, value)
+          return value
+        }
+        return chain(response, answered, end) as T
       } catch (error) {
         end(error)
         throw error
@@ -214,7 +210,8 @@ export class RequestTrace {
 
   #ownWork(error: unknown) {
     if (error instanceof ParseError) return { name: 'parse body', native: 'onParse' }
-    if (error instanceof ValidationError) return { name: 'validate response', native: NATIVE.elysia.pipe }
+    if (error instanceof ValidationError)
+      return { name: `validate ${error.type}`, native: NATIVE.elysia.pipe }
     if (error instanceof InvalidCookieSignature) return { name: 'verify cookies', native: 'cookie' }
     return this.#isAnswered
       ? { name: 'serialize response', native: 'mapResponse' }

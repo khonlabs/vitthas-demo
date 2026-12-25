@@ -121,7 +121,7 @@ describe.each(APPS)('Elysia app on %s, %s', (runtime, setting) => {
       const unreadable = await app.request('/basket', post('{"items":'))
       expect(unreadable.status).toBe(unreadableStatus)
       expect(unreadable.outline).toContain(`  pipe ${readingBody}`)
-      expect(unreadable.spans.some((span) => span.failed)).toBe(false)
+      expect(unreadable.spans.some((span) => span.failed)).toBe(setting === 'dynamic')
 
       const endless = await app.request('/loop')
       expect(endless.status).toBe(500)
@@ -146,11 +146,9 @@ describe.each(APPS)('Elysia app on %s, %s', (runtime, setting) => {
   test.concurrent('a request that the app sends to itself is inside the step that sent it', async () => {
     const { body, spans } = await app.request('/self')
     expect(body).toBe('none')
-    const [outer, inner] = spans.filter((span) => span.kind === 'server')
-    expect([outer, inner].map((span) => span!.attributes['http.route']).toSorted()).toEqual([
-      '/self',
-      '/tenant',
-    ])
+    const sender = spans.find((span) => span.name === 'GET /self' && span.layer === 'handler')!
+    const inner = spans.find((span) => span.parentId === sender.id)!
+    expect(inner).toMatchObject({ layer: 'request', kind: 'server', name: 'GET /tenant' })
   })
 
   test.concurrent(

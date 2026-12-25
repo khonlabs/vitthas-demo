@@ -38,7 +38,7 @@
     }
   },
   "scripts": {
-    "infra": "docker compose -f docker-compose.yml -f compose.dev.yml up -d --wait postgres clickhouse",
+    "infra": "docker compose -f docker-compose.yml -f compose.dev.yml up -d --wait postgres clickhouse redis",
     "migrate": "bun run --filter @vitthas/migrate start",
     "dev": "bun run infra && VITTHAS_SECRET=local-development-secret-not-for-production bun run dev:apps",
     "dev:apps": "bun run migrate && bun run --filter '@vitthas/{web,ingest,worker}' dev",

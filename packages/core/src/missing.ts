@@ -16,7 +16,9 @@ export function missingFrom(spans: Span[]): Missing {
   for (const span of spans) {
     const orphan = span.parentSpanId !== null && !received.has(span.parentSpanId)
     if (orphan && !isEntrySpan(span, null)) return 'parent'
-    if (orphan || (span.layer === 'external' && !parents.has(span.spanId))) missing = 'service'
+    // Work in a queue can start at any time, so there is nothing to wait for
+    const unanswered = span.layer === 'external' && span.kind !== 'producer' && !parents.has(span.spanId)
+    if (orphan || unanswered) missing = 'service'
   }
   return missing
 }
