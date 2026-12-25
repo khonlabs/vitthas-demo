@@ -67,4 +67,4 @@ latency คิดจากคำขอที่สำเร็จเท่าน
 1. เพิ่มชนิดใน `IssueKindSchema` และหลักฐานใน `EvidenceSchema` ถ้าของเดิมไม่พอ
 2. เขียน `Detector` ใน `apps/worker/src/detect` แล้วใส่ใน `DETECTORS` ของ `detect-issues.ts` ชนิดที่ `knownIssues` อ่านต้องเพิ่มด้วย
 3. ใส่ปัญหาใน `packages/simulator` พร้อมเฉลยใน `problems` เทสต์จะตรวจให้ทั้งพบและแจ้งผิด
-4. เพิ่มชื่อ ไอคอน และคำแนะนำใน `apps/web/src/features/issues/kinds.ts`
+4. เพิ่มชื่อ ไอคอน และคำแนะนำใน `apps/web/src/lib/issue-kinds.ts`

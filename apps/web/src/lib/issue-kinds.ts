@@ -8,6 +8,7 @@ type Kind = {
   advice?: string
 }
 
+/** ชื่อและคำแนะนำของปัญหาแต่ละชนิด ใช้เหมือนกันทุกหน้า */
 export const KINDS: Record<IssueKind, Kind> = {
   error: { label: 'ข้อผิดพลาด', Icon: Bug },
   error_rate_regression: {

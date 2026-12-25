@@ -15,9 +15,9 @@ import {
   CommandShortcut,
 } from '~/components/ui/command'
 import { Kbd } from '~/components/ui/kbd'
-import { KINDS } from '~/features/issues/kinds'
 import { time } from '~/lib/format'
 import { frameworksOf } from '~/lib/frameworks'
+import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import { useProject, useProjects, useSwitchProject } from '~/lib/scope'
 import { useUi } from '~/stores/ui'

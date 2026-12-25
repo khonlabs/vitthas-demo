@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { Issue } from '@vitthas/contracts'
 import { cn } from 'cn'
-import { KINDS } from './kinds'
+import { KINDS } from '~/lib/issue-kinds'
 
 /** ชื่อปัญหาที่กดได้ทั้งแถว ข้อผิดพลาดมีหน้าของตัวเองที่เห็น stack trace จึงพาไปที่นั่นเลย */
 export function IssueLink({ issue, className }: { issue: Issue; className?: string }) {

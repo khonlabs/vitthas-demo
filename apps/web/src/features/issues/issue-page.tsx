@@ -9,10 +9,10 @@ import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
 import { batchedQuery } from '~/lib/batched-query'
 import { ago, dateTime } from '~/lib/format'
+import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { EvidenceList } from './evidence-list'
-import { KINDS } from './kinds'
 import { useIssueStatus } from './use-issue-status'
 
 export function IssuePage() {

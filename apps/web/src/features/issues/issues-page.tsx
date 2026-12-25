@@ -9,11 +9,11 @@ import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
 import { ago, dateTime } from '~/lib/format'
+import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { causeOf } from './cause'
 import { IssueLink, KindIcon } from './issue-link'
-import { KINDS } from './kinds'
 import { useIssueStatus } from './use-issue-status'
 
 const pageRoute = getRouteApi('/_app/issues/')
