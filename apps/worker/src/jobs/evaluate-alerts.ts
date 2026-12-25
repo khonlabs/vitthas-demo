@@ -19,7 +19,7 @@ export const enabledRules = (postgres: Database) =>
   postgres.query.alertRule.findMany({
     where: { enabled: true },
     with: {
-      project: { columns: { id: true, slug: true, name: true } },
+      project: { columns: { id: true, slug: true, name: true, healthCheckPaths: true } },
       incidents: { orderBy: { startedAt: 'desc' }, limit: 1 },
     },
   })
@@ -156,7 +156,7 @@ export async function evaluateRule(stores: Stores, rule: Rule, now: number) {
   const to = startOfMinute(now)
   const from = Math.max(to - CATCH_UP_MS, undecidedFrom(rule))
   if (from > to) return
-  const points = await measureAlert(stores, rule.project.id, rule, { from, to, stepMinutes: 1 })
+  const points = await measureAlert(stores, rule.project, rule, { from, to, stepMinutes: 1 })
   const changes = await changesOf(stores, rule, points)
   if (changes.length > 0) await saveChanges(stores.postgres, rule, changes)
 }

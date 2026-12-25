@@ -32,7 +32,7 @@ export const alerts = (context: Context) => {
   return new Elysia({ name: 'alerts', prefix: '/projects/:project/alerts' })
     .use(guards(context))
     .get('/', { project: true, response: z.array(AlertRuleSchema) }, ({ project }) =>
-      listAlerts(context, project.id),
+      listAlerts(context, project),
     )
     .post('/', { project: true, body: AlertInputSchema }, async ({ project, user, body, status }) => {
       await createAlert(postgres, project.id, user.id, body)
@@ -47,7 +47,7 @@ export const alerts = (context: Context) => {
     .post(
       '/preview',
       { project: true, body: AlertConditionSchema, response: AlertPreviewSchema },
-      ({ project, body }) => previewAlert(context, project.id, body),
+      ({ project, body }) => previewAlert(context, project, body),
     )
     .post('/test', { project: true, body: AlertTargetSchema }, async ({ project, body, status }) => {
       const smtp = await settings.read(SmtpSetting)

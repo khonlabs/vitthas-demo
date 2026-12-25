@@ -31,7 +31,7 @@ export const telemetry = (context: Context) => {
     .get(
       '/overview',
       { project: true, query: ScopeQuerySchema, response: OverviewSchema },
-      ({ project, query }) => overviewOf(clickhouse, project.id, query),
+      ({ project, query }) => overviewOf(clickhouse, project, query),
     )
     .get(
       '/service-map',
@@ -44,7 +44,7 @@ export const telemetry = (context: Context) => {
       async ({ project, query }) => {
         const window = windowOf(query.range)
         const [buckets, deploys] = await Promise.all([
-          selectRequests(clickhouse, project.id, query, window).then((rows) => bucketsOf(rows, window)),
+          selectRequests(clickhouse, project, query, window).then((rows) => bucketsOf(rows, window)),
           listDeployments(postgres, project.id, {
             ...window,
             services: query.service ? [query.service] : undefined,
@@ -57,7 +57,7 @@ export const telemetry = (context: Context) => {
       '/points',
       { project: true, query: TimelineQuerySchema, response: PointsSchema },
       async ({ project, query }) =>
-        pointsOf(await selectRequests(clickhouse, project.id, query, windowOf(query.range))),
+        pointsOf(await selectRequests(clickhouse, project, query, windowOf(query.range))),
     )
     .get(
       '/requests',
@@ -65,19 +65,19 @@ export const telemetry = (context: Context) => {
       async ({ project, query }) => {
         const { from, to } = windowOf(query.range)
         const window = { from: Math.max(from, query.from ?? from), to: Math.min(to, query.to ?? to) }
-        return pageOf(await selectRequests(clickhouse, project.id, query, window), query)
+        return pageOf(await selectRequests(clickhouse, project, query, window), query)
       },
     )
     .get(
       '/routes',
       { project: true, query: ScopeQuerySchema, response: z.array(RouteStatsSchema) },
-      ({ project, query }) => listRoutes(clickhouse, project.id, query),
+      ({ project, query }) => listRoutes(clickhouse, project, query),
     )
     .get(
       '/routes/:route',
       { project: true, query: ScopeQuerySchema.pick({ range: true }), response: RouteDetailSchema },
       async ({ project, params, query }) => {
-        const detail = await routeDetailOf(clickhouse, project.id, params.route, query.range)
+        const detail = await routeDetailOf(clickhouse, project, params.route, query.range)
         if (!detail) throw new NotFoundError()
         return detail
       },

@@ -21,6 +21,7 @@ import { presentLayers, totalOf } from '~/lib/layers'
 import { queries } from '~/lib/queries'
 import { useProject } from '~/lib/scope'
 import type { Scope } from '~/lib/search'
+import { HealthChecksNote } from './health-checks-note'
 import { ServiceIcon } from './service-icon'
 
 const TABS = ['summary', 'routes', 'issues', 'deploys'] as const
@@ -120,13 +121,18 @@ function Summary({ scope }: { scope: Scope }) {
   if (!own)
     return (
       <EmptyState icon={Moon} title="No requests in this period">
-        Try a longer time range, or check that the service is running.
+        {query.data.healthChecks.count > 0
+          ? 'The service is running, because it answers health checks. Those are not counted.'
+          : 'Try a longer time range, or check that the service is running.'}
       </EmptyState>
     )
   return (
     <div className="space-y-8">
       {/* Counted like the card on the map: every call to this service, also from other services and jobs */}
-      <StatRow now={own} />
+      <div>
+        <StatRow now={own} />
+        <HealthChecksNote {...query.data.healthChecks} />
+      </div>
       <Layers layers={own.layers} />
       <Connections scope={scope} />
     </div>
@@ -193,7 +199,7 @@ function Routes({ scope }: { scope: Scope }) {
   const query = useQuery({ ...queries.routes(scope), placeholderData: undefined, throwOnError: false })
   if (query.isError) return <SectionError query={query} />
   if (!query.data) return <Loading />
-  const slowest = query.data.toSorted((a, b) => b.p95 - a.p95)
+  const slowest = query.data.filter(({ healthCheck }) => !healthCheck).toSorted((a, b) => b.p95 - a.p95)
   return (
     <Section
       title="Slowest routes"

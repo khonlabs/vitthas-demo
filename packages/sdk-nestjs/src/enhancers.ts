@@ -2,6 +2,7 @@ import type { ArgumentMetadata, CanActivate, NestInterceptor, PipeTransform, Typ
 import { MiddlewareBuilder } from '@nestjs/core'
 import { GuardsConsumer } from '@nestjs/core/guards/guards-consumer.js'
 import { InterceptorsConsumer } from '@nestjs/core/interceptors/interceptors-consumer.js'
+import { isMiddlewareClass } from '@nestjs/core/middleware/utils.js'
 import { PipesConsumer } from '@nestjs/core/pipes/pipes-consumer.js'
 import { type AnyFunction, replaceMethods, startStep, traceCall, wrapFunction } from '@vitthas/sdk'
 import { NATIVE } from '@vitthas/semantics'
@@ -10,7 +11,8 @@ import { endWithResult, endWithStream } from './observable'
 
 const { nestjs: native } = NATIVE
 
-const nameOf = (enhancer: object) => enhancer.constructor.name
+/** Any object with the right method works as a guard or a pipe, even one without a class */
+const nameOf = ({ constructor: type }: object) => (typeof type === 'function' ? type.name : 'Object')
 
 const traceGuard = (guard: CanActivate): CanActivate => ({
   canActivate: (context) =>
@@ -44,10 +46,10 @@ const traceInterceptor = (interceptor: NestInterceptor): NestInterceptor => ({
 
 /** NestJS wraps function middleware in a class without a name, so it has to be wrapped before that */
 function traceConsumerMiddleware(middleware: AnyFunction | Type) {
-  const { prototype } = middleware
-  if (typeof prototype?.use !== 'function')
+  if (!isMiddlewareClass(middleware))
     return traceMiddlewareFunction(middleware as AnyFunction, middleware.name)
-  replaceMethods(prototype, (name, use) =>
+  // `use = (req, res, next) => {}` is made with every instance, so it is not here yet and is not measured
+  replaceMethods(middleware.prototype, (name, use) =>
     name === 'use' ? traceMiddlewareFunction(use, middleware.name) : undefined,
   )
   return middleware

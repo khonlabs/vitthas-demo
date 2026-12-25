@@ -1,4 +1,4 @@
-import type { ClickHouse } from '@vitthas/clickhouse'
+import type { ClickHouse, CountedProject } from '@vitthas/clickhouse'
 import { DEFAULT_SAMPLING_POLICY } from '@vitthas/contracts'
 import { type Database, listDeployments, schema } from '@vitthas/postgres'
 import { and, eq, gte, ne } from 'drizzle-orm'
@@ -42,15 +42,15 @@ const knownIssues = (postgres: Database, projectId: string, since: number) =>
 type Stores = { postgres: Database; clickhouse: ClickHouse }
 
 /** Every issue of a project that the data up to `now` shows */
-export async function findIssues({ postgres, clickhouse }: Stores, projectId: string, now: number) {
+export async function findIssues({ postgres, clickhouse }: Stores, project: CountedProject, now: number) {
   const [deploys, policy, known] = await Promise.all([
-    listDeployments(postgres, projectId, { from: now - FOLLOW_MS - DAY, to: now, limit: 500 }),
-    postgres.query.samplingPolicy.findFirst({ where: { projectId } }),
-    knownIssues(postgres, projectId, now - FOLLOW_MS),
+    listDeployments(postgres, project.id, { from: now - FOLLOW_MS - DAY, to: now, limit: 500 }),
+    postgres.query.samplingPolicy.findFirst({ where: { projectId: project.id } }),
+    knownIssues(postgres, project.id, now - FOLLOW_MS),
   ])
   const context: DetectContext = {
     clickhouse,
-    projectId,
+    project,
     deploys,
     regressed: new Set(known.flatMap(({ suspectDeploymentId: id }) => id ?? [])),
     slowMs: policy?.slowMs ?? DEFAULT_SAMPLING_POLICY.slowMs,
@@ -79,16 +79,18 @@ export const detectIssues: Job = {
   name: 'detect-issues',
   everyMs: 60_000,
   async run({ postgres, clickhouse, log }) {
-    const projects = await postgres.select({ id: schema.project.id }).from(schema.project)
+    const projects = await postgres.query.project.findMany({
+      columns: { id: true, healthCheckPaths: true },
+    })
     const failures: unknown[] = []
-    for (const { id: projectId } of projects) {
+    for (const project of projects) {
       try {
-        const findings = await findIssues({ postgres, clickhouse }, projectId, Date.now())
+        const findings = await findIssues({ postgres, clickhouse }, project, Date.now())
         await saveIssues(
           postgres,
           findings.map(({ suspect, firstSeen, lastSeen, ...finding }) => ({
             ...finding,
-            projectId,
+            projectId: project.id,
             suspectDeploymentId: suspect?.id ?? null,
             firstSeenAt: new Date(firstSeen),
             lastSeenAt: new Date(lastSeen),
@@ -96,7 +98,7 @@ export const detectIssues: Job = {
         )
       } catch (error) {
         // Bad data in one project should not stop the others from being checked
-        log.error('Issue detection failed', { projectId, error })
+        log.error('Issue detection failed', { projectId: project.id, error })
         failures.push(error)
       }
     }

@@ -1,4 +1,4 @@
-import type { ClickHouse } from '@vitthas/clickhouse'
+import type { ClickHouse, CountedProject } from '@vitthas/clickhouse'
 import type { Deploy, Evidence, IssueKind, StackFrame } from '@vitthas/contracts'
 
 /** An issue found by a detector. Whether the user has already dealt with it is not known yet. */
@@ -18,7 +18,7 @@ export type Finding = {
 
 export type DetectContext = {
   clickhouse: ClickHouse
-  projectId: string
+  project: CountedProject
   /** Deploys of the project, newest first */
   deploys: Deploy[]
   /** Deploys that made things worse. They are checked again days later to see if it is still bad. */

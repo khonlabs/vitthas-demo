@@ -28,6 +28,7 @@ classDiagram
     +string slug
     +string name
     +SampleStatus sample
+    +string[] healthCheckPaths
   }
   class ApiKey {
     +string prefix

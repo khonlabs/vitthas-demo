@@ -1,4 +1,4 @@
-import type { ClickHouse } from '@vitthas/clickhouse'
+import type { ClickHouse, CountedProject } from '@vitthas/clickhouse'
 import type { Insight } from '@vitthas/contracts'
 import { type Database, listDeployments } from '@vitthas/postgres'
 import { EmptyFilter } from 'drizzle-orm'
@@ -13,26 +13,26 @@ type Selection = { from: number; service?: string }
  */
 export async function insightsOf(
   stores: Stores,
-  projectId: string,
+  project: CountedProject,
   { from, service }: Selection,
 ): Promise<Insight[]> {
   const issues = await stores.postgres.query.issue.findMany({
     columns: { suspectDeploymentId: true, routeId: true, evidence: true },
     where: {
-      projectId,
+      projectId: project.id,
       service: service ?? EmptyFilter,
       kind: { in: ['latency_regression', 'error_rate_regression'] },
       status: 'open',
       lastSeenAt: { gte: new Date(from) },
     },
   })
-  const deploys = await listDeployments(stores.postgres, projectId, {
+  const deploys = await listDeployments(stores.postgres, project.id, {
     ids: [...new Set(issues.flatMap((issue) => issue.suspectDeploymentId ?? []))],
   })
   const insights = await Promise.all(
     deploys.map(async (deploy) => {
       const own = issues.filter((issue) => issue.suspectDeploymentId === deploy.id)
-      const routes = await routesAfter(stores, projectId, deploy)
+      const routes = await routesAfter(stores, project, deploy)
       return routes.flatMap((route) => {
         // One route can get slower and fail more at the same time. Show it once, with the effect that hurts users more.
         const evidence = own.filter((issue) => issue.routeId === route.routeId).flatMap((i) => i.evidence)

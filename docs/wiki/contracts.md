@@ -15,6 +15,7 @@ The parts can be built at the same time because they only talk through the contr
 | `saveIssues` saves issues and opens them again | `apps/worker/src/issues.ts` | Every detector | The `issue` table |
 | `setIssueStatus` when a person changes the status | `apps/web/src/server/queries/issues.ts` | `/errors`, `/issues` | The `issue` table |
 | `compareDeploy`, the effect of a deploy on every route | `packages/clickhouse/src/compare-deploy.ts` | `packages/clickhouse` | `web`, `worker` |
+| Which requests are health checks, `isCounted`, `isHealthCheck` and `healthChecksOf` | `packages/clickhouse/src/health-checks.ts` | The settings page of the project, in `project.health_check_paths` | Every query in `web`, `worker` and `packages/alerts` that counts requests |
 | `Detector` | `apps/worker/src/detect/finding.ts` | `apps/worker/src/detect` | `detect-issues` |
 | `measureAlert` and `incidentsOf`, the value and the incidents of a rule | `packages/alerts/src/measure.ts`, `packages/core/src/alert.ts` | `packages/alerts`, `packages/core` | `web` to look back, `worker` to send alerts |
 | Alert messages, `AlertNoticeSchema` and `AlertWebhookSchema` | `packages/contracts/src/alert.ts` | `worker` | The `notification_delivery` table, the user's webhook |

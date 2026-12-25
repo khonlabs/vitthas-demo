@@ -16,7 +16,7 @@ export const deploys = (context: Context) =>
       '/insights',
       { project: true, query: ScopeQuerySchema, response: z.array(InsightSchema) },
       ({ project, query }) =>
-        insightsOf(context, project.id, { from: windowOf(query.range).from, service: query.service }),
+        insightsOf(context, project, { from: windowOf(query.range).from, service: query.service }),
     )
     .get(
       '/deploys',
@@ -25,7 +25,7 @@ export const deploys = (context: Context) =>
         query: ScopeQuerySchema.pick({ service: true }),
         response: z.array(DeployDetailSchema),
       },
-      ({ project, query }) => listDeployDetails(context, project.id, query.service),
+      ({ project, query }) => listDeployDetails(context, project, query.service),
     )
     .get(
       '/deploys/:deploy',
@@ -35,7 +35,7 @@ export const deploys = (context: Context) =>
         response: DeployDetailSchema,
       },
       async ({ project, params }) => {
-        const detail = await deployDetailOf(context, project.id, params.deploy)
+        const detail = await deployDetailOf(context, project, params.deploy)
         if (!detail) throw new NotFoundError()
         return detail
       },

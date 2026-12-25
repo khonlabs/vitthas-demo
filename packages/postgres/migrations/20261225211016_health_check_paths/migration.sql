@@ -1,0 +1,1 @@
+ALTER TABLE "project" ADD COLUMN "health_check_paths" text[] DEFAULT '{*/health,*/healthz,*/healthcheck,*/health-check,*/health/live,*/health/liveness,*/health/ready,*/health/readiness,*/livez,*/readyz,*/ping,/live,/ready,/alive,/up}'::text[] NOT NULL;

@@ -1,4 +1,4 @@
-import { count, epochMs, instant, quantile, rawAs } from '@vitthas/clickhouse'
+import { count, epochMs, instant, isCounted, quantile, rawAs } from '@vitthas/clickhouse'
 import { REPEATED_QUERY_MIN } from '@vitthas/contracts'
 import { routeLabel, shortHash } from '@vitthas/core'
 import { suspectDeployOf } from '../suspect-deploy'
@@ -12,11 +12,11 @@ const MIN_TRACES = 3
 
 const REPEATED = `count() >= ${REPEATED_QUERY_MIN} AND sum(duration_ms) >= ${MEANINGFUL_MS}`
 
-function selectRepeats({ clickhouse: { query }, projectId }: DetectContext, { from, to }: Window) {
+function selectRepeats({ clickhouse: { query }, project }: DetectContext, { from, to }: Window) {
   const queries = () =>
     query
       .table('spans')
-      .where('project_id', 'eq', projectId)
+      .where('project_id', 'eq', project.id)
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
       .where('layer', 'eq', 'db')
@@ -51,9 +51,10 @@ function selectRepeats({ clickhouse: { query }, projectId }: DetectContext, { fr
         ['trace_id', 'repeats.trace_id'],
         ['service', 'repeats.service'],
       ])
-      .where('project_id', 'eq', projectId)
+      .where('project_id', 'eq', project.id)
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
+      .where(isCounted(project.healthCheckPaths))
       // One service can be called several times in a trace. A query belongs to the request running at that moment.
       .where((e) => e.raw('started_ms - toUnixTimestamp64Milli(start_time) BETWEEN 0 AND duration_ms'))
       .select([
@@ -79,7 +80,7 @@ function selectRepeats({ clickhouse: { query }, projectId }: DetectContext, { fr
 
 /** The step that repeats the query, and the first request of the route that we have details for */
 async function callerOf(
-  { clickhouse: { query }, projectId }: DetectContext,
+  { clickhouse: { query }, project }: DetectContext,
   { from, to }: Window,
   { routeId, traceId, spanId }: { routeId: string; traceId: string; spanId: string },
 ) {
@@ -87,7 +88,7 @@ async function callerOf(
     query
       .table('spans')
       .select(['name', 'duration_ms'])
-      .where('project_id', 'eq', projectId)
+      .where('project_id', 'eq', project.id)
       .where('trace_id', 'eq', traceId)
       .where('span_id', 'eq', spanId)
       .limit(1)
@@ -95,7 +96,7 @@ async function callerOf(
     query
       .table('requests')
       .select([epochMs('min(start_time)', 'since')])
-      .where('project_id', 'eq', projectId)
+      .where('project_id', 'eq', project.id)
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
       .where('route_id', 'eq', routeId)

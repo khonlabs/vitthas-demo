@@ -1,5 +1,11 @@
 import { type Query, queryOptions, skipToken } from '@tanstack/react-query'
-import type { AlertCondition, Range, RequestFilter, SamplingPolicy } from '@vitthas/contracts'
+import type {
+  AlertCondition,
+  HealthCheckSettings,
+  Range,
+  RequestFilter,
+  SamplingPolicy,
+} from '@vitthas/contracts'
 import { type RequestsSearch, RequestsSearchSchema, type Scope } from '~/lib/search'
 import { api } from './api'
 
@@ -156,6 +162,18 @@ export const queries = {
     queryOptions({
       queryKey: ['alert-preview', project, condition],
       queryFn: condition ? () => api.previewAlert(project, condition) : skipToken,
+      ...keepWithin(project),
+    }),
+  healthCheckSettings: (project: string) =>
+    queryOptions({
+      queryKey: ['health-check-settings', project],
+      queryFn: () => api.healthCheckSettings(project),
+    }),
+  /** Without settings, such as while a path is half typed, the last answer stays */
+  healthCheckPreview: (project: string, settings: HealthCheckSettings | undefined) =>
+    queryOptions({
+      queryKey: ['health-check-preview', project, settings],
+      queryFn: settings ? () => api.previewHealthChecks(project, settings) : skipToken,
       ...keepWithin(project),
     }),
   samplingPolicy: (project: string) =>
