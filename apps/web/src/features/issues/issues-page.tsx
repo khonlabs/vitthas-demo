@@ -3,12 +3,13 @@ import { getRouteApi } from '@tanstack/react-router'
 import { type Deploy, type Issue, type IssueStatus, IssueStatusSchema } from '@vitthas/contracts'
 import { CircleCheck } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
+import { Ago } from '~/components/ago'
 import { ServiceTag } from '~/components/badges'
 import { PageHeader, TextLink } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
-import { ago, count, dateTime } from '~/lib/format'
+import { count, dateTime } from '~/lib/format'
 import { KINDS } from '~/lib/issue-kinds'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
@@ -130,7 +131,8 @@ function Row({ issue }: { issue: Issue }) {
         <IssueLink issue={issue} className="line-clamp-2 text-[15px] font-semibold break-words" />
         <p className="truncate font-mono text-[13px]">{causeOf(issue)}</p>
         <p className="text-[13px] text-muted-foreground">
-          {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen {ago(issue.lastSeen)}
+          {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen{' '}
+          <Ago ts={issue.lastSeen} />
           {issue.reopenedAt && issue.status === 'open' && ', came back after it was resolved'}
         </p>
       </div>

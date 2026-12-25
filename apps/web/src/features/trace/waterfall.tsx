@@ -2,7 +2,7 @@ import type { Layer, Span } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { Minus, Plus, ScanSearch } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
-import { type KeyboardEvent, type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { Button } from '~/components/ui/button'
 import { Kbd } from '~/components/ui/kbd'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
@@ -46,9 +46,8 @@ export function Waterfall({
   const [view, setView] = useState<Domain>([0, total])
   const domain = useAnimatedDomain(view[0], view[1])
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
-  const rows = useMemo(() => toRows(spans, toggled), [spans, toggled])
-
-  const all = useMemo(() => allRows(spans), [spans])
+  const rows = toRows(spans, toggled)
+  const all = allRows(spans)
   const deep = all.some((row) => row.depth > DEEP)
   const selected = closestRow(selectedKey, all, rows)
   const current = rows.indexOf(selected)
