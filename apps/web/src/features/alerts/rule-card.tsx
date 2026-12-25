@@ -43,7 +43,15 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
           </div>
         </div>
         <p className="mt-1">{describeCondition(rule)}</p>
-        <p>{route ? <RouteName method={route.method} path={route.path} /> : 'ทุก route'}</p>
+        <p>
+          {route ? (
+            <RouteName method={route.method} path={route.path} />
+          ) : rule.routeId ? (
+            'ไม่มีคำขอของ route นี้แล้ว'
+          ) : (
+            'ทุก route'
+          )}
+        </p>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] break-all text-muted-foreground">
           <Channel className="size-3.5 shrink-0" aria-hidden />
           {rule.target}

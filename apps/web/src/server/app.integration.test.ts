@@ -227,6 +227,8 @@ describe('telemetry', () => {
   test('กราฟ จุด และรายการได้คำขอชุดเดียวกันทุกตัวกรอง', async () => {
     const [{ data: all }] = await Promise.all([shop().requests.get({ query: {} })])
     const pay = all!.items.find((r) => r.path === '/pay')!
+    const { data: projects } = await api().projects.get()
+    const called = projects!.flatMap((p) => p.routes).find((r) => r.service === 'orders')!
     const filters = [
       { query: {}, expected: 2 },
       { query: { status: 'error' as const }, expected: 1 },
@@ -235,6 +237,7 @@ describe('telemetry', () => {
       { query: { q: 'D'.repeat(8) }, expected: 1 },
       { query: { q: '%' }, expected: 0 },
       { query: { route: pay.routeId }, expected: 1 },
+      { query: { route: called.id }, expected: 1 },
       { query: { service: 'mailer' }, expected: 1 },
       { query: { service: 'orders' }, expected: 1 },
     ]

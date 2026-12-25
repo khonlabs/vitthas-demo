@@ -16,7 +16,8 @@ export function TraceList({ traces, hideRoute }: TraceListProps) {
     <ul className="divide-y border-y">
       {traces.map((t) => (
         <li
-          key={t.id}
+          // route ที่ถูกเรียกหลายครั้งใน trace เดียวมีหลายแถว
+          key={`${t.id} ${t.ts} ${t.duration}`}
           className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-2 transition-colors hover:bg-muted/60 sm:grid-cols-[minmax(0,1fr)_minmax(6rem,14rem)_4.5rem]"
         >
           <Link

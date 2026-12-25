@@ -17,7 +17,7 @@ import { SheetFooter } from '~/components/ui/sheet'
 import { useDebounced } from '~/hooks/use-debounced'
 import { minutes } from '~/lib/format'
 import { queries } from '~/lib/queries'
-import { useScope } from '~/lib/scope'
+import { useProject, useScope } from '~/lib/scope'
 import { METRICS } from './metrics'
 import { RuleChart } from './rule-chart'
 import { useCreateAlert } from './use-alert-mutations'
@@ -27,7 +27,7 @@ const WINDOWS = [15, 30, 60] as const
 const INITIAL = {
   name: '',
   metric: 'p95' as AlertMetric,
-  routeId: 'all',
+  routeId: null as string | null,
   threshold: String(METRICS.p95.suggested),
   windowMinutes: 15,
   channel: 'webhook' as 'webhook' | 'email',
@@ -49,6 +49,7 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
   const [form, setForm] = useState(INITIAL)
   const [submitted, setSubmitted] = useState(false)
   const create = useCreateAlert(onDone)
+  const { routes } = useProject()
 
   const parsed = AlertInputSchema.safeParse(toInput(form))
   const problem = (field: keyof Form) => parsed.error?.issues.find((i) => i.path[0] === field)?.message
@@ -89,6 +90,7 @@ export function CreateAlertForm({ onDone }: { onDone: () => void }) {
         <FormField label="Route" htmlFor={`${id}-route`}>
           <RouteSelect
             id={`${id}-route`}
+            routes={routes}
             className="w-full"
             value={form.routeId}
             onChange={(routeId) => set({ routeId })}

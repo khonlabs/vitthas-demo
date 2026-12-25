@@ -31,7 +31,7 @@ async function isWorker({ query }: ClickHouse, projectId: string, service: strin
 /**
  * คำขอที่ตรงกับตัวกรอง กราฟ ตัวเลขสรุป และรายการเริ่มจากที่นี่ทั้งหมดจึงเป็นชุดเดียวกันเสมอ
  *
- * ไม่ระบุบริการคือนับตรงจุดที่คำขอเข้าระบบ ระบุบริการคือนับทุกครั้งที่บริการนั้นถูกเรียก
+ * ปกตินับตรงจุดที่คำขอเข้าระบบ ถ้าระบุบริการหรือ route จะนับทุกครั้งที่ตัวนั้นถูกเรียก รวมที่บริการอื่นเรียกต่อมา
  * งานเบื้องหลังใช้เวลานานตามปกติและจะบังอาการช้าของ HTTP จึงเห็นเมื่อเจาะจงเลือกเท่านั้น
  */
 export async function selectRequests(
@@ -47,7 +47,8 @@ export async function selectRequests(
       .where('project_id', 'eq', projectId)
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
-    rows = service ? rows.where('service', 'eq', service) : rows.where('is_root', 'eq', true)
+    if (!service && !route) rows = rows.where('is_root', 'eq', true)
+    if (service) rows = rows.where('service', 'eq', service)
     if (!jobs) rows = rows.where('method', 'neq', 'JOB')
     if (route) rows = rows.where('route_id', 'eq', route)
     if (status === 'error') rows = rows.where('failed', 'eq', true)

@@ -1,11 +1,14 @@
 import { RouteSelect } from '~/components/route-select'
 import { SearchInput } from '~/components/search-input'
 import { Segmented } from '~/components/segmented'
+import { useProject, useScope } from '~/lib/scope'
 import type { RequestsSearch } from '~/lib/search'
 
 type FiltersProps = { search: RequestsSearch; onChange: (patch: RequestsSearch) => void }
 
 export function Filters({ search, onChange }: FiltersProps) {
+  const { routes } = useProject()
+  const { service } = useScope()
   return (
     <div className="mt-8 mb-4 flex flex-wrap items-center gap-2">
       <SearchInput
@@ -16,8 +19,9 @@ export function Filters({ search, onChange }: FiltersProps) {
         onChange={(q) => onChange({ q: q || undefined })}
       />
       <RouteSelect
-        value={search.route ?? 'all'}
-        onChange={(id) => onChange({ route: id === 'all' ? undefined : id })}
+        routes={service === 'all' ? routes : routes.filter((r) => r.service === service)}
+        value={search.route ?? null}
+        onChange={(id) => onChange({ route: id ?? undefined })}
       />
       <Segmented
         label="สถานะ"

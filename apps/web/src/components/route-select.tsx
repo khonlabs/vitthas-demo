@@ -1,21 +1,23 @@
+import type { RouteRef } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { RouteName } from '~/components/badges'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~/components/ui/select'
-import { useProject } from '~/lib/scope'
 
 type RouteSelectProps = {
-  /** 'all' หรือรหัส route */
-  value: string
-  onChange: (id: string) => void
+  routes: RouteRef[]
+  /** รหัส route หรือ null เมื่อเลือกทุก route */
+  value: string | null
+  onChange: (id: string | null) => void
   id?: string
   className?: string
 }
 
-export function RouteSelect({ value, onChange, id, className }: RouteSelectProps) {
-  const { routes } = useProject()
+export function RouteSelect({ routes, value, onChange, id, className }: RouteSelectProps) {
+  // path เดียวกันมีได้หลายบริการ เช่น gateway ที่ส่งคำขอต่อ
+  const showService = new Set(routes.map((r) => r.service)).size > 1
   const selected = routes.find((r) => r.id === value)
   return (
-    <Select value={value} onValueChange={(v) => v && onChange(v)}>
+    <Select value={value} onValueChange={onChange}>
       <SelectTrigger
         id={id}
         aria-label={id ? undefined : 'Route'}
@@ -25,13 +27,16 @@ export function RouteSelect({ value, onChange, id, className }: RouteSelectProps
           {selected ? <RouteName method={selected.method} path={selected.path} /> : 'ทุก route'}
         </SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false} align="start" className="min-w-64">
-        <SelectItem value="all" className="h-9">
+      <SelectContent alignItemWithTrigger={false} align="start" className="w-max min-w-64">
+        <SelectItem value={null} className="h-9">
           ทุก route
         </SelectItem>
         {routes.map((r) => (
           <SelectItem key={r.id} value={r.id} className="h-9">
             <RouteName method={r.method} path={r.path} />
+            {showService && (
+              <span className="ml-auto pl-4 text-[13px] text-muted-foreground">{r.service}</span>
+            )}
           </SelectItem>
         ))}
       </SelectContent>

@@ -6,11 +6,14 @@ export type AlertMetric = z.infer<typeof AlertMetricSchema>
 export const AlertChannelSchema = z.enum(['webhook', 'email'])
 export type AlertChannel = z.infer<typeof AlertChannelSchema>
 
+/** null คือทุก route */
+const RouteTargetSchema = z.string().nullable()
+
 export const AlertInputSchema = z
   .object({
     name: z.string().trim().min(3, 'ตั้งชื่ออย่างน้อย 3 ตัวอักษร').max(60, 'ชื่อยาวเกิน 60 ตัวอักษร'),
     metric: AlertMetricSchema,
-    routeId: z.string(),
+    routeId: RouteTargetSchema,
     threshold: z.number({ error: 'ใส่เกณฑ์เป็นตัวเลข' }).positive('เกณฑ์ต้องมากกว่า 0'),
     windowMinutes: z.number().int().positive(),
     channel: AlertChannelSchema,
@@ -44,7 +47,7 @@ export const AlertRuleSchema = z.object({
   id: z.string(),
   name: z.string(),
   metric: AlertMetricSchema,
-  routeId: z.string(),
+  routeId: RouteTargetSchema,
   threshold: z.number(),
   windowMinutes: z.number(),
   channel: AlertChannelSchema,
@@ -60,7 +63,7 @@ export type AlertRule = z.infer<typeof AlertRuleSchema>
 /** ผลการประเมินย้อนหลังของกฎที่ยังไม่ได้บันทึก */
 export const AlertConditionSchema = z.object({
   metric: AlertMetricSchema,
-  routeId: z.string(),
+  routeId: RouteTargetSchema,
   threshold: z.number().positive(),
   windowMinutes: z.number().int().positive(),
 })
