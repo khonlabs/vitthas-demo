@@ -1,6 +1,6 @@
 # 0019 Publish one compose file that names its own version
 
-Status: active (2026-12-25)
+Status: accepted (2026-12-25)
 
 ## Context
 

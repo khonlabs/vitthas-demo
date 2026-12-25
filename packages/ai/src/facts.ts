@@ -1,58 +1,56 @@
 import type { Evidence, Issue, StackFrame } from '@vitthas/contracts'
-import { type MessagePart, messageParts, ms, percent } from '@vitthas/core'
+import { count, type MessagePart, messageParts, ms, percent } from '@vitthas/core'
 
-/** deploy ใหญ่ ๆ แก้หลายร้อยไฟล์ รายชื่อทั้งหมดไม่ช่วยให้อธิบายได้ดีขึ้น */
+/** Large deploys change hundreds of files. The full list does not make the explanation better. */
 const FILES = 60
 const MAX_TEXT = 2_000
 
-/** สิ่งที่ AI ได้เห็นและใช้ตรวจคำตอบ ข้อความชุดเดียวกันทั้งสองขั้น */
+/** What the AI sees and what its answer is checked against. Both steps use the same text. */
 export type Facts = {
   headline: string
-  /** รหัสหลักฐานกับข้อเท็จจริงของหลักฐานนั้น */
+  /** The evidence id and the fact it states */
   evidence: { id: string; fact: string }[]
 }
 
 const list = (items: string[], limit: number) =>
-  [...items.slice(0, limit), ...(items.length > limit ? [`และอีก ${items.length - limit} รายการ`] : [])].join(
-    ', ',
-  )
+  [...items.slice(0, limit), ...(items.length > limit ? [`and ${items.length - limit} more`] : [])].join(', ')
 
-/** AI ไม่ต้องคำนวณเอง ตัวเลขทุกตัวที่ควรพูดถึงจึงอยู่ในข้อเท็จจริงแล้ว */
+/** The AI should not do arithmetic, so every number worth mentioning is already in the facts */
 function changeOf(before: number, after: number, difference: string, relative: boolean) {
-  if (before === after) return 'เท่าเดิม'
-  const change = `${after > before ? 'เพิ่มขึ้น' : 'ลดลง'} ${difference}`
+  if (before === after) return 'No change.'
+  const change = `${after > before ? 'Up' : 'Down'} ${difference}`
   if (before === 0) return change
-  const growth = relative ? ` คิดเป็น ${Math.round((Math.abs(after - before) / before) * 100)}%` : ''
-  return `${change}${growth} หรือ ${(after / before).toFixed(1)} เท่าของเดิม`
+  const growth = relative ? `, a ${Math.round((Math.abs(after - before) / before) * 100)}% change` : ''
+  return `${change}${growth}, to ${(after / before).toFixed(1)} times the original.`
 }
 
 type MetricEvidence = Extract<Evidence, { type: 'metric' }>
 
 const METRICS: Record<MetricEvidence['metric'], (label: string) => string> = {
-  p95: (label) => `p95 ของ ${label}`,
-  error_rate: (label) => `สัดส่วนคำขอที่ล้มเหลวของ ${label}`,
-  layer_time: (label) => `เวลาเฉลี่ยต่อคำขอที่ใช้ในชั้น ${label}`,
+  p95: (label) => `The p95 of ${label}`,
+  error_rate: (label) => `The share of failed requests to ${label}`,
+  layer_time: (label) => `The average time per request spent in the ${label} layer`,
 }
 
 function metricFact({ metric, label, unit, before, after, sampleSize }: MetricEvidence) {
   const show = unit === 'ms' ? ms : percent
   const distance = Math.abs(after - before)
-  const difference = unit === 'ms' ? ms(distance) : `${(distance * 100).toFixed(1)} จุด`
+  const difference = unit === 'ms' ? ms(distance) : `${(distance * 100).toFixed(1)} percentage points`
   return [
-    `${METRICS[metric](label)} ก่อน deploy ${show(before)} จาก ${sampleSize.before} คำขอ`,
-    `หลัง deploy ${show(after)} จาก ${sampleSize.after} คำขอ`,
+    `${METRICS[metric](label)} was ${show(before)} before the deploy, measured on ${count(sampleSize.before, 'request')},`,
+    `and ${show(after)} after it, measured on ${count(sampleSize.after, 'request')}.`,
     changeOf(before, after, difference, unit === 'ms'),
   ].join(' ')
 }
 
 const frameOf = ({ fn, file, line }: StackFrame) => `${fn} (${file}:${line})`
 
-/** รหัสอย่าง HTTP 503 หรือ SQLSTATE 40001 ช่วยหาสาเหตุ ส่วนเบอร์โทรศัพท์และเลขบัญชียาวกว่านี้ */
+/** Codes such as HTTP 503 or SQLSTATE 40001 help find the cause. Phone and account numbers are longer. */
 const MAX_CODE_DIGITS = 5
 const isCode = ({ kind, text }: MessagePart) =>
   kind === 'num' && text.replace(/\D/g, '').length <= MAX_CODE_DIGITS
 
-/** ข้อความผิดพลาดมีข้อมูลของผู้ใช้ปนได้ เช่นอีเมล จึงแทนค่าก่อนส่งออกนอกระบบ */
+/** Error messages can contain user data such as email addresses, so values are replaced before leaving the system */
 const withoutValues = (message: string) =>
   messageParts(message.slice(0, MAX_TEXT))
     .map((part) => (part.kind === null || isCode(part) ? part.text : `<${part.kind}>`))
@@ -64,37 +62,42 @@ function factOf(item: Evidence): string {
       return metricFact(item)
     case 'deployment': {
       const { service, version, previousVersion, commit, message, filesChanged } = item.deploy
-      return [
-        `deploy ${service} เวอร์ชัน ${version}`,
-        ...(previousVersion ? [`แทนเวอร์ชัน ${previousVersion}`] : []),
+      const details = [
+        `version ${version}`,
+        ...(previousVersion ? [`replacing ${previousVersion}`] : []),
         ...(commit ? [`commit ${commit}`] : []),
-        ...(message ? [`ข้อความ commit: ${message.slice(0, MAX_TEXT)}`] : []),
-        filesChanged.length > 0 ? `ไฟล์ที่เปลี่ยน: ${list(filesChanged, FILES)}` : 'ไม่มีข้อมูลว่าไฟล์ไหนเปลี่ยน',
-      ].join(' ')
+      ]
+      return [
+        `Deploy of ${service}: ${details.join(', ')}.`,
+        ...(message ? [`Commit message: ${message.slice(0, MAX_TEXT)}`] : []),
+        filesChanged.length > 0
+          ? `Files changed: ${list(filesChanged, FILES)}`
+          : 'There is no record of which files changed.',
+      ].join('\n')
     }
     case 'span':
-      return `ใน trace ตัวอย่าง ขั้นตอน ${item.label.slice(0, MAX_TEXT)} ใช้เวลา ${ms(item.durationMs)}`
+      return `In an example trace, the step ${item.label.slice(0, MAX_TEXT)} took ${ms(item.durationMs)}.`
     case 'repeated_query':
       return [
-        `ใน trace ตัวอย่าง คำขอเดียวส่ง query เดียวกัน ${item.count} ครั้ง`,
-        `รวม ${ms(item.totalMs)} เฉลี่ยครั้งละ ${ms(item.totalMs / item.count)}`,
-        `query: ${item.statement.slice(0, MAX_TEXT)}`,
-      ].join(' ')
+        `In an example trace, one request ran the same query ${count(item.count, 'time')}.`,
+        `The total was ${ms(item.totalMs)}, an average of ${ms(item.totalMs / item.count)} each.`,
+        `Query: ${item.statement.slice(0, MAX_TEXT)}`,
+      ].join('\n')
     case 'exception':
       return [
-        `ข้อผิดพลาด ${item.exceptionType} เกิด ${item.count} ครั้ง ที่ขั้นตอน ${item.thrownIn}`,
-        `ข้อความ: ${withoutValues(item.message)}`,
+        `The error ${item.exceptionType} happened ${count(item.count, 'time')} in the step ${item.thrownIn}.`,
+        `Message: ${withoutValues(item.message)}`,
         item.stack.length > 0
-          ? `ตำแหน่งในโค้ดเรียงจากจุดที่พัง: ${item.stack.map(frameOf).join(', ')}`
-          : 'ไม่มีข้อมูลตำแหน่งในโค้ด',
-      ].join(' ')
+          ? `Code locations, starting where it failed: ${item.stack.map(frameOf).join(', ')}`
+          : 'There is no record of the code location.',
+      ].join('\n')
     case 'dependency': {
       const { target, typicalMs, share, usualMs, sampleSize } = item
       return [
-        `คำขอทั่วไปรอ ${target} ${ms(typicalMs)} คิดเป็น ${percent(share)} ของเวลาทั้งคำขอ วัดจาก ${sampleSize} คำขอ`,
+        `A typical request waits ${ms(typicalMs)} for ${target}, which is ${percent(share)} of the whole request, measured on ${count(sampleSize, 'request')}.`,
         usualMs === null
-          ? 'ช้าแบบนี้ตลอดช่วงที่มีข้อมูล'
-          : `ช่วงปกติรอ ${ms(usualMs)} ${changeOf(usualMs, typicalMs, ms(Math.abs(typicalMs - usualMs)), false)}`,
+          ? 'It has been this slow for as long as there is data.'
+          : `It normally waits ${ms(usualMs)}. ${changeOf(usualMs, typicalMs, ms(Math.abs(typicalMs - usualMs)), false)}`,
       ].join(' ')
     }
   }

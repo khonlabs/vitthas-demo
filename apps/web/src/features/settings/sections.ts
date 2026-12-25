@@ -12,17 +12,17 @@ type SettingsSection = {
   to: SettingsTarget
   label: string
   Icon: LucideIcon
-  /** การตั้งค่าที่ทุกองค์กรใช้ร่วมกัน API ต้องใช้ guard `admin` ด้วย */
+  /** Settings shared by every organization. The API needs the `admin` guard as well. */
   adminOnly?: true
 }
 
-/** เมนูของหน้าตั้งค่า เพิ่มส่วนใหม่ด้วยหนึ่งบรรทัดที่นี่กับไฟล์ `routes/_app/settings.<ชื่อ>.tsx` */
+/** Menu of the settings page. A new section is one line here plus a `routes/_app/settings.<name>.tsx` file. */
 const SECTIONS: SettingsSection[] = [
-  { to: '/settings/project', label: 'โปรเจกต์นี้', Icon: Boxes },
-  { to: '/settings/organization', label: 'องค์กร', Icon: Building2 },
-  { to: '/settings/members', label: 'สมาชิก', Icon: Users },
-  { to: '/settings/account', label: 'บัญชีของฉัน', Icon: CircleUser },
-  { to: '/settings/email', label: 'อีเมล', Icon: Mail, adminOnly: true },
+  { to: '/settings/project', label: 'This project', Icon: Boxes },
+  { to: '/settings/organization', label: 'Organization', Icon: Building2 },
+  { to: '/settings/members', label: 'Members', Icon: Users },
+  { to: '/settings/account', label: 'My account', Icon: CircleUser },
+  { to: '/settings/email', label: 'Email', Icon: Mail, adminOnly: true },
   { to: '/settings/ai', label: 'AI', Icon: Sparkles, adminOnly: true },
 ]
 

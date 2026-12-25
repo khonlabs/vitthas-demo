@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import { Code } from '~/components/code-text'
 
-/** ข้อความจาก AI ใช้ backtick กับชื่อในโค้ดเท่านั้น จึงไม่ต้องมีตัวแปลง Markdown */
+/** AI text uses backticks for names in code and nothing else, so no Markdown parser is needed */
 export const Prose = ({ text }: { text: string }) =>
   text
     .split(/`([^`]+)`/)

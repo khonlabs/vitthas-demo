@@ -1,20 +1,20 @@
-# 0007 คนแรกที่เปิดเป็นเจ้าของ
+# 0007 The first person to open it is the owner
 
-สถานะ: ใช้อยู่ (2026-12-25) ยกเว้นบทบาทและการเชิญ ซึ่งแทนด้วย [ADR 0016](0016-organizations-own-projects.md)
+Status: accepted (2026-12-25), except for roles and invitations, which [ADR 0016](0016-organizations-own-projects.md) replaces
 
-## บริบท
+## Context
 
-การติดตั้งครั้งแรกต้องง่ายที่สุด รหัสผ่านตั้งต้นหรือการให้แก้ไฟล์ `.env` ก่อนเปิดเป็นขั้นที่คนพลาดบ่อย
+The first install has to be as easy as possible. A default password, or editing `.env` before the first start, is where people often go wrong.
 
-## ตัดสินใจ
+## Decision
 
-- ยังไม่มีบัญชีในระบบ หน้าแรกคือฟอร์มสร้างบัญชีเจ้าของ เสร็จแล้วเข้าสู่ระบบให้ทันที
-- หลังจากนั้นสมัครเองไม่ได้ สมาชิกใหม่เข้าทางลิงก์เชิญเท่านั้น ไม่บังคับตั้งค่าอีเมล
-- secret ของระบบสุ่มครั้งแรกโดย `migrate` เก็บใน volume `data` กำหนดเองได้ด้วย `VITTHAS_SECRET`
-- บัญชีและ session ใช้ Better Auth บนตารางใน PostgreSQL ของเราเอง
+- While there is no account, the first page is a form to create the owner's account. It signs them in right away.
+- After that nobody can sign up. New members only come in through an invite link, and email doesn't have to be set up.
+- `migrate` creates the system's secret at random the first time and stores it in the `data` volume. `VITTHAS_SECRET` can set it instead.
+- Accounts and sessions use Better Auth on our own PostgreSQL tables.
 
-## ผลที่ตามมา
+## Consequences
 
-- สองคนเปิดพร้อมกันได้เจ้าของคนเดียว เพราะล็อกด้วย advisory lock ใน transaction
-- ถ้าเปิด port สู่อินเทอร์เน็ตก่อนสร้างบัญชี คนอื่นอาจชิงเป็นเจ้าของได้ เอกสารการติดตั้งจึงบอกให้สร้างบัญชีทันที
-- ไม่ได้ตั้ง `PUBLIC_URL` ก็ใช้ได้จากทุกที่อยู่ที่เปิดถึง โดยยอมรับเฉพาะคำขอที่ Origin ตรงกับ Host เมื่ออยู่หลัง HTTPS ต้องตั้งเพื่อให้ cookie เป็นแบบ Secure
+- If two people open it at once, only one becomes the owner, because of an advisory lock in the transaction.
+- If the port is open to the internet before the account is created, someone else could become the owner first. The install guide therefore says to create the account right away.
+- Without `PUBLIC_URL` it works from any address that reaches it, and only accepts requests whose Origin matches the Host. Behind HTTPS it has to be set, so cookies are Secure.

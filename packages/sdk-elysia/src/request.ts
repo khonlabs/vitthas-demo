@@ -13,9 +13,9 @@ import { getRuntime, now, SCOPE, type Step, type StepOptions, startStep } from '
 import { FW, NATIVE, SDK_VERSION } from '@vitthas/semantics'
 
 /**
- * Elysia บอกว่าแต่ละขั้นตอนเริ่มและจบเมื่อไร แต่ไม่ให้ครอบการเรียก จึงเปลี่ยน context ของช่วงนั้นด้วย `context.with` ไม่ได้
- * ทั้งคำขอจึงใช้ context เดียวที่ชี้ไปยังขั้นตอนที่เปิดอยู่ คำสั่งฐานข้อมูลที่เกิดในช่วงนั้นก็อยู่ใต้ขั้นตอนนั้น
- * ใช้ได้เพราะ Elysia เปิดทีละขั้นตอนเสมอ
+ * Elysia says when each step starts and ends but does not let us wrap the call, so `context.with` cannot change the context of that phase.
+ * The whole request therefore uses one context that points at the open step, and database queries made meanwhile go under that step.
+ * This works because Elysia always opens one step at a time.
  */
 export class RequestCursor implements Context {
   readonly #request: Context
@@ -41,7 +41,7 @@ export class RequestCursor implements Context {
     return this.#current.deleteValue(key)
   }
 
-  /** Elysia ไม่แจ้งว่าขั้นตอนจบเมื่อมันตอบคำขอเอง ขั้นตอนถัดไปจึงปิดให้ */
+  /** Elysia does not report the end of a step that answers the request itself, so the next step closes it */
   enter(options: StepOptions) {
     this.leave()
     this.#step = startStep(options)
@@ -52,7 +52,7 @@ export class RequestCursor implements Context {
     this.discard()
   }
 
-  /** ขั้นตอนที่เปิดไว้แต่ไม่ได้เกิดขึ้นจริง span ที่ไม่จบไม่ถูกส่ง */
+  /** A step that was opened but never really happened. A span that never ends is never sent. */
   discard() {
     this.#step = undefined
   }
@@ -85,14 +85,14 @@ function startRequestSpan(request: Request) {
   )
 }
 
-/** คำขอหนึ่งครั้ง ตั้งแต่ Elysia ได้รับจนส่งคำตอบคืน */
+/** One request, from when Elysia receives it until the answer is sent */
 export class RequestTrace {
   readonly cursor: RequestCursor
-  /** ไม่มีเมื่อแอปรันบน `node:http` ซึ่ง instrumentation มาตรฐานเปิด span ของคำขอไว้แล้ว */
+  /** Missing when the app runs on `node:http`, where the standard instrumentation has already opened the request span */
   readonly #span: Span | undefined
   readonly #metadata: RPCMetadata | undefined
   readonly #method: string
-  /** context ของ Elysia มี route และ error ที่รู้หลังจากคำขอเริ่มไปแล้ว */
+  /** The Elysia context has the route and error, which are known only after the request has started */
   #elysia: { route?: string; error?: unknown } = {}
 
   constructor(request: Request) {
@@ -128,7 +128,7 @@ export class RequestTrace {
 
   #end(response: unknown) {
     const { route, error } = this.#elysia
-    // ขั้นตอนที่ยังเปิดอยู่คือตัวที่ตอบคำขอเอง หรือ `onRequest` ที่โยน error ซึ่ง Elysia ไม่แจ้งผ่าน trace
+    // The step still open is the one that answered the request, or an `onRequest` that threw, which Elysia does not report through trace
     this.cursor.leave(error instanceof Error ? error : undefined)
     if (route && this.#metadata) this.#metadata.route = route
     if (!this.#span) return

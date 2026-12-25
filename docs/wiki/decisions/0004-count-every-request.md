@@ -1,21 +1,21 @@
-# 0004 นับทุกคำขอ เก็บ span เฉพาะที่เลือก
+# 0004 Count every request, keep only selected spans
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-ถ้า sampling ทิ้ง trace ทั้งตัว จำนวนคำขอ, p95 และอัตราล้มเหลวจะผิดตามนโยบายที่ตั้ง การเทียบก่อนและหลัง deploy ก็เชื่อไม่ได้
+If sampling dropped whole traces, request counts, p95 and failure rates would be off by whatever policy is set, and comparing before and after a deploy could not be trusted.
 
-## ตัดสินใจ
+## Decision
 
-ประกอบ trace ให้เสร็จก่อน แล้วแยกเป็นสองส่วน
+Assemble the trace first, then split it in two.
 
-- `requests` และ `exceptions` เขียนทุกแถว ไม่ว่าจะตัดสินอย่างไร
-- `spans` เขียนเฉพาะ trace ที่นโยบายเลือกเก็บ พร้อมบันทึกเหตุผลใน `sample_reason`
+- `requests` and `exceptions` get every row, whatever is decided.
+- `spans` are only written for traces the policy keeps, with the reason in `sample_reason`.
 
-## ผลที่ตามมา
+## Consequences
 
-- ตัวเลขทุกตัวบนหน้าจอมาจากคำขอทั้งหมด ไม่ต้องคูณกลับตามสัดส่วนการสุ่ม
-- `spans` กินพื้นที่มากที่สุด sampling จึงยังลดพื้นที่ได้เกือบทั้งหมด
-- คำขอที่ไม่ถูกเลือกเปิดดูได้แค่สรุปและเวลาแยกตามชั้น หน้าจอต้องบอกเหตุผล (`trace.sampled === false`)
-- ปรับนโยบายแล้วดูผลย้อนหลังได้ เพราะ `requests` มีข้อมูลที่ใช้ตัดสินครบ
+- Every number on the pages comes from all requests. Nothing has to be scaled back up by the sampling rate.
+- `spans` take up most of the space, so sampling still saves nearly all of it.
+- A request that isn't kept only shows its summary and its time by layer. The page has to say why (`trace.sampled === false`).
+- A changed policy can be tried on past data, because `requests` has everything needed to decide.

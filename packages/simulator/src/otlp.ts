@@ -23,7 +23,7 @@ function kindOf({ node }: SimSpan) {
 const renderStack = ({ type, message, stack }: Failure) =>
   [`${type}: ${message}`, ...stack.map((f) => `    at ${f.fn} (${f.file}:${f.line}:1)`)].join('\n')
 
-/** จุดที่บริการรับคำขอมี HTTP attribute ตาม semantic conventions เหมือนที่ SDK จริงส่ง */
+/** Where a service receives a request, with HTTP attributes from the semantic conventions, as a real SDK sends them */
 function entryAttributes(span: SimSpan, trace: SimTrace): Record<string, string | number> {
   if (span.node.layer === 'job') return { 'messaging.destination.name': trace.route.path }
   if (span.node.layer !== 'request') return {}
@@ -32,7 +32,7 @@ function entryAttributes(span: SimSpan, trace: SimTrace): Record<string, string 
   return { 'http.request.method': method, 'http.route': route, 'http.response.status_code': status }
 }
 
-/** คำขอที่จัดการข้อผิดพลาดแล้วตอบสำเร็จไม่ถือว่าล้มเหลว */
+/** A request that handled the error and answered successfully is not a failure */
 const isFailed = (span: SimSpan, trace: SimTrace) =>
   span.failed && !(span.parentId === null && trace.status < 500)
 
@@ -67,7 +67,7 @@ const toOtlpSpan = (span: SimSpan, trace: SimTrace, shift: number) => ({
     : [],
 })
 
-/** ExportTraceServiceRequest แบบ JSON แยก resource ตามบริการและเวอร์ชัน shift เลื่อนเวลาในสถานการณ์มาเป็นเวลาจริง */
+/** An ExportTraceServiceRequest as JSON, with one resource per service and version. `shift` moves scenario time to real time. */
 export function toOtlp(scenario: Scenario, traces: SimTrace[], shift: number) {
   const resources = new Map<string, { service: string; version: string; spans: object[] }>()
   for (const trace of traces) {

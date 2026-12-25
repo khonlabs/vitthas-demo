@@ -22,25 +22,33 @@ export function NewOrganizationPage() {
   return (
     <div className="mx-auto w-full max-w-sm">
       <PageHeader
-        back={hasOther && <BackLink to="/">กลับ</BackLink>}
-        title="สร้างองค์กร"
-        note="โปรเจกต์ในองค์กรเห็นได้เฉพาะคนที่คุณเชิญเข้ามา"
+        back={hasOther && <BackLink to="/">Back</BackLink>}
+        title="Create organization"
+        note="Only the people you invite can see its projects."
       />
-      <OrganizationForm action="สร้างองค์กร" error={create.error} onSubmit={create.mutateAsync} wide />
+      <OrganizationForm
+        action="Create organization"
+        error={create.error}
+        onSubmit={create.mutateAsync}
+        wide
+      />
       {!hasOther && <NoOrganization />}
     </div>
   )
 }
 
-/** คนที่ถูกนำออกจากองค์กรสุดท้าย หรือลบองค์กรของตัวเองไปแล้ว */
+/** For people who were removed from their last organization, or deleted their own. */
 function NoOrganization() {
   const { email } = useCurrentUser()
   const signOut = useSignOut()
   return (
     <aside className="mt-10 space-y-3 border-t pt-6 text-[13px] text-muted-foreground">
-      <p>ตอนนี้ {email} ไม่ได้อยู่ในองค์กรไหน ถ้าจะเข้าองค์กรของคนอื่น ให้ขอลิงก์เชิญสำหรับอีเมลนี้ แล้วเปิดลิงก์ได้เลย</p>
+      <p>
+        {email} is not in any organization right now. To join someone else's, ask them for an invite link for
+        this email and open it.
+      </p>
       <Button variant="outline" size="sm" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
-        ออกจากระบบ
+        Sign out
       </Button>
     </aside>
   )

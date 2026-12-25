@@ -1,17 +1,17 @@
-# 0009 ตรึงเวอร์ชันของ release candidate
+# 0009 Pin release candidate versions
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-เจ้าของโปรเจกต์เลือก Elysia 2 และ Drizzle 1 ซึ่งยังเป็น RC API อาจเปลี่ยนระหว่างรุ่น
+The project owner chose Elysia 2 and Drizzle 1, which are still release candidates. Their APIs can change between releases.
 
-## ตัดสินใจ
+## Decision
 
-- package ที่เป็น RC และ package ที่ผูกกับมัน ระบุเวอร์ชันแบบตายตัว ไม่มี `^` ตัวที่ใช้หลาย package อยู่ใน `catalog` ของ `package.json` ราก
-- อัปเกรดใน pull request ของตัวเอง ไม่ปนกับงานอื่น อ่าน changelog แล้วรัน `bun test`, `bun run typecheck` และ `bun run test:e2e`
-- พฤติกรรมที่ไม่ตรงกับเอกสารของ library จดไว้ใน [ข้อควรรู้ของ stack](../stack-notes.md)
+- Release candidates, and packages tied to them, have an exact version without `^`. The ones used by several packages are in the `catalog` of the root `package.json`.
+- Upgrade them in a pull request of their own, apart from other work. Read the changelog, then run the tests, the type check and `bun run test:e2e`.
+- Behavior that differs from a library's docs goes in the [stack notes](../stack-notes.md).
 
-## เมื่อไรจึงเลิก
+## When this ends
 
-เมื่อทั้งสองตัวออกรุ่นเสถียร ให้เปลี่ยนเป็นช่วงเวอร์ชันปกติแล้วปิด ADR นี้
+When both have a stable release, switch to normal version ranges and close this ADR.

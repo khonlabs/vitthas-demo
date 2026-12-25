@@ -6,11 +6,11 @@ import { RequestTrace } from './request'
 
 export { flush, traceJob, traceService, type VitthasOptions }
 
-/** Elysia ผูก method นี้กับแอปที่เรียก `.use()` ตอนรวม plugin */
+/** Elysia binds these methods to the app that calls `.use()` when it merges the plugin */
 type Mounted = { getGlobalRoutes?: () => InternalRoute[] }
 
 /**
- * ส่งทุกขั้นตอนของแอป Elysia ไปที่ Vitthas ใส่เป็นบรรทัดแรก เพราะ Elysia ใช้ plugin กับ route ที่ตามมาเท่านั้น
+ * Sends every step of an Elysia app to Vitthas. Put it on the first line, because Elysia applies a plugin only to routes that follow.
  *
  * ```ts
  * new Elysia().use(vitthas()).get('/', () => 'ok').listen(3000)
@@ -39,5 +39,5 @@ export function vitthas(options?: VitthasOptions) {
     })
 }
 
-/** สำหรับโปรเซสที่ไม่มีเว็บ เช่น worker ของคิว ใช้คู่กับ `traceJob` */
+/** For processes without a web server, such as queue workers. Use it with `traceJob`. */
 export const startVitthas = (options?: VitthasOptions) => start('elysia', options)

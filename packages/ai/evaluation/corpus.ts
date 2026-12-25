@@ -4,10 +4,10 @@ import type { Explanation } from '@vitthas/contracts'
 import type { Subject } from '../src/facts'
 import issues from './issues.json'
 
-/** ปัญหาที่ตัวตรวจจับพบในระบบจำลองทั้งสามระบบ เก็บด้วย `collect.ts` */
+/** Issues that detectors found in the three simulated systems, saved by `collect.ts` */
 export const ISSUES = issues as Subject[]
 
-/** คำตอบดิบก่อนผ่านตัวตรวจ `answers` เรียงตรงกับ `ISSUES` ตัวที่เป็น null คือยังไม่มีคำตอบ */
+/** Raw answers before the check. `answers` has the same order as `ISSUES`, and null means no answer yet. */
 export type Recording = {
   model: string
   answers: ({ content: Explanation; inputTokens: number; outputTokens: number; tookMs: number } | null)[]

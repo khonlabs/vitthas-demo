@@ -2,7 +2,7 @@ export class PartnerError extends Error {
   override name = 'PartnerError'
 }
 
-/** บริการคู่ค้าตอบกลับผ่าน callback จึงไม่มีเฟรมของผู้เรียกใน stack */
+/** The partner service answers through a callback, so the stack has no frames of the caller */
 export function syncChannel(afterMs: number) {
   return new Promise((_resolve, reject) => {
     setTimeout(() => reject(new PartnerError(`Channel sync timed out after ${afterMs}ms`)), 1)

@@ -1,35 +1,35 @@
-# ภาพรวมผลิตภัณฑ์
+# Product overview
 
-Vitthas บอกทีมเล็กที่ไม่มี DevOps ว่า backend พังเพราะอะไร โดยรู้จักขั้นตอนของเฟรมเวิร์ก ไม่ใช่แค่ HTTP กับฐานข้อมูล ต้นฉบับของโจทย์อยู่ใน [แหล่งข้อมูลดิบ](../sources/2026-12-22-project-brief.md)
+Vitthas tells small teams without DevOps why their backend broke. It knows the steps of the framework, not just HTTP and the database. The original brief is in the [raw sources](../sources/2026-12-22-project-brief.md).
 
-## หลักของผลิตภัณฑ์
+## Product principles
 
-- **ใช้ได้ทันที** ติดตั้งด้วยคำสั่งเดียว แอปที่มีแค่ OpenTelemetry มาตรฐานก็ต่อเข้ามาได้ adapter ทำให้เห็นละเอียดขึ้น
-- **คำตอบก่อนข้อมูล** ทุกหน้าขึ้นต้นด้วยข้อสรุปที่วัดได้ แล้วจึงให้กราฟและรายการไว้ตรวจสอบ
-- **ตัวเลขเชื่อได้** นับจากทุกคำขอเสมอ ไม่ว่า sampling จะเก็บ trace ไว้เท่าไร
-- **ไม่รู้ก็บอกว่าไม่รู้** ข้อมูลน้อยเกินไปหรือยังคำนวณไม่ได้ ต้องไม่แสดงเป็นว่าปกติ
+- **Works right away.** One command installs it. An app with only standard OpenTelemetry can connect, and an adapter adds more detail.
+- **Answers before data.** Every page starts with a measured conclusion, then gives the charts and lists to check it.
+- **Numbers you can trust.** They always count every request, no matter how many traces sampling keeps.
+- **Say so when we don't know.** Too little data, or something not computed yet, must never look like all is well.
 
-## Deep Tech อยู่ตรงไหน
+## Where the Deep Tech is
 
-| เทคโนโลยี | ทำงานอย่างไร | โค้ด |
+| Technology | How it works | Code |
 | --- | --- | --- |
-| Tail-based Sampling | รอ trace ครบแล้วตัดสินจากผลจริง: ล้มเหลว ช้า หรือสุ่ม แต่นับทุกคำขอ [รายละเอียดและผลทดสอบ](sampling.md) | `apps/ingest/src/pipeline`, `packages/core/src/sampling.ts` |
-| Trace-Deploy Correlation | ผูก trace กับเวอร์ชันที่รัน เทียบ route เดียวกันก่อนและหลัง deploy แยกตามชั้นด้วยช่วงความเชื่อมั่น และบอกว่าข้อผิดพลาดใหม่มาจาก deploy ไหน ดู [การตรวจจับปัญหา](detection.md) | `packages/clickhouse/src/compare-deploy.ts`, `packages/core/src/compare.ts`, `apps/worker/src/detect`, `apps/worker/src/suspect-deploy.ts` |
-| Error Fingerprinting | รวมข้อผิดพลาดเดียวกันจากชนิด ข้อความที่ตัดค่าเปลี่ยนแปลงออก และฟังก์ชันของแอปที่เกิดเหตุ ดู [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) | `packages/core/src/fingerprint.ts`, `apps/worker/src/jobs/group-errors.ts` |
+| Tail-based Sampling | Waits for the complete trace, then decides by what really happened: failed, slow, or picked at random. Every request is still counted. [Details and test results](sampling.md) | `apps/ingest/src/pipeline`, `packages/core/src/sampling.ts` |
+| Trace-Deploy Correlation | Ties each trace to the version it ran on, compares the same route before and after a deploy by layer with confidence intervals, and names the deploy a new error came from. See [Issue detection](detection.md) | `packages/clickhouse/src/compare-deploy.ts`, `packages/core/src/compare.ts`, `apps/worker/src/detect`, `apps/worker/src/suspect-deploy.ts` |
+| Error Fingerprinting | Groups the same error by its type, its message without the parts that change, and the app function where it happened. See [Error grouping](error-grouping.md) | `packages/core/src/fingerprint.ts`, `apps/worker/src/jobs/group-errors.ts` |
 
-สถานะของแต่ละส่วนอยู่ใน [แผนงาน](plan.md)
+The status of each part is in the [plan](plan.md).
 
-## คำศัพท์
+## Glossary
 
-| คำ | ความหมายในระบบนี้ |
+| Term | Meaning in this system |
 | --- | --- |
-| องค์กร | ทีมหนึ่งทีม สมาชิกเห็นทุกโปรเจกต์ขององค์กร คนนอกไม่เห็น คนหนึ่งอยู่ได้หลายองค์กร ดู [ADR 0016](decisions/0016-organizations-own-projects.md) |
-| เจ้าขององค์กร, สมาชิก | บทบาทในองค์กรหนึ่ง เจ้าของเชิญคน นำคนออก เปลี่ยนชื่อ และลบองค์กรหรือโปรเจกต์ได้ นอกนั้นทำได้เท่ากัน |
-| ผู้ดูแลระบบ | คนที่ติดตั้ง ตั้งค่าที่ทุกองค์กรใช้ร่วมกันและสร้างลิงก์ตั้งรหัสผ่านใหม่ |
-| โปรเจกต์ | กลุ่มบริการที่ทำงานด้วยกัน ใช้ API key ชุดเดียวกัน trace จึงต่อข้ามบริการได้ |
-| บริการ (service) | แอปหนึ่งตัวตาม `service.name` ระบบเห็นเองจาก trace ไม่ต้องลงทะเบียน |
-| คำขอ (request) | entry span หนึ่งตัว คือ HTTP หรืองานหนึ่งครั้งที่บริการหนึ่งรับ หน้าจอนับเฉพาะตัวที่เริ่ม trace |
-| ชั้น (layer) | ขั้นตอนกลางที่ทุกเฟรมเวิร์กแปลงมาเป็นชุดเดียวกัน เช่น `guard`, `handler`, `db` |
-| native | ชื่อที่เฟรมเวิร์กนั้นใช้เรียกขั้นตอนเดียวกัน เช่น `beforeHandle` |
-| self time | เวลาของ span ที่ไม่ได้อยู่ใน span ลูก รวมทุกชั้นแล้วเท่ากับเวลาของคำขอ |
-| ปัญหา (issue) | สิ่งผิดปกติที่ระบบตรวจพบพร้อมหลักฐาน รวม error ที่จัดกลุ่มแล้วและปัญหา performance |
+| Organization | One team. Members see all of its projects and outsiders see none. A person can be in several. See [ADR 0016](decisions/0016-organizations-own-projects.md) |
+| Owner, member | Roles in one organization. Owners invite and remove people, rename it, and delete it or its projects. Otherwise they can do the same things |
+| Admin | The person who installed Vitthas. Manages settings that all organizations share and creates password reset links |
+| Project | A group of services that work together. They share a set of API keys, so a trace can cross services |
+| Service | One app, by its `service.name`. Vitthas finds it in traces, with no registration |
+| Request | One entry span: an HTTP request or a job that one service received. Pages only count the ones that start a trace |
+| Layer | A shared step that every framework maps to, such as `guard`, `handler` or `db` |
+| Native name | What a framework itself calls that step, such as `beforeHandle` |
+| Self time | The time of a span that is not inside its child spans. All layers add up to the time of the request |
+| Issue | Something wrong that Vitthas found, with evidence. Covers grouped errors and performance problems |

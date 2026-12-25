@@ -5,9 +5,9 @@ import { suspectDeployOf } from '../suspect-deploy'
 import { STATEMENT } from './culprit'
 import { type DetectContext, type Finding, numbered, type Window } from './finding'
 
-/** query ที่เร็วมากซ้ำกี่ครั้งก็ยังไม่มีใครรู้สึก */
+/** Nobody notices a very fast query, however often it repeats */
 const MEANINGFUL_MS = 20
-/** ครั้งสองครั้งอาจเป็นข้อมูลที่ผิดปกติของผู้ใช้คนเดียว */
+/** Once or twice may be unusual data of a single user */
 const MIN_TRACES = 3
 
 const REPEATED = `count() >= ${REPEATED_QUERY_MIN} AND sum(duration_ms) >= ${MEANINGFUL_MS}`
@@ -20,7 +20,7 @@ function selectRepeats({ clickhouse: { query }, projectId }: DetectContext, { fr
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
       .where('layer', 'eq', 'db')
-  // ข้อความของ query อยู่ใน attributes ซึ่งอ่านช้า จึงนับก่อนแล้วอ่านเฉพาะขั้นตอนที่เรียกหลายครั้ง
+  // The query text is in the attributes, which are slow to read. Count first, then read only steps called many times.
   const busy = queries()
     .select(['trace_id', 'parent_span_id'])
     .groupBy(['trace_id', 'parent_span_id'])
@@ -54,7 +54,7 @@ function selectRepeats({ clickhouse: { query }, projectId }: DetectContext, { fr
       .where('project_id', 'eq', projectId)
       .where('start_time', 'gte', instant(from))
       .where('start_time', 'lt', instant(to))
-      // บริการเดียวถูกเรียกหลายครั้งใน trace เดียวได้ query เป็นของคำขอที่กำลังทำงานอยู่ตอนนั้น
+      // One service can be called several times in a trace. A query belongs to the request running at that moment.
       .where((e) => e.raw('started_ms - toUnixTimestamp64Milli(start_time) BETWEEN 0 AND duration_ms'))
       .select([
         'service',
@@ -77,7 +77,7 @@ function selectRepeats({ clickhouse: { query }, projectId }: DetectContext, { fr
   )
 }
 
-/** ขั้นตอนที่เรียก query ซ้ำ และคำขอแรกของ route ที่เราเห็นรายละเอียด */
+/** The step that repeats the query, and the first request of the route that we have details for */
 async function callerOf(
   { clickhouse: { query }, projectId }: DetectContext,
   { from, to }: Window,
@@ -105,7 +105,7 @@ async function callerOf(
   return { caller, observedSince: observed?.since ?? to }
 }
 
-/** route ที่ส่ง query เดิมซ้ำหลายครั้งในคำขอเดียว ซึ่งควรรวมเป็นครั้งเดียว */
+/** Routes that send the same query many times in one request, which should be a single query */
 export async function detectRepeatedQueries(context: DetectContext, window: Window): Promise<Finding[]> {
   const rows = await selectRepeats(context, window).execute()
   return Promise.all(
@@ -124,7 +124,7 @@ export async function detectRepeatedQueries(context: DetectContext, window: Wind
       return {
         kind: 'repeated_query' as const,
         fingerprint: shortHash(['repeated_query', row.route_id, row.statement]),
-        title: `${routeLabel({ method: row.method, path: row.route })} ส่ง query เดิมซ้ำราว ${Math.round(row.typical)} ครั้งต่อคำขอ`,
+        title: `${routeLabel({ method: row.method, path: row.route })} runs the same query about ${Math.round(row.typical)} times per request`,
         service: row.service,
         routeId: row.route_id,
         evidence: numbered([

@@ -11,6 +11,6 @@ export const Route = createFileRoute('/_app/connect')({
       queryClient.ensureQueryData(queries.connection(project)),
       queryClient.ensureQueryData(queries.samplingPolicy(project)),
     ]),
-  head: () => ({ meta: [{ title: 'การเชื่อมต่อ | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Connect | Vitthas' }] }),
   component: ConnectPage,
 })

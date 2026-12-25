@@ -18,7 +18,7 @@ start('nestjs')
 if (process.env.OWN_SIGNAL_HANDLER) {
   process.on('SIGTERM', async () => {
     await wait(500)
-    console.log('ปิดฐานข้อมูลแล้ว')
+    console.log('database closed')
     process.exit(3)
   })
 }

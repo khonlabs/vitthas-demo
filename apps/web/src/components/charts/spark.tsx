@@ -2,7 +2,7 @@ import { linePath } from '~/lib/scale'
 
 type SparkLineProps = { values: (number | null)[]; label: string; width?: number; height?: number }
 
-/** เส้นแนวโน้มเล็กในตาราง */
+/** A small trend line for tables. */
 export function SparkLine({ values, label, width = 96, height = 28 }: SparkLineProps) {
   const max = Math.max(1, ...values.map((v) => v ?? 0))
   const points = values.map((v, i): [number, number] | null =>
@@ -17,7 +17,7 @@ export function SparkLine({ values, label, width = 96, height = 28 }: SparkLineP
   )
 }
 
-/** แท่งจำนวนครั้งในตาราง ช่องที่ไม่มีเหตุการณ์ยังเห็นเป็นเส้นบาง */
+/** Count bars for tables. Empty slots still show as a thin line. */
 export function SparkBars({ values, label }: { values: number[]; label: string }) {
   const max = Math.max(...values, 1)
   return (

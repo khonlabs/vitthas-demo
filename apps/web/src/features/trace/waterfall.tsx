@@ -15,19 +15,19 @@ import { Minimap } from './minimap'
 import { isZoomed, panWindow, windowOf, zoomWindow } from './time-window'
 import { ROW_GRID, spanOf, WaterfallRow } from './waterfall-row'
 
-/** ลึกเกินกี่ระดับจึงลดระยะย่อหน้าลง ให้ชื่อขั้นตอนเหลือที่พออ่าน */
+/** Beyond this depth the indent shrinks, so step names keep enough room to be read. */
 const DEEP = 6
 
 type WaterfallProps = {
   spans: Span[]
   plain: boolean
-  /** key ของแถวใน span-tree */
+  /** The row's key in span-tree. */
   selectedKey: string
   focusLayer: Layer | null
   actions: ReactNode
-  /** เลื่อนไปที่ขั้นตอนด้วยคีย์บอร์ด */
+  /** Moves to a step with the keyboard. */
   onSelect: (key: string) => void
-  /** กดเลือกเพื่อดูรายละเอียด */
+  /** Clicks a step to see its details. */
   onInspect: (key: string) => void
 }
 
@@ -57,7 +57,7 @@ export function Waterfall({
     const next = new Set(toggled)
     if (!next.delete(key)) next.add(key)
     setToggled(next)
-    // แถวที่เลือกอาจเพิ่งถูกพับไป รายละเอียดจึงต้องย้ายตามแถวที่ยังเห็น
+    // The selected row may have just been folded away, so the details follow the row that is still visible
     onSelect(closestRow(selectedKey, all, toRows(spans, next)).key)
   }
   const zoomTo = (row: Row) => {
@@ -96,7 +96,7 @@ export function Waterfall({
     action()
   }
 
-  // ต้องใช้ listener ที่ไม่ passive เพื่อกันไม่ให้หน้าเว็บซูมหรือเลื่อนไปด้วย
+  // Needs a non-passive listener to keep the page itself from zooming or scrolling
   useEffect(() => {
     const tree = treeRef.current
     if (!tree) return
@@ -117,12 +117,14 @@ export function Waterfall({
 
   const zoomed = isZoomed(view, total)
   return (
-    <section aria-label="ลำดับการทำงาน" className="min-w-0">
+    <section aria-label="Timeline" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-[17px] leading-snug font-semibold">ลำดับการทำงาน</h2>
+          <h2 className="text-[17px] leading-snug font-semibold">Timeline</h2>
           <p className="text-[13px] text-muted-foreground">
-            {plain ? 'เห็นเฉพาะ HTTP และฐานข้อมูล เหมือน trace ที่ไม่มี adapter' : 'ชื่อขั้นตอนตรงกับโค้ดที่เขียนจริง'}
+            {plain
+              ? 'Only HTTP and database steps, as in a trace without an adapter.'
+              : 'Steps are named as in your code.'}
           </p>
         </div>
         {actions}
@@ -135,7 +137,7 @@ export function Waterfall({
           <Button
             variant="ghost"
             size="icon-lg"
-            aria-label="ซูมออก"
+            aria-label="Zoom out"
             focusableWhenDisabled
             disabled={!zoomed}
             onClick={() => setView(zoomWindow(view, 2, total))}
@@ -145,7 +147,7 @@ export function Waterfall({
           <Button
             variant="ghost"
             size="icon-lg"
-            aria-label="ซูมเข้า"
+            aria-label="Zoom in"
             onClick={() => setView(zoomWindow(view, 0.5, total))}
           >
             <Plus aria-hidden />
@@ -153,7 +155,7 @@ export function Waterfall({
           <Button
             variant="ghost"
             size="icon-lg"
-            aria-label="ดูทั้งคำขอ"
+            aria-label="Show the whole request"
             focusableWhenDisabled
             disabled={!zoomed}
             onClick={() => setView([0, total])}
@@ -165,7 +167,7 @@ export function Waterfall({
       <div
         ref={treeRef}
         role="tree"
-        aria-label="ขั้นตอนของคำขอ"
+        aria-label="Steps of the request"
         aria-activedescendant={rowId(selected)}
         tabIndex={0}
         onKeyDown={onKeyDown}
@@ -199,23 +201,23 @@ export function Waterfall({
       </div>
       <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground pointer-coarse:hidden">
         <span>
-          <Kbd>↑</Kbd> <Kbd>↓</Kbd> เลื่อน
+          <Kbd>↑</Kbd> <Kbd>↓</Kbd> Move
         </span>
         <span>
-          <Kbd>←</Kbd> <Kbd>→</Kbd> พับหรือกาง
+          <Kbd>←</Kbd> <Kbd>→</Kbd> Fold or unfold
         </span>
         <span>
-          <Kbd>↵</Kbd> หรือดับเบิลคลิกเพื่อซูม
+          <Kbd>↵</Kbd> or double-click to zoom
         </span>
         <span>
-          <Kbd>esc</Kbd> ดูทั้งคำขอ
+          <Kbd>esc</Kbd> Whole request
         </span>
       </p>
     </section>
   )
 }
 
-/** ระยะห่างขั้นต่ำของป้ายเวลา หน่วยเป็นพิกเซล */
+/** The minimum gap between time labels, in pixels. */
 const TICK_GAP = 80
 
 function Ruler({ domain: [from, to] }: { domain: Domain }) {
@@ -225,7 +227,7 @@ function Ruler({ domain: [from, to] }: { domain: Domain }) {
   for (let t = Math.ceil(from / step) * step; t < to - step * 0.3; t += step) ticks.push(t)
   return (
     <div aria-hidden className={`${ROW_GRID} h-7 text-xs text-muted-foreground tabular-nums`}>
-      <span className="self-center pl-2 max-sm:hidden">ขั้นตอน</span>
+      <span className="self-center pl-2 max-sm:hidden">Step</span>
       <div ref={ref} data-track className="relative overflow-hidden max-sm:col-span-2">
         {ticks.map((t) => (
           <span
@@ -237,7 +239,7 @@ function Ruler({ domain: [from, to] }: { domain: Domain }) {
           </span>
         ))}
       </div>
-      <span className="self-center pr-2 text-right max-sm:hidden">เวลา</span>
+      <span className="self-center pr-2 text-right max-sm:hidden">Time</span>
     </div>
   )
 }

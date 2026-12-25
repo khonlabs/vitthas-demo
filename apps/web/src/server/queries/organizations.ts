@@ -34,8 +34,8 @@ const isMembership = ({ organizationId, userId }: Membership) =>
   and(eq(organizationMember.organizationId, organizationId), eq(organizationMember.userId, userId))
 
 /**
- * แก้สมาชิกได้ตราบที่ยังเหลือเจ้าของอย่างน้อยหนึ่งคน ไม่อย่างนั้นไม่มีใครจัดการองค์กรต่อได้
- * ล็อกแถวขององค์กร สองคนลดบทบาทของกันพร้อมกันจึงไม่ผ่านทั้งคู่
+ * Changes a member as long as at least one owner is left. Otherwise nobody could manage the organization.
+ * Locks the organization's row, so two owners demoting each other at once can't both succeed.
  */
 const keepingAnOwner = (
   db: Database,
@@ -52,7 +52,7 @@ const keepingAnOwner = (
     if (owners === 0) throw new LastOwnerError()
   })
 
-/** บัญชียังอยู่ คนนั้นจึงใช้องค์กรอื่นต่อได้ และเชิญกลับมาได้โดยไม่ต้องสร้างบัญชีใหม่ */
+/** The account stays, so that person keeps their other organizations and can be invited back without a new one. */
 export const removeMember = (db: Database, membership: Membership) =>
   keepingAnOwner(db, membership, (tx) =>
     tx

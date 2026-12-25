@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { Rocket } from 'lucide-react'
 import { PageHeader } from '~/components/page'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { ago, day, minutes, time } from '~/lib/format'
+import { ago, count, day, minutes, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { changedRoutes, Impact } from './impact'
@@ -19,16 +19,20 @@ export function DeploysPage() {
   if (!data) return <PageSkeleton />
   if (!data.length)
     return (
-      <EmptyState icon={Rocket} title="ไม่มี deploy ใน 7 วันล่าสุด">
-        ระบบจะเพิ่มให้เองเมื่อเห็นเวอร์ชันใหม่ใน trace หรือเมื่อ CI แจ้งเข้ามา
+      <EmptyState icon={Rocket} title="No deploys in the last 7 days">
+        Vitthas adds a deploy when it sees a new version in your traces, or when your CI reports one.
       </EmptyState>
     )
   const harmful = data.filter(isHarmful).length
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
-        title={harmful ? `${harmful} จาก ${data.length} deploy มีบางอย่างแย่ลงตามมา` : 'ไม่มีอะไรแย่ลงหลัง deploy'}
-        note={`Deploy ใน 7 วันล่าสุด แต่ละครั้งเทียบคำขอ ${minutes(data[0].windowMinutes)}ก่อนและหลัง`}
+        title={
+          harmful
+            ? `Something got worse after ${harmful} of ${count(data.length, 'deploy')}`
+            : 'Nothing got worse after a deploy'
+        }
+        note={`Deploys from the last 7 days, each compared over the ${minutes(data[0].windowMinutes)} before and after.`}
       />
       <ol>
         {data.map((detail) => (
@@ -44,10 +48,11 @@ function Entry({ detail }: { detail: DeployDetail }) {
   return (
     <li className="group/entry relative grid gap-x-5 pb-4 pl-8 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:pl-0">
       <div className="tabular-nums sm:pt-4 sm:text-right">
-        <p className="font-semibold">{time(d.ts)} น.</p>
+        <p className="font-semibold">{time(d.ts)}</p>
         <p className="text-[13px] text-muted-foreground">
           {day(d.ts)}
-          <span className="sm:block"> {ago(d.ts)}</span>
+          <span className="sm:hidden">, </span>
+          <span className="sm:block">{ago(d.ts)}</span>
         </p>
       </div>
       <span

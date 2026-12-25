@@ -57,7 +57,7 @@ function decodeProtobuf(body: Uint8Array): OtlpResourceSpans[] {
 
 /* ---------- JSON ---------- */
 
-/* OTLP/JSON ต่างจาก JSON มาตรฐานของ protobuf: id เป็น hex และ enum เป็นตัวเลข จึงแปลงเอง */
+/* OTLP/JSON differs from the standard protobuf JSON: ids are hex and enums are numbers, so convert them here */
 
 type JsonValue = {
   stringValue?: string
@@ -127,6 +127,6 @@ export function decodeTraces(body: Uint8Array, format: OtlpFormat) {
   try {
     return format === 'json' ? decodeJson(body) : decodeProtobuf(body)
   } catch (cause) {
-    throw new MalformedPayload('อ่านข้อมูล OTLP ไม่ได้', { cause })
+    throw new MalformedPayload('Cannot read the OTLP data', { cause })
   }
 }

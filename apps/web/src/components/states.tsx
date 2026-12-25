@@ -33,29 +33,29 @@ export function EmptyState({ icon: Icon, title, children, action }: EmptyStatePr
   )
 }
 
-/** หน้าที่อยู่ในเมนูแสดงแทนเฉพาะส่วนเนื้อหา ผู้ใช้จึงไปที่อื่นต่อได้ */
+/** Pages in the menu replace only the content, so the user can still go elsewhere */
 export function NotFound() {
   useEffect(() => {
-    document.title = 'ไม่พบหน้า | Vitthas'
+    document.title = 'Page not found | Vitthas'
   }, [])
   return (
     <EmptyState
       icon={Compass}
-      title={<h1>ไม่พบสิ่งที่คุณเปิด</h1>}
-      action={<TextLink to="/">กลับไปหน้าภาพรวม</TextLink>}
+      title={<h1>We can't find that page</h1>}
+      action={<TextLink to="/">Back to overview</TextLink>}
     >
-      ลิงก์อาจพิมพ์ผิดหรือข้อมูลถูกลบไปแล้ว
+      The link may be mistyped, or the data may have been deleted.
     </EmptyState>
   )
 }
 
-/** โหลดหน้าไม่สำเร็จ เมนูยังอยู่ จึงลองใหม่หรือไปหน้าอื่นได้ */
+/** The page failed to load. The menu is still there, so the user can retry or go elsewhere. */
 export function PageError({ error }: ErrorComponentProps) {
   const router = useRouter()
   const { reset } = useQueryErrorResetBoundary()
   if (isForbidden(error))
     return (
-      <EmptyState icon={Lock} title={<h1>คุณเปิดส่วนนี้ไม่ได้</h1>}>
+      <EmptyState icon={Lock} title={<h1>You don't have access to this page</h1>}>
         {error.message}
       </EmptyState>
     )
@@ -66,38 +66,34 @@ export function PageError({ error }: ErrorComponentProps) {
   return (
     <EmptyState
       icon={Unplug}
-      title={<h1>แสดงหน้านี้ไม่ได้</h1>}
+      title={<h1>We can't show this page</h1>}
       action={
         <Button size="lg" onClick={retry}>
-          ลองอีกครั้ง
+          Try again
         </Button>
       }
     >
-      {error instanceof ApiError ? error.message : 'หน้าจอทำงานผิดพลาด'}
+      {error instanceof ApiError ? error.message : 'Something went wrong on this page.'}
     </EmptyState>
   )
 }
 
-/** โหลดบางส่วนของหน้าไม่สำเร็จ ส่วนอื่นยังใช้งานได้ตามปกติ */
+/** One part of the page failed to load. The rest still works. */
 export function SectionError({ query }: { query: Pick<UseQueryResult, 'error' | 'refetch' | 'isFetching'> }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed p-5">
       <p>{query.error?.message}</p>
       <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
-        ลองอีกครั้ง
+        Try again
       </Button>
     </div>
   )
 }
 
-/** โครงหน้าระหว่างรอข้อมูล ปรากฏช้าเล็กน้อย ข้อมูลที่มาเร็วจะได้ไม่กระพริบ */
+/** Page outline while waiting for data. Appears after a short delay so fast data does not flicker. */
 export function PageSkeleton() {
   return (
-    <div
-      role="status"
-      aria-label="กำลังโหลด"
-      className="animate-in space-y-6 fade-in delay-150 fill-mode-both"
-    >
+    <div role="status" aria-label="Loading" className="animate-in space-y-6 fade-in delay-150 fill-mode-both">
       <div className="space-y-2">
         <Skeleton className="h-8 w-80 max-w-full" />
         <Skeleton className="h-5 w-120 max-w-full" />
@@ -112,7 +108,7 @@ export function PageSkeleton() {
   )
 }
 
-/** จางลงระหว่างรอข้อมูลชุดใหม่ แต่ยังอ่านชุดเดิมได้ */
+/** Fades while new data loads, but the current data stays readable */
 export function Stale({
   active,
   className,

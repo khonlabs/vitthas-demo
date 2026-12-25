@@ -3,7 +3,7 @@ import { $ } from 'bun'
 
 const MB = 1024 * 1024
 
-/** ตัวรับเป็น process แยก จึงวัดหน่วยความจำได้โดยไม่ปนกับตัวส่ง */
+/** The receiver runs as its own process, so its memory can be measured without the sender's */
 export async function startMeasuredIngest(env: Record<string, string>) {
   const { endpoint, pid, stop } = await startIngest(env)
 
@@ -14,7 +14,7 @@ export async function startMeasuredIngest(env: Record<string, string>) {
   }, 250)
   return {
     endpoint,
-    /** หน่วยความจำสูงสุดตั้งแต่ถามครั้งก่อน */
+    /** Peak memory since the last time it was asked */
     async takePeakMb() {
       const peak = peakMb
       peakMb = await memoryMb()

@@ -10,7 +10,7 @@ export const DeploySchema = z.object({
   version: z.string(),
   previousVersion: z.string().nullable(),
   ts: z.number(),
-  /** detected คือระบบเห็นเวอร์ชันใหม่เอง จึงไม่มีข้อมูล commit */
+  /** detected means the system saw the new version by itself, so there is no commit information */
   source: DeploySourceSchema,
   commit: z.string().nullable(),
   message: z.string().nullable(),
@@ -19,7 +19,7 @@ export const DeploySchema = z.object({
 })
 export type Deploy = z.infer<typeof DeploySchema>
 
-/** body ของ `POST /v1/deploys` ที่ CI เรียกด้วย API key ของโปรเจกต์ */
+/** Body of `POST /v1/deploys`, called by CI with the project's API key */
 export const ReportDeployInputSchema = z.object({
   service: z.string().min(1).max(200),
   version: z.string().min(1).max(200),
@@ -34,10 +34,10 @@ export type ReportDeployInput = z.infer<typeof ReportDeployInputSchema>
 
 const RouteSideSchema = z.object({
   count: z.number(),
-  /** p95 และเวลาแยกตามชั้นคิดจากคำขอที่สำเร็จ คำขอที่ล้มเหลวจึงไม่ทำให้ดูเร็วหรือช้าผิดไป */
+  /** p95 and time per layer come from successful requests, so failed ones do not make a route look faster or slower */
   p95: z.number(),
   errorRate: z.number(),
-  /** เวลาเฉลี่ยต่อคำขอ */
+  /** Average time per request */
   layers: LayerTimesSchema,
 })
 export type RouteSide = z.infer<typeof RouteSideSchema>
@@ -48,9 +48,9 @@ export const RouteCompareSchema = z.object({
   path: z.string(),
   before: RouteSideSchema,
   after: RouteSideSchema,
-  /** unsure คือคำขอน้อยเกินกว่าจะสรุป */
+  /** unsure means too few requests to conclude */
   verdict: z.enum(['slower', 'faster', 'errors', 'same', 'unsure']),
-  /** ชั้นที่เวลาเฉลี่ยเปลี่ยนมากที่สุด */
+  /** The layer whose average time changed the most */
   topLayer: LayerSchema,
   topLayerDelta: z.number(),
 })
@@ -59,7 +59,7 @@ export type RouteCompare = z.infer<typeof RouteCompareSchema>
 export const DeployDetailSchema = z.object({
   deploy: DeploySchema,
   windowMinutes: z.number(),
-  /** สั้นกว่า windowMinutes เมื่อเพิ่ง deploy ไปไม่นาน */
+  /** Shorter than windowMinutes right after a deploy */
   afterMinutes: z.number(),
   routes: z.array(RouteCompareSchema),
   newErrors: z.array(
@@ -68,11 +68,11 @@ export const DeployDetailSchema = z.object({
 })
 export type DeployDetail = z.infer<typeof DeployDetailSchema>
 
-/** route ที่แย่ลงหลัง deploy พร้อม trace ตัวอย่างให้เปิดดู */
+/** Routes that got worse after the deploy, with an example trace to open */
 export const InsightSchema = z.object({
   deploy: DeploySchema,
   route: RouteCompareSchema,
-  /** null เมื่อ sampling ไม่ได้เก็บ trace ของช่วงนั้นไว้ */
+  /** Null when sampling kept no trace of that period */
   sampleTraceId: z.string().nullable(),
 })
 export type Insight = z.infer<typeof InsightSchema>

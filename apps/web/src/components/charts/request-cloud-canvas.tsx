@@ -2,7 +2,7 @@ import type { Points } from '@vitthas/contracts'
 import { useLayoutEffect, useRef } from 'react'
 import { useIsDark } from '~/hooks/use-is-dark'
 
-/** จุดที่วาดไว้ล่วงหน้าหนึ่งแบบ แล้วประทับซ้ำ เร็วพอสำหรับหมื่นจุดต่อเฟรม */
+/** One dot drawn ahead of time and stamped again and again, fast enough for ten thousand dots per frame. */
 function stamp(color: string, radius: number, alpha: number, dpr: number) {
   const size = Math.ceil((radius + 1) * 2 * dpr)
   const canvas = document.createElement('canvas')
@@ -21,7 +21,7 @@ type Props = {
   y: (ms: number) => number
   width: number
   height: number
-  /** เน้นเฉพาะ route นี้ จุดอื่นจางลง */
+  /** Highlights this route and fades the other dots. */
   focusRoute?: string
 }
 
@@ -45,7 +45,7 @@ export function RequestCloudCanvas({ points, x, y, width, height, focusRoute }: 
     const failed = stamp(color('--critical'), 2.6, 0.95, dpr)
     const failedDim = stamp(color('--critical'), 2.2, 0.6, dpr)
 
-    // วาดจุดที่สำคัญทีหลังสุด จะได้ไม่ถูกบัง
+    // Important dots go last so nothing covers them
     const later: [number, ReturnType<typeof stamp>][] = []
     const put = (i: number, { canvas: dot, half }: ReturnType<typeof stamp>) =>
       ctx.drawImage(dot, x(points.ts[i]) * dpr - half, y(points.duration[i]) * dpr - half)

@@ -3,7 +3,7 @@ import { FrameworkSchema, StatsSchema } from './common'
 import { InsightSchema } from './deploy'
 
 export const ServiceSchema = z.object({
-  /** ค่า `service.name` ที่แอปส่งมา */
+  /** The `service.name` sent by the app */
   id: z.string(),
   framework: FrameworkSchema,
   kind: z.enum(['http', 'worker']),
@@ -18,17 +18,17 @@ export const RouteRefSchema = z.object({
 })
 export type RouteRef = z.infer<typeof RouteRefSchema>
 
-/** ข้อมูลตัวอย่างใช้เวลาเตรียมหลายวินาที หน้าจอรอจนเป็น `ready` จึงแสดง */
+/** Sample data takes several seconds to prepare. The UI waits for `ready` before showing it. */
 export const SampleStatusSchema = z.enum(['preparing', 'ready'])
 export type SampleStatus = z.infer<typeof SampleStatusSchema>
 
 export const ProjectSchema = z.object({
   id: z.string(),
   organizationId: z.string(),
-  /** ใช้ใน URL ของหน้าเว็บและ API */
+  /** Used in URLs of the web app and the API */
   slug: z.string(),
   name: z.string(),
-  /** null คือโปรเจกต์จริง */
+  /** Null means a real project */
   sample: SampleStatusSchema.nullable(),
   services: z.array(ServiceSchema),
   routes: z.array(RouteRefSchema),
@@ -36,7 +36,7 @@ export const ProjectSchema = z.object({
 export type Project = z.infer<typeof ProjectSchema>
 
 export const CreateProjectInputSchema = z.object({
-  name: z.string().trim().min(1, 'ตั้งชื่อโปรเจกต์').max(60, 'ชื่อยาวเกิน 60 ตัวอักษร'),
+  name: z.string().trim().min(1, 'Name the project').max(60, 'The name is longer than 60 characters'),
 })
 export type CreateProjectInput = z.infer<typeof CreateProjectInputSchema>
 
@@ -45,25 +45,29 @@ export const RenameProjectInputSchema = CreateProjectInputSchema
 export const ApiKeySchema = z.object({
   id: z.string(),
   name: z.string(),
-  /** ส่วนต้นของ key ไว้ให้จำได้ว่าเป็นตัวไหน */
+  /** The start of the key, to recognize which one it is */
   prefix: z.string(),
   createdAt: z.number(),
   lastUsedAt: z.number().nullable(),
 })
 export type ApiKey = z.infer<typeof ApiKeySchema>
 
-/** `secret` ส่งกลับครั้งเดียวตอนสร้าง ฐานข้อมูลเก็บเฉพาะ hash */
+/** `secret` is returned once, on creation. The database keeps only its hash. */
 export const CreatedApiKeySchema = ApiKeySchema.extend({ secret: z.string() })
 export type CreatedApiKey = z.infer<typeof CreatedApiKeySchema>
 
 export const CreateApiKeyInputSchema = z.object({
-  name: z.string().trim().min(1, 'ตั้งชื่อให้จำได้ว่าใช้ที่ไหน').max(60, 'ชื่อยาวเกิน 60 ตัวอักษร'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Name it so you remember where it is used')
+    .max(60, 'The name is longer than 60 characters'),
 })
 export type CreateApiKeyInput = z.infer<typeof CreateApiKeyInputSchema>
 
-/** สิ่งที่ผู้ใช้ต้องรู้เพื่อให้แอปส่ง trace เข้ามาได้ */
+/** What the user needs to make their app send traces */
 export const ProjectConnectionSchema = z.object({
-  /** ที่อยู่ของตัวรับ OTLP เมื่อมองจากเครื่องที่เปิดหน้าเว็บนี้ */
+  /** Address of the OTLP receiver as seen from the machine that opened this page */
   endpoint: z.string(),
   apiKeys: z.array(ApiKeySchema),
 })
@@ -76,11 +80,11 @@ export const CreatedProjectSchema = z.object({
 })
 export type CreatedProject = z.infer<typeof CreatedProjectSchema>
 
-/** ชื่อระบบจำลองที่ผู้ใช้ใหม่ได้ลอง มีครบทุกเรื่อง: deploy ที่ทำให้ช้า, query ซ้ำ และข้อผิดพลาดใหม่ */
+/** The simulated system that new users can try. It has everything: a deploy that slowed things down, a repeated query and a new error. */
 export const SAMPLE_PROJECT = 'Talad Shop'
 export const CreatedSampleSchema = CreatedProjectSchema.pick({ slug: true })
 
-/** หน้า onboarding ใช้รอ trace แรก */
+/** The onboarding page uses this to wait for the first trace */
 export const ProjectActivitySchema = z.object({
   firstTrace: z
     .object({

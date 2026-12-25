@@ -8,7 +8,7 @@ import type { Job, JobContext } from '../job'
 const { alertIncident, alertRule, notificationDelivery } = schema
 
 const MINUTE = 60_000
-/** worker หยุดไปไม่เกินเท่านี้แล้วกลับมา ยังแจ้งเรื่องที่เกิดระหว่างนั้น */
+/** When the worker was stopped for no longer than this, it still reports what happened meanwhile */
 const CATCH_UP_MS = 3 * 60 * MINUTE
 const DEPLOYS_SHOWN = 3
 
@@ -32,7 +32,7 @@ const toIncident = ({ startedAt, endedAt, peakValue }: SavedIncident): AlertInci
   peak: peakValue,
 })
 
-/** นาทีแรกที่ยังไม่ได้ตัดสิน ข้อมูลที่มาช้าจึงไม่ทำให้เรื่องที่แจ้งไปแล้วถูกแจ้งซ้ำ */
+/** The first minute not decided yet, so late data never repeats an alert that was already sent */
 function undecidedFrom({ watchingSince, incidents: [last] }: Rule) {
   const watching = startOfMinute(watchingSince.getTime())
   const decided = last ? (last.endedAt ?? last.startedAt).getTime() + MINUTE : 0
@@ -57,7 +57,7 @@ async function noticeOf(
   incident: AlertIncident,
 ): Promise<AlertNotice> {
   const { postgres } = stores
-  // ช่วงที่ทำให้ค่าเกินเกณฑ์เริ่มก่อนเวลาที่เกินเกณฑ์
+  // The period that pushed the value over the limit starts before the moment it went over
   const from = incident.start + MINUTE - windowMinutes * MINUTE
   const to = (incident.end ?? Date.now()) + MINUTE
   const [route, deploys, errors] = await Promise.all([
@@ -79,8 +79,8 @@ async function noticeOf(
 }
 
 /**
- * ข้อผิดพลาดใหม่ไม่มีคำว่ากลับมาปกติ ตอนจบจึงแจ้งเฉพาะตัวที่เพิ่มมาหลังข้อความแรก
- * ถ้าไม่มีเพิ่มก็ไม่ต้องส่ง
+ * New errors never go "back to normal", so the closing message lists only errors added after the first one.
+ * Without any, nothing is sent.
  */
 async function recoveryOf(stores: Stores, rule: Rule, saved: SavedIncident, incident: AlertIncident) {
   const notice = await noticeOf(stores, rule, 'recovered', incident)
@@ -94,7 +94,7 @@ async function recoveryOf(stores: Stores, rule: Rule, saved: SavedIncident, inci
 }
 
 type Change = {
-  /** ไม่มีเมื่อเป็นเหตุการณ์ใหม่ */
+  /** Missing for a new incident */
   id?: string
   incident: AlertIncident
   notice: AlertNotice | null
@@ -108,7 +108,7 @@ async function changesOf(stores: Stores, rule: Rule, points: AlertPoint[]): Prom
   if (open) {
     const incident = found.shift()!
     const unknown = points.length > CATCH_UP_MS / MINUTE && points.every(({ value }) => value === null)
-    // ไม่มีคำขอพอให้ประเมินนานแล้ว บอกไม่ได้ว่าหายหรือไม่ จึงปิดโดยไม่ส่งข้อความว่าปกติ
+    // Too few requests to evaluate for a long time. We cannot tell if it recovered, so close it without a recovery message.
     if (unknown)
       changes.push({ id: open.id, incident: { ...incident, end: points.at(-1)!.ts }, notice: null })
     else if (incident.end !== null)
@@ -120,7 +120,7 @@ async function changesOf(stores: Stores, rule: Rule, points: AlertPoint[]): Prom
   return changes
 }
 
-/** เหตุการณ์กับรายการส่งบันทึกพร้อมกัน worker หยุดตรงไหนก็ไม่มีเหตุการณ์ที่ลืมแจ้ง */
+/** The incident and its deliveries are saved together, so wherever the worker stops, no incident goes unreported */
 const saveChanges = (postgres: Database, rule: Rule, changes: Change[]) =>
   postgres.transaction(async (tx) => {
     const [current] = await tx
@@ -128,7 +128,7 @@ const saveChanges = (postgres: Database, rule: Rule, changes: Change[]) =>
       .from(alertRule)
       .where(eq(alertRule.id, rule.id))
       .for('update')
-    // กฎถูกปิด ลบ หรือเปลี่ยนเงื่อนไขระหว่างที่คำนวณ ผลนี้จึงใช้ไม่ได้แล้ว
+    // The rule was turned off, deleted or changed during the calculation, so this result no longer applies
     if (!current?.enabled || current.watchingSince.getTime() !== rule.watchingSince.getTime()) return
     for (const { id, incident, notice } of changes) {
       const values = {
@@ -161,7 +161,7 @@ export async function evaluateRule(stores: Stores, rule: Rule, now: number) {
   if (changes.length > 0) await saveChanges(stores.postgres, rule, changes)
 }
 
-/** ประเมินกฎที่เปิดอยู่ทุกข้อ แล้วเปิดหรือปิดเหตุการณ์พร้อมสั่งส่งข้อความ */
+/** Evaluates every enabled rule, then opens or closes incidents and queues the messages */
 export const evaluateAlerts: Job = {
   name: 'evaluate-alerts',
   everyMs: 30_000,
@@ -171,11 +171,11 @@ export const evaluateAlerts: Job = {
       try {
         await evaluateRule({ postgres, clickhouse }, rule, Date.now())
       } catch (error) {
-        // กฎข้อหนึ่งมีปัญหา ไม่ควรทำให้กฎอื่นไม่ถูกประเมิน
-        log.error('ประเมินกฎแจ้งเตือนไม่สำเร็จ', { ruleId: rule.id, error })
+        // A problem with one rule should not stop the others from being evaluated
+        log.error('Alert rule evaluation failed', { ruleId: rule.id, error })
         failures.push(error)
       }
     }
-    if (failures.length > 0) throw new AggregateError(failures, `ประเมินไม่สำเร็จ ${failures.length} กฎ`)
+    if (failures.length > 0) throw new AggregateError(failures, `Could not evaluate ${failures.length} rules`)
   },
 }

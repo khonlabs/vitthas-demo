@@ -6,17 +6,17 @@ import { PageHeader } from '~/components/page'
 import { queries } from '~/lib/queries'
 
 const POLL_MS = 1_000
-/** ปกติเสร็จในสิบกว่าวินาที */
+/** Usually done in ten to twenty seconds. */
 const SLOW_MS = 60_000
 
-/** ปัญหาที่ระบบจำลองใน `packages/simulator` ใส่ไว้ */
+/** The problems built into the simulated system in `packages/simulator`. */
 const PUZZLES = [
-  'GET /orders ช้าลงมากตั้งแต่เมื่อไร และเสียเวลาไปกับอะไร',
-  'POST /orders ล้มเหลวเพราะโค้ดบรรทัดไหน',
-  'deploy ครั้งไหนควรย้อนกลับ',
+  'When did GET /orders get much slower, and what takes the time?',
+  'Which line of code makes POST /orders fail?',
+  'Which deploy should be rolled back?',
 ]
 
-/** รอจนข้อมูลตัวอย่างพร้อมแล้วพาไปดูเอง */
+/** Waits until the sample data is ready, then opens it. */
 export function PreparingSamplePage() {
   const { project } = useParams({ from: '/_focus/projects/$project/preparing' })
   const navigate = useNavigate()
@@ -40,19 +40,20 @@ export function PreparingSamplePage() {
   return (
     <div className="mx-auto w-full max-w-md">
       <PageHeader
-        title="กำลังเตรียมร้านค้าจำลอง"
-        note="ระบบกำลังส่ง trace ย้อนหลัง 24 ชั่วโมงเข้ามา ใช้เวลาราว 15 วินาที"
+        title="Preparing the sample store"
+        note="Vitthas is loading 24 hours of traces. This takes about 15 seconds."
       />
       <p role="status" className="flex items-center gap-3 rounded-xl border bg-card p-5">
         <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
-        {isError ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ กำลังลองใหม่' : 'หน้านี้เปลี่ยนเองเมื่อข้อมูลพร้อม'}
+        {isError ? "Can't reach the server. Trying again." : 'This page moves on when the data is ready.'}
       </p>
       {slow && (
         <p className="mt-3 text-[13px] text-muted-foreground">
-          นานกว่าปกติ ดูสาเหตุได้ด้วยคำสั่ง <code className="font-mono">docker compose logs worker ingest</code>
+          This is taking longer than usual. To see why, run{' '}
+          <code className="font-mono">docker compose logs worker ingest</code>
         </p>
       )}
-      <h2 className="mt-10 font-semibold">ลองหาคำตอบสามข้อนี้</h2>
+      <h2 className="mt-10 font-semibold">Try to answer these three questions</h2>
       <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-muted-foreground marker:text-foreground">
         {PUZZLES.map((puzzle) => (
           <li key={puzzle} className="pl-1">

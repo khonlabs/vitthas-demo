@@ -2,21 +2,21 @@ import type { AlertChannel, AlertNotice, SmtpSettings } from '@vitthas/contracts
 import { createTransport } from 'nodemailer'
 import { composeMessage, toHtml, toText, toWebhook } from './message'
 
-/** นานพอให้ปลายทางที่เพิ่งตื่นตอบทัน และสั้นกว่าเวลาที่ Docker รอให้ worker ปิด */
+/** Long enough for a receiver that just woke up, and shorter than Docker waits for the worker to stop */
 export const SEND_TIMEOUT_MS = 15_000
 
-/** ส่งไม่สำเร็จ `message` แสดงให้ผู้ใช้เห็นตรง ๆ จึงต้องบอกว่าแก้ที่ไหน */
+/** Delivery failed. Users see `message` as is, so it has to say where to fix it. */
 export class DeliveryError extends Error {
   override name = 'DeliveryError'
 }
 
-/** ข้อความของข้อผิดพลาดมาจากแอป จึงต้องไม่กลายเป็นการเรียกทุกคนในห้อง */
+/** Error text comes from the app, so it must never turn into a mention of everyone in the room */
 const toSlack = (text: string) => ({
   text: text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;'),
 })
 const toDiscord = (text: string) => ({ content: text.slice(0, 2000), allowed_mentions: { parse: [] } })
 
-/** ห้องแชตเหล่านี้รับเฉพาะรูปแบบของตัวเอง ที่อื่นได้ JSON เต็มตาม `AlertWebhookSchema` */
+/** These chat services accept only their own format. Everything else gets the full `AlertWebhookSchema` JSON. */
 const CHATS: Record<string, (text: string) => unknown> = {
   'hooks.slack.com': toSlack,
   'chat.googleapis.com': (text) => ({ text }),
@@ -24,7 +24,7 @@ const CHATS: Record<string, (text: string) => unknown> = {
   'discordapp.com': toDiscord,
 }
 
-/** `id` เดิมทุกครั้งที่ลองใหม่ ปลายทางจึงรู้ได้ว่าเป็นข้อความเดียวกัน */
+/** `id` stays the same on every retry, so the receiver knows it is the same message */
 async function sendWebhook(url: string, id: string, body: unknown) {
   const response = await fetch(url, {
     method: 'POST',
@@ -35,16 +35,16 @@ async function sendWebhook(url: string, id: string, body: unknown) {
   }).catch((cause: Error) => {
     throw new DeliveryError(
       cause.name === 'TimeoutError'
-        ? `ปลายทางไม่ตอบภายใน ${SEND_TIMEOUT_MS / 1000} วินาที`
-        : 'ต่อปลายทางไม่ได้ ตรวจ URL และเครือข่าย',
+        ? `The receiver did not answer within ${SEND_TIMEOUT_MS / 1000} seconds`
+        : "Couldn't reach the destination. Check the URL and the network.",
       { cause },
     )
   })
   await response.body?.cancel()
   if (response.status >= 300 && response.status < 400)
-    throw new DeliveryError('ปลายทางส่งต่อไปที่อยู่อื่น ให้ใช้ URL สุดท้ายแทน')
-  // ไม่แสดงเนื้อหาที่ตอบมา เพราะ URL อาจชี้ไปบริการภายในที่ผู้ใช้ไม่ควรอ่านได้
-  if (!response.ok) throw new DeliveryError(`ปลายทางตอบ HTTP ${response.status}`)
+    throw new DeliveryError('The receiver redirects to another address. Use the final URL instead.')
+  // The response body is not shown, because the URL may point to an internal service the user should not read
+  if (!response.ok) throw new DeliveryError(`The destination answered HTTP ${response.status}`)
 }
 
 type Email = { to: string; id: string; subject: string; text: string; html: string }
@@ -52,18 +52,19 @@ type Email = { to: string; id: string; subject: string; text: string; html: stri
 type SmtpFailure = { code?: string; originalCode?: string; response?: string }
 
 const SMTP_ERRORS: Record<string, string> = {
-  EAUTH: 'เซิร์ฟเวอร์อีเมลไม่รับชื่อผู้ใช้หรือรหัสผ่าน',
-  EDNS: 'ไม่พบเซิร์ฟเวอร์อีเมล ตรวจที่อยู่อีกครั้ง',
-  ECONNECTION: 'ต่อเซิร์ฟเวอร์อีเมลไม่ได้ ตรวจที่อยู่และ port',
-  ESOCKET: 'ต่อเซิร์ฟเวอร์อีเมลไม่ได้ ตรวจที่อยู่และ port',
-  ETIMEDOUT: 'เซิร์ฟเวอร์อีเมลไม่ตอบ ตรวจที่อยู่และ port',
-  ETLS: 'เซิร์ฟเวอร์อีเมลเข้ารหัสการเชื่อมต่อไม่ได้ จึงไม่ส่งรหัสผ่านให้',
-  EENVELOPE: 'เซิร์ฟเวอร์อีเมลไม่รับที่อยู่ผู้ส่งหรือผู้รับ',
+  EAUTH: 'The email server rejected the username or password.',
+  EDNS: "Can't find the email server. Check the address.",
+  ECONNECTION: "Couldn't reach the email server. Check the address and port.",
+  ESOCKET: "Couldn't reach the email server. Check the address and port.",
+  ETIMEDOUT: 'The email server did not answer. Check the address and port.',
+  ETLS: 'The email server cannot encrypt the connection, so the password was not sent.',
+  EENVELOPE: 'The email server rejected the sender or recipient address.',
 }
 
 function explainSmtp({ code = '', originalCode = '', response }: SmtpFailure) {
-  if (/CERT|SIGNATURE|ISSUER/.test(originalCode)) return `ใบรับรองของเซิร์ฟเวอร์อีเมลเชื่อถือไม่ได้ (${originalCode})`
-  const reason = SMTP_ERRORS[code] ?? 'เซิร์ฟเวอร์อีเมลไม่รับข้อความ'
+  if (/CERT|SIGNATURE|ISSUER/.test(originalCode))
+    return `The email server's certificate can't be trusted (${originalCode}).`
+  const reason = SMTP_ERRORS[code] ?? 'The email server rejected the message.'
   return response ? `${reason} (${response})` : reason
 }
 
@@ -74,7 +75,7 @@ export async function sendEmail(smtp: SmtpSettings, { to, id, ...content }: Emai
     host,
     port,
     secure,
-    // มีรหัสผ่านแล้วต้องเข้ารหัสกับเซิร์ฟเวอร์ตัวจริงเสมอ ส่วน relay ภายในที่ไม่ใช้รหัสผ่านมักมีแค่ใบรับรองที่เซ็นเอง
+    // With a password, always encrypt and verify the server. Internal relays without a password often have a self-signed certificate.
     requireTLS: !secure && !!username,
     tls: { rejectUnauthorized: secure || !!username },
     auth: username ? { user: username, pass: password } : undefined,
@@ -100,7 +101,7 @@ export async function sendEmail(smtp: SmtpSettings, { to, id, ...content }: Emai
 type Recipient = { channel: AlertChannel; target: string }
 type Sender = { smtp: SmtpSettings | null; publicUrl: string | undefined }
 
-/** ส่งหนึ่งข้อความไปยังปลายทางของกฎ ล้มเหลวเมื่อไรจะ throw `DeliveryError` */
+/** Sends one message to the receiver of a rule. Throws `DeliveryError` when it fails. */
 export async function sendAlert(
   { channel, target }: Recipient,
   id: string,
@@ -112,7 +113,10 @@ export async function sendAlert(
     const chat = CHATS[new URL(target).hostname]
     return sendWebhook(target, id, chat ? chat(toText(message)) : toWebhook(notice, message))
   }
-  if (!smtp) throw new DeliveryError('ระบบนี้ยังส่งอีเมลไม่ได้ เจ้าของต้องตั้งค่าอีเมลในหน้าตั้งค่าก่อน')
+  if (!smtp)
+    throw new DeliveryError(
+      "This system can't send email yet. The admin has to set up email in the settings first.",
+    )
   return sendEmail(smtp, {
     to: target,
     id,

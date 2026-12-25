@@ -3,13 +3,13 @@ import type { Facts } from './facts'
 import { inventedIn } from './grounding'
 
 export type Review = {
-  /** เหลือเฉพาะข้อที่หลักฐานรองรับ null เมื่อเหลือไม่พอให้เป็นคำอธิบาย */
+  /** Only the statements the evidence supports. Null when too little is left to be an explanation. */
   supported: Explanation | null
-  /** เหตุผลที่แต่ละข้อไม่ผ่าน ใช้บอก AI ให้แก้ */
+  /** Why each statement failed, used to tell the AI what to fix */
   problems: string[]
 }
 
-/** ตรวจทุกข้อกับหลักฐานที่ข้อนั้นอ้าง ข้อที่ไม่ผ่านไม่ถึงผู้ใช้ */
+/** Checks each statement against the evidence it cites. Statements that fail never reach the user. */
 export function review(explanation: Explanation, { headline, evidence }: Facts): Review {
   const factOf = new Map(evidence.map(({ id, fact }) => [id, fact]))
   const problems: string[] = []
@@ -20,14 +20,14 @@ export function review(explanation: Explanation, { headline, evidence }: Facts):
   }
   const isGrounded = (text: string, facts: string[], names: 'all' | 'places') => {
     const invented = inventedIn(text, [headline, ...facts].join('\n'), { names })
-    return invented.length === 0 || reject(text, `ไม่พบในหลักฐานที่อ้าง: ${invented.join(', ')}`)
+    return invented.length === 0 || reject(text, `is not in the cited evidence: ${invented.join(', ')}`)
   }
   const isSupported =
     (names: 'all' | 'places') =>
     ({ text, evidence: cited }: Cited) => {
       const missing = cited.filter((id) => !factOf.has(id))
-      if (cited.length === 0) return reject(text, 'ไม่ได้อ้างหลักฐาน')
-      if (missing.length > 0) return reject(text, `อ้างหลักฐานที่ไม่มีจริง: ${missing.join(', ')}`)
+      if (cited.length === 0) return reject(text, 'cites no evidence')
+      if (missing.length > 0) return reject(text, `cites evidence that does not exist: ${missing.join(', ')}`)
       return isGrounded(
         text,
         cited.map((id) => factOf.get(id)!),

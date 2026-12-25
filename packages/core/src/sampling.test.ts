@@ -34,7 +34,7 @@ const downstream = (patch: Partial<Span>) =>
   request({ spanId: 'orders', parentSpanId: 'root', service: 'orders', ...patch })
 
 describe('decideSampling', () => {
-  test('เก็บเมื่อบริการใดก็ตามในสายล้มเหลวหรือช้า ไม่ใช่เฉพาะจุดเข้าระบบ', () => {
+  test('keeps a trace when any service in it fails or is slow, not only the entry point', () => {
     const decide = (...spans: [Span, ...Span[]]) => decideSampling(assembleTrace(spans), POLICY).reason
     expect(decide(request())).toBeNull()
     expect(decide(request(), downstream({ failed: true }))).toBe('error')
@@ -43,18 +43,18 @@ describe('decideSampling', () => {
     expect(decide(request(), downstream({ layer: 'job', kind: 'consumer', durationMs: 900 }))).toBe('slow')
   })
 
-  test('ปิดการเก็บข้อผิดพลาดแล้ว trace ที่ล้มเหลวถูกสุ่มเหมือน trace อื่น', () => {
+  test('with keeping errors turned off, failed traces are sampled like any other', () => {
     const failed = assembleTrace([request({ failed: true })])
     expect(decideSampling(failed, { ...POLICY, keepErrors: false })).toEqual(DROPPED)
     expect(decideSampling(failed, { ...POLICY, keepErrors: false, baselinePercent: 100 })).toEqual(KEPT)
   })
 
-  test('คำขอที่ค้างจนตัวรับเลิกรอถูกเก็บไว้ เพราะช้ากว่าทุกเกณฑ์หรือแอปหยุดไปกลางคัน', () => {
+  test('a request that hangs until the receiver stops waiting is kept, because it is slower than every limit or the app stopped halfway', () => {
     const guard = request({ spanId: 'guard', parentSpanId: 'root', kind: 'internal', layer: 'guard' })
     expect(decideSampling(assembleTrace([guard]), POLICY)).toEqual({ keep: true, reason: 'slow' })
   })
 
-  test('ส่วนที่มาช้าเก็บตามส่วนแรก และข้อผิดพลาดที่มาช้ายังถูกเก็บ', () => {
+  test('late parts follow the first part, and late errors are still kept', () => {
     const late = assembleTrace([downstream({})], { rootSeen: true })
     expect(decideSampling(late, POLICY, KEPT)).toEqual(KEPT)
     expect(decideSampling(late, POLICY, DROPPED)).toEqual(DROPPED)
@@ -64,10 +64,10 @@ describe('decideSampling', () => {
 })
 
 describe('samplingPosition', () => {
-  test('ตรงกับ xxHash64 ของ ClickHouse ซึ่งใช้ดูผลล่วงหน้า', () =>
+  test('matches the xxHash64 of ClickHouse, which is used for previews', () =>
     expect(samplingPosition(`${'a'.repeat(31)}7`)).toBe(Number(15439885449489337519n % 10_000n) / 100))
 
-  test('กระจายเท่ากันทั้งช่วง และเพิ่มเปอร์เซ็นต์แล้ว trace ที่เคยเก็บยังถูกเก็บ', () => {
+  test('spreads evenly, and raising the percentage still keeps every trace that was kept before', () => {
     const kept = (percent: number) => traceIds.filter((id) => samplingPosition(id) < percent)
     expect(Math.abs(kept(10).length / traceIds.length - 0.1)).toBeLessThan(0.01)
     const more = new Set(kept(25))
@@ -75,7 +75,7 @@ describe('samplingPosition', () => {
     expect([kept(0).length, kept(100).length]).toEqual([0, traceIds.length])
   })
 
-  test('ไม่ขึ้นกับตัวเลขใน trace id จึงยังสุ่มได้ถูกต้องเมื่อ SDK สุ่มจากตัวเลขนั้นมาก่อน', () => {
+  test('does not depend on the digits of the trace id, so sampling stays fair after an SDK already sampled by them', () => {
     const sampledBySdk = traceIds.filter((id) => Number.parseInt(id.slice(-4), 16) < 0x4000)
     const kept = sampledBySdk.filter((id) => samplingPosition(id) < 50)
     expect(Math.abs(kept.length / sampledBySdk.length - 0.5)).toBeLessThan(0.03)

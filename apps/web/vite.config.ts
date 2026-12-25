@@ -6,10 +6,10 @@ import { defineConfig } from 'vite'
 export default defineConfig(({ command }) => ({
   server: { port: 3000 },
   resolve: { tsconfigPaths: true },
-  // module ในตัวของ runtime ใช้เฉพาะโค้ดฝั่ง server
+  // Built-in runtime modules are only used by server code
   optimizeDeps: { exclude: ['bun'] },
-  // ปลั๊กอินของ React ต้องอยู่หลัง TanStack Start
+  // The React plugin must come after TanStack Start
   plugins: [tailwindcss(), tanstackStart(), viteReact()],
-  // รวม dependency ไว้ใน dist/server ตอน build เพื่อให้ image ไม่ต้องมี node_modules
+  // Bundle dependencies into dist/server when building, so the image needs no node_modules
   ...(command === 'build' && { environments: { ssr: { resolve: { noExternal: true } } } }),
 }))

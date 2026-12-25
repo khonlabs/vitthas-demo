@@ -7,7 +7,7 @@ import { SmtpPasswordRequiredError } from '../errors'
 import { guards } from '../guards'
 import { confirmDelivery } from '../test-message'
 
-/** เซิร์ฟเวอร์อีเมลของทั้งระบบ รหัสผ่านไม่ถูกส่งกลับไปที่หน้าจอ */
+/** The mail server for the whole installation. The password is never sent back to the page. */
 export const emailSettings = (context: Context) => {
   const { settings } = context
 
@@ -38,13 +38,13 @@ export const emailSettings = (context: Context) => {
     })
     .post('/test', { admin: true, body: SmtpSettingsSchema }, async ({ user, body, status }) => {
       const smtp = await withPassword(body)
-      const text = 'ถ้าคุณได้รับข้อความนี้ Vitthas ส่งอีเมลแจ้งเตือนได้แล้ว'
+      const text = 'If you received this message, Vitthas can now send alerts by email.'
       await confirmDelivery(
         context,
         sendEmail(smtp, {
           to: user.email,
           id: crypto.randomUUID(),
-          subject: 'ทดสอบอีเมลจาก Vitthas',
+          subject: 'Test email from Vitthas',
           text,
           html: `<p>${text}</p>`,
         }),

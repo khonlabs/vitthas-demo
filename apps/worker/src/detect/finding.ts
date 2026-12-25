@@ -1,11 +1,11 @@
 import type { ClickHouse } from '@vitthas/clickhouse'
 import type { Deploy, Evidence, IssueKind, StackFrame } from '@vitthas/contracts'
 
-/** ปัญหาที่ตัวตรวจจับพบ ยังไม่รู้ว่าผู้ใช้เคยจัดการไปแล้วหรือไม่ */
+/** An issue found by a detector. Whether the user has already dealt with it is not known yet. */
 export type Finding = {
-  /** ชนิด `error` มาจากการจัดกลุ่ม exception ไม่ได้มาจากตัวตรวจจับ */
+  /** `error` comes from grouping exceptions, not from a detector */
   kind: Exclude<IssueKind, 'error'>
-  /** เหมือนเดิมทุกรอบตราบใดที่เป็นปัญหาเดิม */
+  /** Stays the same on every run for as long as it is the same issue */
   fingerprint: string
   title: string
   service: string
@@ -19,27 +19,27 @@ export type Finding = {
 export type DetectContext = {
   clickhouse: ClickHouse
   projectId: string
-  /** deploy ของโปรเจกต์จากใหม่ไปเก่า */
+  /** Deploys of the project, newest first */
   deploys: Deploy[]
-  /** deploy ที่เคยทำให้แย่ลง ต้องดูต่อว่ายังแย่อยู่ไหมแม้ผ่านไปหลายวัน */
+  /** Deploys that made things worse. They are checked again days later to see if it is still bad. */
   regressed: ReadonlySet<string>
-  /** คำขอที่นานกว่านี้คือช้า ตามที่โปรเจกต์ตั้งไว้ */
+  /** Requests longer than this are slow, as set by the project */
   slowMs: number
 }
 
-/** ตัวตรวจจับอ่านเฉพาะข้อมูลในช่วงนี้ ตรวจซ้ำช่วงเดิมจึงได้ผลเดิม */
+/** Detectors read only this period, so checking the same period again gives the same result */
 export type Window = { from: number; to: number }
 
 export type Detector = (context: DetectContext, window: Window) => Promise<Finding[]>
 
-/** พอให้เห็นว่าพังที่ไหนและใครเรียก */
+/** Enough to see where it failed and who called it */
 const FRAMES = 5
 
-/** ส่วนของ stack trace ที่ผู้ใช้แก้ได้ */
+/** The part of the stack trace that the user can fix */
 export const framesInApp = (stack: StackFrame[]) => stack.filter((frame) => frame.inApp).slice(0, FRAMES)
 
 type WithoutId<T> = T extends { id: string } ? Omit<T, 'id'> : never
 
-/** ให้รหัส E1, E2 ตามลำดับที่ควรอ่าน */
+/** Assigns ids E1, E2 in the order they should be read */
 export const numbered = (evidence: WithoutId<Evidence>[]) =>
   evidence.map((item, index) => ({ id: `E${index + 1}`, ...item })) as Evidence[]

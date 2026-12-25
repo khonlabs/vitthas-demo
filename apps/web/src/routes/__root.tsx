@@ -9,7 +9,7 @@ import { themeScript, useThemeSync } from '~/hooks/use-theme-sync'
 import { focusHeading } from '~/lib/focus'
 import css from '~/styles.css?url'
 
-/** ตัวขับ animation โหลดแยก หน้าแรกจึงไม่ต้องรอ */
+/** The animation engine loads separately, so the first page doesn't wait for it. */
 const loadMotion = () => import('~/lib/motion-features').then((m) => m.default)
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
@@ -20,7 +20,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: 'Vitthas' },
       {
         name: 'description',
-        content: 'ระบบสังเกตการณ์แบ็กเอนด์ที่เข้าใจโครงสร้างของเฟรมเวิร์กที่คุณใช้',
+        content: 'Backend observability that understands the framework you use',
       },
     ],
     links: [{ rel: 'stylesheet', href: css }],
@@ -32,7 +32,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: PageError,
 })
 
-/** ย้ายโฟกัสไปที่หัวเรื่องเมื่อเปลี่ยนหน้า โปรแกรมอ่านหน้าจอจึงอ่านชื่อหน้าใหม่และ Tab เริ่มที่เนื้อหา */
+/** Moves focus to the heading on a page change, so screen readers read the new title and Tab starts at the content. */
 function useFocusHeading() {
   const router = useRouter()
   useEffect(
@@ -52,7 +52,7 @@ function Root() {
       <MotionConfig reducedMotion="user">
         <TooltipProvider>
           <Outlet />
-          <Toaster position="bottom-right" containerAriaLabel="การแจ้งเตือน" />
+          <Toaster position="bottom-right" containerAriaLabel="Notifications" />
         </TooltipProvider>
       </MotionConfig>
     </LazyMotion>
@@ -61,7 +61,7 @@ function Root() {
 
 function Document({ children }: { children: ReactNode }) {
   return (
-    <html lang="th" suppressHydrationWarning>
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

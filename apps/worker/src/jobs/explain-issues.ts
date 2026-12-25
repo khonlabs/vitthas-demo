@@ -6,7 +6,7 @@ import type { Job, JobContext } from '../job'
 
 const { issueExplanation } = schema
 
-/** เซิร์ฟเวอร์ AI ที่รันเองตอบได้ทีละไม่กี่เรื่อง ที่เหลือรอรอบถัดไป */
+/** A self-hosted AI server answers only a few at a time. The rest wait for the next round. */
 const AT_ONCE = 3
 
 const waitingIn = (postgres: Database) =>
@@ -32,21 +32,23 @@ async function explainOne(
       { signal },
     )
     const tookMs = Math.round(performance.now() - startedAt)
-    log.info('AI อธิบายปัญหาแล้ว', { explanation: id, model: connection.model, tookMs, problems })
+    log.info('AI explained an issue', { explanation: id, model: connection.model, tookMs, problems })
     return { status: 'ready', ...explained }
   } catch (error) {
     signal.throwIfAborted()
-    log.warn('AI อธิบายปัญหาไม่สำเร็จ', { explanation: id, model: connection.model, error })
+    log.warn('AI failed to explain an issue', { explanation: id, model: connection.model, error })
     return {
       status: 'failed',
-      error: failureMessage(error) ?? 'ระบบมีปัญหาระหว่างอธิบาย ลองใหม่อีกครั้ง ถ้ายังไม่หายให้ดู log ของ worker',
+      error:
+        failureMessage(error) ??
+        'Something went wrong while explaining. Try again. If it keeps failing, check the worker log.',
     }
   }
 }
 
 /**
- * อธิบายปัญหาที่ผู้ใช้ขอไว้ worker ที่หยุดกลางคันทิ้งคำขอไว้เป็น `pending` แล้วทำต่อเมื่อเปิดใหม่
- * แยกจากหน้าเว็บเพราะโมเดลที่รันเองใช้เวลาเป็นนาที ผู้ใช้ปิดหน้าไปก่อนได้
+ * Explains the issues users asked about. A worker that stops halfway leaves the request `pending` and continues after a restart.
+ * Kept out of the web app because a self-hosted model takes minutes, and the user may close the page in the meantime.
  */
 export const explainIssues: Job = {
   name: 'explain-issues',
@@ -65,7 +67,7 @@ export const explainIssues: Job = {
               model: connection.model,
               ...(await explainOne(request, connection, context)),
             }
-          : { status: 'failed', error: 'ผู้ดูแลระบบยกเลิกการเชื่อมต่อ AI ไปแล้ว' }
+          : { status: 'failed', error: 'The admin has disconnected the AI' }
         await postgres
           .update(issueExplanation)
           .set({ ...outcome, completedAt: new Date() })

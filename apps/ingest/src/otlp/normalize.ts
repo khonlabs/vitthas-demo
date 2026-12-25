@@ -3,20 +3,20 @@ import { FW } from '@vitthas/semantics'
 import type { Attributes, OtlpEvent, OtlpResourceSpans, OtlpSpan } from './message'
 import { stableName } from './semconv'
 
-/** ค่าตาม enum SpanKind และ StatusCode ของ OTLP */
+/** Values of the OTLP enums SpanKind and StatusCode */
 const KINDS: SpanKind[] = ['internal', 'internal', 'server', 'client', 'producer', 'consumer']
 const STATUS_ERROR = 2
 
 const TRACE_ID = /^(?!0{32})[0-9a-f]{32}$/
 const SPAN_ID = /^(?!0{16})[0-9a-f]{16}$/
 
-/** attribute ยาวกว่านี้มักเป็น payload ที่ติดมาโดยไม่ตั้งใจ */
+/** Longer attributes are usually payloads that were attached by accident */
 const MAX_VALUE = 8_192
 const MAX_STACK = 32_768
 const MAX_ATTRIBUTES = 128
 
 const HOUR = 3_600_000
-/** ช่วงเวลาที่รับ นาฬิกาที่เพี้ยนมากจะสร้าง partition ใหม่ใน ClickHouse ไม่จบสิ้น */
+/** Accepted time range. A clock that is far off would create new ClickHouse partitions forever. */
 const MAX_AGE = 7 * 24 * HOUR
 const MAX_AHEAD = HOUR
 
@@ -70,7 +70,7 @@ function normalizeSpan(resource: Attributes, span: OtlpSpan, now: number): Span 
   }
 }
 
-/** แปลงเป็น Span ของระบบ span ที่ใช้ไม่ได้ถูกข้ามและนับไว้บอกผู้ส่ง ไม่ทิ้งทั้งชุด */
+/** Converts to the system's Span. Invalid spans are skipped and counted for the sender instead of dropping the batch. */
 export function normalizeTraces(resourceSpans: OtlpResourceSpans[], now = Date.now()) {
   const spans: Span[] = []
   let rejected = 0

@@ -2,43 +2,43 @@ import { describe, expect, test } from 'bun:test'
 import { sanitizeSql, summarizeSql } from './sql'
 
 describe('sanitizeSql', () => {
-  test('ค่าทุกชนิดหายไป เหลือแต่โครงของคำสั่ง', () => {
+  test('values of every kind are removed, leaving only the shape of the query', () => {
     const sql = `SELECT "e-mail", total FROM orders WHERE name = 'O''Brien' AND total > 12.50 AND id = 0xFF`
     expect(sanitizeSql(sql, 'postgresql')).toBe(
       'SELECT "e-mail", total FROM orders WHERE name = ? AND total > ? AND id = ?',
     )
   })
 
-  test('ตำแหน่ง parameter และตัวเลขในชื่อยังอยู่', () => {
+  test('parameter positions and digits in names stay', () => {
     expect(sanitizeSql('SELECT col1 FROM table2 WHERE a = $1 AND b = $2', 'postgresql')).toBe(
       'SELECT col1 FROM table2 WHERE a = $1 AND b = $2',
     )
   })
 
-  test('ข้อความแบบ dollar quote และ escape ของ PostgreSQL ไม่หลุดออกไป', () => {
+  test('dollar-quoted text and PostgreSQL escapes do not leak', () => {
     expect(
       sanitizeSql(String.raw`SELECT $body$it's secret$body$, E'a\'secret', $$secret$$`, 'postgresql'),
     ).toBe('SELECT ?, ?, ?')
   })
 
-  test('MySQL ใช้เครื่องหมายคำพูดคู่เป็นข้อความ และ backslash ไม่ปิดข้อความ', () => {
+  test('MySQL uses double quotes for text, and a backslash does not end the text', () => {
     expect(
       sanitizeSql(String.raw`SELECT ${'`id`'} FROM t WHERE a = "secret" AND b = 'it\'s secret'`, 'mysql'),
     ).toBe('SELECT `id` FROM t WHERE a = ? AND b = ?')
   })
 
-  test('comment ถูกตัด และข้อความที่ไม่มีเครื่องหมายปิดถือเป็นค่าไปจนจบ', () => {
+  test('comments are removed, and text without a closing quote counts as a value to the end', () => {
     expect(
       sanitizeSql(`SELECT 1 /* user=somchai */ -- secret\n FROM t WHERE a = 'secret`, 'postgresql'),
     ).toBe('SELECT ? FROM t WHERE a = ?')
   })
 
-  test('comment แบบ # ของ MySQL ถูกตัด แต่ PostgreSQL ใช้ # เป็นเครื่องหมายของ JSON', () => {
+  test('MySQL comments with # are removed, but in PostgreSQL # is a JSON operator', () => {
     expect(sanitizeSql('SELECT 1 # user=somchai\n FROM t', 'mysql')).toBe('SELECT ? FROM t')
     expect(sanitizeSql('SELECT data #> $1 FROM t', 'postgresql')).toBe('SELECT data #> $1 FROM t')
   })
 
-  test('คำสั่งยาวมากไม่ทำให้แอปค้าง', () => {
+  test('a very long query does not hang the app', () => {
     const startedAt = performance.now()
     sanitizeSql(`INSERT INTO t VALUES ${"('x''y', 1), ".repeat(50_000)}`, 'postgresql')
     expect(performance.now() - startedAt).toBeLessThan(1_000)

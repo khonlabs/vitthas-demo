@@ -1,7 +1,7 @@
 import type { OrganizationRole } from '@vitthas/contracts'
 
-/** บทบาทในองค์กร */
+/** Roles in an organization. `can` continues the sentence "… can". */
 export const ROLES: Record<OrganizationRole, { label: string; can: string }> = {
-  member: { label: 'สมาชิก', can: 'ดูและแก้ทุกโปรเจกต์ในองค์กร' },
-  owner: { label: 'เจ้าของ', can: 'จัดการสมาชิกและองค์กรได้ด้วย' },
+  member: { label: 'Member', can: 'view and edit every project' },
+  owner: { label: 'Owner', can: 'also manage people and the organization' },
 }

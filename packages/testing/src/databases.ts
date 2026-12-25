@@ -8,13 +8,13 @@ import { sql } from 'drizzle-orm'
 
 const packages = join(import.meta.dir, '../..')
 const POSTGRES = 'postgres://vitthas:vitthas@localhost:5432'
-/** เทสต์ที่ต้องเข้าสู่ระบบหรือเปิดค่าที่เข้ารหัสใช้ตัวเดียวกัน */
+/** Shared by tests that sign in or open encrypted settings */
 export const TEST_SECRET = 'integration-test-secret-0123456789'
 const CLICKHOUSE = { url: 'http://localhost:8123', username: 'vitthas', password: 'vitthas' }
 
 /**
- * ฐานข้อมูลจริงที่ว่างเปล่าสำหรับ integration test หนึ่งไฟล์ ต้องเปิด `bun run infra` ไว้ก่อน
- * แต่ละไฟล์ได้ database ของตัวเอง จึงรันพร้อมกันได้และไม่แตะข้อมูลที่กำลังพัฒนาอยู่
+ * Real, empty databases for one integration test file. Run `bun run infra` first.
+ * Each file gets its own database, so files run in parallel and never touch your development data.
  */
 export async function createTestDatabases() {
   const name = `test_${crypto.randomUUID().replaceAll('-', '')}`
@@ -40,7 +40,7 @@ export async function createTestDatabases() {
     postgres,
     clickhouse,
     settings: createSettings(postgres, await createSealer(TEST_SECRET)),
-    /** สำหรับ process แยกที่ต้องต่อฐานข้อมูลชุดเดียวกัน */
+    /** For a separate process that needs the same databases */
     env: { DATABASE_URL: `${POSTGRES}/${name}`, CLICKHOUSE_DB: name, VITTHAS_SECRET: TEST_SECRET },
     async drop() {
       await Promise.all([postgres.close(), clickhouse.close()])
@@ -53,7 +53,7 @@ export async function createTestDatabases() {
   }
 }
 
-/** โปรเจกต์ในองค์กรแรก สร้างองค์กรให้เมื่อเทสต์นั้นไม่มีผู้ใช้ */
+/** A project in the first organization. Creates the organization when the test has no users. */
 export async function createTestProject(postgres: Database, name = 'Shop') {
   const existing = await postgres.query.organization.findFirst({ orderBy: { createdAt: 'asc' } })
   const [created] = existing

@@ -39,41 +39,49 @@ const EVIDENCE: Evidence[] = [
 ]
 const FACTS = factsOf({
   kind: 'latency_regression',
-  title: 'GET /orders ช้าลงจาก 118 ms เป็น 480 ms',
+  title: 'GET /orders slowed from 118 ms to 480 ms',
   evidence: EVIDENCE,
 })
 const GOOD: Explanation = {
-  summary: { text: 'หลัง deploy `v2.14.0` คำขอ GET /orders ส่ง query เดิมซ้ำ 23 ครั้ง', evidence: ['E1', 'E3'] },
+  summary: {
+    text: 'After deploying `v2.14.0`, GET /orders runs the same query 23 times',
+    evidence: ['E1', 'E3'],
+  },
   claims: [
-    { text: 'p95 เพิ่มจาก 118 ms เป็น 480 ms', evidence: ['E2'] },
-    { text: 'query ที่ซ้ำใช้เวลารวม 310 ms', evidence: ['E3'] },
+    { text: 'The p95 rose from 118 ms to 480 ms', evidence: ['E2'] },
+    { text: 'The repeated query takes 310 ms in total', evidence: ['E3'] },
   ],
-  nextSteps: [{ text: 'เปิด `src/orders/orders.repository.ts` แล้วรวมเป็น query เดียว', evidence: ['E1', 'E3'] }],
-  unknowns: ['หลักฐานไม่บอกว่า `order_items` มี index หรือไม่'],
+  nextSteps: [
+    {
+      text: 'Open `src/orders/orders.repository.ts` and combine them into one query',
+      evidence: ['E1', 'E3'],
+    },
+  ],
+  unknowns: ['The evidence does not say whether `order_items` has an index'],
 }
 
-test('คำอธิบายที่ทุกข้อตรงกับหลักฐานผ่านครบโดยไม่ถูกแก้', () => {
+test('an explanation that matches the evidence passes unchanged', () => {
   expect(review(GOOD, FACTS)).toEqual({ supported: GOOD, problems: [] })
 })
 
-test('ข้อที่อ้างหลักฐานไม่มีจริงถูกตัดออก ข้ออื่นยังอยู่', () => {
-  const claims = [...GOOD.claims, { text: 'ฐานข้อมูลเต็ม', evidence: ['E9'] }]
+test('a statement that cites evidence that does not exist is dropped and the others stay', () => {
+  const claims = [...GOOD.claims, { text: 'The database is full', evidence: ['E9'] }]
   const { supported, problems } = review({ ...GOOD, claims }, FACTS)
   expect(supported?.claims).toEqual(GOOD.claims)
   expect(problems).toEqual([expect.stringContaining('E9')])
 })
 
-test('ตัวเลขจากหลักฐานข้ออื่นที่ไม่ได้อ้างไม่ผ่าน ผู้ใช้กดดูแล้วต้องเจอค่านั้น', () => {
-  const claims = [{ text: 'query ซ้ำ 23 ครั้ง', evidence: ['E2'] }, GOOD.claims[0]!]
+test('a number from evidence that is not cited fails, because the user must find it where the link goes', () => {
+  const claims = [{ text: 'The query repeats 23 times', evidence: ['E2'] }, GOOD.claims[0]!]
   expect(review({ ...GOOD, claims }, FACTS).supported?.claims).toEqual([GOOD.claims[0]!])
 })
 
-test('บทสรุปที่แต่งขึ้นทำให้ไม่มีคำอธิบายเลย แม้ข้ออื่นจะถูก', () => {
-  const summary = { text: 'Redis ล่มทำให้ช้าลง 9.5 s', evidence: ['E2'] }
+test('an invented summary gives no explanation, even when the rest is right', () => {
+  const summary = { text: 'Redis went down and made it 9.5 s slower', evidence: ['E2'] }
   expect(review({ ...GOOD, summary }, FACTS).supported).toBeNull()
 })
 
-test('ค่าของผู้ใช้ในข้อความผิดพลาดและชื่อคน deploy ไม่ถูกส่งให้ AI', () => {
+test('user values in the error message and the name of who deployed are not sent to the AI', () => {
   const message = 'duplicate key: somchai@example.com already registered as 5512345'
   const { headline, evidence } = factsOf({
     kind: 'error',

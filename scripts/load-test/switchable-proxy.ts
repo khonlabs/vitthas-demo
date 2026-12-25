@@ -1,7 +1,7 @@
 import { type AddressInfo, connect, createServer, type Socket } from 'node:net'
 import { pipeline } from 'node:stream'
 
-/** ทางผ่านไปฐานข้อมูลที่ตัดสายกลางคันได้ จำลองฐานข้อมูลหยุดโดยไม่ต้องหยุดตัวจริงที่งานอื่นใช้อยู่ */
+/** A path to a database that can be cut halfway. It simulates an outage without stopping the real one that other work uses. */
 export async function createSwitchableProxy(port: number) {
   const sockets = new Set<Socket>()
   let online = true

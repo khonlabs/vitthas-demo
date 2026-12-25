@@ -2,7 +2,7 @@ import { type OrganizationInput, OrganizationInputSchema } from '@vitthas/contra
 import { useAppForm, validateOnSubmit } from '~/components/form'
 
 type OrganizationFormProps = {
-  /** ชื่อเดิมเมื่อเป็นการเปลี่ยนชื่อ */
+  /** The current name, when renaming. */
   name?: string
   action: string
   error: Error | null
@@ -23,8 +23,8 @@ export function OrganizationForm({ name = '', action, error, onSubmit, wide }: O
         <form.AppField name="name">
           {(field) => (
             <field.TextField
-              label="ชื่อองค์กร"
-              placeholder="เช่น ชื่อทีมหรือบริษัท"
+              label="Organization name"
+              placeholder="Your team or company"
               autoComplete="organization"
               autoFocus={wide}
             />

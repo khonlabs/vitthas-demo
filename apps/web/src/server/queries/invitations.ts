@@ -21,8 +21,8 @@ const ID_BYTES = 16
 type Stores = { postgres: Database; auth: Auth }
 
 /*
- * ลิงก์คือรหัสของคำเชิญต่อด้วยลายเซ็นจาก VITTHAS_SECRET
- * เจ้าของจึงคัดลอกลิงก์เดิมได้ทุกเมื่อ โดยที่ฐานข้อมูลไม่มีอะไรที่ใช้แทนลิงก์ได้
+ * A link is the invitation ID followed by a signature from VITTHAS_SECRET.
+ * So owners can copy the same link at any time, and nothing in the database can stand in for a link.
  */
 
 const signatureOf = (secret: string, id: Buffer) =>
@@ -67,7 +67,7 @@ export async function listInvitations(
 
 type NewInvitation = InviteInput & { organizationId: string; createdBy: string }
 
-/** เชิญอีเมลเดิมซ้ำคือการต่ออายุและเปลี่ยนบทบาท ลิงก์ที่ส่งไปแล้วยังใช้ได้ */
+/** Inviting the same email again extends it and changes the role. A link that was already sent still works. */
 export async function invite(
   { postgres, auth }: Stores,
   { organizationId, role, createdBy, ...input }: NewInvitation,
@@ -115,7 +115,7 @@ export async function previewInvitation(
   return { ...found, hasAccount: account !== undefined }
 }
 
-/** กดพร้อมกันสองครั้งได้ผลครั้งเดียว เพราะครั้งที่สองรอแล้วพบว่าคำเชิญถูกใช้ไปแล้ว */
+/** Two clicks at once have one effect, because the second one waits and then finds the invitation used. */
 async function useInvitation(tx: Transaction, id: string) {
   const [used] = await tx
     .delete(invitation)
@@ -128,7 +128,7 @@ async function useInvitation(tx: Transaction, id: string) {
 const join = (tx: Transaction, { organizationId, role }: typeof invitation.$inferSelect, userId: string) =>
   tx.insert(organizationMember).values({ organizationId, userId, role }).onConflictDoNothing()
 
-/** คนที่ยังไม่มีบัญชีได้บัญชีและเข้าองค์กรในขั้นเดียว คืนอีเมลที่ใช้เข้าสู่ระบบ */
+/** People without an account get one and join in a single step. Returns the email to sign in with. */
 export async function acceptWithNewAccount(
   { postgres, auth }: Stores,
   token: string,
@@ -144,7 +144,7 @@ export async function acceptWithNewAccount(
   })
 }
 
-/** ลิงก์ผูกกับอีเมลที่เจ้าขององค์กรใส่ไว้ คนอื่นที่ได้ลิงก์ไปจึงเข้าร่วมแทนไม่ได้ */
+/** A link belongs to the email the owner entered, so nobody else who gets it can join. */
 export async function acceptAs(
   { postgres, auth }: Stores,
   token: string,

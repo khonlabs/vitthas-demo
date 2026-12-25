@@ -9,6 +9,6 @@ export const Route = createFileRoute('/_app/deploys/')({
   loaderDeps: ({ search }) => scopeOf(search),
   loader: ({ context, deps, cause }) =>
     awaitOnEnter(cause, context.queryClient.ensureQueryData(queries.deploys(deps.project, deps.service))),
-  head: () => ({ meta: [{ title: 'Deploy | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Deploys | Vitthas' }] }),
   component: DeploysPage,
 })

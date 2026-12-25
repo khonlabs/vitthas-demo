@@ -1,28 +1,28 @@
 import type { SampleReason, SamplingPolicy } from '@vitthas/contracts'
 import type { AssembledTrace } from './assemble'
 
-/** reason บอกว่าทำไมจึงเก็บ null คือเก็บไว้แค่สรุปของคำขอ */
+/** `reason` says why it was kept. Null means only the request summary is kept. */
 export type SamplingDecision = { keep: true; reason: SampleReason } | { keep: false; reason: null }
 
 const keep = (reason: SampleReason): SamplingDecision => ({ keep: true, reason })
 
 /**
- * ตำแหน่งของ trace ระหว่าง 0 ถึง 100 trace เดิมได้ตำแหน่งเดิมเสมอ มาซ้ำหรือเริ่มระบบใหม่ก็ได้ผลเดิม
+ * The position of a trace between 0 and 100. The same trace always gets the same position, even when sent again or after a restart.
  *
- * ใช้ hash แทนตัวเลขใน trace id ตรง ๆ เพราะ SDK บางภาษาสุ่มจากตัวเลขชุดนั้นไปก่อนแล้ว
- * การดูผลล่วงหน้าใน ClickHouse คำนวณค่าเดียวกันด้วย `xxHash64(trace_id) % 10000 / 100`
+ * Hashed instead of using the trace id digits directly, because SDKs of some languages already sampled by those digits.
+ * The preview in ClickHouse calculates the same value with `xxHash64(trace_id) % 10000 / 100`.
  */
 export const samplingPosition = (traceId: string) => Number(Bun.hash.xxHash64(traceId) % 10_000n) / 100
 
-/** trace ที่ยังไม่มีคำขอ เช่นมาแค่บางส่วน ดูจาก span ที่มีแทน */
+/** A trace without a request yet, for example because only part of it arrived, is judged by the spans it has */
 const failedIn = ({ requests, spans }: AssembledTrace) =>
   requests.length > 0 ? requests.some((request) => request.failed) : spans.some((span) => span.failed)
 
 /**
- * ตัดสินจากผลของ trace ทั้งตัวตามนโยบายของโปรเจกต์
+ * Decides from the outcome of the whole trace, following the project's policy.
  *
- * earlier คือผลของส่วนก่อนหน้าเมื่อ trace มาถึงเป็นหลายช่วง ส่วนที่ตามมาถูกเก็บตามกัน
- * แต่ถ้าส่วนก่อนหน้าไม่ถูกเก็บแล้วส่วนนี้ล้มเหลวหรือช้า ยังเก็บเท่าที่เหลือ
+ * `earlier` is the result of the previous part when a trace arrives in pieces. Later parts are kept along with it,
+ * and if the previous part was dropped but this one failed or is slow, what is left is still kept.
  */
 export function decideSampling(
   trace: AssembledTrace,
@@ -30,7 +30,7 @@ export function decideSampling(
   earlier?: SamplingDecision,
 ): SamplingDecision {
   if (policy.keepErrors && failedIn(trace)) return keep('error')
-  // คำขอที่ค้างอยู่ยังไม่รู้เวลาที่ใช้ รู้แค่ว่านานกว่าที่ตัวรับยอมรอ
+  // A hanging request has no known duration yet, only that it is longer than the receiver is willing to wait
   if (trace.unfinished || trace.requests.some((request) => request.entry.durationMs > policy.slowMs))
     return keep('slow')
   if (earlier?.keep) return earlier

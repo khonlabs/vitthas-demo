@@ -7,15 +7,15 @@ type Lifecycle = Parameters<TraceHandler>[0]
 type Phase = Parameters<NonNullable<Parameters<Lifecycle['onHandle']>[0]>>[0]
 type Hook = Parameters<NonNullable<Parameters<Phase['onEvent']>[0]>>[0]
 
-/** มี hook ชนิดนี้อย่างน้อยหนึ่งตัว Elysia จึงใส่คำตอบของ handler ใน `context.response` ทันทีที่ได้ */
+/** With at least one hook of this kind, Elysia puts the handler's answer in `context.response` as soon as it has it */
 export function keepResponse() {}
 
-/** hook สองชนิดนี้เปลี่ยน context เป็น object ใหม่ที่ `.trace()` ไม่ได้รับ จึงดูจาก context เดิมไม่ได้ว่าใครตอบ */
+/** These two kinds of hook replace the context with a new object that `.trace()` never gets, so the old context cannot tell who answered */
 const REPLACES_CONTEXT = ['mapDerive', 'mapResolve']
 
 /**
- * guard ที่ตอบคำขอเองทำให้ Elysia แจ้งว่า handler เริ่มแล้วจบ ทั้งที่ไม่ได้เรียก
- * ต่างจากที่เรียกจริงตรงที่ยังไม่มีคำตอบใน context
+ * When a guard answers the request itself, Elysia still reports that the handler started and ended, although it never ran.
+ * The difference from a real call is that the context has no answer yet.
  */
 function answeredByGuard({ hooks }: InternalRoute, context: object) {
   const { transform = [], beforeHandle = [] } = hooks
@@ -23,7 +23,7 @@ function answeredByGuard({ hooks }: InternalRoute, context: object) {
   return ![...transform, ...beforeHandle].some(({ subType }) => REPLACES_CONTEXT.includes(subType))
 }
 
-/** Elysia ใช้ชื่อนี้กับฟังก์ชันที่ไม่มีชื่อ */
+/** Elysia uses this name for functions without one */
 const ANONYMOUS = ['', 'anonymous']
 const nameOr = (name: string, fallback: string) => (ANONYMOUS.includes(name) ? fallback : name)
 
@@ -37,7 +37,7 @@ const schemasOf = ({ hooks }: InternalRoute) =>
 
 const routeKey = (method: string, path: string) => `${method} ${path}`
 
-/** ค้นหา route ที่ลงทะเบียนไว้ แอปเพิ่ม route ได้หลังจากเริ่มรับคำขอแล้ว จึงสร้างดัชนีใหม่เมื่อจำนวนเปลี่ยน */
+/** Finds a registered route. Apps can add routes after they start taking requests, so the index is rebuilt when the count changes. */
 export function routeIndex(routes: () => InternalRoute[]) {
   let index = new Map<string, InternalRoute>()
   let size = 0
@@ -51,7 +51,7 @@ export function routeIndex(routes: () => InternalRoute[]) {
   }
 }
 
-/** แปลงวงจรชีวิตของ Elysia เป็นชั้นกลาง */
+/** Turns the Elysia lifecycle into the common layers */
 export function traceLifecycle(
   { cursor }: RequestTrace,
   lifecycle: Lifecycle,
@@ -65,7 +65,7 @@ export function traceLifecycle(
     native,
   })
 
-  /** error ที่เกิดระหว่างช่วงเป็นของขั้นตอนที่เปิดอยู่ Elysia แจ้งช่วงที่จบไปแล้วซ้ำอีกครั้งด้วย error เดียวกัน */
+  /** An error during a phase belongs to the step that is open. Elysia reports phases that already ended again with the same error. */
   const watch = (phase: Phase) => phase.onStop(({ error }) => error && cursor.leave(error))
   const eachHook = (describe: (hook: Hook) => StepOptions) => (phase: Phase) => {
     phase.onEvent((hook) => {
@@ -91,7 +91,7 @@ export function traceLifecycle(
         ? stepOf(name, 'middleware', NATIVE.elysia.interceptor)
         : stepOf(name, 'pipe', 'transform')
     })(phase)
-    // Elysia ตรวจ schema ต่อจากช่วงนี้โดยไม่แจ้ง ช่วงถัดไปหรือ error จะเป็นตัวปิด
+    // Elysia checks the schema right after this phase without reporting it. The next phase or an error closes it.
     let done = false
     phase.onStop(({ error }) => {
       const registered = done || error ? undefined : route()

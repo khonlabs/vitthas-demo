@@ -8,7 +8,7 @@ const { account, user } = schema
 
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
-/** เลขประจำการล็อกนี้ ห้ามซ้ำกับล็อกอื่นในฐานข้อมูลเดียวกัน */
+/** The number of this lock. No other lock in the same database may use it. */
 const SETUP_LOCK = 7_301
 
 export const isSetUp = async (db: Pick<Database, 'query'>) =>
@@ -16,7 +16,7 @@ export const isSetUp = async (db: Pick<Database, 'query'>) =>
 
 type NewAccount = Omit<NewAccountInput, 'password'> & { passwordHash: string; isAdmin?: boolean }
 
-/** บัญชีที่เข้าสู่ระบบด้วยอีเมลและรหัสผ่านได้ อีเมลเป็นตัวเล็กเพราะ Better Auth ค้นด้วยตัวเล็ก */
+/** An account that signs in with email and password. The email is lowercase because Better Auth looks it up that way. */
 export async function insertAccount(tx: Transaction, { email, passwordHash, ...input }: NewAccount) {
   const [created] = await tx
     .insert(user)
@@ -33,7 +33,7 @@ export async function insertAccount(tx: Transaction, { email, passwordHash, ...i
   return created.id
 }
 
-/** บัญชีแรกเป็นผู้ดูแลระบบและมีองค์กรให้เริ่มทันที เปิดหน้าติดตั้งพร้อมกันสองคนจะมีคนเดียวที่ได้ */
+/** The first account becomes the admin and gets an organization to start with. If two people open setup at once, only one gets it. */
 export async function setUp(db: Database, { organization, password, ...input }: SetupInput) {
   const passwordHash = await hashPassword(password)
   await db.transaction(async (tx) => {

@@ -14,7 +14,7 @@ const TONES: Record<Tone, { className: string; Icon?: LucideIcon }> = {
 }
 export type Tone = 'critical' | 'warn' | 'good' | 'neutral'
 
-/** สถานะ มีไอคอนกำกับเสมอ ไม่ใช้สีอย่างเดียว */
+/** A status. It always has an icon, so it never relies on color alone. */
 export function ToneBadge({
   tone,
   className,
@@ -35,9 +35,9 @@ export function ToneBadge({
 
 type StatusCodeProps = Pick<TraceSummary, 'status' | 'failed'>
 
-/** งานเบื้องหลังไม่มีรหัส HTTP จึงบอกแค่ผล */
+/** Background jobs have no HTTP status, so this only gives the outcome. */
 export const statusLabel = ({ status, failed }: StatusCodeProps) =>
-  status === null ? (failed ? 'ล้มเหลว' : 'สำเร็จ') : String(status)
+  status === null ? (failed ? 'Failed' : 'OK') : String(status)
 
 export function StatusCode({ status, failed }: StatusCodeProps) {
   const tone = failed ? 'critical' : (status ?? 0) >= 400 ? 'warn' : 'neutral'

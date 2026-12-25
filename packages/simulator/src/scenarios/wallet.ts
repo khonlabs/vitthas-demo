@@ -61,7 +61,7 @@ const ledger = adapter('ledger', 'gin')
 const risk = adapter('risk-engine', 'spring')
 const settle = adapter('settlement', 'spring', { request: 'Kafka record', handler: '@KafkaListener' })
 
-/** ทุกคำขอเข้าที่ Hono ก่อน แล้วส่งต่อไป Elysia */
+/** Every request enters at Hono first, then goes on to Elysia */
 const viaEdge = (r: Rng, name: string, inner: Node | null, status: number, body = false) => ({
   status,
   root: edge.request(name, around(r, 0.4), [
@@ -157,7 +157,7 @@ const routes: RouteDef[] = [
     via: ['edge-bff', 'wallet-api', 'ledger'],
     weight: 16,
     build: ({ r, label, after }) => {
-      // v1.12.0 เปลี่ยนจาก offset เป็น keyset pagination
+      // v1.12.0 changes from offset to keyset pagination
       const keyset = after('wallet-api-1-12-0')
       const query = keyset
         ? ledger.sql(
@@ -202,7 +202,7 @@ const routes: RouteDef[] = [
     weight: 13,
     build: ({ r, label, after }) => {
       if (r() < 0.04) return viaEdge(r, label, null, 422, true)
-      // v4.6.0 ตรวจรายชื่อต้องห้ามกับบริการภายนอกทุกครั้งแทนการอ่านจาก cache
+      // v4.6.0 checks the sanctions list with an external service every time instead of reading the cache
       const screens = after('risk-engine-4-6-0')
       const noConnection = screens && r() < 0.02
       const conflict = !noConnection && r() < 0.006
@@ -456,7 +456,7 @@ const routes: RouteDef[] = [
 export const kapao: Scenario = {
   id: 'kapao-wallet',
   name: 'Kapao Wallet',
-  description: 'กระเป๋าเงินดิจิทัล',
+  description: 'Digital wallet',
   seed: 4_112_026,
   requests: 12_000,
   services: {

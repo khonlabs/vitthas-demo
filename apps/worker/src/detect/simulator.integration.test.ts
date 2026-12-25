@@ -7,15 +7,15 @@ import { findIssues } from '../jobs/detect-issues'
 import type { Finding } from './finding'
 
 /*
- * ส่งระบบจำลองผ่าน `ingest` ตัวจริง แล้วเทียบสิ่งที่ตัวตรวจจับพบกับเฉลยใน `packages/simulator`
+ * Sends the simulated systems through the real `ingest`, then compares what the detectors find with the answers in `packages/simulator`
  */
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
-/** นาทีเดียวกันทุกครั้ง การแบ่งข้อมูลเป็นรายชั่วโมงจึงไม่ต่างไปตามเวลาที่รันเทสต์ */
+/** Always the same minute, so splitting data by hour does not depend on when the test runs */
 const NOW = Math.floor(Date.now() / HOUR) * HOUR - 30 * MINUTE
 
-/** ผู้ใช้ลดการเก็บ trace ได้จากหน้าตั้งค่า ผลตรวจต้องไม่เปลี่ยน */
+/** Users can keep fewer traces in the settings. The result must not change. */
 const KEPT_PERCENTS = [100, 5]
 const CASES = KEPT_PERCENTS.flatMap((percent) =>
   SCENARIOS.map((scenario) => ({ name: scenario.name, percent, scenario, projectId: '' })),
@@ -54,11 +54,11 @@ const isExpected = (scenario: Scenario, finding: Finding) =>
       finding.suspect?.version === version,
   )
 
-describe.each(CASES)('$name เมื่อเก็บคำขอปกติ $percent%', (testCase) => {
+describe.each(CASES)('$name when $percent% of normal requests are kept', (testCase) => {
   const { scenario } = testCase
   const findAt = (now: number) => findIssues(db, testCase.projectId, now)
 
-  test('พบทุกปัญหาที่ซ่อนไว้ พร้อมหลักฐานและ deploy ที่เป็นต้นเหตุ', async () => {
+  test('finds every hidden issue, with evidence and the deploy that caused it', async () => {
     const found = await findAt(NOW)
     for (const problem of scenario.problems.filter(({ faint }) => !faint)) {
       const matched = found.filter((finding) => isExpected({ ...scenario, problems: [problem] }, finding))
@@ -67,7 +67,7 @@ describe.each(CASES)('$name เมื่อเก็บคำขอปกติ 
     }
   })
 
-  test('ไม่ว่าตรวจตอนไหนของวันก็ไม่พบเรื่องที่ไม่ได้ซ่อนไว้', async () => {
+  test('finds nothing that was not hidden, whatever the time of day', async () => {
     const times = Array.from({ length: 24 * 2 }, (_, i) => NOW - i * 30 * MINUTE)
     const wrong = new Set<string>()
     for (const now of times)

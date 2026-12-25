@@ -19,16 +19,16 @@ import { CleaningProcessor } from './processor'
 import { getRuntime, setRuntime } from './runtime'
 
 const EXPORT = {
-  /** trace แรกควรขึ้นหน้าจอทันทีที่ลองเรียก */
+  /** The first trace should show up as soon as the user tries a request */
   scheduledDelayMillis: 1_000,
-  /** เกินนี้ทิ้ง span ใหม่ ดีกว่าให้แอปกินหน่วยความจำไม่จบตอนที่ตัวรับไม่ตอบ */
+  /** Above this, new spans are dropped. Better than using memory without end while the receiver does not answer. */
   maxQueueSize: 8_192,
   maxExportBatchSize: 512,
 }
 const EXPORT_TIMEOUT_MS = 5_000
-/** เวลาที่ยอมให้แอปปิดช้าลงเพื่อส่ง trace ชุดสุดท้าย */
+/** How much longer the app may take to exit in order to send the last traces */
 const EXIT_TIMEOUT_MS = 2_000
-/** ข้อความที่ยาวกว่านี้คือ payload ที่หลุดเข้ามา ไม่ใช่คำอธิบายของปัญหา */
+/** Longer text is a payload that slipped in, not a description of the problem */
 const MAX_VALUE_LENGTH = 16_384
 
 const definedOnly = (attributes: Record<string, string | undefined>) =>
@@ -53,11 +53,11 @@ function describeApp(framework: KnownFramework, { service, version, environment 
     .merge(resourceFromAttributes(definedOnly(declared)))
 }
 
-/** span ที่ยังค้างอยู่ต้องไปถึงก่อนโปรเซสจบ แต่แอปยังเป็นคนกำหนดว่าจะจบเมื่อไร */
+/** Waiting spans have to arrive before the process ends, but the app still decides when it ends */
 function flushOnExit(flush: () => Promise<void>) {
   process.once('beforeExit', flush)
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    // ทำงานก่อนตัวอื่น จึงเห็นว่าแอปจัดการสัญญาณนี้เองหรือไม่ ถ้าไม่ ต้องจบโปรเซสแทนค่าตั้งต้นที่เราไปแทนที่
+    // Runs before other handlers, so it can see whether the app handles the signal. If not, end the process in place of the default we replaced.
     process.prependOnceListener(signal, async () => {
       const handledByApp = process.listenerCount(signal) > 0
       await flush()
@@ -79,7 +79,7 @@ function startExporting(framework: KnownFramework, options: VitthasOptions) {
   )
   const processor = new CleaningProcessor(new BatchSpanProcessor({ exporter, ...EXPORT }))
   const provider = new TracerProvider({
-    // ตัวรับเป็นผู้ตัดสินว่าจะเก็บ trace ไหน สถิติจึงนับจากทุกคำขอ
+    // The receiver decides which traces to keep, so the stats count every request
     sampler: new AlwaysOnSampler(),
     resource: describeApp(framework, options),
     spanLimits: { attributeValueLengthLimit: MAX_VALUE_LENGTH },
@@ -91,10 +91,12 @@ function startExporting(framework: KnownFramework, options: VitthasOptions) {
     propagation.setGlobalPropagator(new W3CTraceContextPropagator())
     instrumentLibraries()
   } else {
-    warn('แอปตั้ง OpenTelemetry ไว้แล้ว จึงเพิ่มแค่ขั้นตอนของเฟรมเวิร์กและส่งไปตามที่ตั้งไว้เดิม')
+    warn(
+      'This app already sets up OpenTelemetry, so only framework steps are added and sent the way you configured',
+    )
   }
   const flush = async () => {
-    // ตัวรับไม่ตอบอยู่แล้ว ไม่ต้องให้แอปรอปิด
+    // The receiver is not answering anyway, so do not make the app wait
     if (exporter.failing) return
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, EXIT_TIMEOUT_MS).unref())
     await Promise.race([provider.forceFlush().catch(() => {}), timeout])
@@ -103,20 +105,22 @@ function startExporting(framework: KnownFramework, options: VitthasOptions) {
   flushOnExit(flush)
 }
 
-/** Bun อ่าน `.env` เอง ส่วน Node.js ต้องบอก */
-const NEEDS_ENV_FILE = process.versions.bun ? '' : ' แล้วเปิดแอปด้วย node --env-file=.env'
+/** Bun reads `.env` by itself, Node.js has to be told */
+const NEEDS_ENV_FILE = process.versions.bun ? '' : ', then start your app with node --env-file=.env'
 
 let warned = false
 
 /**
- * เริ่มส่ง trace เรียกซ้ำไม่มีผล
- * การวัดผลต้องไม่ทำให้แอปเปิดไม่ได้ ตั้งค่าผิดจึงแค่เตือนแล้วปล่อยให้แอปทำงานโดยไม่วัด
+ * Starts sending traces. Calling it again does nothing.
+ * Measuring must never stop an app from starting, so wrong settings only cause a warning and the app runs unmeasured.
  */
 export function start(framework: KnownFramework, options: VitthasOptions = {}) {
   if (getRuntime() || process.env.OTEL_SDK_DISABLED === 'true') return
   if (!hasApiKey(options)) {
     if (!warned && process.env.NODE_ENV !== 'test') {
-      warn(`ยังไม่ได้ตั้ง API key จึงไม่ส่ง trace คัดลอกค่าจากหน้าเชื่อมต่อไปวางใน .env${NEEDS_ENV_FILE}`)
+      warn(
+        `No API key is set, so no traces are sent. Copy the values from the Connect page into .env${NEEDS_ENV_FILE}`,
+      )
     }
     warned = true
     return
@@ -124,9 +128,11 @@ export function start(framework: KnownFramework, options: VitthasOptions = {}) {
   try {
     startExporting(framework, options)
   } catch (error) {
-    warn(`เริ่มไม่ได้ แอปทำงานต่อโดยไม่ส่ง trace: ${error instanceof Error ? error.message : error}`)
+    warn(
+      `Could not start. Your app keeps running without sending traces: ${error instanceof Error ? error.message : error}`,
+    )
   }
 }
 
-/** ส่ง span ที่ค้างอยู่ทันที เรียกก่อนปิดแอป */
+/** Sends waiting spans now. Call it before the app exits. */
 export const flush = () => getRuntime()?.flush() ?? Promise.resolve()

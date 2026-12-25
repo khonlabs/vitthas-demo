@@ -1,21 +1,21 @@
-# 0005 รูปแบบตารางใน ClickHouse
+# 0005 ClickHouse table design
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-หน้าจอถามสามแบบ: คำขอทั้งหมดในช่วงเวลาหนึ่ง, trace หนึ่งตัว และสถิติราย route ในช่วงยาว
+The pages ask three kinds of questions: all requests in a time range, one trace, and statistics per route over a long range.
 
-## ตัดสินใจ
+## Decision
 
-- แยก `requests`, `spans`, `exceptions` แต่ละตารางเรียงตามคำถามที่ใช้มันบ่อยที่สุด ทุกตารางขึ้นต้นด้วย `project_id`
-- เวลาเป็นมิลลิวินาทีตั้งแต่ฐานข้อมูลถึงหน้าจอ `duration_ms` เป็น `Float64` จึงเก็บระดับไมโครวินาทีได้
-- attribute เก็บเป็น `Map(LowCardinality(String), String)` อ่านทีละ trace เท่านั้น ไม่ได้ใช้ค้นหา
-- แบ่ง partition รายวันและลบทั้ง partition เมื่อหมดอายุ (`ttl_only_drop_parts`) อายุมาจาก `RETENTION_DAYS`
-- `request_stats_1m` และ `service_versions` เป็น materialized view จาก `requests` สำหรับช่วงเวลายาว กฎแจ้งเตือน และการตรวจพบ deploy
+- `requests`, `spans` and `exceptions` are separate, each sorted by the question asked of it most often. Every table starts with `project_id`.
+- Times are in milliseconds from the database to the page. `duration_ms` is a `Float64`, so it can hold microseconds.
+- Attributes are a `Map(LowCardinality(String), String)`. They are only read one trace at a time and never searched.
+- Partitions are daily, and whole partitions are dropped when they expire (`ttl_only_drop_parts`). `RETENTION_DAYS` sets the age.
+- `request_stats_1m` and `service_versions` are materialized views of `requests`, for long ranges, alert rules and detecting deploys.
 
-## ผลที่ตามมา
+## Consequences
 
-- ช่วงเวลาไม่เกิน 24 ชั่วโมงอ่าน `requests` ตรง ๆ ได้ จึงกรองและนับได้แม่นทุกเงื่อนไข ช่วงที่ยาวกว่านั้นให้อ่าน `request_stats_1m`
-- ถ้าต้องค้นหาตาม attribute ให้เพิ่มคอลัมน์หรือ index เฉพาะตัวที่ค้นจริง ไม่ใช่ทั้ง Map
-- แก้ตารางด้วยไฟล์ migration ใหม่เสมอ แล้วรัน `bun run ch:generate` เพื่อสร้าง type ใหม่
+- Ranges up to 24 hours read `requests` directly, so any filter and count is exact. Longer ranges should read `request_stats_1m`.
+- If attributes ever have to be searched, add a column or index for the ones really searched, not for the whole map.
+- Change tables only with a new migration file, then run `bun run ch:generate` for the new types.

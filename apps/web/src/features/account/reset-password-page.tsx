@@ -23,22 +23,22 @@ export function ResetPasswordPage() {
   })
   return (
     <div className="mx-auto w-full max-w-sm">
-      <PageHeader title="ตั้งรหัสผ่านใหม่" note={`สำหรับ ${account.name} (${account.email})`} />
+      <PageHeader title="Set a new password" note={`For ${account.name} (${account.email})`} />
       <form.AppForm>
         <form.FormBody error={reset.error} className="space-y-5">
           <input hidden type="email" autoComplete="username" value={account.email} readOnly />
           <form.AppField name="password">
             {(field) => (
               <field.TextField
-                label="รหัสผ่านใหม่"
+                label="New password"
                 type="password"
                 autoComplete="new-password"
-                hint="อย่างน้อย 10 ตัวอักษร เครื่องอื่นที่เข้าสู่ระบบไว้ต้องเข้าใหม่"
+                hint="At least 10 characters. Other devices will have to sign in again."
                 autoFocus
               />
             )}
           </form.AppField>
-          <form.SubmitButton>บันทึกและเข้าสู่ระบบ</form.SubmitButton>
+          <form.SubmitButton>Save and sign in</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </div>

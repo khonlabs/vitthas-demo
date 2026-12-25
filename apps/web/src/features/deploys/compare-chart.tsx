@@ -1,16 +1,15 @@
 import { Link } from '@tanstack/react-router'
 import type { RouteCompare } from '@vitthas/contracts'
 import { cn } from 'cn'
-import { ArrowRight } from 'lucide-react'
 import { m } from 'motion/react'
 import { RouteName } from '~/components/badges'
 import { ChangeBadge } from '~/components/route-change'
-import { int, ms, percent } from '~/lib/format'
+import { count, int, ms, percent } from '~/lib/format'
 import { LATENCY_TICKS, log } from '~/lib/scale'
 
 const GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_9rem]'
 
-/** p95 ก่อนและหลังของแต่ละ route บนแกน log เดียวกัน เส้นยิ่งยาวยิ่งเปลี่ยนมาก */
+/** p95 before and after for each route on one log axis. The longer the line, the bigger the change. */
 export function CompareChart({ routes }: { routes: RouteCompare[] }) {
   const values = routes.filter((r) => r.verdict !== 'unsure').flatMap((r) => [r.before.p95, r.after.p95])
   const domain = [Math.min(...values) / 1.4, Math.max(...values) * 1.4] as const
@@ -27,7 +26,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
             </span>
           ))}
         </div>
-        <span className="text-right">ผล</span>
+        <span className="text-right">Result</span>
       </div>
       <ul className="divide-y border-y">
         {routes.map((r) => (
@@ -40,7 +39,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
                 <RouteName method={r.method} path={r.path} />
               </Link>
               <p className="text-[13px] text-muted-foreground tabular-nums">
-                {int(r.before.count)} และ {int(r.after.count)} คำขอ
+                {int(r.before.count)} and {count(r.after.count, 'request')}
               </p>
             </div>
             <div className="relative h-9 max-lg:col-span-2 max-lg:row-start-2 max-lg:mx-14">
@@ -57,8 +56,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
             <div className="flex flex-col items-end text-right">
               <ChangeBadge route={r} />
               <span className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
-                ล้มเหลว {percent(r.before.errorRate)} <ArrowRight className="inline size-3" aria-label="เป็น" />{' '}
-                {percent(r.after.errorRate)}
+                Failed {percent(r.before.errorRate)}, now {percent(r.after.errorRate)}
               </span>
             </div>
           </li>
@@ -83,7 +81,7 @@ function Dumbbell({
   return (
     <div
       role="img"
-      aria-label={`p95 ก่อน ${ms(before.p95)} หลัง ${ms(after.p95)}`}
+      aria-label={`p95 before ${ms(before.p95)}, after ${ms(after.p95)}`}
       className="text-[13px] tabular-nums"
     >
       <m.span

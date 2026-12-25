@@ -5,7 +5,7 @@ import { recordSpans } from './recorder'
 const recorder = recordSpans()
 afterAll(recorder.stop)
 
-/** span ของขั้นตอนหนึ่งที่ล้มเหลวด้วย `thrown` */
+/** The span of a step that failed with `thrown` */
 async function failWith(thrown: unknown) {
   const [span] = await recorder.inRequest(() =>
     startStep({ name: 'step', layer: 'handler', native: 'test' })!.end(thrown),
@@ -18,12 +18,12 @@ async function failWith(thrown: unknown) {
   }
 }
 
-describe('error ที่แอปตั้งใจตอบผู้เรียก', () => {
+describe('errors the app sends to the caller on purpose', () => {
   test.each([
-    ['getStatus() ของ NestJS', Object.assign(new Error('no'), { getStatus: () => 403 })],
+    ['getStatus() in NestJS', Object.assign(new Error('no'), { getStatus: () => 403 })],
     ['statusCode', Object.assign(new Error('no'), { statusCode: 404 })],
     ['status', Object.assign(new Error('no'), { status: 422 })],
-  ])('%s ที่เป็น 4xx บอกแค่ชนิด ไม่นับเป็นข้อผิดพลาด', async (_, error) => {
+  ])('%s with a 4xx status reports only the type and is not an error', async (_, error) => {
     expect(await failWith(error)).toEqual({
       failed: false,
       message: undefined,
@@ -32,13 +32,13 @@ describe('error ที่แอปตั้งใจตอบผู้เรี�
     })
   })
 
-  test('สถานะ 5xx เป็นข้อผิดพลาด', async () => {
-    const { failed, exceptions } = await failWith(Object.assign(new Error('ล่ม'), { statusCode: 503 }))
+  test('a 5xx status is an error', async () => {
+    const { failed, exceptions } = await failWith(Object.assign(new Error('down'), { statusCode: 503 }))
     expect(failed).toBe(true)
     expect(exceptions).toHaveLength(1)
   })
 
-  test('404 จากบริการอื่นไม่ใช่คำตอบของคำขอนี้', async () => {
+  test('a 404 from another service is not the answer to this request', async () => {
     const fromClient = Object.assign(new Error('Request failed with status code 404'), {
       status: 404,
       config: {},
@@ -46,18 +46,18 @@ describe('error ที่แอปตั้งใจตอบผู้เรี�
     expect((await failWith(fromClient)).failed).toBe(true)
   })
 
-  test('รหัสตัวเลขของ library ไม่ใช่สถานะ HTTP', async () => {
+  test('a numeric library code is not an HTTP status', async () => {
     const writeConflict = Object.assign(new Error('WriteConflict'), { code: 412 })
     expect((await failWith(writeConflict)).failed).toBe(true)
   })
 
-  test('object ที่มี code แบบ status(404) ของ Elysia ไม่นับเป็นข้อผิดพลาด', async () => {
-    expect(await failWith({ code: 404, response: 'ไม่พบ' })).toMatchObject({ failed: false, type: '404' })
+  test('an object with a code, like status(404) in Elysia, is not an error', async () => {
+    expect(await failWith({ code: 404, response: 'Not found' })).toMatchObject({ failed: false, type: '404' })
   })
 })
 
-describe('ข้อผิดพลาดที่บันทึก', () => {
-  test('ใช้ต้นเหตุที่ลึกที่สุด และต่อ stack จนถึงโค้ดของแอป', async () => {
+describe('recorded errors', () => {
+  test('uses the deepest cause and continues the stack to the app code', async () => {
     const cause = Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED', stack: undefined })
     const { message, exceptions } = await failWith(new TypeError('fetch failed', { cause }))
     expect(message).toBe('connect ECONNREFUSED')
@@ -68,25 +68,25 @@ describe('ข้อผิดพลาดที่บันทึก', () => {
     expect(exceptions[0]!['exception.stacktrace']).toContain('failure.test.ts')
   })
 
-  test('cause ที่วนกลับมาหาตัวเองไม่ทำให้ค้าง', async () => {
+  test('a cause that leads back to itself does not hang', async () => {
     const error = new Error('loop')
     error.cause = error
     expect((await failWith(error)).message).toBe('loop')
   })
 
-  test('class ที่ไม่ได้ตั้ง name ใช้ชื่อ class', async () => {
+  test('a class that does not set name uses the class name', async () => {
     class PaymentDeclined extends Error {}
     expect((await failWith(new PaymentDeclined('no'))).type).toBe('PaymentDeclined')
   })
 
-  test('object ที่ไม่รู้จักบอกได้แค่ว่าล้มเหลว ไม่ส่งเนื้อหาข้างใน', async () => {
+  test('an unknown object only reports that it failed, without its content', async () => {
     const result = await failWith({ password: 'secret' })
     expect(result.failed).toBe(true)
     expect(JSON.stringify(result)).not.toContain('secret')
   })
 
-  test('error ตัวเดียวที่ลอยผ่านหลายขั้นตอนถูกบันทึกครั้งเดียวต่อ trace', async () => {
-    const error = new Error('ล่ม')
+  test('one error passing through several steps is recorded once per trace', async () => {
+    const error = new Error('down')
     const failTwice = () =>
       recorder.inRequest(() => {
         for (const name of ['inner', 'outer'])

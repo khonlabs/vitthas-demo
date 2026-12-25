@@ -22,7 +22,7 @@ test.each([
   ['duplicate phone 0812345678', '0812345678'],
   ['card 4111 declined for "Somchai Jaidee"', 'Somchai'],
   ['user 7f3c1a52-9b1e-4c55-8f0e-2d6a1b3c4d5e not found', '7f3c1a52'],
-])('ข้อมูลของผู้ใช้ใน "%s" ไม่ถูกส่งไปให้ AI', (message, secret) => {
+])('user data in "%s" is not sent to the AI', (message, secret) => {
   expect(sentFor(message)).not.toContain(secret)
 })
 
@@ -30,12 +30,12 @@ test.each([
   ['Bank gateway returned 503 for reference ref_5g45oz', '503'],
   ['could not serialize access (SQLSTATE 40001)', '40001'],
   ['Lock wait timeout exceeded: 1205', '1205'],
-])('รหัสข้อผิดพลาดใน "%s" ยังอยู่ เพราะบอกสาเหตุได้', (message, code) => {
+])('the error code in "%s" stays, because it points to the cause', (message, code) => {
   expect(sentFor(message)).toContain(code)
 })
 
-test('AI ได้เห็นจุดที่พังในโค้ดและจำนวนครั้ง', () => {
+test('the AI sees where the code failed and how many times', () => {
   const sent = sentFor('boom')
   expect(sent).toContain('OrdersService.create (src/orders.ts:63)')
-  expect(sent).toContain('4 ครั้ง')
+  expect(sent).toContain('4 times')
 })

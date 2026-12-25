@@ -21,7 +21,7 @@ const traceGuard = (guard: CanActivate): CanActivate => ({
     ),
 })
 
-/** `ParseIntPipe param id` บอกว่าข้อมูลส่วนไหนไม่ผ่าน เพราะ pipe ตัวเดียวใช้ตรวจหลายส่วน */
+/** `ParseIntPipe param id` says which part of the input failed, because one pipe checks several parts */
 const describePipe = (pipe: PipeTransform, { type, data }: ArgumentMetadata) =>
   [nameOf(pipe), type, data].filter((part) => typeof part === 'string' && part).join(' ')
 
@@ -32,7 +32,7 @@ const tracePipe = (pipe: PipeTransform): PipeTransform => ({
     ),
 })
 
-/** interceptor ครอบทุกอย่างที่ตามมา ขั้นตอนเหล่านั้นจึงอยู่ข้างใน */
+/** An interceptor wraps everything after it, so those steps are inside it */
 const traceInterceptor = (interceptor: NestInterceptor): NestInterceptor => ({
   intercept: (context, next) =>
     traceCall(
@@ -42,7 +42,7 @@ const traceInterceptor = (interceptor: NestInterceptor): NestInterceptor => ({
     ),
 })
 
-/** middleware แบบฟังก์ชันถูก NestJS ห่อเป็น class ที่ไม่มีชื่อ จึงต้องครอบก่อนถึงตอนนั้น */
+/** NestJS wraps function middleware in a class without a name, so it has to be wrapped before that */
 function traceConsumerMiddleware(middleware: AnyFunction | Type) {
   const { prototype } = middleware
   if (typeof prototype?.use !== 'function')
@@ -53,15 +53,15 @@ function traceConsumerMiddleware(middleware: AnyFunction | Type) {
   return middleware
 }
 
-/** แทน argument ของ method ก่อนเรียกตัวจริง */
+/** Replaces the arguments of a method before calling the original */
 const replaceArguments = (target: object, method: string, replace: (args: unknown[]) => unknown[]) =>
   replaceMethods(target, (name, original) =>
     name === method ? wrapFunction(original, (call, args) => call(replace(args))) : undefined,
   )
 
 /**
- * ทุก guard, pipe และ interceptor ถูกเรียกผ่านสาม class นี้ ไม่ว่าจะใส่ไว้ทั้งแอป ที่ controller หรือที่ method
- * จึงไม่ต้องรู้ว่าแอปใส่ไว้ตรงไหน
+ * Every guard, pipe and interceptor is called through these three classes, whether it is set on the app, a controller or a method,
+ * so we do not need to know where the app put it.
  */
 export function traceEnhancers() {
   replaceArguments(GuardsConsumer.prototype, 'tryActivate', ([guards, ...rest]) => [

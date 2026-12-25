@@ -37,7 +37,7 @@ export class CatalogService {
   }
 
   search(term: string) {
-    if (/[^\p{L}\s]/u.test(term)) throw new Error(`ค้นหา ${term} ไม่ได้ ใช้ได้เฉพาะตัวอักษร`)
+    if (/[^\p{L}\s]/u.test(term)) throw new Error(`Cannot search for ${term}. Only letters are allowed.`)
     return []
   }
 }

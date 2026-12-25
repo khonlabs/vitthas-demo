@@ -9,11 +9,11 @@ const RANGES: Record<Range, { ms: number; bucketMs: number }> = {
   '24h': { ms: 24 * HOUR, bucketMs: 30 * MINUTE },
 }
 
-/** ช่วงเวลา [from, to) */
+/** A time range [from, to). */
 export type Window = { from: number; to: number }
 export type TimeBuckets = Window & { bucketMs: number; buckets: number }
 
-/** แบ่งช่วงเวลาตามนาฬิกา แท่งกราฟจึงไม่เปลี่ยนค่าย้อนหลังทุกครั้งที่รีเฟรช แท่งสุดท้ายคือช่วงที่ยังไม่จบ */
+/** Splits a range on clock times, so bars don't change on every refresh. The last bar is the period still running. */
 export function windowOf(range: Range, now = Date.now()): TimeBuckets {
   const { ms, bucketMs } = RANGES[range]
   const buckets = ms / bucketMs
@@ -21,9 +21,9 @@ export function windowOf(range: Range, now = Date.now()): TimeBuckets {
   return { from: lastBucket - (buckets - 1) * bucketMs, to: now, bucketMs, buckets }
 }
 
-/** ลำดับแท่งของจุดเวลา ค่าที่อยู่นอกช่วงได้ลำดับที่ไม่มีแท่ง */
+/** The index of the bucket for a point in time. A time outside the range gets an index without a bucket. */
 export const slotOf = (column: string, { from, bucketMs }: TimeBuckets) =>
   `toInt64(floor((toUnixTimestamp64Milli(${column}) - ${from}) / ${bucketMs}))`
 
-/** ช่วงก่อนหน้าที่ยาวเท่ากัน */
+/** The preceding range of the same length. */
 export const previousWindow = ({ from, to }: Window): Window => ({ from: from - (to - from), to: from })

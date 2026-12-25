@@ -4,7 +4,7 @@ import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider } from '@open
 import { CleaningProcessor } from '../src/processor'
 import { type RequestLayer, setRuntime } from '../src/runtime'
 
-/** ตั้ง OpenTelemetry ให้เก็บ span ไว้ในหน่วยความจำ ใช้ทดสอบส่วนที่ไม่ต้องมีเซิร์ฟเวอร์ */
+/** Sets up OpenTelemetry to keep spans in memory, for testing parts that need no server */
 export function recordSpans(layers: Record<string, RequestLayer> = {}) {
   const exporter = new InMemorySpanExporter()
   const provider = new TracerProvider({
@@ -15,7 +15,7 @@ export function recordSpans(layers: Record<string, RequestLayer> = {}) {
   setRuntime({ framework: 'test', ownsProvider: true, layers, flush: () => provider.forceFlush() })
 
   return {
-    /** span ที่จบระหว่าง `run` เรียงตามเวลาที่จบ ไม่รวม span ของคำขอที่ครอบไว้ */
+    /** Spans that ended during `run`, in the order they ended, without the request span around them */
     async inRequest(run: () => unknown) {
       exporter.reset()
       const request = trace.getTracer('test').startSpan('request')

@@ -7,7 +7,7 @@ import { recordFailure } from './failure'
 import { sanitizeSql, summarizeSql } from './sql'
 import { keepEnclosing, NOTABLE_MS, SCOPE } from './step'
 
-/** attribute ที่ instrumentation ส่งออกไปได้ ที่ไม่อยู่ในนี้ถูกตัด เช่น IP, user agent และ query string */
+/** Attributes that instrumentation may send. Everything else is dropped, such as IP, user agent and query string. */
 const ALLOWED = new Set([
   'db.namespace',
   'db.operation.name',
@@ -25,7 +25,7 @@ const ALLOWED = new Set([
   'url.scheme',
 ])
 
-/** ส่วนของ path ที่เป็นรหัสหรือกุญแจ เช่น `/bot<token>/sendMessage` */
+/** Parts of a path that are ids or keys, such as `/bot<token>/sendMessage` */
 const VARIABLE_SEGMENT = /^\d+$|^(?=.*\d).{8,}$|^.{32,}$/
 
 const INSTRUMENTATION = '@opentelemetry/instrumentation-'
@@ -38,7 +38,7 @@ const NATIVE_CLIENTS: Record<string, string> = {
 const instrumentationOf = ({ instrumentationScope: { name } }: ReadableSpan) =>
   name.startsWith(INSTRUMENTATION) ? name.slice(INSTRUMENTATION.length) : undefined
 
-/** ปลายทางภายนอกมักมีกุญแจอยู่ใน URL จึงเหลือแค่โครงของ path คำขอผ่าน proxy อาจได้ที่อยู่ที่อ่านไม่ออก */
+/** URLs of external services often contain keys, so only the shape of the path is kept. Requests through a proxy can have an unreadable address. */
 function describeUrl(full: string) {
   const url = URL.parse(full)
   if (!url) return undefined
@@ -72,7 +72,7 @@ function clean(span: Span, client: string) {
   )
 }
 
-/** instrumentation ของ pg บันทึกแค่ข้อความรวมที่มีรหัสของฐานข้อมูล เช่น `(code: 23505)` */
+/** The pg instrumentation records only a combined message with the database code, such as `(code: 23505)` */
 const PG_CODE = /\(code: (\w+)\)/
 
 function recordInstrumented(span: ApiSpan, error: unknown) {
@@ -81,7 +81,7 @@ function recordInstrumented(span: ApiSpan, error: unknown) {
   span.setAttributes({ 'db.response.status_code': code, 'error.type': code })
 }
 
-/** ข้อความจริงของฐานข้อมูลอยู่ในสถานะของ span */
+/** The real database message is in the span status */
 function recordPgFailure(span: Span) {
   if (span.status.code !== SpanStatusCode.ERROR) return
   span.addEvent('exception', {
@@ -97,11 +97,11 @@ const setPreciseStart = (span: ReadableSpan) => {
   start[1] = nanos
 }
 
-/** ขอการเชื่อมต่อที่ว่างอยู่จาก pool เกิดก่อนทุกคำสั่ง SQL ควรเห็นเฉพาะตอนที่ต้องรอ */
+/** Asking the pool for a free connection happens before every query. It should show only when there was a wait. */
 const isIdleConnect = (span: ReadableSpan) =>
   span.name.endsWith('.connect') && hrTimeToMilliseconds(span.duration) < NOTABLE_MS
 
-/** ทำให้ span จาก instrumentation ของ OpenTelemetry มีรูปแบบเดียวกับขั้นตอนของเฟรมเวิร์ก และไม่มีข้อมูลส่วนตัว */
+/** Gives spans from OpenTelemetry instrumentation the same shape as framework steps, without personal data */
 export class CleaningProcessor implements SpanProcessor {
   readonly #next: SpanProcessor
 

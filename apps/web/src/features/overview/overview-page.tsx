@@ -6,7 +6,7 @@ import { PageHeader, TextLink } from '~/components/page'
 import { byImpact, describeChange } from '~/components/route-change'
 import { StatRow } from '~/components/stat-row'
 import { PageSkeleton, Stale } from '~/components/states'
-import { int, RANGE_LABELS, time } from '~/lib/format'
+import { count, RANGE_LABELS, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { InsightList, insightKey } from './insight-list'
@@ -27,10 +27,15 @@ export function OverviewPage() {
   const focused = insights?.find((i) => insightKey(i) === picked) ?? insights?.[0]
   return (
     <Stale active={isPlaceholderData}>
-      <Headline insights={insights} count={data.stats.count} />
+      <Headline insights={insights} total={data.stats.count} />
       <StatRow now={data.stats} before={data.previous} />
       <div className={focused ? 'mt-8 grid gap-x-8 gap-y-8 xl:grid-cols-[minmax(0,1fr)_21rem]' : 'mt-8'}>
-        <RequestChart title="ทุกคำขอในช่วงนี้" scope={scope} focusRoute={focused?.route.routeId} height={400} />
+        <RequestChart
+          title="Every request in this period"
+          scope={scope}
+          focusRoute={focused?.route.routeId}
+          height={400}
+        />
         {insights && focused && (
           <InsightList items={insights} focused={focused} onFocus={(i) => setPicked(insightKey(i))} />
         )}
@@ -46,25 +51,26 @@ export function OverviewPage() {
 
 const HEADLINE_MAX = 2
 
-const phrase = ({ route }: Insight) => `${route.method} ${route.path} ${describeChange(route)}`
+const phrase = ({ route }: Insight) => `${route.method} ${route.path} is ${describeChange(route)}`
 
-/** `insights` ไม่มีค่าเมื่อยังไม่รู้ผลการเทียบก่อนและหลัง deploy */
-type HeadlineProps = { insights?: Insight[]; count: number }
+/** `insights` is missing while the comparison before and after deploys is still unknown. */
+type HeadlineProps = { insights?: Insight[]; total: number }
 
-/** ประโยคเดียวที่ตอบว่าตอนนี้ระบบเป็นอย่างไร */
-function Headline({ insights, count }: HeadlineProps) {
+/** One sentence on how the system is doing right now. */
+function Headline({ insights, total }: HeadlineProps) {
   const { project, range } = useScope()
+  const period = RANGE_LABELS[range].toLowerCase()
   const { data: alerts } = useQuery({ ...queries.firingAlerts(project), throwOnError: false })
   const firing = alerts?.count ?? 0
-  const alerting = firing > 0 && <TextLink to="/alerts">กำลังแจ้งเตือนอยู่ {firing} กฎ</TextLink>
-  // ยังไม่รู้ว่ามีอะไรแย่ลงหรือไม่ จึงบอกเฉพาะสิ่งที่วัดได้แล้ว
+  const alerting = firing > 0 && <TextLink to="/alerts">{count(firing, 'alert')} firing</TextLink>
+  // It isn't known yet whether anything got worse, so only say what was measured
   if (!insights)
     return (
       <PageHeader
-        title="ภาพรวม"
+        title="Overview"
         note={
           <>
-            {int(count)} คำขอใน {RANGE_LABELS[range]} {alerting}
+            {count(total, 'request')} in the {period}. {alerting}
           </>
         }
       />
@@ -72,15 +78,18 @@ function Headline({ insights, count }: HeadlineProps) {
   if (insights.length === 0)
     return firing > 0 ? (
       <PageHeader
-        title={`กำลังแจ้งเตือนอยู่ ${firing} กฎ`}
+        title={`${count(firing, 'alert')} firing`}
         note={
           <>
-            ไม่มี route ที่แย่ลงหลัง deploy ใน {RANGE_LABELS[range]} <TextLink to="/alerts">ดูการแจ้งเตือน</TextLink>
+            No routes got worse after a deploy in the {period}. <TextLink to="/alerts">See alerts</TextLink>
           </>
         }
       />
     ) : (
-      <PageHeader title="ไม่มี route ที่แย่ลงหลัง deploy" note={`${int(count)} คำขอใน ${RANGE_LABELS[range]}`} />
+      <PageHeader
+        title="No routes got worse after a deploy"
+        note={`${count(total, 'request')} in the ${period}.`}
+      />
     )
 
   const rest = insights.length - HEADLINE_MAX
@@ -88,18 +97,19 @@ function Headline({ insights, count }: HeadlineProps) {
   return (
     <PageHeader
       title={
-        insights.slice(0, HEADLINE_MAX).map(phrase).join(' และ ') + (rest > 0 ? ` และอีก ${rest} route` : '')
+        insights.slice(0, HEADLINE_MAX).map(phrase).join(' and ') +
+        (rest > 0 ? `, and ${count(rest, 'more route')} got worse` : '')
       }
       note={
         <>
-          เริ่มหลัง deploy{' '}
+          Started after deploying{' '}
           {deploys.map((d, i) => (
             <Fragment key={d.id}>
-              {i > 0 && ' และ '}
+              {i > 0 && ' and '}
               <TextLink to="/deploys/$deployId" params={{ deployId: d.id }}>
                 {d.service} {d.version}
               </TextLink>{' '}
-              เวลา {time(d.ts)} น.
+              at {time(d.ts)}
             </Fragment>
           ))}{' '}
           {alerting}

@@ -3,7 +3,7 @@ import { assembleTrace, type RawException, type Span } from '@vitthas/core'
 
 const hex = (length: number) => crypto.randomUUID().replaceAll('-', '').slice(0, length)
 
-/** คำขอ HTTP ที่สำเร็จหนึ่งครั้ง เทสต์ระบุเฉพาะส่วนที่กำลังพิสูจน์ */
+/** One successful HTTP request. Tests only give the part they are proving. */
 export const requestSpan = ({ attributes, ...overrides }: Partial<Span> = {}): Span => ({
   traceId: hex(32),
   spanId: hex(16),
@@ -30,7 +30,7 @@ export const requestSpan = ({ attributes, ...overrides }: Partial<Span> = {}): S
   ...overrides,
 })
 
-/** exception ที่เกิดในฟังก์ชัน `fn` ของแอป */
+/** An exception thrown in the app function `fn` */
 export const exceptionIn = (fn: string, message = 'boom', type = 'TypeError'): RawException => ({
   type,
   message,
@@ -39,7 +39,7 @@ export const exceptionIn = (fn: string, message = 'boom', type = 'TypeError'): R
 
 type TraceSpans = [Span, ...Span[]]
 
-/** เก็บหลาย trace ในครั้งเดียวด้วยขั้นตอนเดียวกับ `ingest` */
+/** Stores several traces at once through the same steps as `ingest` */
 export async function storeTraces(
   clickhouse: ClickHouse,
   projectId: string,

@@ -7,15 +7,15 @@ import { build } from 'tsdown'
 import workspace from '../package.json'
 
 /**
- * รวม adapter แต่ละตัวเป็นไฟล์ `.tgz` ที่ติดตั้งได้ทันที ตัวรับ trace แจกไฟล์นี้ที่ `/sdk`
- * ข้างในเหมือนกับที่จะขึ้น npm ทุกอย่าง
+ * Bundles each adapter into a `.tgz` that can be installed right away. The trace receiver serves the files at `/sdk`.
+ * The content is the same as what would go to npm.
  */
 const root = join(import.meta.dir, '..')
 const output = join(root, 'apps/ingest/dist/sdk')
 
 type Dependencies = Record<string, string>
 
-/** `catalog:` ใช้ได้เฉพาะใน repository นี้ */
+/** `catalog:` works only inside this repository */
 const resolveCatalog = (dependencies: Dependencies) =>
   Object.fromEntries(
     Object.entries(dependencies).map(([name, version]) => {
@@ -46,7 +46,7 @@ async function pack(framework: Adapter) {
       logLevel: 'warn',
       deps: {
         alwaysBundle: /^@vitthas\//,
-        // library ที่ลืมประกาศทำให้ build ไม่ผ่าน แทนที่จะพังในเครื่องของผู้ใช้
+        // A library someone forgot to declare fails the build here instead of breaking on the user's machine
         onlyBundle: [],
         onlyImport: Object.keys({ ...dependencies, ...peerDependencies }),
       },
@@ -60,7 +60,7 @@ async function pack(framework: Adapter) {
           type: 'module',
           exports: { '.': { import: exportsOf('mjs', 'd.mts'), require: exportsOf('cjs', 'd.cts') } },
           files: ['dist'],
-          // OpenTelemetry ไม่รองรับรุ่นที่เก่ากว่านี้
+          // OpenTelemetry does not support older versions
           engines: { node: '>=22.15.0' },
           dependencies: resolveCatalog(dependencies),
           peerDependencies,
@@ -79,4 +79,4 @@ async function pack(framework: Adapter) {
 await rm(output, { recursive: true, force: true })
 await mkdir(output, { recursive: true })
 await Promise.all(ADAPTERS.map(pack))
-console.log(`SDK ${SDK_VERSION} พร้อมแจกจาก ${output}`)
+console.log(`SDK ${SDK_VERSION} is ready to serve from ${output}`)

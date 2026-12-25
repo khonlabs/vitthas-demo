@@ -3,7 +3,7 @@ import { frameworkLabel } from '@vitthas/semantics'
 import type { ReactNode } from 'react'
 import { LayerDot } from '~/components/layers'
 import { StackTrace } from '~/components/stack-trace'
-import { ms, percent } from '~/lib/format'
+import { count, ms, percent } from '~/lib/format'
 import { type Row, sumDuration } from '~/lib/span-tree'
 
 type StepDetailProps = { row: Row; total: number; plain: boolean }
@@ -15,7 +15,7 @@ export const StepDetail = ({ row, total, plain }: StepDetailProps) =>
     <RepeatDetail spans={row.spans} total={total} plain={plain} />
   )
 
-/** query เดียวกันทั้งกลุ่ม ดูเวลารวมและเฉลี่ยแทนที่จะดูทีละครั้ง */
+/** A whole group of identical queries, with the total and average instead of one call at a time. */
 function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; plain: boolean }) {
   const [first] = spans
   const sum = sumDuration(spans)
@@ -25,13 +25,13 @@ function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; p
         <h2 className="font-mono text-[15px] font-medium break-words">{first.name}</h2>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
           {!plain && <LayerDot layer={first.layer} />}
-          query เดียวกันถูกเรียกติดกัน
+          The same query, one after another
         </p>
         <Timeline spans={spans} total={total} />
         <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
-          <Figure label="เรียกซ้ำ" value={`${spans.length} ครั้ง`} />
-          <Figure label="ใช้เวลารวม" value={ms(sum)} note={percent(sum / total)} />
-          <Figure label="เฉลี่ยครั้งละ" value={ms(sum / spans.length)} />
+          <Figure label="Ran" value={count(spans.length, 'time')} />
+          <Figure label="Total time" value={ms(sum)} note={percent(sum / total)} />
+          <Figure label="Average" value={ms(sum / spans.length)} />
         </dl>
       </div>
       <Statement sql={first.attributes['db.query.text']} />
@@ -52,8 +52,8 @@ function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: 
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
             <LayerDot layer={span.layer} />
             {span.layer}
-            {/* มีเฉพาะขั้นตอนที่ adapter บอกชื่อเรียกในเฟรมเวิร์กนั้นมา */}
-            {span.native && ` คือ ${span.native} ของ ${frameworkLabel(span.framework)}`}
+            {/* Only for steps where the adapter gives the framework's own name */}
+            {span.native && `, ${span.native} in ${frameworkLabel(span.framework)}`}
           </p>
         )}
         <Timing span={span} total={total} />
@@ -92,19 +92,19 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const Statement = ({ sql }: { sql: ReactNode }) => (
-  <Block title="คำสั่ง SQL">
+  <Block title="SQL">
     <pre className="rounded-md bg-muted p-3 font-mono text-[13px] break-words whitespace-pre-wrap">{sql}</pre>
   </Block>
 )
 
-/** ช่วงที่ขั้นตอนนี้อยู่ในคำขอ และสัดส่วนที่ทำงานเองเทียบกับรอขั้นตอนข้างใน */
+/** Where this step sits in the request, and how much was its own work and not waiting for the steps inside it. */
 const Timing = ({ span, total }: { span: Span; total: number }) => (
   <>
     <Timeline spans={[span]} total={total} />
     <dl className="mt-3 grid grid-cols-3 gap-3 tabular-nums">
-      <Figure label="เริ่มที่" value={ms(span.start)} />
-      <Figure label="ใช้เวลารวม" value={ms(span.duration)} note={percent(span.duration / total)} />
-      <Figure label="ทำงานเอง" value={ms(span.self)} note={percent(span.self / total)} />
+      <Figure label="Starts at" value={ms(span.start)} />
+      <Figure label="Total time" value={ms(span.duration)} note={percent(span.duration / total)} />
+      <Figure label="Own time" value={ms(span.self)} note={percent(span.self / total)} />
     </dl>
   </>
 )

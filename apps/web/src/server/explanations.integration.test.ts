@@ -22,7 +22,7 @@ const QUERY: Evidence = {
   count: 41,
   totalMs: 1230,
 }
-const cited = { evidence: ['E1'], text: 'คำขอเดียวส่ง query เดียวกัน 41 ครั้ง' }
+const cited = { evidence: ['E1'], text: 'One request runs the same query 41 times' }
 const CONTENT = { claims: [cited], summary: cited, nextSteps: [], unknowns: [] }
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
@@ -66,7 +66,7 @@ beforeAll(async () => {
       projectId: project.id,
       kind: 'repeated_query',
       fingerprint: 'f1',
-      title: 'GET /orders ส่ง query ซ้ำ',
+      title: 'GET /orders repeats a query',
       service: 'shop',
       evidence: [QUERY],
       firstSeenAt: new Date(),
@@ -80,17 +80,17 @@ afterAll(async () => {
   await db.drop()
 })
 
-describe('ตั้งค่า AI', () => {
-  test('ยังไม่ตั้งก็เปิดหน้าปัญหาได้ แต่ขอคำอธิบายไม่ได้', async () => {
+describe('AI settings', () => {
+  test('without a connection the issue page opens, but no explanation can be requested', async () => {
     expect((await api().settings.ai.get()).data).toEqual({ connected: null })
     expect((await explanation().get()).data).toEqual({ ai: null, explanation: null, attempt: null })
     const { status, error } = await explanation().post()
-    expect([status, detailOf(error)]).toEqual([409, expect.stringContaining('เชื่อมต่อ AI')])
+    expect([status, detailOf(error)]).toEqual([409, expect.stringContaining('AI is not connected')])
   })
 
-  test('ค่าที่ใช้ไม่ได้จริงไม่ถูกบันทึก และบอกว่าต้องแก้อะไร', async () => {
+  test('settings that do not work are not saved, and the answer says what to fix', async () => {
     const failed = await api().settings.ai.put({ ...COMPATIBLE, model: 'gone' })
-    expect([failed.status, detailOf(failed.error)]).toEqual([422, expect.stringContaining('ชื่อโมเดล')])
+    expect([failed.status, detailOf(failed.error)]).toEqual([422, expect.stringContaining('model name')])
     const noKey = await api().settings.ai.put({ ...COMPATIBLE, provider: 'openai', apiKey: '' })
     expect([noKey.status, detailOf(noKey.error)]).toEqual([422, expect.stringContaining('API key')])
     const noAddress = await api().settings.ai.put({ ...COMPATIBLE, baseUrl: 'localhost:11434' })
@@ -98,7 +98,7 @@ describe('ตั้งค่า AI', () => {
     expect((await api().settings.ai.get()).data).toEqual({ connected: null })
   })
 
-  test('API key ไม่ถูกส่งกลับมา และเปลี่ยนโมเดลได้โดยไม่ต้องใส่ key อีก', async () => {
+  test('the API key is never sent back, and the model can change without entering the key again', async () => {
     const saved = await api().settings.ai.put(COMPATIBLE)
     expect(saved.data).toEqual({
       provider: 'compatible',
@@ -113,7 +113,7 @@ describe('ตั้งค่า AI', () => {
     expect(await db.settings.read(AiSetting)).toMatchObject({ model: 'qwen', apiKey: 'my-secret-key' })
   })
 
-  test('key เดิมไม่ถูกส่งไปให้ที่อยู่ใหม่', async () => {
+  test('the saved key is not sent to a new address', async () => {
     const elsewhere = startAiServer(() => ({ ready: true }))
     const { baseUrl } = elsewhere
     expect((await api().settings.ai.put({ ...COMPATIBLE, apiKey: '', baseUrl })).data).toMatchObject({
@@ -123,7 +123,7 @@ describe('ตั้งค่า AI', () => {
     await api().settings.ai.put(COMPATIBLE)
   })
 
-  test('คนที่ไม่ใช่ผู้ดูแลระบบเห็นและแก้การเชื่อมต่อไม่ได้', async () => {
+  test('people who are not the admin cannot see or change the connection', async () => {
     const asAdmin = (isAdmin: boolean) =>
       db.postgres.update(schema.user).set({ isAdmin }).where(eq(schema.user.email, ADMIN.email))
     await asAdmin(false)
@@ -134,21 +134,21 @@ describe('ตั้งค่า AI', () => {
   })
 })
 
-describe('คำอธิบายของปัญหา', () => {
+describe('explanation of an issue', () => {
   const finish = (outcome: Partial<typeof schema.issueExplanation.$inferInsert>) =>
     db.postgres
       .update(schema.issueExplanation)
       .set({ ...outcome, completedAt: new Date() })
       .where(eq(schema.issueExplanation.status, 'pending'))
 
-  test('หลายคนกดขอพร้อมกันถาม AI ครั้งเดียว', async () => {
+  test('several people asking at once ask the AI only once', async () => {
     const replies = await Promise.all([explanation().post(), explanation().post(), explanation().post()])
     for (const { data } of replies)
       expect(data).toMatchObject({ explanation: null, attempt: { status: 'pending', model: 'llama' } })
     expect(await db.postgres.$count(schema.issueExplanation)).toBe(1)
   })
 
-  test('คำอธิบายมาพร้อมหลักฐานชุดที่ AI ได้เห็น แม้ค่าในปัญหาขยับไปแล้ว', async () => {
+  test('the explanation comes with the evidence the AI saw, even after the issue values moved on', async () => {
     await finish({ status: 'ready', content: CONTENT })
     const change = (evidence: Evidence[]) =>
       db.postgres.update(schema.issue).set({ evidence }).where(eq(schema.issue.id, issueId))
@@ -162,16 +162,16 @@ describe('คำอธิบายของปัญหา', () => {
     expect((await explanation().get()).data?.explanation?.outdated).toBe(true)
   })
 
-  test('ขอใหม่แล้วไม่สำเร็จยังอ่านคำอธิบายเดิมได้', async () => {
+  test('when a new request fails, the previous explanation stays readable', async () => {
     await explanation().post()
-    await finish({ status: 'failed', error: 'ผู้ให้บริการ AI ขัดข้องอยู่' })
+    await finish({ status: 'failed', error: 'The AI provider is having problems' })
     expect((await explanation().get()).data).toMatchObject({
       explanation: { content: CONTENT },
-      attempt: { status: 'failed', error: 'ผู้ให้บริการ AI ขัดข้องอยู่' },
+      attempt: { status: 'failed', error: 'The AI provider is having problems' },
     })
   })
 
-  test('ปัญหาของโปรเจกต์อื่นขอหรือดูคำอธิบายไม่ได้', async () => {
+  test('explanations of issues in another project cannot be requested or read', async () => {
     expect((await explanation('other').get()).status).toBe(404)
     expect((await explanation('other').post()).status).toBe(404)
   })

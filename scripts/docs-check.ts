@@ -1,5 +1,5 @@
 /**
- * ตรวจว่าเอกสารยังตรงกับโค้ด: ER Diagram เทียบกับ schema จริง และทุกลิงก์กับทุกหน้าใน wiki ยังหากันเจอ
+ * Checks that the docs still match the code: the ER diagrams against the real schemas, and every link and page of the wiki.
  *
  *   bun run docs:check
  */
@@ -13,7 +13,7 @@ const ROOT = join(import.meta.dir, '..')
 const ER_DIAGRAM = join(ROOT, 'docs/design/er-diagram.md')
 const CLICKHOUSE_SCHEMA = join(ROOT, 'packages/clickhouse/src/schema.generated.ts')
 
-/** แต่ละตารางเป็นรายการ `ชนิด ชื่อ คีย์` แบบที่เขียนใน Mermaid */
+/** Each table is a list of `type name key`, as written in Mermaid */
 type Tables = Map<string, string[]>
 
 const PG_TYPES: Record<string, string> = {
@@ -43,7 +43,7 @@ function postgresTables(): Tables {
   )
 }
 
-/** `SimpleAggregateFunction(sum, UInt64)` แสดงเป็น `UInt64` ส่วนชนิดซ้อนแสดงเฉพาะตัวนอก */
+/** `SimpleAggregateFunction(sum, UInt64)` is shown as `UInt64`, other nested types only by their outer type */
 const clickhouseType = (type: string) =>
   type
     .replace(/^SimpleAggregateFunction\(\w+, (.+)\)$/s, '$1')
@@ -80,13 +80,13 @@ function compareTables(actual: Tables, drawn: Tables) {
   for (const name of new Set([...actual.keys(), ...drawn.keys()])) {
     const columns = actual.get(name)
     const lines = drawn.get(name)
-    if (!columns) problems.push(`ER Diagram มีตาราง ${name} แต่ในฐานข้อมูลไม่มี`)
-    else if (!lines) problems.push(`ER Diagram ขาดตาราง ${name}`)
+    if (!columns) problems.push(`The ER diagram has the table ${name}, but the database does not`)
+    else if (!lines) problems.push(`The ER diagram is missing the table ${name}`)
     else {
       for (const line of columns)
-        if (!lines.includes(line)) problems.push(`ER Diagram ตาราง ${name} ขาด \`${line}\``)
+        if (!lines.includes(line)) problems.push(`Table ${name} in the ER diagram is missing \`${line}\``)
       for (const line of lines)
-        if (!columns.includes(line)) problems.push(`ER Diagram ตาราง ${name} มีเกินมา \`${line}\``)
+        if (!columns.includes(line)) problems.push(`Table ${name} in the ER diagram has an extra \`${line}\``)
     }
   }
   return problems
@@ -94,7 +94,7 @@ function compareTables(actual: Tables, drawn: Tables) {
 
 const LINK = /\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#[^)]*)?\)/g
 
-/** ลิงก์ภายในของหน้าหนึ่ง ตัดโค้ดออกก่อนเพราะตัวอย่างในโค้ดไม่ใช่ลิงก์ */
+/** Internal links of a page. Code is removed first, because examples in code are not links. */
 const linksOf = (markdown: string) =>
   [...markdown.replace(/```.*?```/gs, '').matchAll(LINK)].map(([, target]) => target!)
 
@@ -108,13 +108,13 @@ async function checkLinks() {
     for (const target of linksOf(await Bun.file(file).text())) {
       const path = resolve(dirname(file), target)
       if (existsSync(path)) linked.add(path)
-      else problems.push(`${relative(ROOT, file)} ลิงก์ไปที่ ${target} ซึ่งไม่มีอยู่`)
+      else problems.push(`${relative(ROOT, file)} links to ${target}, which does not exist`)
     }
   }
-  // หน้าที่ไม่มีใครลิงก์ถึงคือความรู้ที่ไม่มีใครหาเจอ
+  // A page nobody links to is knowledge nobody can find
   for (const file of files)
     if (file.includes('/docs/') && !linked.has(file))
-      problems.push(`${relative(ROOT, file)} ไม่มีหน้าไหนลิงก์ถึง เพิ่มใน docs/wiki/index.md`)
+      problems.push(`No page links to ${relative(ROOT, file)}. Add it to docs/wiki/index.md`)
   return problems
 }
 
@@ -127,4 +127,4 @@ if (problems.length > 0) {
   console.error(problems.map((problem) => `- ${problem}`).join('\n'))
   process.exit(1)
 }
-console.log(`เอกสารตรงกับโค้ด ตรวจแล้ว ${actual.size} ตาราง`)
+console.log(`The docs match the code. Checked ${actual.size} tables.`)

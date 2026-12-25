@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 
-/** ความกว้างจริงของ element เพื่อวาดกราฟที่ขนาดจริง ไม่ยืดตัวอักษร */
+/** The real width of an element, so charts are drawn at their true size and text isn't stretched. */
 export function useWidth<T extends HTMLElement>(initial = 640) {
   const ref = useRef<T>(null)
   const [width, setWidth] = useState(initial)

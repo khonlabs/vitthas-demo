@@ -1,12 +1,12 @@
 /**
- * วัดว่าคำอธิบายจาก AI แต่งข้อมูลแค่ไหน และตัวตรวจจับได้เท่าไร พิมพ์เป็นตาราง Markdown สำหรับเล่ม
+ * Measures how much AI explanations invent and how much of it the check catches. Prints Markdown tables.
  *
- *   bun run eval:explanations                                    ใช้คำตอบที่บันทึกไว้ ไม่ต้องมี key
- *   AI_API_KEY=... bun run eval:explanations --ask               ถาม Claude เรื่องที่ยังไม่มีคำตอบแล้วบันทึก
- *   ... --ask --provider google --model gemini-3.8-flash         ถามผู้ให้บริการอื่น
+ *   bun run eval:explanations                                    use the saved answers, no key needed
+ *   AI_API_KEY=... bun run eval:explanations --ask               ask Claude about issues without an answer and save
+ *   ... --ask --provider google --model gemini-3.8-flash         ask another provider
  *   ... --ask --provider compatible --model qwen3:8b --base-url http://localhost:11434/v1
  *
- * แก้คำสั่งใน `prompt.ts` แล้วให้ลบไฟล์ใน `answers` ก่อนถามใหม่
+ * After changing `prompt.ts`, delete the files in `answers` before asking again.
  */
 import { parseArgs } from 'node:util'
 import { AiProviderSchema } from '@vitthas/contracts'
@@ -58,13 +58,15 @@ function modelRow(recording: Recording) {
 
 const recorded = recordings()
 
-console.log('คำตอบแรกของแต่ละโมเดลก่อนผ่านตัวตรวจ\n')
-console.log('| โมเดล | ปัญหาที่ตอบได้ | ข้อความทั้งหมด | ข้อที่ถูกตัด | ต้องถามใหม่ | token เข้า / ออก | เวลาเฉลี่ย |')
+console.log('First answers of each model, before the check\n')
+console.log(
+  '| Model | Issues answered | Statements | Dropped | Asked again | Tokens in / out | Average time |',
+)
 console.log('| --- | --- | --- | --- | --- | --- | --- |')
 for (const recording of recorded) console.log(modelRow(recording))
 
-console.log('\nแก้ข้อความที่ถูกต้องให้ผิดหนึ่งจุด แล้วดูว่าแต่ละวิธีจับได้กี่ส่วน\n')
-console.log(`| สิ่งที่แต่งขึ้น | จำนวน | ${Object.keys(CHECKS).join(' | ')} |`)
+console.log('\nCorrect statements changed to be wrong in one place, and the share each method catches\n')
+console.log(`| Invented | Cases | ${Object.keys(CHECKS).join(' | ')} |`)
 console.log(`| --- | --- |${' --- |'.repeat(Object.keys(CHECKS).length)}`)
 for (const kind of Object.keys(FABRICATIONS)) {
   const cases = fabricate(recorded, kind)
@@ -72,7 +74,7 @@ for (const kind of Object.keys(FABRICATIONS)) {
   console.log(`| ${[kind, cases.length, ...caught].join(' | ')} |`)
 }
 
-console.log('\nข้อที่ถูกตัดและเหตุผล ใช้ตรวจด้วยตาว่าตัดถูกหรือไม่\n')
+console.log('\nDropped statements and why, to check by eye\n')
 for (const recording of recorded)
   for (const { title, review } of answeredIn(recording))
     for (const problem of review.problems) console.log(`- ${recording.model} | ${title}\n  ${problem}`)

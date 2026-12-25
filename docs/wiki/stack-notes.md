@@ -1,120 +1,120 @@
-# ข้อควรรู้ของ stack
+# Stack notes
 
-พฤติกรรมที่ไม่ตรงกับที่คาดและเคยทำให้เสียเวลา เวอร์ชันที่ใช้ดูใน `package.json` เหตุผลที่ตรึงเวอร์ชันอยู่ใน [ADR 0009](decisions/0009-pin-release-candidates.md)
+Behavior that was not what we expected and cost us time. The versions are in `package.json`, and the reasons for pinning them are in [ADR 0009](decisions/0009-pin-release-candidates.md).
 
 ## Bun 1.5
 
-- dependency แยกตาม package ไฟล์ที่ root จึง import dependency ของ package อื่นไม่ได้ สคริปต์อยู่ใน workspace `scripts` เพราะเหตุนี้
-- `bun test --bail` ข้าม `afterAll` ทำให้ process และ container ที่เทสต์เปิดไว้ค้าง อย่าใช้กับ `tests/e2e`
-- อ่าน `experimentalDecorators` จาก `tsconfig.json` ในโฟลเดอร์ที่รัน ไม่ใช่โฟลเดอร์ของไฟล์ แอป NestJS จึงต้องเปิดจากโฟลเดอร์ของตัวเอง
-- method ของ `Bun.RedisClient.prototype` เปลี่ยนค่าได้แต่ `configurable` เป็น false ครอบด้วย `Object.defineProperty` ต้องคง attribute เดิม
-- error ของ `Bun.sql` ไม่มี stack ต้องใช้ stack ของชั้นที่เรียก
-- stack ของ Bun ไม่มีชื่อ class และตัดฟังก์ชันที่จบด้วย `return other()` ออก ข้อความก็ต่างจาก Node.js เช่น `undefined is not an object (evaluating 'a.b')`
-- `Bun.Glob` ไม่รองรับ `/` ในวงเล็บปีกกา
-- `fetch` ตัดการเชื่อมต่อที่ไม่มีข้อมูลไหล 5 นาที แม้ตั้ง `signal` ไว้นานกว่า ปิดด้วย `timeout: false` ซึ่ง type ไม่รู้จัก
-- `Bun.serve` ตัดคำขอที่ยังไม่ตอบใน 10 วินาที `web` จึงตั้ง `idleTimeout: 60` เพราะการลองเชื่อมต่อ AI นานกว่านั้น
+- Dependencies are kept apart per package, so a file at the root can't import another package's dependency. That is why scripts live in the `scripts` workspace
+- `bun test --bail` skips `afterAll`, which leaves processes and containers started by tests behind. Don't use it with `tests/e2e`
+- Bun reads `experimentalDecorators` from the `tsconfig.json` in the folder it runs in, not the folder of the file. A NestJS app has to be started from its own folder
+- Methods of `Bun.RedisClient.prototype` can be replaced, but `configurable` is false. Wrapping them with `Object.defineProperty` has to keep the original attributes
+- Errors from `Bun.sql` have no stack, so use the stack of the caller
+- Bun stacks have no class names and leave out functions that end with `return other()`. Messages differ from Node.js too, such as `undefined is not an object (evaluating 'a.b')`
+- `Bun.Glob` doesn't support `/` inside braces
+- `fetch` cuts a connection that is silent for 5 minutes, even with a longer `signal`. Turn that off with `timeout: false`, which the types don't know
+- `Bun.serve` cuts requests that take more than 10 seconds to answer. `web` sets `idleTimeout: 60`, because testing an AI connection takes longer
+- Older versions fail in ways that look like our bugs. On 1.4.5 the NestJS test app stops with `undefined is not an object (evaluating 'descriptor.value')`. Check `bun --version` first
 
 ## Elysia 2 RC
 
-- schema และ macro อยู่ก่อน handler: `.get('/path', { query }, handler)` เอกสารของรุ่น 1 สลับกัน
-- `.onError(Error, ...)` ดักข้อผิดพลาดของ Elysia เองด้วย ต้องคืน `undefined` ให้ `HTTPError` และ `ElysiaError`
-- handler ที่คืน `.then(genericFunction)` ทำให้ type ของ Eden หาย ใช้ `async` และ `await`
-- Eden แปลงข้อความที่หน้าตาเหมือนวันที่เป็น `Date` เราจึงตั้ง `parseDate: false`
-- handler ที่คืน `null` ได้คำตอบว่างเปล่า Eden อ่านเป็น `''` แม้ type บอกว่า `null` ให้คืนเป็น object เช่น `{ saved: null }`
-- route แบบ wildcard ไม่อยู่ใน type ของ treaty การเข้าและออกจากระบบจึงใช้ `fetch` ใน `lib/api.ts`
+- Schemas and macros come before the handler: `.get('/path', { query }, handler)`. The version 1 docs have it the other way round
+- `.onError(Error, ...)` also catches Elysia's own errors. Return `undefined` for `HTTPError` and `ElysiaError`
+- A handler that returns `.then(genericFunction)` loses its type in Eden. Use `async` and `await`
+- Eden turns text that looks like a date into a `Date`, so we set `parseDate: false`
+- A handler that returns `null` sends an empty response. Eden reads it as `''` even though the type says `null`. Return an object, such as `{ saved: null }`
+- Wildcard routes are not in the treaty type, so signing in and out uses `fetch` in `lib/api.ts`
 
-## Elysia 1 (เฉพาะ adapter)
+## Elysia 1 (adapter only)
 
-- `.trace()` ไม่ส่งเหตุการณ์จบเมื่อ `resolve` หรือ `derive` คืน `status()` และส่ง `parse` สองครั้งเมื่อมี body
-- มีเหตุการณ์ `handle` แม้ guard ตอบไปแล้ว ดูว่า handler ทำงานจริงได้จาก `'response' in context` ซึ่งมีเฉพาะเมื่อ route มี `onAfterHandle` อย่างน้อยหนึ่งตัว
-- `mapDerive` และ `mapResolve` เปลี่ยน context เป็น object ใหม่ ส่วน `.trace()` ถือตัวเดิม
-- error ใน `onRequest` ได้คำตอบ HTTP 200 เป็นพฤติกรรมของ Elysia เอง
+- `.trace()` sends no end event when `resolve` or `derive` returns `status()`, and sends `parse` twice when there is a body
+- There is a `handle` event even after a guard has answered. Whether the handler really ran shows in `'response' in context`, which is only there when the route has at least one `onAfterHandle`
+- `mapDerive` and `mapResolve` replace the context with a new object, while `.trace()` keeps the old one
+- An error in `onRequest` gets an HTTP 200 response. That is how Elysia itself behaves
 
-## NestJS (เฉพาะ adapter)
+## NestJS (adapter only)
 
-- decorator เก็บข้อมูลไว้กับตัวฟังก์ชัน ครอบ method แล้วต้องคัดลอก metadata ไม่อย่างนั้น route หายไป
-- middleware แบบฟังก์ชันถูกห่อเป็น class ที่ชื่อสุ่ม ต้องอ่านชื่อที่ `MiddlewareBuilder.apply`
+- Decorators store their data on the function. After wrapping a method, copy its metadata, or its route disappears
+- Function middleware is wrapped in a class with a random name. Read the name at `MiddlewareBuilder.apply`
 
 ## TanStack Start
 
-- error จาก loader ที่ข้ามจาก server ไป browser เหลือแค่ `message` `src/start.ts` ลงทะเบียนตัวแปลงของ `ApiError` ไว้แล้ว
-- หน้าที่ query ตอบ error ตอน hydrate มีข้อความ "concurrent rendering" ใน console หน้ายังใช้ต่อได้
-- Vite ต้องมี `optimizeDeps.exclude: ['bun']` ไม่เช่นนั้นตอน dev จะหา builtin ไม่เจอ
-- loader ของ route แม่และลูกเริ่มพร้อมกัน การพาไปโปรเจกต์ที่ถูกต้องจึงอยู่ใน `beforeLoad` ของ `_app` ไม่อย่างนั้นหน้าลูกดึงข้อมูลโดยยังไม่รู้โปรเจกต์
-- static handler ของ srvx ไม่ส่ง `Cache-Control` จึงมี `apps/web/src/main.ts` ของเราเอง
+- An error from a loader that crosses from the server to the browser only keeps its `message`. `src/start.ts` registers a converter for `ApiError`
+- A page whose query fails while hydrating logs a "concurrent rendering" message in the console. The page still works
+- Vite needs `optimizeDeps.exclude: ['bun']`, or it can't find the builtin in dev
+- Loaders of a parent and a child route start together. Redirecting to the right project is therefore in `beforeLoad` of `_app`, or child pages would fetch before the project is known
+- The static handler of srvx doesn't send `Cache-Control`, so we have our own `apps/web/src/main.ts`
 
 ## Better Auth
 
-- ใช้ relations v2 ของ Drizzle ได้ผ่าน adapter และให้ฐานข้อมูลสร้าง id ด้วย `generateId: false`
-- ตรวจ origin เฉพาะ route ของตัวเอง และปิดการตรวจเมื่อ `NODE_ENV=test` ทั้ง API จึงใช้ `apps/web/src/server/origin.ts` แทน
-- ห้ามตั้ง `allowedHosts: ['*']` เพราะเปิดทางให้ปลอม host
-- เปลี่ยน secret แล้ว session เดิมใช้ไม่ได้ทั้งหมด ลิงก์เชิญของเราเซ็นด้วยตัวเดียวกันจึงใช้ไม่ได้ด้วย
+- It works with Drizzle's relations v2 through the adapter. The database creates IDs with `generateId: false`
+- It only checks the origin on its own routes, and turns the check off when `NODE_ENV=test`. The whole API uses `apps/web/src/server/origin.ts` instead
+- Never set `allowedHosts: ['*']`, because it lets anyone fake the host
+- Changing the secret ends every session. Our invite links are signed with the same one, so they stop working too
 
 ## Drizzle v1 RC
 
-- ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
-- `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
-- `defaultNow()` ใช้นาฬิกาของฐานข้อมูล ถ้าจะเทียบกับเวลาของ process ให้ใส่ `new Date()` เองตอน insert ไม่เช่นนั้นแถวใหม่อาจดูเหมือนอยู่ในอนาคต
-- `drizzle-kit generate` ถามว่าเปลี่ยนชื่อหรือสร้างใหม่ ถ้ารันโดยไม่มี terminal จะจบด้วย `missing_hints` ตอบได้ด้วย `--hints '<json>'` ตามที่ข้อความบอก
-- เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })` หรือ `value ?? EmptyFilter`
-
+- Use `snakeCase.table` and `defineRelations`. Conditions are objects: `where: { projectId }`
+- `getSQLType()` of an array column returns the type of its members. `column.dimensions` tells whether it is an array
+- `defaultNow()` uses the database clock. To compare with the time of the process, insert `new Date()` yourself, or a new row can seem to be in the future
+- `drizzle-kit generate` asks whether something was renamed or created. Without a terminal it ends with `missing_hints`. Answer with `--hints '<json>'` as the message says
+- A condition whose value is `undefined` makes the query fail and is not skipped. Add it with `...(value && { value })` or `value ?? EmptyFilter`
 
 ## AI SDK 7
 
-- `Output.object` ของผู้ให้บริการแบบ `openai-compatible` ส่ง schema ไปบังคับจริงเมื่อตั้ง `supportsStructuredOutputs: true` เท่านั้น ไม่ตั้งจะเป็นแค่คำขอใน prompt
-- โมเดลที่ library ยังไม่รู้จักได้ `max_tokens` สั้น คำตอบจึงขาดกลางคัน ตั้ง `maxOutputTokens` เองใน `connectModel`
-- คำเตือนพิมพ์ลง `console` ตรง ๆ ปิดด้วย `globalThis.AI_SDK_LOG_WARNINGS = false`
+- `Output.object` of an `openai-compatible` provider only enforces the schema with `supportsStructuredOutputs: true`. Without it, the schema is just a request in the prompt
+- Models the library doesn't know yet get a short `max_tokens`, so answers are cut off halfway. We set `maxOutputTokens` in `connectModel`
+- Warnings are printed straight to `console`. Turn them off with `globalThis.AI_SDK_LOG_WARNINGS = false`
 
-## ClickHouse และ hypequery
+## ClickHouse and hypequery
 
-- hypequery พิมพ์ทุก query ออก log เป็นค่าเริ่มต้น เราปิดไว้ใน `packages/clickhouse`
-- เขียนข้อมูลเป็นชุดไม่ได้ ตัวเขียนจึงใช้ `@clickhouse/client` ตรง ๆ
-- เวลาใน query ต้องผ่าน `instant(ms)` ไม่เช่นนั้น type ไม่ตรงกับ `DateTime64`
-- SQL ที่ซ้อนกันเขียนด้วย `compiled` และ `param` จาก `packages/clickhouse` ส่วน `rawQuery` ของ hypequery เลิกใช้แล้ว
-- ClickHouse 26 เปิด `async_insert` เป็นค่าเริ่มต้น เรารวมชุดเองแล้วจึงปิดในคำสั่งเขียน
-- ตารางที่ตั้ง `non_replicated_deduplication_window` ทิ้งชุดที่เนื้อหาเหมือนกันเมื่อไม่ได้ส่ง token `insert` ของเราจึงสร้าง token ให้ทุกครั้ง
-- ข้อความที่ถูกตัดกลาง emoji กลายเป็น JSON ที่ ClickHouse ไม่รับทั้งชุด แก้ด้วย `input_format_json_throw_on_bad_escape_sequence: 0`
-- `SimpleAggregateFunction(max, Tuple(...))` เทียบจากช่องแรกของ tuple ใส่เวลาไว้หน้าสุดก็ได้ทั้งแถวของครั้งล่าสุด แก้ชื่อช่องแล้วต้องแก้ใน view ด้วย
-- คอลัมน์จาก CTE ใน hypequery ต้องเลือกด้วย `rawAs('cte.column', 'column')` ไม่เช่นนั้น type ไม่รู้จัก
-- `in` กับรายการว่างใน hypequery ได้ผลว่าง ส่วน `notIn` ได้ทุกแถว จึงไม่ต้องดักเอง
-- ข้อความ query อยู่ใน `attributes` ซึ่งอ่านช้า นับจากคอลัมน์เล็กก่อนแล้ว join เฉพาะแถวที่เข้าข่าย เร็วขึ้นมาก
-- เขียนทีละ trace พร้อมกันหลายร้อยครั้งทำให้ ClickHouse ตัดการเชื่อมต่อ เทสต์จึงใช้ `storeTraces` เขียนเป็นชุด
-- `intDiv` ปัดค่าติดลบเข้าหาศูนย์ ข้อมูลก่อนช่วงเวลาจึงไหลเข้าแท่งแรก ใช้ `slotOf` ใน `queries/window.ts`
-- `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
+- hypequery logs every query by default. We turn that off in `packages/clickhouse`
+- It can't insert in batches, so the writer uses `@clickhouse/client` directly
+- Times in a query have to go through `instant(ms)`, or the type doesn't match `DateTime64`
+- Nested SQL is written with `compiled` and `param` from `packages/clickhouse`. hypequery's `rawQuery` is deprecated
+- ClickHouse 26 turns `async_insert` on by default. We batch ourselves, so the write command turns it off
+- A table with `non_replicated_deduplication_window` drops batches with the same content when no token is sent, so our `insert` always creates one
+- Text cut in the middle of an emoji becomes JSON that ClickHouse rejects, together with the whole batch. `input_format_json_throw_on_bad_escape_sequence: 0` fixes it
+- `SimpleAggregateFunction(max, Tuple(...))` compares by the first field of the tuple. With the time first, it returns the whole row of the latest event. Renaming a field means changing the view too
+- A column from a CTE in hypequery has to be selected with `rawAs('cte.column', 'column')`, or its type is unknown
+- `in` with an empty list gives no rows in hypequery and `notIn` gives all of them, so no special case is needed
+- Query text is in `attributes`, which is slow to read. Count from the small columns first, then join only the rows that qualify. This is much faster
+- Writing hundreds of single traces at once makes ClickHouse drop connections, so tests write in batches with `storeTraces`
+- `intDiv` rounds negative values toward zero, so data from before the range lands in the first bucket. Use `slotOf` in `queries/window.ts`
+- `quantileTDigestResample` returns `null` for periods without data when read as JSON, which gives the trend of every route in one query
 - The `configs` section of `docker-compose.yml` lowers the memory use of ClickHouse and turns off its system logs, to fit a small machine
-
-## Browser
-
-- `navigator.clipboard` มีเฉพาะ HTTPS และ `localhost` คนที่เปิดด้วย IP ของเครื่องจะไม่มี ปุ่มคัดลอกทุกปุ่มจึงใช้ `useCopy` ซึ่งมีทางสำรอง
-
-## Docker
-
-- image ของฐานข้อมูลเปิดตัวชั่วคราวระหว่างติดตั้งครั้งแรก healthcheck ต้องต่อผ่าน TCP หรือชื่อเครื่อง ไม่เช่นนั้น `migrate` เริ่มก่อนเวลา
-- อย่าตั้ง `ulimits.nofile` เครื่องที่จำกัดค่าไว้ต่ำกว่าจะเปิด container ไม่ได้
 - Compose does not recreate a container when only the `content` of a config changes. The ClickHouse config is therefore also a label of the service, because a changed label does recreate it
 - With both `build` and `image`, Compose pulls the image before it thinks of building. `docker-compose.override.yml` sets `pull_policy: build`, so a clone always runs its own code
 
-## OpenTelemetry ของ Node.js
+## Browser
 
-- SDK รวม span แล้วส่งทุก 5 วินาที นับแยกกันในแต่ละบริการ trace เดียวกันจึงมาถึงห่างกันได้ถึง 5 วินาทีแม้จบพร้อมกัน
-- OTLP exporter ลองใหม่เฉพาะ 429, 502, 503 และ 504 ถ้าได้ 500 จะทิ้งข้อมูลชุดนั้นทันที
-- `@opentelemetry/auto-instrumentations-node/register` ดัก SIGTERM แล้วไม่ปิด process แอปทดสอบต้องปิดด้วย SIGKILL
-- ใช้บน Bun ได้ด้วย `bun --preload @opentelemetry/auto-instrumentations-node/register` และเห็นชั้นของ Express ครบ
-- instrumentation ของ `pg` บันทึก exception เป็นข้อความรวม ข้อความจริงของฐานข้อมูลอยู่ในสถานะของ span
-- `Date.now()` ของ SDK 3 ละเอียดแค่ 1 ms ขั้นตอนสั้นจึงเรียงผิด เราตั้งเวลาเริ่มเองใน `packages/sdk/src/clock.ts`
-- `recordException` ใส่ `error.code` เป็น `exception.type` ถ้ามี ข้อผิดพลาดของ PostgreSQL จึงได้ชนิดเป็น `23505` ไม่ใช่ `DatabaseError`
-- ฟังก์ชันที่เขียน `return promise` โดยไม่มี `await` หายไปจาก stack ของ V8
-- Express 5 เรียก callback ของ `listen` พร้อม error เมื่อ port ไม่ว่าง ไม่ได้ throw
+- `navigator.clipboard` only exists over HTTPS and on `localhost`, so people who open the app by IP don't have it. Every copy button uses `useCopy`, which has a fallback
 
-## TypeScript 7 และ tsdown
+## Docker
 
-- ไม่สร้าง `.d.ts` ให้ไฟล์ที่หาผ่าน `node_modules` แม้เป็น workspace เดียวกัน adapter จึงมี `paths` ใน `tsconfig.json`
+- Database images start a temporary server during their first setup. A health check has to connect over TCP or by host name, or `migrate` starts too early
+- Don't set `ulimits.nofile`. Machines with a lower limit can't start the container
+
+## OpenTelemetry for Node.js
+
+- The SDK batches spans and sends them every 5 seconds, counted separately in each service. Parts of one trace can arrive up to 5 seconds apart even if they ended together
+- The OTLP exporter only retries on 429, 502, 503 and 504. A 500 makes it drop the batch
+- `@opentelemetry/auto-instrumentations-node/register` catches SIGTERM without ending the process. Test apps have to be stopped with SIGKILL
+- It works on Bun with `bun --preload @opentelemetry/auto-instrumentations-node/register`, and shows all Express layers
+- The `pg` instrumentation records a generic exception message. The database's real message is in the span status
+- `Date.now()` in SDK 3 only has 1 ms precision, so short steps sort wrongly. We set the start time ourselves in `packages/sdk/src/clock.ts`
+- `recordException` uses `error.code` as `exception.type` when there is one, so a PostgreSQL error has the type `23505` and not `DatabaseError`
+- A function that does `return promise` without `await` is missing from V8 stacks
+- Express 5 calls the `listen` callback with an error when the port is taken. It doesn't throw
+
+## TypeScript 7 and tsdown
+
+- No `.d.ts` is created for files found through `node_modules`, even in the same workspace. That is why the adapters have `paths` in `tsconfig.json`
 
 ## Nodemailer
 
-- เปลี่ยนเป็น STARTTLS เองเมื่อเซิร์ฟเวอร์รองรับ และตรวจใบรับรองด้วย relay ภายในที่เซ็นใบรับรองเองจึงส่งไม่ได้แม้ไม่ได้ขอให้เข้ารหัส
-- ใบรับรองผิดได้ `code` เป็น `ESOCKET` เหมือนต่อไม่ได้ สาเหตุจริงอยู่ใน `originalCode`
+- It switches to STARTTLS by itself when the server supports it, and checks the certificate. An internal relay with a self-signed certificate therefore fails even if encryption was never asked for
+- A bad certificate has the `code` `ESOCKET`, the same as a failed connection. The real cause is in `originalCode`
 
 ## Biome
 
-- จัดตารางใน Markdown ใหม่ทั้งหมด จึงไม่ให้ตรวจไฟล์ `.md`
+- It reformats every table in Markdown, so `.md` files are not checked

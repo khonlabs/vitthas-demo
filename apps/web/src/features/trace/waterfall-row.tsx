@@ -8,11 +8,11 @@ import { LAYERS } from '~/lib/layers'
 import type { Domain } from '~/lib/scale'
 import type { Row } from '~/lib/span-tree'
 
-/** จอแคบวางชื่อไว้เหนือแถบเวลา ทั้งสองอย่างจึงได้ความกว้างเต็ม */
+/** On narrow screens the name goes above the time bar, so both get the full width. */
 export const ROW_GRID =
   'grid grid-cols-[minmax(0,1fr)_4.25rem] sm:grid-cols-[minmax(0,46%)_minmax(0,1fr)_4.25rem]'
 
-/** span ที่แถวนี้พูดถึง กลุ่ม query ซ้ำใช้ตัวแรกแทน */
+/** The span this row is about. A group of repeated queries uses its first one. */
 export const spanOf = (row: Row) => (row.kind === 'span' ? row.span : row.spans[0])
 
 type WaterfallRowProps = {
@@ -23,7 +23,7 @@ type WaterfallRowProps = {
   open: boolean
   selected: boolean
   dimmed: boolean
-  /** ชื่อบริการ แสดงเฉพาะแถวแรกของแต่ละบริการ */
+  /** The service name, shown only on the first row of each service. */
   service?: string
   onToggle: () => void
   onSelect: () => void
@@ -40,11 +40,11 @@ export function WaterfallRow(props: WaterfallRowProps) {
   const threw = !repeat && !!span.error
   const label = [
     span.name,
-    repeat && `ซ้ำ ${row.spans.length} ครั้ง`,
+    repeat && `repeated ${row.spans.length} times`,
     ms(end - start),
-    !plain && `ชั้น ${span.layer}`,
+    !plain && `${span.layer} layer`,
     span.service,
-    threw && 'เกิดข้อผิดพลาด',
+    threw && 'error thrown here',
   ]
     .filter(Boolean)
     .join(' ')
@@ -105,7 +105,7 @@ export function WaterfallRow(props: WaterfallRowProps) {
           start={start}
           end={end}
           pieces={repeat ? row.spans : undefined}
-          // span ที่มีลูกเป็นแถบจาง เวลาที่ทำงานจริงอยู่ที่ span ชั้นในสุด
+          // Spans with children are faint bars. The real work is in the innermost spans.
           faded={!repeat && row.hasChildren && open}
           threw={threw}
         />

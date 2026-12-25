@@ -4,7 +4,7 @@ import { type Database, listDeployments } from '@vitthas/postgres'
 import { isLayer } from '@vitthas/semantics'
 import { SUMMARY, toSummary } from './requests'
 
-/** ค่ากลางของ route คิดจากช่วงนี้ก่อนคำขอ นานพอที่ route ที่คนเรียกน้อยยังมีตัวเทียบ */
+/** The route's median comes from this long before the request, so quiet routes still have something to compare with. */
 const BASELINE_MS = 24 * 60 * 60_000
 
 async function spansOf({ query }: ClickHouse, projectId: string, traceId: string): Promise<Span[]> {
@@ -41,7 +41,7 @@ async function spansOf({ query }: ClickHouse, projectId: string, traceId: string
   const errorOf = new Map(exceptions.map(({ span_id, ...error }) => [span_id, error]))
   return spans.map((span) => ({
     id: span.span_id,
-    // แม่ที่มาไม่ถึงถือว่าไม่มี span จะได้ไม่หายไปจากลำดับการทำงาน
+    // A parent that never arrived counts as none, so the span doesn't vanish from the timeline
     parentId: received.has(span.parent_span_id) ? span.parent_span_id : null,
     service: span.service,
     framework: span.framework,

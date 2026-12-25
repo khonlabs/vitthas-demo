@@ -1,9 +1,9 @@
 export const pageHeading = () => document.querySelector<HTMLElement>('#main h1')
 
-/** ให้โฟกัสมีที่อยู่เมื่อปุ่มที่กดหายไปหรือเปลี่ยนหน้า ไม่อย่างนั้นคนใช้คีย์บอร์ดต้องเริ่ม Tab ใหม่ */
+/** Gives focus a place when the clicked button disappears or the page changes. Otherwise keyboard users start Tab over. */
 export const focusHeading = () => pageHeading()?.focus({ preventScroll: true })
 
-/** แถวที่เพิ่งเปลี่ยนสถานะจะหายไปจากรายการ จึงย้ายโฟกัสไปแถวข้างเคียง */
+/** A row that changed status leaves the list, so focus moves to its neighbor. */
 export function focusNeighbour(button: HTMLElement) {
   const row = button.closest('li')
   const next = row?.nextElementSibling ?? row?.previousElementSibling

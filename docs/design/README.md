@@ -1,25 +1,27 @@
-# เอกสารออกแบบ
+# Design documents
 
-แผนภาพทั้งหมดเขียนด้วย Mermaid อยู่ในไฟล์ Markdown จึงดูบน GitHub ได้ทันทีและแก้ไปพร้อมกับโค้ด ใช้เป็นต้นฉบับของบทที่ 3 ในเล่ม
+Every diagram is written in Mermaid inside Markdown, so it shows on GitHub right away and changes together with the code. These are the source of chapter 3 of the thesis.
 
-| เอกสาร | เนื้อหา |
+| Document | Contents |
 | --- | --- |
-| [กระบวนการและ use case](./process-and-use-cases.md) | Business process, use case, ผู้ใช้แต่ละบทบาท |
-| [สถาปัตยกรรม](./architecture.md) | Deployment, component, เส้นทางของข้อมูล |
-| [Class diagram](./classes.md) | โดเมนหลัก, adapter, pipeline, ตัวตรวจจับ |
-| [Sequence diagram](./sequences.md) | ติดตั้งครั้งแรก, เชิญเพื่อนเข้าองค์กร, รับ trace, จัดกลุ่มข้อผิดพลาด, ตรวจจับและอธิบายปัญหา, แจ้งเตือน |
-| [ER Diagram](./er-diagram.md) | ตารางใน PostgreSQL และ ClickHouse |
+| [Process and use cases](./process-and-use-cases.md) | Business process, use cases, and what each role does |
+| [Architecture](./architecture.md) | Deployment, components, and the path data takes |
+| [Class diagrams](./classes.md) | The main domain, adapters, the pipeline, and detectors |
+| [Sequence diagrams](./sequences.md) | First install, inviting a friend, receiving traces, grouping errors, detecting and explaining issues, alerts |
+| [ER diagram](./er-diagram.md) | The tables in PostgreSQL and ClickHouse |
 
-## นำเข้า StarUML
+The documents are in English like the rest of the system. For Thai labels in the thesis, commit `21cf69b` has these same files in Thai.
 
-อาจารย์กำหนดให้ใช้ Astah หรือ StarUML ซึ่ง StarUML 7 สร้างแผนภาพจาก Mermaid ได้
+## Importing into StarUML
 
-1. เปิดเมนู **Tools > Generate Diagram by Mermaid**
-2. วางโค้ดในบล็อก `mermaid` แล้วกด **Generate**
-3. จัดตำแหน่งใหม่ตามต้องการ เพราะ StarUML วาง layout เอง
+The course requires Astah or StarUML. StarUML 7 can create diagrams from Mermaid.
 
-แผนภาพในโฟลเดอร์นี้ใช้เฉพาะ syntax ที่ StarUML รองรับ คือไม่มี subgraph, namespace, composite state และ style ยังไม่ได้ลองเปิดใน StarUML จริง ส่วน use case diagram ไม่มีใน Mermaid จึงเขียนเป็น flowchart แทน ถ้าต้องส่งเป็น use case แบบ UML ให้วาดใน StarUML ตามตารางในเอกสาร
+1. Open **Tools > Generate Diagram by Mermaid**
+2. Paste the code of a `mermaid` block and press **Generate**
+3. Move things around as needed, because StarUML does its own layout
 
-## กันเอกสารกับโค้ดไม่ตรงกัน
+The diagrams here only use syntax that StarUML supports: no subgraphs, namespaces, composite states or styles. We haven't tried them in StarUML yet. Mermaid has no use case diagram, so that one is a flowchart. If a UML use case diagram has to be handed in, draw it in StarUML from the table in the document.
 
-`bun run docs:check` เทียบ ER Diagram กับ schema จริงใน `packages/postgres` และ `packages/clickhouse` ถ้าตารางหรือคอลัมน์ไม่ตรงกัน คำสั่งนี้และ CI จะไม่ผ่าน
+## Keeping documents and code in step
+
+`bun run docs:check` compares the ER diagram with the real schemas in `packages/postgres` and `packages/clickhouse`. If a table or column differs, the command and CI fail.

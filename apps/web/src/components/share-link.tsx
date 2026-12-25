@@ -4,7 +4,7 @@ import { CopyButton } from '~/components/copy-button'
 const LOCAL_HOSTS = ['localhost', '127.0.0.1']
 const unchanging = () => () => {}
 
-/** ที่อยู่ที่เปิดหน้านี้อยู่ รู้หลังหน้าโหลดใน browser แล้วเท่านั้น */
+/** The address this page was opened with. Only known once the page has loaded in the browser. */
 const useOrigin = () =>
   useSyncExternalStore(
     unchanging,
@@ -12,31 +12,32 @@ const useOrigin = () =>
     () => null,
   )
 
-/** ลิงก์ที่มี localhost เปิดจากเครื่องอื่นไม่ได้ ต้องบอกก่อนส่งให้คนอื่น */
+/** A link with localhost doesn't open on other machines, so say so before it is shared. */
 export function LocalLinkWarning() {
   const origin = useOrigin()
   const host = origin && new URL(origin).hostname
   if (!host || !LOCAL_HOSTS.includes(host)) return null
   return (
     <p className="mt-2 text-[13px] text-warn-ink">
-      ลิงก์จะเปิดได้เฉพาะเครื่องนี้ เพราะคุณเปิดหน้านี้ผ่าน {host} ให้เปิด Vitthas ด้วย IP หรือชื่อของเครื่องที่ติดตั้งก่อนคัดลอก
+      This link only opens on this machine, because you opened this page through {host}. Open Vitthas by the
+      IP or name of the machine it runs on, then copy the link.
     </p>
   )
 }
 
 type CopyLinkProps = Omit<ComponentProps<typeof CopyButton>, 'text'> & {
-  /** ที่อยู่ในเว็บนี้ เช่น `/invite/abc` */
+  /** A path on this site, such as `/invite/abc`. */
   path: string
 }
 
-/** คัดลอกลิงก์เต็มของหน้าในเว็บนี้ไปส่งให้คนอื่น */
+/** Copies the full link to a page on this site. */
 export const CopyLink = ({ path, ...props }: CopyLinkProps) => (
   <CopyButton text={new URL(path, useOrigin() ?? 'http://localhost').href} {...props} />
 )
 
 type OneTimeLinkProps = { title: ReactNode; path: string }
 
-/** ลิงก์ที่แสดงครั้งเดียวให้ผู้ใช้คัดลอกไปส่งเอง */
+/** A link shown once, for the user to copy and send. */
 export const OneTimeLink = ({ title, path }: OneTimeLinkProps) => (
   <div role="status" className="rounded-xl border border-primary bg-accent/40 p-4">
     <p className="font-medium">{title}</p>

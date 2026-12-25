@@ -24,7 +24,7 @@ beforeAll(async () => {
 afterAll(() => db.drop())
 
 type Call = {
-  /** เวลาที่บริการ orders ใช้เอง */
+  /** Time the orders service spends itself */
   ms: number
   gateway?: string
   orders?: string
@@ -32,7 +32,7 @@ type Call = {
   failed?: boolean
 }
 
-/** โปรเจกต์ที่ gateway เรียก orders ทุกคำขอ */
+/** A project where gateway calls orders on every request */
 async function createShop() {
   const { project } = await createTestProject(db.postgres, 'Shop')
 
@@ -78,7 +78,7 @@ async function createShop() {
 
   return {
     deploy,
-    /** คำขอ `count` ครั้งกระจายเท่า ๆ กันระหว่าง `from` ถึง `to` นาทีก่อน ความเร็วแกว่งเล็กน้อย */
+    /** `count` requests spread evenly between `from` and `to` minutes ago, with slightly varying speed */
     traffic: (count: number, from: number, to: number, options: Call) =>
       storeTraces(
         db.clickhouse,
@@ -98,11 +98,11 @@ async function createShop() {
   }
 }
 
-test('ระหว่างทยอยเปลี่ยนเวอร์ชัน คำขอที่ยังรันบนตัวเก่านับเป็นก่อน deploy', async () => {
+test('during a rolling update, requests still served by the old version count as before the deploy', async () => {
   const shop = await createShop()
   await shop.deploy('orders', '2', DEPLOYED)
   await shop.traffic(30, 150, DEPLOYED, { ms: 50 })
-  // ครึ่งหนึ่งของคำขอหลัง deploy ยังรันบนเวอร์ชันเดิมซึ่งเร็วเท่าเดิม
+  // Half of the requests after the deploy still run on the old version, as fast as before
   await shop.traffic(30, DEPLOYED - 5, 5, { ms: 50 })
   await shop.traffic(30, DEPLOYED - 5, 5, { ms: 200, orders: '2' })
 
@@ -118,7 +118,7 @@ test('ระหว่างทยอยเปลี่ยนเวอร์ช�
   )
 })
 
-test('หลายบริการ deploy พร้อมกัน โทษเฉพาะบริการที่ช้าลงเอง', async () => {
+test('when several services deploy together, only the one that got slower itself is blamed', async () => {
   const shop = await createShop()
   await shop.deploy('gateway', '2', DEPLOYED)
   await shop.deploy('orders', '2', DEPLOYED - 1)
@@ -129,7 +129,7 @@ test('หลายบริการ deploy พร้อมกัน โทษ�
   ])
 })
 
-test('หลายบริการ deploy พร้อมกัน โทษบริการที่ข้อผิดพลาดเกิดขึ้น', async () => {
+test('when several services deploy together, the one where the errors happen is blamed', async () => {
   const shop = await createShop()
   await shop.deploy('orders', '2', DEPLOYED)
   await shop.deploy('gateway', '2', DEPLOYED - 1)
@@ -149,7 +149,7 @@ test('หลายบริการ deploy พร้อมกัน โทษ�
   })
 })
 
-test('คำขอน้อยเกินกว่าจะสรุป ไม่แจ้งเป็นปัญหา', async () => {
+test('too few requests to conclude anything do not become an issue', async () => {
   const shop = await createShop()
   await shop.deploy('orders', '2', DEPLOYED)
   await shop.traffic(10, 150, DEPLOYED, { ms: 50 })
@@ -157,7 +157,7 @@ test('คำขอน้อยเกินกว่าจะสรุป ไม�
   expect(await shop.detect()).toEqual([])
 })
 
-test('ปัญหาที่ deploy ถัดไปแก้แล้วไม่เปิดใหม่ แต่ถ้ากดว่าแก้ทั้งที่ยังช้าจะเปิดใหม่', async () => {
+test('an issue fixed by the next deploy does not reopen, but one marked resolved while still slow does', async () => {
   const shop = await createShop()
   const deployId = await shop.deploy('orders', '2', DEPLOYED)
   await shop.traffic(30, 150, DEPLOYED, { ms: 50 })
@@ -169,7 +169,7 @@ test('ปัญหาที่ deploy ถัดไปแก้แล้วไม
       .set({ status: 'resolved', resolvedAt: new Date(NOW - minutesAgo * MINUTE) })
       .where(eq(schema.issue.id, found!.id))
 
-  // ยังไม่มีคำขอใหม่หลังกดว่าแก้แล้ว ข้อมูลเก่าไม่ทำให้เปิดใหม่
+  // No new requests since it was marked as resolved. Old data does not reopen it.
   await resolve(38)
   expect(await shop.detect()).toMatchObject([{ status: 'resolved' }])
 

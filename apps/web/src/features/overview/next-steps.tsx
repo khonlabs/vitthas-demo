@@ -8,7 +8,7 @@ import { queries } from '~/lib/queries'
 import { useOrganization, useProject } from '~/lib/scope'
 import { useUi } from '~/stores/ui'
 
-/** สิ่งที่ทำให้ใช้งานได้เต็มที่หลังต่อแอปได้แล้ว แต่ละข้อหายไปเองเมื่อทำแล้ว */
+/** What to set up after connecting an app. Each step disappears once it is done. */
 export function NextSteps() {
   const project = useProject()
   const organization = useOrganization()
@@ -21,16 +21,16 @@ export function NextSteps() {
 
   const alone = organization.role === 'owner' && members.data?.length === 1
   const unwatched = alerts.data?.length === 0
-  // เวอร์ชันแรกที่เห็นนับเป็นหนึ่ง deploy แต่ยังไม่มีอะไรให้เทียบ
+  // The first version seen counts as one deploy, but there is nothing to compare it with yet
   const oneVersion = deploys.data && deploys.data.length < 2
   if (!options.enabled || !(alone || unwatched || oneVersion)) return null
   return (
     <Section
-      title="ขั้นต่อไป"
+      title="Next steps"
       className="mt-12"
       actions={
         <Button variant="ghost" size="sm" onClick={hide}>
-          <X aria-hidden /> ซ่อน
+          <X aria-hidden /> Hide
         </Button>
       }
     >
@@ -39,19 +39,24 @@ export function NextSteps() {
           <StepLink
             to="/connect"
             icon={Rocket}
-            title="บอกเวอร์ชันทุกครั้งที่ deploy"
-            note="เปลี่ยน service.version ใน .env แล้วระบบบอกได้ว่าอะไรแย่ลงหลัง deploy ไหน"
+            title="Set the version on every deploy"
+            note="Change service.version in .env, and Vitthas can tell what got worse after which deploy."
           />
         )}
         {unwatched && (
-          <StepLink to="/alerts" icon={BellRing} title="ตั้งการแจ้งเตือน" note="รู้ก่อนผู้ใช้เมื่อ API ช้าหรือล้มเหลว" />
+          <StepLink
+            to="/alerts"
+            icon={BellRing}
+            title="Set up alerts"
+            note="Know before your users do when an API is slow or failing."
+          />
         )}
         {alone && (
           <StepLink
             to="/settings/members"
             icon={UserPlus}
-            title="เชิญคนเข้าองค์กร"
-            note="เพิ่มอีเมลแล้วคัดลอกลิงก์ไปส่งในแชตได้เลย"
+            title="Invite your team"
+            note="Add an email, then copy the link and send it in chat."
           />
         )}
       </ul>

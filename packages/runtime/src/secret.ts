@@ -5,22 +5,22 @@ import type { Env } from './env'
 
 type SecretEnv = Pick<Env, 'VITTHAS_SECRET' | 'SECRET_FILE'>
 
-/** อ่าน secret หลักของระบบ ใช้ลงนาม cookie และเข้ารหัสค่าลับในฐานข้อมูล */
+/** Reads the main secret of the system, used to sign cookies and encrypt secrets in the database */
 export async function readSecret({ VITTHAS_SECRET, SECRET_FILE }: SecretEnv) {
   if (VITTHAS_SECRET) return VITTHAS_SECRET
   try {
     return (await readFile(SECRET_FILE, 'utf8')).trim()
   } catch (cause) {
-    throw new Error(`ไม่พบ secret ที่ ${SECRET_FILE} ให้รัน migrate ก่อน หรือกำหนด VITTHAS_SECRET`, { cause })
+    throw new Error(`No secret found at ${SECRET_FILE}. Run migrate first, or set VITTHAS_SECRET.`, { cause })
   }
 }
 
-/** สุ่ม secret ในการติดตั้งครั้งแรก ผู้ใช้จึงไม่ต้องสร้างเอง ครั้งต่อไปใช้ค่าเดิมเสมอ */
+/** Generates the secret on the first install, so users do not have to. Later runs always keep it. */
 export async function ensureSecret(env: SecretEnv) {
   if (env.VITTHAS_SECRET) return
   await mkdir(dirname(env.SECRET_FILE), { recursive: true })
   try {
-    // wx ไม่เขียนทับไฟล์เดิม แม้เริ่มพร้อมกันสองตัว
+    // wx never overwrites an existing file, even when two start at once
     await writeFile(env.SECRET_FILE, randomBytes(32).toString('base64url'), { flag: 'wx', mode: 0o600 })
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
@@ -29,7 +29,7 @@ export async function ensureSecret(env: SecretEnv) {
 
 const IV_BYTES = 12
 
-/** เข้ารหัสค่าลับที่ต้องอ่านกลับมาใช้ เช่น API key ของ AI และรหัส SMTP (AES-256-GCM) */
+/** Encrypts secrets that have to be read back, such as AI API keys and the SMTP password (AES-256-GCM) */
 export async function createSealer(secret: string) {
   const material = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), 'HKDF', false, [
     'deriveKey',

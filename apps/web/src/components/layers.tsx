@@ -38,12 +38,12 @@ export function LayerLegend() {
 
 type LayerBarProps = {
   layers: LayerTimes
-  /** เวลาที่ถือว่าเต็มความกว้าง ใช้เมื่อต้องเทียบหลายแถบ */
+  /** The time that fills the whole width, for comparing several bars. */
   max?: number
   className?: string
 }
 
-/** แถบแบ่งเวลาตามชั้น หน้าตาเดียวกันทุกหน้า ชี้เพื่อดูตัวเลข */
+/** Time split by layer. It looks the same on every page. Hover for the numbers. */
 export function LayerBar({ layers, max, className }: LayerBarProps) {
   const total = totalOf(layers)
   const parts = presentLayers(layers)
@@ -51,7 +51,7 @@ export function LayerBar({ layers, max, className }: LayerBarProps) {
   return (
     <Tooltip>
       <TooltipTrigger
-        render={<div role="img" aria-label={`เวลาแยกตามชั้น: ${summary}`} className="w-full py-1.5" />}
+        render={<div role="img" aria-label={`Time by layer: ${summary}`} className="w-full py-1.5" />}
       >
         <m.div
           initial={false}

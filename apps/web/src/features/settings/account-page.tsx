@@ -10,7 +10,10 @@ import { useCurrentUser } from '~/lib/session'
 export function AccountPage() {
   return (
     <>
-      <PageHeader title="บัญชีของฉัน" note="ชื่อที่ทีมเห็น อีเมลที่ใช้เข้าสู่ระบบ และรหัสผ่าน" />
+      <PageHeader
+        title="My account"
+        note="Your name as your team sees it, the email you sign in with, and your password."
+      />
       <div className="space-y-14">
         <Profile />
         <ChangePassword />
@@ -27,10 +30,10 @@ function Profile() {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries(queries.session()),
-        // ชื่ออยู่ในรายชื่อสมาชิกของทุกองค์กรที่อยู่
+        // The name also shows in the member list of every organization the user is in
         queryClient.invalidateQueries({ queryKey: ['members'] }),
       ])
-      toast.success('บันทึกแล้ว')
+      toast.success('Saved')
     },
   })
   const form = useAppForm({
@@ -40,16 +43,16 @@ function Profile() {
     onSubmit: ({ value }) => save.mutateAsync(value).catch(() => {}),
   })
   return (
-    <Section title="ข้อมูลบัญชี">
+    <Section title="Profile">
       <form.AppForm>
         <form.FormBody error={save.error} className="space-y-5">
           <form.AppField name="name">
-            {(field) => <field.TextField label="ชื่อ" autoComplete="name" />}
+            {(field) => <field.TextField label="Name" autoComplete="name" />}
           </form.AppField>
           <form.AppField name="email">
-            {(field) => <field.TextField label="อีเมล" type="email" autoComplete="email" />}
+            {(field) => <field.TextField label="Email" type="email" autoComplete="email" />}
           </form.AppField>
-          <form.SubmitButton className="w-auto px-5">บันทึก</form.SubmitButton>
+          <form.SubmitButton className="w-auto px-5">Save</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </Section>
@@ -62,7 +65,7 @@ function ChangePassword() {
     mutationFn: api.changePassword,
     onSuccess: () => {
       form.reset()
-      toast.success('เปลี่ยนรหัสผ่านแล้ว เครื่องอื่นต้องเข้าสู่ระบบใหม่')
+      toast.success('Password changed. Other devices have to sign in again.')
     },
   })
   const form = useAppForm({
@@ -72,27 +75,27 @@ function ChangePassword() {
     onSubmit: ({ value }) => change.mutateAsync(value).catch(() => {}),
   })
   return (
-    <Section title="เปลี่ยนรหัสผ่าน">
+    <Section title="Change password">
       <form.AppForm>
         <form.FormBody error={change.error} className="space-y-5">
-          {/* โปรแกรมจัดการรหัสผ่านต้องรู้ว่ารหัสใหม่เป็นของบัญชีไหน */}
+          {/* Password managers need to know which account the new password belongs to */}
           <input hidden type="email" autoComplete="username" value={email} readOnly />
           <form.AppField name="currentPassword">
             {(field) => (
-              <field.TextField label="รหัสผ่านปัจจุบัน" type="password" autoComplete="current-password" />
+              <field.TextField label="Current password" type="password" autoComplete="current-password" />
             )}
           </form.AppField>
           <form.AppField name="newPassword">
             {(field) => (
               <field.TextField
-                label="รหัสผ่านใหม่"
+                label="New password"
                 type="password"
                 autoComplete="new-password"
-                hint="อย่างน้อย 10 ตัวอักษร"
+                hint="At least 10 characters"
               />
             )}
           </form.AppField>
-          <form.SubmitButton className="w-auto px-5">เปลี่ยนรหัสผ่าน</form.SubmitButton>
+          <form.SubmitButton className="w-auto px-5">Change password</form.SubmitButton>
         </form.FormBody>
       </form.AppForm>
     </Section>

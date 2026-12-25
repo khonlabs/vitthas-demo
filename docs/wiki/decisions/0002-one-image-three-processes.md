@@ -1,22 +1,22 @@
-# 0002 หนึ่ง image สาม process
+# 0002 One image, three processes
 
-สถานะ: ใช้อยู่ (2026-12-25)
+Status: accepted (2026-12-25)
 
-## บริบท
+## Context
 
-ทีมเป้าหมายไม่มี DevOps ระบบต้องติดตั้งด้วยคำสั่งเดียวบนเครื่องเล็กได้ แต่การรับ trace ต้องไม่สะดุดเมื่อหน้าเว็บมีปัญหา
+The teams we build for have no DevOps. Installing has to take one command and fit on a small machine, but receiving traces must not stop when the web app has a problem.
 
-## ตัดสินใจ
+## Decision
 
-เขียนเป็น modular monolith build ออกมาเป็น Docker image เดียว แล้วรันแยกเป็น `web`, `ingest` และ `worker` โดยมี `migrate` รันครั้งเดียวก่อนทุกตัว
+Write a modular monolith, build it into one Docker image, and run it as `web`, `ingest` and `worker`. `migrate` runs once before all of them.
 
-## ผลที่ตามมา
+## Consequences
 
-- ทุก process เป็นเวอร์ชันเดียวกันเสมอ ไม่มีปัญหา API ภายในไม่ตรงรุ่น
-- `ingest` ล้มเองหรือ restart ได้โดยหน้าเว็บยังเปิดได้ และกลับกัน
-- `ingest` มีได้ตัวเดียว เพราะประกอบ trace ในหน่วยความจำ ถ้าต้องขยายต้องแบ่งตาม `trace_id` ซึ่งอยู่นอกขอบเขตโครงงาน (ไม่ทำ clustering)
+- Every process always has the same version, so internal APIs never disagree.
+- `ingest` can crash or restart while the web app stays up, and the other way round.
+- There can only be one `ingest`, because it assembles traces in memory. Scaling it would mean splitting by `trace_id`, which is outside the project's scope (no clustering).
 
-## ทางเลือกที่ไม่เลือก
+## Alternatives
 
-- **Process เดียว** ง่ายกว่าเล็กน้อย แต่ query หนักของหน้าเว็บจะทำให้การรับข้อมูลช้าตาม
-- **Microservice แยก repository** ต้องดูแลสัญญาระหว่างบริการและ image หลายตัวโดยไม่ได้ประโยชน์ในขนาดนี้
+- **A single process** is slightly simpler, but heavy queries from the web app would slow down receiving.
+- **Microservices in separate repositories** mean looking after contracts between services and several images, with no benefit at this size.

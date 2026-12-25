@@ -18,6 +18,6 @@ export const Route = createFileRoute('/_focus/projects/new')({
     if (!organizations.some(({ id }) => id === deps.organization))
       throw redirect({ to: '/projects/new', search: { organization: first.id }, replace: true })
   },
-  head: () => ({ meta: [{ title: 'สร้างโปรเจกต์ | Vitthas' }] }),
+  head: () => ({ meta: [{ title: 'Create project | Vitthas' }] }),
   component: NewProjectPage,
 })

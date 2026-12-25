@@ -1,8 +1,8 @@
 /**
- * พิสูจน์สองเรื่องของตัวรับกับฐานข้อมูลจริง ต้องเปิด `bun run infra` ไว้ก่อน ใช้เวลาราวหนึ่งนาที
+ * Proves two things about the receiver with real databases. Run `bun run infra` first. Takes about a minute.
  *
- *   1. ตัวเลขไม่เปลี่ยนไม่ว่าจะเก็บ trace กี่เปอร์เซ็นต์ แม้ข้อมูลมาไม่พร้อมกัน ส่งซ้ำ หรือฐานข้อมูลหยุดกลางคัน
- *   2. หน่วยความจำมีเพดาน เมื่อรับไม่ไหวจะขอให้ส่งใหม่แทนที่จะโตไปเรื่อย ๆ
+ *   1. The numbers do not change whatever share of traces is kept, even when data arrives at different times, twice, or while a database is down.
+ *   2. Memory has a ceiling. When it cannot keep up, it asks senders to send again instead of growing.
  *
  *   bun run load-test
  */
@@ -16,7 +16,7 @@ import { createSwitchableProxy } from './switchable-proxy'
 
 const BASELINES = [100, 25, 5, 0]
 const MEMORY_LIMIT_MB = 64
-/** ทั้ง process: ตัวโปรแกรมราว 100 MB, ข้อมูลที่ถือไว้ และขยะที่รอเก็บ ถ้าไม่มีเพดานโหลดชุดนี้จะใช้เกิน 1 GB */
+/** For the whole process: about 100 MB for the program, the data it holds and garbage waiting to be collected. Without a ceiling this load uses over 1 GB. */
 const PROCESS_CEILING_MB = 400
 const RATES = [400, 1_600, 6_400, 12_800]
 const STAGE_SECONDS = 8
@@ -37,7 +37,7 @@ async function newProject(name: string, policy: Partial<SamplingPolicy> = {}) {
   return { id: project.id, secret: apiKey.secret }
 }
 
-/** ค่าที่หน้าจอแสดง คิดแบบแม่นยำเต็มที่เพื่อให้ต่างกันหนึ่งคำขอก็เห็น */
+/** The values shown in the UI, calculated exactly, so a difference of one request is visible */
 async function measure(projectId: string) {
   const query = `
     SELECT countIf(is_root) AS traces, count() AS requests, countIf(failed) AS failures,
@@ -59,7 +59,7 @@ async function measure(projectId: string) {
 async function numbersStayTheSame() {
   const [postgres, clickhouse] = await Promise.all([createSwitchableProxy(5432), createSwitchableProxy(8123)])
   const projects = await Promise.all(
-    BASELINES.map((baselinePercent) => newProject(`เก็บ ${baselinePercent}%`, { baselinePercent })),
+    BASELINES.map((baselinePercent) => newProject(`Keep ${baselinePercent}%`, { baselinePercent })),
   )
   const ingest = await startMeasuredIngest({
     DATABASE_URL: `postgres://vitthas:vitthas@127.0.0.1:${postgres.port}/${db.name}`,
@@ -71,7 +71,7 @@ async function numbersStayTheSame() {
     { endpoint: ingest.endpoint, apiKeys },
     { splitServices: true, resendRatio: 0.05 },
   )
-  // PostgreSQL หยุดนานกว่าเวลาที่ตัวรับจำ API key ไว้
+  // PostgreSQL is down for longer than the receiver remembers API keys
   const outages = Bun.sleep(3_000).then(() =>
     Promise.all([postgres.outage(35_000), clickhouse.outage(15_000)]),
   )
@@ -82,29 +82,32 @@ async function numbersStayTheSame() {
 
   const results = await Promise.all(projects.map((project) => measure(project.id)))
   const { spans: allSpans, ...expected } = results[0]!
-  console.log('\n1. ส่ง trace ชุดเดียวกันให้โปรเจกต์ที่เก็บไม่เท่ากัน ระหว่างนั้นฐานข้อมูลทั้งสองหยุดไปช่วงหนึ่ง\n')
+  console.log(
+    '\n1. The same traces go to projects that keep different shares, while both databases are down for a time\n',
+  )
   console.log(
     markdownTable(
       results.map(({ spans, ...numbers }, i) => ({
-        'สุ่มเก็บ (%)': BASELINES[i]!,
+        'Kept (%)': BASELINES[i]!,
         trace: count(numbers.traces!),
-        คำขอ: count(numbers.requests!),
-        ล้มเหลว: count(numbers.failures!),
+        Requests: count(numbers.requests!),
+        Failed: count(numbers.failures!),
         'p50 (ms)': numbers.p50!,
         'p95 (ms)': numbers.p95!,
-        'span ที่เก็บ': `${count(spans!)} (${Math.round((spans! / allSpans!) * 100)}%)`,
+        'Spans kept': `${count(spans!)} (${Math.round((spans! / allSpans!) * 100)}%)`,
       })),
     ),
   )
   if (expected.traces !== sender.totals.traces)
-    problems.push(`ส่ง ${sender.totals.traces} trace แต่นับได้ ${expected.traces}`)
-  if (expected.counted !== expected.requests) problems.push('สถิติรายนาทีไม่ตรงกับจำนวนคำขอ')
+    problems.push(`Sent ${sender.totals.traces} traces but counted ${expected.traces}`)
+  if (expected.counted !== expected.requests)
+    problems.push('The per-minute stats do not match the number of requests')
   for (const { spans: _, ...numbers } of results)
-    if (!Bun.deepEquals(numbers, expected)) problems.push('ตัวเลขเปลี่ยนตามนโยบาย sampling')
+    if (!Bun.deepEquals(numbers, expected)) problems.push('The numbers change with the sampling policy')
 }
 
 async function memoryIsBounded() {
-  const project = await newProject('โหลดสูง', { baselinePercent: 10 })
+  const project = await newProject('High load', { baselinePercent: 10 })
   const ingest = await startMeasuredIngest({ ...db.env, INGEST_MEMORY_MB: String(MEMORY_LIMIT_MB) })
   const stages = []
   let sent = 0
@@ -120,22 +123,23 @@ async function memoryIsBounded() {
   await ingest.stop()
 
   const { traces } = await measure(project.id)
-  console.log(`\n2. เพิ่มโหลดเรื่อย ๆ โดยให้ตัวรับถือข้อมูลได้ ${MEMORY_LIMIT_MB} MB\n`)
+  console.log(`\n2. The load keeps rising while the receiver may hold ${MEMORY_LIMIT_MB} MB\n`)
   console.log(
     markdownTable(
       stages.map(({ rate, received, refused, peakMb }) => ({
-        'ตั้งใจส่ง (trace/วินาที)': count(rate),
-        'รับได้จริง (trace/วินาที)': count(received),
-        ชุดที่ถูกขอให้ส่งใหม่: count(refused),
-        'หน่วยความจำสูงสุด (MB)': peakMb,
+        'Target (traces/s)': count(rate),
+        'Accepted (traces/s)': count(received),
+        'Batches asked to send again': count(refused),
+        'Peak memory (MB)': peakMb,
       })),
     ),
   )
-  console.log(`\nส่ง ${count(sent)} trace นับได้ ${count(traces!)}\n`)
-  if (traces !== sent) problems.push('ข้อมูลหายหรือซ้ำเมื่อโหลดสูง')
-  if (stages.at(-1)!.refused === 0) problems.push('โหลดยังไม่ถึงเพดาน จึงยังพิสูจน์เรื่องหน่วยความจำไม่ได้')
+  console.log(`\nSent ${count(sent)} traces and counted ${count(traces!)}\n`)
+  if (traces !== sent) problems.push('Data was lost or duplicated under high load')
+  if (stages.at(-1)!.refused === 0)
+    problems.push('The load never reached the limit, so nothing is proven about memory yet')
   if (stages.some((stage) => stage.peakMb > PROCESS_CEILING_MB))
-    problems.push(`หน่วยความจำเกิน ${PROCESS_CEILING_MB} MB`)
+    problems.push(`Memory went above ${PROCESS_CEILING_MB} MB`)
 }
 
 try {
@@ -143,6 +147,6 @@ try {
 } finally {
   await db.drop()
 }
-for (const problem of problems) console.error(`ไม่ผ่าน: ${problem}`)
-if (problems.length === 0) console.log('ผ่านทุกข้อ')
+for (const problem of problems) console.error(`Failed: ${problem}`)
+if (problems.length === 0) console.log('Everything passed')
 process.exit(problems.length === 0 ? 0 : 1)

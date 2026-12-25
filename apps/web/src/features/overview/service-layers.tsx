@@ -2,7 +2,7 @@ import type { LayerTimes, Stats } from '@vitthas/contracts'
 import { ServiceTag } from '~/components/badges'
 import { LayerBar, LayerLegend } from '~/components/layers'
 import { Section } from '~/components/page'
-import { int, ms, percent } from '~/lib/format'
+import { count, ms, percent } from '~/lib/format'
 import { totalOf } from '~/lib/layers'
 
 type ServiceSummary = Stats & { service: string; version: string; layers: LayerTimes }
@@ -10,7 +10,10 @@ type ServiceSummary = Stats & { service: string; version: string; layers: LayerT
 export function ServiceLayers({ services }: { services: ServiceSummary[] }) {
   const max = Math.max(...services.map((s) => totalOf(s.layers)))
   return (
-    <Section title="เวลาหมดไปกับชั้นไหน" note="เวลาเฉลี่ยต่อคำขอ ใช้ชั้นชุดเดียวกันจึงเทียบกันได้แม้คนละเฟรมเวิร์ก">
+    <Section
+      title="Where the time goes"
+      note="Average time per request. All services share one set of layers, so they compare even across frameworks."
+    >
       <ul className="divide-y border-y">
         {services.map((s) => (
           <li
@@ -22,7 +25,7 @@ export function ServiceLayers({ services }: { services: ServiceSummary[] }) {
                 <ServiceTag service={s.service} />
               </p>
               <p className="text-[13px] text-muted-foreground tabular-nums">
-                {int(s.count)} คำขอ ล้มเหลว {percent(s.errorRate)}
+                {count(s.count, 'request')}, {percent(s.errorRate)} failed
               </p>
             </div>
             <div className="grid grid-cols-[minmax(0,1fr)_4rem] items-center gap-3">

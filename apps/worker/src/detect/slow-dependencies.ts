@@ -5,18 +5,18 @@ import { type DetectContext, type Finding, numbered, type Window } from './findi
 
 const HOUR = 60 * 60_000
 
-/** ช้าครั้งสองครั้งไม่ว่าเมื่อไรก็เกิดได้ */
+/** Being slow once or twice can happen at any time */
 const MIN_SLOW = 3
-/** รอเกินครึ่งของเวลาทั้งคำขอ จึงบอกได้ว่าที่ช้าเป็นเพราะปลายทาง */
+/** More than half of the request is spent waiting, so the slowness comes from the dependency */
 const MIN_SHARE = 0.5
-/** route ปกติช้าไม่เกินเท่านี้ ถ้าชั่วโมงอื่นช้าน้อยกว่านี้จะใช้ค่าจริง */
+/** A normal route is no slower than this. When other hours were faster, the real value is used. */
 const USUAL_SLOW = 0.1
-/** ตรวจทุก route ทุกชั่วโมง โอกาสบังเอิญต้องน้อยมากจึงจะไม่แจ้งผิดเป็นประจำ */
+/** Every route is checked every hour, so chance has to be very unlikely or false alarms become routine */
 const MAX_CHANCE = 1e-5
 const EXAMPLES = 20
-const UNKNOWN_TARGET = 'บริการภายนอก'
+const UNKNOWN_TARGET = 'an external service'
 
-/** เวลาที่รอบริการภายนอก ไม่รวมเวลาที่บริการปลายทางซึ่งส่ง trace มาเหมือนกันใช้ไป */
+/** Time spent waiting for external services, without the time used by services that also send traces */
 const WAIT = "service_layers['external']"
 
 type Hour = Awaited<ReturnType<typeof hoursOf>>[number]
@@ -53,7 +53,7 @@ function hoursOf({ clickhouse: { query }, projectId, slowMs }: DetectContext, { 
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]
 
-/** ปลายทางที่คำขอช้าล่าสุดรอนานที่สุด null เมื่อ sampling ไม่ได้เก็บไว้ */
+/** The dependency that the latest slow request waited for the longest. Null when sampling kept none. */
 async function targetOf(
   { clickhouse: { query }, projectId, slowMs }: DetectContext,
   { service, route_id, last_ms }: Hour,
@@ -97,7 +97,7 @@ async function targetOf(
 
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
 
-/** แยกชั่วโมงที่ช้าผิดปกติออกจากชั่วโมงที่บังเอิญมีคำขอช้า */
+/** Tells unusually slow hours apart from hours that had a slow request by chance */
 function slowHoursOf(hours: Hour[]) {
   const [candidates, calm] = [true, false].map((mostlySlow) =>
     hours.filter((hour) => hour.slow >= hour.total / 2 === mostlySlow),
@@ -122,7 +122,7 @@ async function findingOf(context: DetectContext, hours: Hour[]): Promise<Finding
     { at: start.first_ms, version, absentSince: first.observed_ms },
     context.deploys.filter((d) => d.service === start.service && d.environment === environment),
   )
-  // route นี้มีคำขอทุกชั่วโมง ถ้า deploy เป็นต้นเหตุต้องช้าให้เห็นตั้งแต่ชั่วโมงแรก
+  // This route has requests every hour. If the deploy were the cause, the first hour would already be slow.
   const blamed = suspect && start.first_ms - suspect.ts < HOUR ? suspect : null
 
   const typicalMs = median(slow.map((hour) => hour.wait)) ?? 0
@@ -131,7 +131,7 @@ async function findingOf(context: DetectContext, hours: Hour[]): Promise<Finding
     {
       kind: 'slow_dependency',
       fingerprint: shortHash(['slow_dependency', start.route_id]),
-      title: `${routeLabel({ method: start.method, path: start.route })} รอ ${label} นาน ${ms(typicalMs)}`,
+      title: `${routeLabel({ method: start.method, path: start.route })} waits ${ms(typicalMs)} for ${label}`,
       service: start.service,
       routeId: start.route_id,
       evidence: numbered([
@@ -163,7 +163,7 @@ async function findingOf(context: DetectContext, hours: Hour[]): Promise<Finding
   ]
 }
 
-/** route ที่เวลาส่วนใหญ่หมดไปกับการรอบริการภายนอก ดูทีละชั่วโมงจึงเห็นช่วงที่ปลายทางล่มไม่นาน */
+/** Routes that spend most of their time waiting for an external service. Checked hour by hour to catch short outages. */
 export async function detectSlowDependencies(context: DetectContext, window: Window): Promise<Finding[]> {
   const byRoute = Map.groupBy(await hoursOf(context, window), (hour) => hour.route_id)
   return (await Promise.all([...byRoute.values()].map((hours) => findingOf(context, hours)))).flat()

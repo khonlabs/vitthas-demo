@@ -258,7 +258,7 @@ const routes: RouteDef[] = [
         'SELECT * FROM orders WHERE user_id = $1 ORDER BY created_at DESC',
         around(r, 11),
       )
-      // v2.14.0 ดึงรายการสินค้าในลูป ทำให้เกิด N+1 query
+      // v2.14.0 loads order items in a loop, which causes an N+1 query
       const items = after('orders-api-2-14-0')
         ? Array.from({ length: 14 + Math.floor(r() * 18) }, () =>
             ord.sql('SELECT * FROM order_items WHERE order_id = $1', around(r, 9, 0.3)),
@@ -496,7 +496,7 @@ const routes: RouteDef[] = [
 export const talad: Scenario = {
   id: 'talad-shop',
   name: SAMPLE_PROJECT,
-  description: 'ร้านค้าออนไลน์',
+  description: 'Online store',
   seed: 20261224,
   requests: 14_000,
   services: {

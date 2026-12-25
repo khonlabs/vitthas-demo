@@ -233,7 +233,7 @@
  },
  {
   "kind": "latency_regression",
-  "title": "GET /bookings ช้าลงจาก 36 ms เป็น 200 ms",
+  "title": "GET /bookings slowed from 36 ms to 200 ms",
   "evidence": [
    {
     "id": "E1",
@@ -294,7 +294,7 @@
  },
  {
   "kind": "latency_regression",
-  "title": "GET /orders ช้าลงจาก 58 ms เป็น 328 ms",
+  "title": "GET /orders slowed from 58 ms to 328 ms",
   "evidence": [
    {
     "id": "E1",
@@ -355,7 +355,7 @@
  },
  {
   "kind": "latency_regression",
-  "title": "PATCH /bookings/{booking} ช้าลงจาก 36 ms เป็น 202 ms",
+  "title": "PATCH /bookings/{booking} slowed from 36 ms to 202 ms",
   "evidence": [
    {
     "id": "E1",
@@ -416,7 +416,7 @@
  },
  {
   "kind": "latency_regression",
-  "title": "POST /bookings ช้าลงจาก 409 ms เป็น 548 ms",
+  "title": "POST /bookings slowed from 409 ms to 548 ms",
   "evidence": [
    {
     "id": "E1",
@@ -477,7 +477,7 @@
  },
  {
   "kind": "latency_regression",
-  "title": "POST /v1/transfers ช้าลงจาก 73 ms เป็น 375 ms",
+  "title": "POST /v1/transfers slowed from 73 ms to 375 ms",
   "evidence": [
    {
     "id": "E1",
@@ -538,7 +538,7 @@
  },
  {
   "kind": "error_rate_regression",
-  "title": "GET /search ล้มเหลวเพิ่มจาก 0% เป็น 8.4%",
+  "title": "GET /search failures rose from 0% to 8.4%",
   "evidence": [
    {
     "id": "E1",
@@ -595,7 +595,7 @@
  },
  {
   "kind": "error_rate_regression",
-  "title": "POST /orders ล้มเหลวเพิ่มจาก 1.2% เป็น 21%",
+  "title": "POST /orders failures rose from 1.2% to 21%",
   "evidence": [
    {
     "id": "E1",
@@ -671,7 +671,7 @@
  },
  {
   "kind": "repeated_query",
-  "title": "GET /orders ส่ง query เดิมซ้ำราว 23 ครั้งต่อคำขอ",
+  "title": "GET /orders runs the same query about 23 times per request",
   "evidence": [
    {
     "id": "E1",
@@ -714,7 +714,7 @@
  },
  {
   "kind": "repeated_query",
-  "title": "JOB SyncChannelRates ส่ง query เดิมซ้ำราว 11 ครั้งต่อคำขอ",
+  "title": "JOB SyncChannelRates runs the same query about 11 times per request",
   "evidence": [
    {
     "id": "E1",
@@ -736,7 +736,7 @@
  },
  {
   "kind": "slow_dependency",
-  "title": "JOB SyncChannelRates รอ PUT channels.example/rates นาน 3.96 s",
+  "title": "JOB SyncChannelRates waits 3.96 s for PUT channels.example/rates",
   "evidence": [
    {
     "id": "E1",
@@ -759,7 +759,7 @@
  },
  {
   "kind": "slow_dependency",
-  "title": "POST /identity รอ POST ocr.example/id-card นาน 646 ms",
+  "title": "POST /identity waits 646 ms for POST ocr.example/id-card",
   "evidence": [
    {
     "id": "E1",

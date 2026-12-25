@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 /**
- * browser ปิด Clipboard API เมื่อเปิดผ่าน HTTP ที่ไม่ใช่ localhost ซึ่งเป็นวิธีเปิดปกติในวงแลน
- * วิธีเดิมนี้ยังใช้ได้ทุก browser แม้ถูกประกาศว่าเลิกใช้แล้ว
+ * Browsers turn off the Clipboard API over HTTP on anything but localhost, which is the usual way to open this on a local network.
+ * This older way still works in every browser, even though it is marked as deprecated.
  */
 function copyWithSelection(text: string) {
   const focused = document.activeElement
@@ -11,17 +11,17 @@ function copyWithSelection(text: string) {
   area.value = text
   area.readOnly = true
   area.style.cssText = 'position:fixed;opacity:0'
-  // อยู่ในกล่องโต้ตอบเดียวกัน ไม่อย่างนั้นกล่องจะดึงโฟกัสกลับก่อนคัดลอก
+  // Stay inside the same dialog. Otherwise the dialog takes focus back before the copy.
   const container = focused?.closest('[role="dialog"]') ?? document.body
   container.append(area)
   area.select()
   const copied = document.execCommand('copy')
   area.remove()
   if (focused instanceof HTMLElement) focused.focus()
-  if (!copied) throw new Error('คัดลอกไม่สำเร็จ')
+  if (!copied) throw new Error('Copy failed')
 }
 
-/** คัดลอกข้อความ และบอกว่าคัดลอกแล้วชั่วครู่ */
+/** Copies text and says so for a moment. */
 export function useCopy() {
   const [copied, setCopied] = useState(false)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
@@ -34,7 +34,7 @@ export function useCopy() {
       clearTimeout(timer.current)
       timer.current = setTimeout(() => setCopied(false), 1600)
     } catch {
-      toast.error('เบราว์เซอร์ไม่อนุญาตให้คัดลอก', { description: 'เลือกข้อความแล้วคัดลอกเองได้' })
+      toast.error('Your browser blocked copying', { description: 'Select the text and copy it yourself.' })
     }
   }
   return { copied, copy }

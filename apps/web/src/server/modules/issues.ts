@@ -16,7 +16,7 @@ import { listIssues, setIssueStatus } from '../queries/issues'
 
 const IssueParamsSchema = z.object({ project: z.string(), issue: z.uuid() })
 
-/** ปัญหาทุกชนิดที่ worker พบ ทั้งข้อผิดพลาดและเรื่องความเร็ว */
+/** Every kind of issue the worker finds, both errors and speed */
 export const issues = (context: Context) => {
   const { postgres } = context
   return new Elysia({ name: 'issues', prefix: '/projects/:project/issues' })

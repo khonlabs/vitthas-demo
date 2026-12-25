@@ -2,7 +2,7 @@ import type { Layer } from './layers'
 
 export type Language = 'TypeScript' | 'Python' | 'Go' | '.NET' | 'PHP' | 'Java'
 
-/** เฟรมเวิร์กที่มีชื่อแสดงผลเตรียมไว้ */
+/** Frameworks with a display name */
 export const FRAMEWORKS = {
   nestjs: { label: 'NestJS', language: 'TypeScript' },
   express: { label: 'Express', language: 'TypeScript' },
@@ -33,14 +33,14 @@ export type KnownFramework = keyof typeof FRAMEWORKS
 
 export const isKnownFramework = (id: string): id is KnownFramework => Object.hasOwn(FRAMEWORKS, id)
 
-/** เฟรมเวิร์กที่ไม่รู้จักแสดงด้วยรหัสที่ adapter ส่งมา จึงใช้งานได้ทันทีโดยไม่ต้องลงทะเบียนก่อน */
+/** An unknown framework shows the id sent by the adapter, so it works right away without registration */
 export const frameworkLabel = (id: string) =>
-  isKnownFramework(id) ? FRAMEWORKS[id].label : id || 'ไม่ทราบเฟรมเวิร์ก'
+  isKnownFramework(id) ? FRAMEWORKS[id].label : id || 'Unknown framework'
 
-/** ขั้นตอนที่ adapter ดักจับ interceptor ส่งออกเป็นชั้น middleware เพราะครอบคำขอเหมือนกัน */
+/** Steps that adapters capture. Interceptors are exported as the middleware layer, because they wrap the request in the same way. */
 export type Stage = Exclude<Layer, 'external' | 'job'> | 'interceptor'
 
-/** ชื่อที่แต่ละเฟรมเวิร์กใช้เรียกขั้นตอนของตัวเอง adapter แปลงทั้งหมดมาเป็นชั้นชุดเดียวกัน */
+/** What each framework calls its own steps. Adapters turn all of them into the same set of layers. */
 export const NATIVE: Record<KnownFramework, Record<Stage, string> & { http: string }> = {
   express: {
     request: 'HTTP request',

@@ -1,69 +1,69 @@
-# Sequence diagram
+# Sequence diagrams
 
-## ติดตั้งครั้งแรกจนเห็น trace แรก
+## From install to the first trace
 
 ```mermaid
 sequenceDiagram
-  actor User as ผู้ติดตั้ง
+  actor User as Installer
   participant Docker as Docker Compose
   participant Migrate as migrate
   participant Web as web
   participant DB as PostgreSQL
   participant Ingest as ingest
-  participant App as แอปของผู้ใช้
+  participant App as User's app
   User->>Docker: docker compose up -d
-  Docker->>Migrate: เริ่มเมื่อฐานข้อมูลพร้อม
-  Migrate->>Migrate: สร้าง secret ถ้ายังไม่มี
-  Migrate->>DB: สร้างตาราง
-  Docker->>Web: เริ่มเมื่อ migrate สำเร็จ
-  User->>Web: เปิด http://localhost:3000
-  Web->>DB: มีบัญชีแล้วหรือยัง
-  DB-->>Web: ยังไม่มี
-  Web-->>User: หน้าเริ่มใช้งาน
-  User->>Web: ชื่อ อีเมล รหัสผ่าน และชื่อองค์กร
-  Web->>DB: สร้างบัญชีและองค์กรใน transaction เดียว
-  Web-->>User: เข้าสู่ระบบแล้ว ให้ตั้งชื่อโปรเจกต์
-  User->>Web: ชื่อโปรเจกต์และเฟรมเวิร์ก
-  Web->>DB: สร้างโปรเจกต์และ API key
-  Web-->>User: โค้ดที่มี key ใส่ไว้แล้ว และเริ่มรอ trace
-  User->>App: วางโค้ดแล้วรัน
+  Docker->>Migrate: start when the databases are ready
+  Migrate->>Migrate: create the secret if there is none
+  Migrate->>DB: create tables
+  Docker->>Web: start when migrate has succeeded
+  User->>Web: open http://localhost:3000
+  Web->>DB: is there an account yet
+  DB-->>Web: no
+  Web-->>User: setup page
+  User->>Web: name, email, password and organization name
+  Web->>DB: create the account and organization in one transaction
+  Web-->>User: signed in, name a project
+  User->>Web: project name and framework
+  Web->>DB: create the project and API key
+  Web-->>User: code with the key filled in, and start waiting for a trace
+  User->>App: paste the code and run it
   App->>Ingest: POST /v1/traces
   Ingest-->>App: 200
-  Web-->>User: ได้รับ trace แรกแล้ว เปิดดูได้เลย
+  Web-->>User: your first trace is here, open it
 ```
 
-## เชิญเพื่อนเข้าองค์กร
+## Inviting a friend to an organization
 
 ```mermaid
 sequenceDiagram
-  actor Owner as เจ้าขององค์กร
-  actor Friend as เพื่อน
+  actor Owner as Organization owner
+  actor Friend as Friend
   participant Web as web
   participant DB as PostgreSQL
-  Owner->>Web: เพิ่มอีเมลของเพื่อนและเลือกบทบาท
-  Web->>DB: บันทึกคำเชิญ หนึ่งแถวต่ออีเมล
-  Web->>Web: เซ็น id ของคำเชิญด้วย secret เป็นลิงก์
-  Web-->>Owner: แถวของเพื่อนพร้อมปุ่มคัดลอกลิงก์
-  Owner->>Friend: ส่งลิงก์ทางแชต
-  Friend->>Web: เปิดลิงก์
-  Web->>DB: ลายเซ็นถูกต้องแล้วจึงหาคำเชิญที่ยังไม่หมดอายุ
-  alt อีเมลนี้ยังไม่มีบัญชี
-    Friend->>Web: ชื่อและรหัสผ่าน
-    Web->>DB: ลบคำเชิญ สร้างบัญชี และเข้าองค์กรใน transaction เดียว
-  else มีบัญชีแล้ว
-    Friend->>Web: เข้าสู่ระบบแล้วกดเข้าร่วม
-    Web->>DB: ลบคำเชิญและเข้าองค์กรใน transaction เดียว
+  Owner->>Web: add the friend's email and pick a role
+  Web->>DB: save the invitation, one row per email
+  Web->>Web: sign the invitation ID with the secret to make a link
+  Web-->>Owner: the friend's row with a copy link button
+  Owner->>Friend: send the link in chat
+  Friend->>Web: open the link
+  Web->>DB: if the signature is right, find an invitation that has not expired
+  alt this email has no account yet
+    Friend->>Web: name and password
+    Web->>DB: delete the invitation, create the account and join in one transaction
+  else it has an account
+    Friend->>Web: sign in and press join
+    Web->>DB: delete the invitation and join in one transaction
   end
-  Web-->>Friend: ภาพรวมของโปรเจกต์ในองค์กร
+  Web-->>Friend: overview of the organization's projects
 ```
 
-ลบคำเชิญก่อนเข้าองค์กร กดพร้อมกันสองครั้งจึงสำเร็จครั้งเดียว บัญชีที่อีเมลไม่ตรงกับคำเชิญใช้ลิงก์ไม่ได้
+The invitation is deleted before joining, so two clicks at once only succeed once. An account whose email differs from the invitation can't use the link.
 
-## รับ trace และ tail-based sampling
+## Receiving traces and tail-based sampling
 
 ```mermaid
 sequenceDiagram
-  participant SDK as SDK ในแอป
+  participant SDK as SDK in the app
   participant API as OTLP receiver
   participant Keys as API key cache
   participant Buffer as TraceBuffer
@@ -71,29 +71,29 @@ sequenceDiagram
   participant Writer as BatchWriter
   participant CH as ClickHouse
   SDK->>API: POST /v1/traces
-  API->>Keys: หา project จาก key
-  Keys-->>API: project และ sampling policy
-  alt ข้อมูลค้างเต็มหน่วยความจำที่กำหนด
-    API-->>SDK: 503 ให้ส่งใหม่ใน 5 วินาที
-  else รับได้
-    API->>Buffer: เพิ่ม span
+  API->>Keys: find the project by key
+  Keys-->>API: project and sampling policy
+  alt held data has reached the memory ceiling
+    API-->>SDK: 503, send again in 5 seconds
+  else there is room
+    API->>Buffer: add spans
     API-->>SDK: 200
   end
-  loop ทุก 500 ms
-    Buffer->>Buffer: หา trace ที่ครบ หรือรอนานพอแล้ว
-    Buffer->>Core: trace ทั้งตัว
-    Core->>Core: self time, สรุปคำขอ, fingerprint
-    Core->>Core: ตัดสิน sampling
-    Core->>Writer: requests และ exceptions ทุกแถว
-    Core->>Writer: spans เฉพาะ trace ที่เก็บ
+  loop every 500 ms
+    Buffer->>Buffer: find traces that are complete or have waited long enough
+    Buffer->>Core: the whole trace
+    Core->>Core: self time, request summary, fingerprint
+    Core->>Core: decide sampling
+    Core->>Writer: every row of requests and exceptions
+    Core->>Writer: spans only for traces that are kept
   end
-  loop จนกว่าจะเขียนสำเร็จ
-    Writer->>CH: INSERT ทั้งชุดด้วย token เดิม
-    CH-->>Writer: สำเร็จ หรือไม่ตอบ
+  loop until it is written
+    Writer->>CH: INSERT the whole batch with the same token
+    CH-->>Writer: success, or no answer
   end
 ```
 
-## จัดกลุ่มข้อผิดพลาดและเปิดใหม่เมื่อเกิดซ้ำ
+## Grouping errors and reopening them when they happen again
 
 ```mermaid
 sequenceDiagram
@@ -102,30 +102,30 @@ sequenceDiagram
   participant Worker as worker
   participant PG as PostgreSQL
   participant Web as web
-  actor Dev as นักพัฒนา
-  Ingest->>CH: exceptions พร้อม fingerprint
-  CH->>CH: materialized view รวมเป็น error_groups
-  loop ทุก 10 วินาที
-    Worker->>CH: อ่านกลุ่มทั้งหมด
-    Worker->>PG: อ่านปัญหาที่บันทึกไว้
-    Worker->>PG: หา deploy ที่น่าสงสัยของกลุ่มที่มีเหตุการณ์ใหม่
-    alt ยังไม่มีปัญหาของกลุ่มนี้
-      Worker->>PG: สร้างปัญหาพร้อมหลักฐาน
-    else แก้แล้วและเกิดหลังเวลาที่แก้
-      Worker->>PG: เปิดใหม่พร้อม deploy ที่ทำให้กลับมา
-    else ยังเปิดอยู่หรือเลิกติดตาม
-      Worker->>PG: ปรับเวลาที่เกิดล่าสุด
+  actor Dev as Developer
+  Ingest->>CH: exceptions with their fingerprint
+  CH->>CH: a materialized view groups them into error_groups
+  loop every 10 seconds
+    Worker->>CH: read all groups
+    Worker->>PG: read the saved issues
+    Worker->>PG: find the suspected deploy of groups with something new
+    alt this group has no issue yet
+      Worker->>PG: create an issue with evidence
+    else resolved, and it happened after that
+      Worker->>PG: reopen it with the deploy that brought it back
+    else still open or ignored
+      Worker->>PG: update when it was last seen
     end
   end
-  Dev->>Web: เปิดหน้าข้อผิดพลาด
-  Web->>CH: กลุ่มและจำนวนครั้งใน 24 ชั่วโมง
-  Web->>PG: สถานะและ deploy ที่น่าสงสัย
-  Web-->>Dev: ข้อผิดพลาดที่ยังไม่แก้
-  Dev->>Web: ทำเครื่องหมายว่าแก้แล้ว
-  Web->>PG: สถานะ ผู้ปิดเรื่อง และเวลา
+  Dev->>Web: open the errors page
+  Web->>CH: groups and counts of the last 24 hours
+  Web->>PG: status and suspected deploy
+  Web-->>Dev: open errors
+  Dev->>Web: mark as resolved
+  Web->>PG: status, who resolved it and when
 ```
 
-## เทียบก่อนและหลัง deploy แล้วเปิดปัญหา
+## Comparing before and after a deploy, then raising an issue
 
 ```mermaid
 sequenceDiagram
@@ -133,77 +133,77 @@ sequenceDiagram
   participant CH as ClickHouse
   participant PG as PostgreSQL
   participant Web as web
-  actor Dev as นักพัฒนา
-  loop ทุก 1 นาที
-    Worker->>PG: อ่าน deploy และปัญหาที่ยังตามดูอยู่
-    loop แต่ละ deploy ใน 24 ชั่วโมง
-      Worker->>CH: คำขอที่รันเวอร์ชันเดิมและเวอร์ชันใหม่ แยกตาม route
-      CH-->>Worker: จำนวน สัดส่วนที่ล้มเหลว และการกระจายของเวลา
-      alt คำขอน้อยเกินสรุป
-        Worker->>CH: ขยายช่วงถึง deploy ข้างเคียงแล้วเทียบใหม่
-      else มั่นใจว่าแย่ลง
-        Worker->>CH: หาขั้นตอนหรือข้อผิดพลาดที่เพิ่มขึ้นจาก trace
+  actor Dev as Developer
+  loop every minute
+    Worker->>PG: read deploys and issues still being watched
+    loop each deploy of the last 24 hours
+      Worker->>CH: requests on the old and new version, by route
+      CH-->>Worker: counts, share of failures and distribution of time
+      alt too few requests to compare
+        Worker->>CH: look further, up to the neighboring deploys, and compare again
+      else sure that it got worse
+        Worker->>CH: find the step or error that grew, from traces
       end
     end
-    Worker->>CH: หา query ซ้ำและบริการภายนอกที่ช้า
-    Worker->>PG: สร้าง ปรับ หรือเปิดปัญหาใหม่พร้อมหลักฐาน
+    Worker->>CH: find repeated queries and slow external services
+    Worker->>PG: create, update or reopen issues with evidence
   end
-  Dev->>Web: เปิดหน้าปัญหา
-  Web->>PG: ปัญหา หลักฐาน และ deploy ที่น่าสงสัย
-  Web-->>Dev: ปัญหาที่ยังไม่แก้ จัดตาม deploy
-  Dev->>Web: เปิด deploy ที่น่าสงสัย
-  Web->>CH: เทียบก่อนและหลังด้วยเกณฑ์เดียวกับ worker
-  Web-->>Dev: route ที่เปลี่ยนไปและชั้นที่เป็นต้นเหตุ
+  Dev->>Web: open the issues page
+  Web->>PG: issues, evidence and suspected deploys
+  Web-->>Dev: open issues, grouped by deploy
+  Dev->>Web: open the suspected deploy
+  Web->>CH: compare before and after with the worker's own logic
+  Web-->>Dev: the routes that changed and the layer behind it
 ```
 
-## อธิบายปัญหาด้วยหลักฐาน
+## Explaining an issue with evidence
 
 ```mermaid
 sequenceDiagram
-  actor Dev as นักพัฒนา
+  actor Dev as Developer
   participant Web as web
   participant PG as PostgreSQL
   participant Worker as worker
-  participant AI as ผู้ให้บริการ AI
-  Dev->>Web: เปิดปัญหาแล้วขอคำอธิบาย
-  Web->>PG: สร้างคำขอสถานะ pending พร้อมสำเนาหลักฐาน
-  Worker->>PG: รับงาน pending
-  Worker->>AI: ส่งเฉพาะหลักฐานที่มีรหัส E1, E2 และตัดค่าส่วนตัวออกแล้ว
-  AI-->>Worker: ข้อสรุปที่อ้างรหัสหลักฐาน
-  Worker->>Worker: ตรวจตัวเลขและชื่อทุกตัวกับหลักฐานที่ข้อนั้นอ้าง
-  opt ไม่เหลือข้อสรุปที่มีหลักฐานรองรับ
-    Worker->>AI: บอกข้อที่ไม่ผ่านแล้วถามใหม่หนึ่งครั้ง
-    AI-->>Worker: ข้อสรุปชุดใหม่
+  participant AI as AI provider
+  Dev->>Web: open an issue and ask for an explanation
+  Web->>PG: create a pending request with a copy of the evidence
+  Worker->>PG: pick up the pending request
+  Worker->>AI: send only evidence with IDs E1, E2, without personal values
+  AI-->>Worker: statements that cite evidence IDs
+  Worker->>Worker: check every number and name against the evidence each statement cites
+  opt no statement with evidence is left
+    Worker->>AI: say which statements failed and ask once more
+    AI-->>Worker: new statements
   end
-  Worker->>PG: บันทึกเฉพาะข้อที่ผ่าน
-  Web-->>Dev: คำอธิบายที่ทุกข้อกดดูหลักฐานได้
+  Worker->>PG: save only the statements that passed
+  Web-->>Dev: an explanation where every statement opens its evidence
 ```
 
-## แจ้งเตือน
+## Alerts
 
 ```mermaid
 sequenceDiagram
   participant Worker as worker
   participant CH as ClickHouse
   participant PG as PostgreSQL
-  participant Out as Webhook หรือ SMTP
-  loop ทุก 30 วินาที
-    Worker->>PG: อ่านกฎที่เปิดอยู่และเหตุการณ์ล่าสุด
-    Worker->>CH: ค่าของ metric ทุกนาทีที่ยังไม่ได้ตัดสิน
-    alt เกินเกณฑ์และยังไม่มีเหตุการณ์เปิดอยู่
-      Worker->>PG: เปิดเหตุการณ์และสร้างรายการส่งใน transaction เดียว
-    else ต่ำกว่าเกณฑ์ต่อเนื่อง 5 นาที
-      Worker->>PG: ปิดเหตุการณ์และสร้างรายการส่งใน transaction เดียว
+  participant Out as Webhook or SMTP
+  loop every 30 seconds
+    Worker->>PG: read active rules and their latest incident
+    Worker->>CH: the metric for every minute not evaluated yet
+    alt above the limit and no open incident
+      Worker->>PG: open an incident and queue a message in one transaction
+    else below the limit for 5 minutes
+      Worker->>PG: close the incident and queue a message in one transaction
     end
   end
-  loop ทุก 5 วินาที
-    Worker->>PG: จองรายการที่ถึงเวลาส่ง 30 วินาที
-    Worker->>Out: ส่งข้อความพร้อมรหัสคงที่
-    alt ส่งสำเร็จ
-      Worker->>PG: บันทึกเวลาที่ส่ง
-    else ส่งไม่สำเร็จ
-      Worker->>PG: บันทึกสาเหตุ และนัดส่งใหม่โดยเว้นช่วงนานขึ้น
+  loop every 5 seconds
+    Worker->>PG: reserve messages that are due for 30 seconds
+    Worker->>Out: send the message with a fixed ID
+    alt delivered
+      Worker->>PG: save when it was sent
+    else failed
+      Worker->>PG: save why, and schedule another try with a longer wait
     end
-    Note over Worker,PG: ถ้า worker หยุดก่อนบันทึกผล รายการพ้นเวลาจองแล้วถูกส่งใหม่ด้วยรหัสเดิม
+    Note over Worker,PG: If the worker stops before saving the result, the reservation runs out and the message is sent again with the same ID
   end
 ```

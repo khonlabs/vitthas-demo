@@ -1,64 +1,64 @@
-# Tail-based Sampling และตัวรับ
+# Tail-based sampling and the receiver
 
-ระบบรอให้ trace จบก่อนแล้วจึงเลือกว่าจะเก็บลำดับการทำงานไว้หรือไม่ จำนวนคำขอ latency และอัตราล้มเหลวนับจากทุกคำขอเสมอ ไม่ว่าจะเก็บ trace ไว้กี่เปอร์เซ็นต์
+Vitthas waits for a trace to finish, then decides whether to keep its steps. Request counts, latency and failure rates always count every request, whatever share of traces is kept.
 
-## เกณฑ์เก็บ
+## What is kept
 
-ตรวจตามลำดับ ข้อแรกที่ตรงคือเหตุผลที่บันทึกใน `sample_reason`
+Checked in order. The first match is saved as the reason in `sample_reason`.
 
-| ลำดับ | เหตุผล | เงื่อนไข | ค่าเริ่มต้น |
+| Order | Reason | Condition | Default |
 | --- | --- | --- | --- |
-| 1 | `error` | บริการใดก็ตามใน trace ล้มเหลว | เปิด |
-| 2 | `slow` | คำขอใดก็ตามใน trace ช้ากว่าเกณฑ์ หรือยังไม่จบเมื่อตัวรับเลิกรอ | 500 ms |
-| 3 | `baseline` | สุ่มจาก hash ของ trace id trace เดิมได้ผลเดิมเสมอ | 100% |
+| 1 | `error` | Any service in the trace failed | On |
+| 2 | `slow` | Any request in the trace was slower than the limit, or hadn't finished when the receiver stopped waiting | 500 ms |
+| 3 | `baseline` | Picked by a hash of the trace ID, so the same trace always gets the same answer | 100% |
 
-- ตั้งค่าต่อโปรเจกต์ในหน้าการเชื่อมต่อ มีผลภายใน 30 วินาที หน้านั้นแสดงผลย้อนหลัง 24 ชั่วโมงของค่าที่กำลังลอง
-- เกณฑ์อยู่ใน `decideSampling` ส่วนผลย้อนหลังคำนวณใน ClickHouse แก้ที่หนึ่งต้องแก้อีกที่ มี integration test เทียบให้ทุก trace
-- trace ที่ไม่เก็บยังมีแถวใน `requests` และ `exceptions` ครบ
+- Set per project on the Connect page, and in effect within 30 seconds. The page shows what the values being tried would have done over the last 24 hours
+- The logic is in `decideSampling`, while the 24 hour preview is computed in ClickHouse. A change in one needs the same change in the other. An integration test compares them for every trace
+- Traces that aren't kept still have all their rows in `requests` and `exceptions`
 
-## ความทนทาน
+## Resilience
 
-| เหตุการณ์ | สิ่งที่เกิดขึ้น |
+| What happens | What the receiver does |
 | --- | --- |
-| span ของ trace เดียวกันมาไม่พร้อมกัน | รอตามหลักฐานว่ายังขาดอะไร ดู [ADR 0011](decisions/0011-wait-by-evidence.md) |
-| SDK ส่งชุดเดิมซ้ำ | ได้คำตอบเดิมและไม่นับซ้ำ |
-| ClickHouse หยุด | ถือข้อมูลไว้แล้วเขียนเมื่อกลับมา ไม่หายและไม่ซ้ำ ดู [ADR 0012](decisions/0012-hold-until-written.md) |
-| PostgreSQL หยุด | key ที่เคยใช้แล้วใช้ต่อได้ |
-| โหลดเกินกำลังหรือฐานข้อมูลหยุดนาน | ถึงเพดานแล้วตอบ 503 ให้ SDK ส่งใหม่ |
+| Spans of one trace arrive at different times | Waits by evidence of what is missing. See [ADR 0011](decisions/0011-wait-by-evidence.md) |
+| An SDK sends the same batch twice | Gives the same answer and doesn't count twice |
+| ClickHouse is down | Holds the data and writes it when ClickHouse is back. Nothing is lost or doubled. See [ADR 0012](decisions/0012-hold-until-written.md) |
+| PostgreSQL is down | Keys that were used before keep working |
+| Too much load, or the database is down for long | Reaches its ceiling and answers 503, so the SDK sends again |
 
-## ผล load test
+## Load test results
 
-รันด้วย `bun run load-test` เมื่อ 2026-12-25 บนเครื่อง 4 CPU 16 GB ที่รันตัวส่ง ตัวรับ และฐานข้อมูลร่วมกัน trace จำลองมีเฉลี่ย 15 span
+Run with `bun run load-test` on 2026-12-25, on a 4 CPU, 16 GB machine that ran the sender, the receiver and the databases together. A simulated trace has 15 spans on average.
 
-**ตัวเลขไม่เปลี่ยนตาม sampling** ส่ง trace ชุดเดียวกันให้สี่โปรเจกต์ แต่ละบริการส่งห่างกันได้ถึง 5 วินาที ส่งซ้ำ 5% ระหว่างนั้น PostgreSQL หยุด 35 วินาทีและ ClickHouse หยุด 15 วินาที
+**The numbers don't change with sampling.** Four projects got the same traces. Services sent up to 5 seconds apart and 5% was sent twice. Meanwhile PostgreSQL was down for 35 seconds and ClickHouse for 15.
 
-| สุ่มเก็บ (%) | trace | คำขอ | ล้มเหลว | p50 (ms) | p95 (ms) | span ที่เก็บ |
+| Random sample (%) | Traces | Requests | Failed | p50 (ms) | p95 (ms) | Spans kept |
 | --- | --- | --- | --- | --- | --- | --- |
 | 100 | 2,000 | 3,671 | 53 | 36.038 | 296.077 | 30,639 (100%) |
 | 25 | 2,000 | 3,671 | 53 | 36.038 | 296.077 | 7,892 (26%) |
 | 5 | 2,000 | 3,671 | 53 | 36.038 | 296.077 | 1,887 (6%) |
 | 0 | 2,000 | 3,671 | 53 | 36.038 | 296.077 | 444 (1%) |
 
-**หน่วยความจำมีเพดาน** จำกัดข้อมูลที่ถือไว้ที่ 64 MB แล้วเพิ่มโหลดจนเกินกำลัง ตัวเลขหน่วยความจำคือทั้ง process
+**Memory has a ceiling.** Held data was limited to 64 MB, and the load was raised past what the receiver could take. The memory figure is for the whole process.
 
-| ตั้งใจส่ง (trace/วินาที) | รับได้จริง (trace/วินาที) | ชุดที่ถูกขอให้ส่งใหม่ | หน่วยความจำสูงสุด (MB) |
+| Sent (traces/s) | Really received (traces/s) | Batches asked to send again | Peak memory (MB) |
 | --- | --- | --- | --- |
 | 400 | 405 | 0 | 111 |
 | 1,600 | 1,616 | 0 | 168 |
 | 6,400 | 2,880 | 736 | 266 |
 | 12,800 | 2,323 | 6,555 | 351 |
 
-เมื่อยกเพดานออก (วัดครั้งเดียว) โหลด 12,800 trace ต่อวินาทีเดียวกันใช้หน่วยความจำ 1,045 MB ภายในช่วงทดสอบ และรับได้จริง 9,297 trace ต่อวินาทีเพราะไม่ต้องรอส่งใหม่ เพดานจึงแลกความเร็วช่วงสั้นกับการไม่ล้มเมื่อโหลดค้างนาน
+Without the ceiling (measured once), the same 12,800 traces per second used 1,045 MB within the test, and 9,297 traces per second were really received because nothing had to be sent again. The ceiling trades speed in short bursts for not falling over under long load.
 
-- ส่งเกินกำลังต่อเนื่อง 3 นาทีครึ่ง หน่วยความจำสูงสุดอยู่ระหว่าง 227 ถึง 326 MB โดยไม่มีแนวโน้มเพิ่ม
-- ค่าเริ่มต้น 256 MB เมื่อ ClickHouse หยุด 20 วินาทีที่ 1,600 trace ต่อวินาที ใช้สูงสุด 418 MB และข้อมูลครบ
-- ผลย้อนหลังในหน้าตั้งค่าใช้ 0.6 วินาทีเมื่อมี 5 ล้านคำขอใน 24 ชั่วโมง
+- With too much load for three and a half minutes, peak memory stayed between 227 and 326 MB, without rising over time
+- With the default of 256 MB and ClickHouse down for 20 seconds at 1,600 traces per second, it peaked at 418 MB and no data was lost
+- The preview on the settings page takes 0.6 seconds with 5 million requests in 24 hours
 
-ตัวเลขรับได้จริงรวมเวลารอส่งใหม่และตัวส่งใช้ CPU เครื่องเดียวกัน จึงยังไม่ใช่กำลังสูงสุดของตัวรับ ส่วน H จะวัดแยกเครื่อง
+The received rate includes waiting to send again, and the sender used the same CPUs, so this is not yet the receiver's top capacity. Part H will measure it on separate machines.
 
-## ข้อจำกัด
+## Limits
 
-- ผลย้อนหลังในหน้าตั้งค่าดูจากคำขอที่บันทึกแล้ว จึงไม่นับ trace ที่เก็บเพราะยังไม่จบเมื่อตัวรับเลิกรอเป็น "ช้า"
-- ผู้เรียกทำงานต่อเกิน 8 วินาทีหลังบริการปลายทางตอบ ปลายทางถูกนับเป็นจุดเริ่มของ trace ด้วย
-- คำขอที่ทำงานเกิน 60 วินาทีถูกตัดเป็นช่วง เวลาแยกตามชั้นของคำขอนั้นจึงขาดช่วงแรก
-- ปิด `ingest` ระหว่างที่ ClickHouse หยุด ข้อมูลที่ค้างในหน่วยความจำหายไป
+- The preview looks at requests that are already saved, so it doesn't count traces kept because they hadn't finished when the receiver stopped waiting as "slow"
+- If a caller keeps working for more than 8 seconds after the service it called has answered, that service is also counted as the start of a trace
+- A request that runs for more than 60 seconds is cut into parts, so its time by layer misses the first part
+- If `ingest` is stopped while ClickHouse is down, the data held in memory is lost

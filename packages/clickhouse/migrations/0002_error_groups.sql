@@ -1,5 +1,5 @@
--- กลุ่มข้อผิดพลาดหนึ่งแถวต่อหนึ่งกลุ่ม worker และหน้าเว็บจึงไม่ต้องอ่าน exceptions ทั้งตาราง
--- tuple เทียบจากช่องแรกคือเวลา min จึงได้ข้อมูลของครั้งแรก และ max ได้ของครั้งล่าสุด
+-- One row per group of errors, so the worker and the web app do not read the whole exceptions table
+-- Tuples compare by their first field, which is time, so min gives the first occurrence and max the latest
 CREATE TABLE IF NOT EXISTS error_groups
 (
     project_id UUID,
@@ -19,7 +19,7 @@ SELECT
 FROM exceptions
 GROUP BY project_id, fingerprint;
 
--- ข้อผิดพลาดที่ได้รับก่อนมีตารางนี้ รันซ้ำแล้วผลเท่าเดิม
+-- Errors received before this table existed. Running it again gives the same result.
 INSERT INTO error_groups
 SELECT
     project_id,

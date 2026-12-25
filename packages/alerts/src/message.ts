@@ -1,15 +1,15 @@
 import type { AlertNotice, AlertWebhook } from '@vitthas/contracts'
-import { dateTime, describeCondition, describeLimit, formatAlertValue, time } from '@vitthas/core'
+import { count, dateTime, describeCondition, describeLimit, formatAlertValue, time } from '@vitthas/core'
 
 export type AlertMessage = { title: string; lines: string[]; url: string | null }
 
 const ERRORS_SHOWN = 5
 const TITLE_MAX = 200
 
-/** ตัดกลาง emoji แล้วได้ข้อความที่ปลายทางบางแห่งไม่รับ */
+/** Cutting through an emoji makes text that some receivers reject */
 const cut = (text: string) => (text.length > TITLE_MAX ? `${text.slice(0, TITLE_MAX).toWellFormed()}…` : text)
 
-/** หน้าเว็บอ่านค่าใน URL แบบ JSON ก่อน รหัสที่บังเอิญเป็นตัวเลขล้วนจึงต้องใส่เครื่องหมายคำพูด */
+/** The web app reads URL values as JSON first, so an id that happens to be all digits needs quotes */
 function searchValue(value: string) {
   try {
     JSON.parse(value)
@@ -19,7 +19,7 @@ function searchValue(value: string) {
   }
 }
 
-/** หน้าที่ควรเปิดดูก่อนเมื่อได้รับข้อความ */
+/** The page to open first after getting the message */
 function pageOf({ rule: { metric, routeId }, errors }: AlertNotice): [string, Record<string, string>] {
   if (metric === 'newError') {
     const [only] = errors
@@ -40,9 +40,9 @@ function urlOf(notice: AlertNotice, publicUrl: string) {
 function headlineOf({ event, rule, errors }: AlertNotice) {
   if (rule.metric === 'newError')
     return event === 'firing'
-      ? `พบข้อผิดพลาดใหม่ ${errors.length} ชนิด`
-      : `พบข้อผิดพลาดใหม่เพิ่มอีก ${errors.length} ชนิด`
-  return event === 'firing' ? describeLimit(rule) : 'กลับมาปกติแล้ว'
+      ? count(errors.length, 'new error')
+      : `${errors.length} more ${errors.length === 1 ? 'new error' : 'new errors'}`
+  return event === 'firing' ? describeLimit(rule) : 'back to normal'
 }
 
 function detailsOf({ event, rule, incident: { start, end, peak }, deploys, errors }: AlertNotice) {
@@ -50,25 +50,25 @@ function detailsOf({ event, rule, incident: { start, end, peak }, deploys, error
     const rest = errors.length - ERRORS_SHOWN
     return [
       ...errors.slice(0, ERRORS_SHOWN).map(({ title }) => `• ${cut(title)}`),
-      ...(rest > 0 ? [`และอีก ${rest} ชนิด`] : []),
+      ...(rest > 0 ? [`and ${rest} more`] : []),
     ]
   }
-  const highest = `สูงสุด ${formatAlertValue(rule.metric, peak)}`
-  const period = end === null ? `ตั้งแต่ ${dateTime(start)}` : `ตั้งแต่ ${dateTime(start)} ถึง ${dateTime(end)}`
-  if (event === 'recovered') return [`เกินเกณฑ์${period} น. ${highest}`]
+  const highest = `Highest ${formatAlertValue(rule.metric, peak)}.`
+  const period = end === null ? `since ${dateTime(start)}` : `from ${dateTime(start)} to ${dateTime(end)}`
+  if (event === 'recovered') return [`Above the limit ${period}. ${highest}`]
   return [
-    `${describeCondition(rule)} ${period} น. ${highest}`,
-    ...(end === null ? [] : ['ตอนนี้กลับมาปกติแล้ว']),
+    `${describeCondition(rule)}, ${period}. ${highest}`,
+    ...(end === null ? [] : ['It is back to normal now.']),
     ...deploys.map(
-      ({ service, version, ts }) => `ก่อนหน้านั้นมี deploy ${service} ${version} เวลา ${time(ts)} น.`,
+      ({ service, version, ts }) => `${service} ${version} was deployed before that, at ${time(ts)}.`,
     ),
   ]
 }
 
-/** ข้อความเดียวกันทุกช่องทาง บรรทัดแรกต้องรู้เรื่องได้จากการแจ้งเตือนบนมือถือ */
+/** The same text on every channel. The first line has to make sense in a phone notification. */
 export const composeMessage = (notice: AlertNotice, publicUrl: string | undefined): AlertMessage => ({
-  title: `${notice.test ? 'ทดสอบ: ' : ''}${notice.rule.name}: ${headlineOf(notice)}`,
-  lines: [`${notice.project.name}, ${notice.rule.route ?? 'ทุก route'}`, ...detailsOf(notice)],
+  title: `${notice.test ? 'Test: ' : ''}${notice.rule.name}: ${headlineOf(notice)}`,
+  lines: [`${notice.project.name}, ${notice.rule.route ?? 'all routes'}`, ...detailsOf(notice)],
   url: publicUrl ? urlOf(notice, publicUrl) : null,
 })
 
@@ -81,9 +81,9 @@ const escapeHtml = (text: string) =>
 export function toHtml({ title, lines, url }: AlertMessage) {
   const paragraphs = lines.map((line) => `<p style="margin:0 0 8px">${escapeHtml(line)}</p>`).join('')
   const link = url
-    ? `<p style="margin:20px 0 0"><a href="${escapeHtml(url)}" style="color:#1d4ed8">เปิดดูใน Vitthas</a></p>`
+    ? `<p style="margin:20px 0 0"><a href="${escapeHtml(url)}" style="color:#1d4ed8">Open in Vitthas</a></p>`
     : ''
-  return `<!doctype html><html lang="th"><body style="margin:0;padding:24px;font-family:sans-serif;font-size:15px;line-height:1.6;color:#111"><h1 style="margin:0 0 12px;font-size:18px;line-height:1.4">${escapeHtml(title)}</h1>${paragraphs}${link}</body></html>`
+  return `<!doctype html><html lang="en"><body style="margin:0;padding:24px;font-family:sans-serif;font-size:15px;line-height:1.6;color:#111"><h1 style="margin:0 0 12px;font-size:18px;line-height:1.4">${escapeHtml(title)}</h1>${paragraphs}${link}</body></html>`
 }
 
 export const toWebhook = (notice: AlertNotice, message: AlertMessage): AlertWebhook => ({

@@ -5,18 +5,18 @@ import { AnimatedNumber } from '~/components/animated-number'
 import { int, ms, percent } from '~/lib/format'
 
 const ITEMS: { key: keyof Stats; label: string; format: (n: number) => string; upIsBad: boolean }[] = [
-  { key: 'p95', label: 'p95 คำขอ 95% เสร็จภายใน', format: ms, upIsBad: true },
-  { key: 'p50', label: 'p50 ครึ่งหนึ่งเสร็จภายใน', format: ms, upIsBad: true },
-  { key: 'errorRate', label: 'อัตราล้มเหลว', format: percent, upIsBad: true },
-  { key: 'count', label: 'จำนวนคำขอ', format: int, upIsBad: false },
+  { key: 'p95', label: 'p95, 95% finish within', format: ms, upIsBad: true },
+  { key: 'p50', label: 'p50, half finish within', format: ms, upIsBad: true },
+  { key: 'errorRate', label: 'Failure rate', format: percent, upIsBad: true },
+  { key: 'count', label: 'Requests', format: int, upIsBad: false },
 ]
 
-/** เปลี่ยนไม่ถึง 5% ถือว่าเป็นความผันผวนปกติ */
+/** A change under 5% is normal variation. */
 const NOTABLE = 0.05
 
 type StatRowProps = {
   now: Stats
-  /** ช่วงก่อนหน้า null คือไม่มีข้อมูลให้เทียบ ไม่ส่งมาคือไม่ต้องเทียบ */
+  /** The previous period. null means there is nothing to compare with, and missing means don't compare. */
   before?: Stats | null
 }
 
@@ -44,27 +44,22 @@ type ChangeProps = { now: number; before?: number; upIsBad: boolean; format: (n:
 
 function Change({ now, before, upIsBad, format }: ChangeProps) {
   if (before === undefined)
-    return <span className="text-[13px] text-muted-foreground">ไม่มีช่วงก่อนหน้าให้เทียบ</span>
-  // จากศูนย์ขึ้นมาเทียบเป็นสัดส่วนไม่ได้ แต่ถือว่าเพิ่มเสมอ
+    return <span className="text-[13px] text-muted-foreground">No earlier period to compare with</span>
+  // A rise from zero has no ratio, but it always counts as an increase
   const delta = before ? (now - before) / before : now > 0 ? 1 : 0
   const notable = Math.abs(delta) > NOTABLE
   const Icon = delta >= 0 ? ArrowUp : ArrowDown
   return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-x-1 text-[13px] text-muted-foreground tabular-nums">
+    <span className="mt-0.5 block text-[13px] text-muted-foreground tabular-nums">
       {notable ? (
-        <span
-          className={cn(
-            'inline-flex items-center gap-0.5 font-medium',
-            upIsBad && (delta > 0 ? 'text-critical-ink' : 'text-good-ink'),
-          )}
-        >
-          <Icon className="size-3.5" aria-hidden />
-          {delta > 0 ? 'เพิ่ม' : 'ลด'}
+        <span className={cn('font-medium', upIsBad && (delta > 0 ? 'text-critical-ink' : 'text-good-ink'))}>
+          <Icon className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />
+          {delta > 0 ? 'Up from' : 'Down from'}
         </span>
       ) : (
-        'ใกล้เคียงเดิม'
+        'About the same as'
       )}{' '}
-      จาก {format(before)} ช่วงก่อนหน้า
+      {format(before)} in the previous period
     </span>
   )
 }

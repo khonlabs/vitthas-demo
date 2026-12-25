@@ -7,7 +7,7 @@ import { endWithResult } from './observable'
 
 const { nestjs: native } = NATIVE
 
-/** key ที่ decorator ของ NestJS ใช้เก็บข้อมูล package เหล่านี้ไม่ได้ติดตั้งทุกแอป จึง import ไม่ได้ */
+/** Keys that NestJS decorators use to store metadata. Not every app installs these packages, so they cannot be imported. */
 const METADATA = {
   route: 'path',
   schedule: 'SCHEDULER_TYPE',
@@ -30,7 +30,7 @@ const traceProvider = (method: AnyFunction, name: string) =>
     ),
   )
 
-/** method เดียวกันถูกเรียกจากในคำขอได้ด้วย ตอนนั้นมันคือ provider ธรรมดา */
+/** The same method can also be called inside a request, where it is a plain provider */
 const traceBackground = (method: AnyFunction, name: string, kind: string) =>
   wrapMethod(method, (call) =>
     traceCall(
@@ -55,13 +55,13 @@ function traceClass(type: Type, trace: (method: AnyFunction, name: string) => An
   })
 }
 
-/** class ของ NestJS ที่ทุก module มีให้ */
+/** NestJS classes that every module has */
 const BUILT_IN: unknown[] = [ModuleRef, Reflector]
 
-/** ครอบ class ของทุก module ก่อนที่ NestJS จะผูก route จึงใช้ได้กับทุก scope โดยไม่ต้องแก้โค้ดของแอป */
+/** Wraps the classes of every module before NestJS binds the routes, so it works for every scope without changing the app */
 export function traceModules(container: ModulesContainer) {
   const modules = [...container.values()]
-  // guard, pipe, interceptor และ filter ถูกเก็บเป็นขั้นตอนของตัวเองอยู่แล้ว
+  // Guards, pipes, interceptors and filters are already recorded as their own steps
   const enhancers = new Set(
     modules.flatMap(({ injectables }) => [...injectables.values()].map((i) => i.metatype)),
   )
@@ -72,7 +72,7 @@ export function traceModules(container: ModulesContainer) {
       )
     }
     for (const { metatype, inject, subtype } of module.providers.values()) {
-      // `inject` มีเฉพาะ factory ส่วนค่าคงที่ไม่มี class
+      // Only factories have `inject`, and constants have no class
       if (!metatype || inject || subtype || metatype === module.metatype) continue
       if (BUILT_IN.includes(metatype) || enhancers.has(metatype)) continue
       traceClass(metatype as Type, traceProvider)

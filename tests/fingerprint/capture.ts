@@ -1,8 +1,8 @@
 /**
- * เปิดแอปจริงสามตัวใน Node.js และ Bun ทำให้เกิดข้อผิดพลาดที่รู้สาเหตุ แล้วเก็บสิ่งที่ OpenTelemetry บันทึกไว้เป็นชุดตัวอย่าง
- * แต่ละแอปรันสองเวอร์ชันและติดตั้งคนละที่ เพราะการแก้โค้ดส่วนอื่นหรือย้ายเครื่องต้องไม่ทำให้กลุ่มเดิมแตก
+ * Runs three real apps on Node.js and Bun, triggers errors with known causes, and saves what OpenTelemetry recorded as a corpus.
+ * Every app runs in two versions installed in different places, because editing other code or moving machines must not split a group.
  *
- *   bun run capture     ต้องเปิด `bun run infra` ไว้ก่อน
+ *   bun run capture     run `bun run infra` first
  */
 import { cp, mkdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -19,11 +19,11 @@ const ROUNDS = 3
 type Event = { port?: number; defect?: string; route?: string } & Record<string, string>
 type App = keyof typeof APPS
 
-/** ข้อความและ stack ของสอง runtime ต่างกันแม้เป็นโค้ดเดียวกัน จึงแยกชุดตัวอย่าง */
+/** The two runtimes give different messages and stacks for the same code, so the corpora are separate */
 const PRELOAD = { node: '--import', bun: '--preload' }
 type Runtime = keyof typeof PRELOAD
 
-/** booking รวมเป็นไฟล์เดียวเหมือนแอปที่ใช้ bundler ส่วนอีกสองแอปแปลงทีละไฟล์เหมือน tsc */
+/** booking is bundled into one file, like apps that use a bundler. The other two are compiled file by file, like tsc. */
 async function compile(app: App, version: string, root: string) {
   const source = join(WORK, 'src', app, version)
   await rm(source, { recursive: true, force: true })
@@ -85,10 +85,10 @@ async function capture(
         const before = events.length
         const request = call(random)
         await send(port, defect, request)
-        // stdout มาถึงช้ากว่าคำตอบของ HTTP เล็กน้อย
+        // stdout arrives slightly after the HTTP answer
         for (let wait = 0; events.length === before && wait < 100; wait++) await Bun.sleep(5)
         if (events.length !== before + 1)
-          throw new Error(`${app} ${version} ${defect} ${request.path} ได้ ${events.length - before} ข้อผิดพลาด`)
+          throw new Error(`${app} ${version} ${defect} ${request.path} gave ${events.length - before} errors`)
       }
   child.kill()
   await reading
@@ -127,7 +127,7 @@ const upstream = Bun.serve({
 const urls = {
   UPSTREAM_URL: `http://localhost:${upstream.port}`,
   SLOW_URL: `http://localhost:${upstream.port}/slow`,
-  // port 9 ไม่มีใครฟัง จึงต่อไม่ได้เสมอ
+  // Nothing listens on port 9, so connecting always fails
   CLOSED_URL: 'http://127.0.0.1:9',
 }
 
@@ -139,11 +139,11 @@ for (const runtime of Object.keys(PRELOAD) as Runtime[]) {
       ['v2', '/home/deploy/releases/current'],
     ] as const)
       occurrences.push(...(await capture(runtime, app, version, install, urls)))
-  // หนึ่งบรรทัดต่อหนึ่งครั้ง เก็บใหม่แล้วเห็นใน git ว่าตัวไหนเปลี่ยน
+  // One line per occurrence, so git shows which ones changed after capturing again
   const lines = occurrences.map((occurrence) => JSON.stringify(occurrence)).join(',\n')
   await Bun.write(join(OUTPUT, `corpus.${runtime}.json`), `[\n${lines}\n]\n`)
   const defects = new Set(occurrences.map(({ app, defect }) => `${app} ${defect}`))
-  console.log(`${runtime}: ${occurrences.length} ครั้งจาก ${defects.size} สาเหตุ`)
+  console.log(`${runtime}: ${occurrences.length} occurrences from ${defects.size} causes`)
 }
 await upstream.stop(true)
 await rm(WORK, { recursive: true, force: true })

@@ -17,14 +17,14 @@ type LatestOccurrence = {
   message: string
 }
 
-/** กลุ่มข้อผิดพลาดพร้อมรายละเอียดของครั้งแรกและครั้งล่าสุด ผู้เรียกกรองเพิ่มและสั่ง `execute` เอง */
+/** Groups of errors with details of the first and latest occurrence. The caller adds filters and calls `execute`. */
 export const selectErrorGroups = (query: ClickHouseQuery) =>
   query
     .table('error_groups')
     .select([
       'project_id',
       'fingerprint',
-      // แถวของกลุ่มเดียวกันที่ ClickHouse ยังไม่ได้รวม ต้องรวมเองตอนอ่าน
+      // ClickHouse may not have merged rows of the same group yet, so merge them while reading
       rawAs<number, 'first_seen'>('toUnixTimestamp64Milli(min(first).time)', 'first_seen'),
       rawAs<number, 'last_seen'>('toUnixTimestamp64Milli(max(latest).time)', 'last_seen'),
       rawAs<FirstOccurrence, 'first_occurrence'>('min(first)', 'first_occurrence'),

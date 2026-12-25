@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { Code, CodeText } from '~/components/code-text'
 import { LayerTag } from '~/components/layers'
 import { TextLink } from '~/components/page'
-import { dateTime, int, ms, percent } from '~/lib/format'
+import { count, dateTime, ms, percent } from '~/lib/format'
 
-/** สิ่งที่วัดได้ซึ่งทำให้ระบบสรุปว่าเป็นปัญหา เรียงตามลำดับที่ควรอ่าน */
+/** The measurements that made the system report an issue, in the order they should be read */
 export const EvidenceList = ({ evidence }: { evidence: Evidence[] }) => (
   <ol className="space-y-3">
     {evidence.map((item) => (
@@ -33,8 +33,8 @@ export function EvidenceItem({ item }: { item: Evidence }) {
           }
         >
           <p>
-            เมื่อ {dateTime(item.deploy.ts)} น.
-            {item.deploy.author && ` โดย ${item.deploy.author}`}{' '}
+            {dateTime(item.deploy.ts)}
+            {item.deploy.author && ` by ${item.deploy.author}`}{' '}
             {item.deploy.message && <Code>{item.deploy.message}</Code>}
           </p>
           <ul className="font-mono text-[13px]">
@@ -48,14 +48,14 @@ export function EvidenceItem({ item }: { item: Evidence }) {
       )
     case 'span':
       return (
-        <Body title={`ขั้นตอนนี้ใช้ ${ms(item.durationMs)}`} trace={item.traceId}>
+        <Body title={`This step took ${ms(item.durationMs)}`} trace={item.traceId}>
           <CodeText>{item.label}</CodeText>
         </Body>
       )
     case 'repeated_query':
       return (
         <Body
-          title={`ส่ง query เดิม ${int(item.count)} ครั้งในคำขอเดียว รวม ${ms(item.totalMs)}`}
+          title={`Same query ${count(item.count, 'time')} in one request, ${ms(item.totalMs)} in total`}
           trace={item.traceId}
         >
           <CodeText>{item.statement}</CodeText>
@@ -69,13 +69,13 @@ export function EvidenceItem({ item }: { item: Evidence }) {
               <TextLink to="/errors/$fingerprint" params={{ fingerprint: item.fingerprint }}>
                 {item.exceptionType}
               </TextLink>{' '}
-              {int(item.count)} ครั้ง
+              {count(item.count, 'time')}
             </>
           }
           trace={item.traceId}
         >
           <p>
-            เกิดที่ <Code>{item.thrownIn}</Code>
+            Thrown in <Code>{item.thrownIn}</Code>
           </p>
           <CodeText>{item.message}</CodeText>
           <ol className="space-y-1 font-mono text-[13px] break-all">
@@ -92,11 +92,13 @@ export function EvidenceItem({ item }: { item: Evidence }) {
       )
     case 'dependency':
       return (
-        <Body title={`รอ ${item.target} ${percent(item.share)} ของเวลาทั้งคำขอ`}>
+        <Body title={`${percent(item.share)} of the request is spent waiting for ${item.target}`}>
           <p>
-            คำขอทั่วไปรอ {ms(item.typicalMs)}{' '}
-            {item.usualMs === null ? 'และช้าแบบนี้ตลอดช่วงที่มีข้อมูล' : `ในช่วงที่ช้า เทียบกับ ${ms(item.usualMs)} ในช่วงอื่น`}{' '}
-            วัดจาก {int(item.sampleSize)} คำขอ
+            A typical request waits {ms(item.typicalMs)}
+            {item.usualMs === null
+              ? ', and it has been this slow for as long as there is data.'
+              : ` in the slow period, compared with ${ms(item.usualMs)} at other times.`}{' '}
+            Measured on {count(item.sampleSize, 'request')}.
           </p>
         </Body>
       )
@@ -107,18 +109,18 @@ type MetricEvidence = Extract<Evidence, { type: 'metric' }>
 
 export const METRIC_LABEL: Record<MetricEvidence['metric'], string> = {
   p95: 'p95',
-  error_rate: 'สัดส่วนที่ล้มเหลว',
-  layer_time: 'เวลาเฉลี่ยในชั้น',
+  error_rate: 'Failed requests',
+  layer_time: 'Average time in',
 }
 
-/** ค่าก่อนและหลังบนมาตราส่วนเดียวกัน */
+/** Values before and after on the same scale */
 function Metric({ item: { metric, label, unit, before, after, sampleSize } }: { item: MetricEvidence }) {
   const show = unit === 'ms' ? ms : percent
   const max = Math.max(before, after)
   const layer = metric === 'layer_time' ? LayerSchema.safeParse(label).data : undefined
   const sides = [
-    { side: 'ก่อน', value: before, count: sampleSize.before, color: 'bg-axis' },
-    { side: 'หลัง', value: after, count: sampleSize.after, color: 'bg-critical' },
+    { side: 'Before', value: before, requests: sampleSize.before, color: 'bg-axis' },
+    { side: 'After', value: after, requests: sampleSize.after, color: 'bg-critical' },
   ]
   return (
     <Body
@@ -129,8 +131,8 @@ function Metric({ item: { metric, label, unit, before, after, sampleSize } }: { 
       }
     >
       <dl className="space-y-1.5 text-[13px] tabular-nums">
-        {sides.map(({ side, value, count, color }) => (
-          <div key={side} className="grid grid-cols-[2rem_minmax(0,1fr)_4rem_6rem] items-center gap-3">
+        {sides.map(({ side, value, requests, color }) => (
+          <div key={side} className="grid grid-cols-[2.75rem_minmax(0,1fr)_4rem_6rem] items-center gap-3">
             <dt>{side}</dt>
             <dd aria-hidden className="h-2 rounded-[3px] bg-muted">
               <div
@@ -139,7 +141,7 @@ function Metric({ item: { metric, label, unit, before, after, sampleSize } }: { 
               />
             </dd>
             <dd className="text-right font-semibold text-foreground">{show(value)}</dd>
-            <dd className="text-right">{int(count)} คำขอ</dd>
+            <dd className="text-right">{count(requests, 'request')}</dd>
           </div>
         ))}
       </dl>
@@ -155,7 +157,7 @@ const Body = ({ title, trace, children }: BodyProps) => (
       <h3 className="min-w-0 text-[15px] font-semibold break-words">{title}</h3>
       {trace && (
         <TextLink to="/traces/$traceId" params={{ traceId: trace }} className="shrink-0">
-          เปิด trace ตัวอย่าง
+          Open example trace
         </TextLink>
       )}
     </div>

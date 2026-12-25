@@ -4,35 +4,35 @@ import { type AlertPoint, alertValue, incidentsOf } from './alert'
 const MIN = 60_000
 const P95 = { metric: 'p95', threshold: 300 } as const
 
-/** หนึ่งค่าต่อหนึ่งนาที */
+/** One value per minute */
 const everyMinute = (...values: (number | null)[]): AlertPoint[] =>
   values.map((value, minute) => ({ ts: minute * MIN, value }))
 const repeat = <T>(times: number, value: T): T[] => Array.from({ length: times }, () => value)
 
-test('เหตุการณ์เริ่มเมื่อเกินเกณฑ์ และจบตรงเวลาที่ค่าเริ่มกลับมาปกติ', () => {
+test('an incident starts when the value goes over the limit and ends when it started being normal again', () => {
   const points = everyMinute(100, 300, 301, 500, 400, ...repeat(6, 200))
   expect(incidentsOf(points, P95)).toEqual([{ start: 2 * MIN, end: 5 * MIN, peak: 500 }])
 })
 
-test('ค่าที่แกว่งขึ้นลงรอบเกณฑ์นับเป็นเหตุการณ์เดียว', () => {
+test('a value that swings around the limit is one incident', () => {
   const points = everyMinute(...repeat(5, [400, 200, 200, 200]).flat())
   expect(incidentsOf(points, P95)).toEqual([{ start: 0, end: null, peak: 400 }])
 })
 
-test('ช่วงที่ไม่มีข้อมูลไม่ทำให้เหตุการณ์จบ และไม่ทำให้เริ่ม', () => {
+test('a period without data neither ends nor starts an incident', () => {
   expect(incidentsOf(everyMinute(...repeat(30, null)), P95)).toEqual([])
   expect(incidentsOf(everyMinute(400, ...repeat(30, null)), P95)).toMatchObject([{ end: null }])
-  // ปกติก่อนและหลังช่วงที่ไม่รู้ จึงนับเวลาต่อเนื่องกัน
+  // Normal before and after the unknown period, so the time counts as continuous
   expect(incidentsOf(everyMinute(400, 200, null, null, null, null, 200), P95)).toMatchObject([{ end: MIN }])
 })
 
-test('ข้อผิดพลาดใหม่แจ้งเมื่อครบจำนวน ส่วนค่าอื่นต้องเกินเกณฑ์', () => {
+test('new errors alert when they reach the limit, other values have to go above it', () => {
   const points = everyMinute(1)
   expect(incidentsOf(points, { metric: 'newError', threshold: 1 })).toHaveLength(1)
   expect(incidentsOf(points, { metric: 'errorRate', threshold: 1 })).toHaveLength(0)
 })
 
-test('ประเมินทีละรอบต่อจากเหตุการณ์ที่เปิดอยู่ ได้ผลเดียวกับประเมินรวดเดียว', () => {
+test('evaluating step by step from an open incident gives the same result as all at once', () => {
   const values = [400, 200, 200, 350, 900, ...repeat(7, 100), 310, 100, null, ...repeat(8, 100), 700]
   const points = everyMinute(...values)
   const saved: ReturnType<typeof incidentsOf> = []
@@ -47,7 +47,7 @@ test('ประเมินทีละรอบต่อจากเหตุ�
   expect(saved).toHaveLength(3)
 })
 
-test('คำขอน้อยเกินไปไม่สรุป ยกเว้นล้มเหลวหลายครั้งจนชัดเจน', () => {
+test('too few requests give no conclusion, unless there are enough failures to be sure', () => {
   const quiet = { total: 6, failures: 1, p95: 900 }
   expect(alertValue('p95', quiet)).toBeNull()
   expect(alertValue('errorRate', quiet)).toBeNull()

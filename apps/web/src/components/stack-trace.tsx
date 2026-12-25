@@ -1,7 +1,7 @@
 import type { StackFrame } from '@vitthas/contracts'
 import { cn } from 'cn'
 
-/** เฟรมของแอปเด่น เฟรมของไลบรารีจาง */
+/** App frames stand out and library frames fade. */
 export function StackTrace({ frames, className }: { frames: StackFrame[]; className?: string }) {
   return (
     <ol className={cn('divide-y font-mono text-[13px] leading-relaxed', className)}>
@@ -10,7 +10,7 @@ export function StackTrace({ frames, className }: { frames: StackFrame[]; classN
           <span className={cn(f.inApp && 'font-medium')}>{f.fn}</span>
           <span className="block [overflow-wrap:anywhere] text-muted-foreground">
             {f.file}:{f.line}
-            {!f.inApp && <span className="whitespace-nowrap"> (ไลบรารี)</span>}
+            {!f.inApp && <span className="whitespace-nowrap"> (library)</span>}
           </span>
         </li>
       ))}

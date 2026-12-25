@@ -9,7 +9,7 @@ import { routeTree } from './routeTree.gen'
 export function getRouter() {
   const queryClient: QueryClient = new QueryClient({
     queryCache: new QueryCache({
-      // ตรวจ session ใหม่ แล้วให้ route `_app` เป็นคนพาไปหน้าเข้าสู่ระบบ
+      // Check the session again, and the `_app` route will lead to the sign-in page
       onError: (error) => {
         if (!isSignedOut(error)) return
         queryClient.removeQueries(queries.session())
@@ -21,7 +21,7 @@ export function getRouter() {
         staleTime: 60_000,
         refetchOnWindowFocus: false,
         retry: (failures, error) => failures < 2 && isTemporary(error),
-        // โหลดครั้งแรกไม่สำเร็จให้หน้าแสดงข้อผิดพลาด แต่ถ้ามีข้อมูลเดิมอยู่ก็ใช้ต่อได้
+        // If the first load fails the page shows the error, but data already on screen stays usable
         throwOnError: (_error, query) => query.state.data === undefined,
       },
     },
@@ -30,14 +30,14 @@ export function getRouter() {
     routeTree,
     context: { queryClient },
     defaultPreload: 'intent',
-    // ข้อมูลที่ preload แล้วให้ TanStack Query เป็นคนตัดสินว่ายังใหม่พอหรือไม่
+    // TanStack Query decides whether preloaded data is still fresh
     defaultPreloadStaleTime: 0,
     defaultPendingMs: 300,
     defaultPendingComponent: PageSkeleton,
     defaultErrorComponent: PageError,
     defaultNotFoundComponent: NotFound,
     scrollRestoration: true,
-    // เปลี่ยนตัวกรองในหน้าเดิมไม่ต้องมี transition ของทั้งหน้า
+    // Changing a filter on the same page needs no page transition
     defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? ['page'] : false) },
   })
   setupRouterSsrQueryIntegration({ router, queryClient })

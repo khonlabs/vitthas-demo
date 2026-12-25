@@ -9,7 +9,7 @@ function freePort() {
   return port
 }
 
-/** ตัวรับ OTLP ตัวจริงที่เขียนลงฐานข้อมูลของเทสต์ `env` มาจาก `createTestDatabases()` */
+/** The real OTLP receiver writing to the test databases. `env` comes from `createTestDatabases()`. */
 export async function startIngest(env: Record<string, string>) {
   const port = String(freePort())
   const endpoint = `http://localhost:${port}`
@@ -21,7 +21,7 @@ export async function startIngest(env: Record<string, string>) {
   return {
     endpoint,
     pid: ingest.pid,
-    /** เขียนทุก trace ที่รับไว้ให้ครบก่อนปิด */
+    /** Writes every trace it has received before closing */
     async stop() {
       ingest.kill()
       await ingest.exited

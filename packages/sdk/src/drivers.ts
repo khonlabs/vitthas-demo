@@ -13,7 +13,7 @@ type Command = {
 }
 type Driver = { native: string; system: string; channels: string[] }
 
-/** library ที่ประกาศจุดเริ่มและจบของคำสั่งผ่าน `diagnostics_channel` เอง จึงไม่ต้องแก้โค้ดของมัน */
+/** Libraries that announce the start and end of queries through `diagnostics_channel`, so their code needs no patching */
 const DRIVERS: Driver[] = [
   { native: 'postgres.js', system: 'postgresql', channels: ['postgres:query'] },
   { native: 'mysql2', system: 'mysql', channels: ['mysql2:query', 'mysql2:execute'] },
@@ -47,9 +47,9 @@ function subscriber({ native, system }: Driver): Partial<TracingChannelSubscribe
       })
       if (step) steps.set(command, step)
     },
-    // ล้มเหลวทันทีโดยไม่มีช่วง async ตามมา
+    // Failed at once, without an async phase
     end: (command) => command.error !== undefined && end(command),
-    // ได้คำตอบแล้ว เวลาของ callback หลังจากนี้เป็นของแอป
+    // The answer has arrived. Time in the callback after this belongs to the app.
     asyncStart: end,
   }
 }

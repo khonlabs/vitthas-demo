@@ -6,7 +6,7 @@ import { BatchWriter } from './batch-writer'
 const rowsOf = (id: string) =>
   ({ requests: [{ trace_id: id }], spans: [{ trace_id: id }], exceptions: [] }) as unknown as TelemetryRows
 
-/** ฐานข้อมูลที่จำ token เหมือน ClickHouse และล้มเหลวตามที่กำหนดในแต่ละครั้ง */
+/** A database that remembers tokens like ClickHouse and fails as told on each call */
 function setup(outcomes: ('ok' | 'down' | 'answer-lost')[]) {
   const stored = new Map<string, unknown[]>()
   const order: string[] = []
@@ -14,7 +14,7 @@ function setup(outcomes: ('ok' | 'down' | 'answer-lost')[]) {
     if (rows.length === 0) return
     const outcome = outcomes.shift() ?? 'ok'
     if (outcome !== 'down') stored.set(`${table}:${token}`, rows)
-    if (outcome !== 'ok') throw new TypeError('ต่อไม่ได้')
+    if (outcome !== 'ok') throw new TypeError('Cannot connect')
     order.push(table)
   }
   const logs: string[] = []
@@ -25,7 +25,7 @@ function setup(outcomes: ('ok' | 'down' | 'answer-lost')[]) {
   return { writer, order, count, logs }
 }
 
-test('ฐานข้อมูลหยุดแล้วกลับมา ข้อมูลครบและไม่ซ้ำแม้ครั้งก่อนเขียนสำเร็จแต่คำตอบหาย', async () => {
+test('after the database stops and comes back, data is complete without duplicates, even when a write worked but its answer was lost', async () => {
   const { writer, count, logs } = setup(['answer-lost', 'down', 'ok'])
   writer.add(rowsOf('a'))
   const writing = writer.flush()
@@ -36,17 +36,17 @@ test('ฐานข้อมูลหยุดแล้วกลับมา ข�
   expect(logs).toHaveLength(2)
 })
 
-test('คำขอปรากฏในรายการหลังรายละเอียดของมันเสมอ', async () => {
+test('a request always appears in the list after its details', async () => {
   const { writer, order } = setup([])
   writer.add(rowsOf('a'))
   await writer.flush()
   expect(order).toEqual(['spans', 'requests'])
 })
 
-test('ปิด process ระหว่างที่ฐานข้อมูลหยุด เลิกรอตามเวลาและบอกว่าอะไรหายไป', async () => {
+test('stopping the process while the database is down stops waiting on time and says what was lost', async () => {
   const { writer, logs } = setup(Array(100).fill('down'))
   writer.add(rowsOf('a'))
   await writer.close(50)
   expect(writer.bytes).toBe(0)
-  expect(logs.at(-1)).toContain('หายไป')
+  expect(logs.at(-1)).toContain('lost')
 })

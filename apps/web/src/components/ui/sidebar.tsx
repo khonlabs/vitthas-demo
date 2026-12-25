@@ -196,8 +196,8 @@ function Sidebar({
           side={side}
         >
           <SheetHeader className="sr-only">
-            <SheetTitle>เมนู</SheetTitle>
-            <SheetDescription>ไปยังหน้าอื่นและเปลี่ยนธีม</SheetDescription>
+            <SheetTitle>Menu</SheetTitle>
+            <SheetDescription>Go to another page or change the theme</SheetDescription>
           </SheetHeader>
           <div className="flex h-full w-full flex-col">{children}</div>
         </SheetContent>
@@ -272,7 +272,7 @@ function SidebarTrigger({
       {...props}
     >
       <PanelLeftIcon />
-      <span className="sr-only">ย่อหรือขยายเมนู</span>
+      <span className="sr-only">Toggle menu</span>
     </Button>
   )
 }

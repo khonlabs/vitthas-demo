@@ -13,15 +13,15 @@ import {
 } from 'ai'
 import { z } from 'zod'
 
-/** รวมเวลาที่ลองใหม่เมื่อผู้ให้บริการขัดข้อง โมเดลที่รันบน CPU ใช้เวลาเป็นนาที */
+/** Includes retries when the provider is down. A model on a CPU takes minutes. */
 const ANSWER_TIMEOUT_MS = 10 * 60_000
-/** นานที่สุดที่ reverse proxy ทั่วไปยอมให้รอ เซิร์ฟเวอร์ที่รันเองต้องมีเวลาโหลดโมเดลครั้งแรก */
+/** The longest a typical reverse proxy waits. A self-hosted server needs time to load the model at first. */
 const CHECK_TIMEOUT_MS = 50_000
 
-// คำเตือนของ library ไม่ได้อยู่ในรูปแบบ log ของเรา
+// The library's warnings do not follow our log format
 globalThis.AI_SDK_LOG_WARNINGS = false
 
-/** Bun ตัดการเชื่อมต่อที่เงียบไป 5 นาที แต่โมเดลที่รันบน CPU คิดนานกว่านั้นได้ `ANSWER_TIMEOUT_MS` คุมแทน */
+/** Bun closes a connection after 5 silent minutes, but a model on a CPU can think longer. `ANSWER_TIMEOUT_MS` is the limit instead. */
 const patientFetch = ((input, init) => fetch(input, { ...init, timeout: false })) as typeof fetch
 
 export function connectModel({ provider, model, apiKey, baseUrl }: AiConnection): LanguageModel {
@@ -32,9 +32,9 @@ export function connectModel({ provider, model, apiKey, baseUrl }: AiConnection)
         model: createAnthropic({ apiKey: key })(model),
         middleware: defaultSettingsMiddleware({
           settings: {
-            // API นี้บังคับให้กำหนดเพดานเสมอ และค่าเริ่มต้นของโมเดลที่ library ยังไม่รู้จักสั้นเกินไป
+            // This API always needs a limit, and the default for models the library does not know is too short
             maxOutputTokens: 16_000,
-            // หลักฐานอาจมีคำอย่าง SQL injection ที่ตัวกรองปฏิเสธ คำขอนั้นส่งต่อให้โมเดลสำรอง
+            // Evidence can contain words such as SQL injection that a filter refuses. Those go to a fallback model.
             providerOptions: { anthropic: { fallbacks: 'default' } },
           },
         }),
@@ -61,7 +61,7 @@ type Question<T> = {
   signal: AbortSignal | undefined
 }
 
-/** ได้คำตอบตาม schema เสมอ ถ้าไม่ได้จะ throw */
+/** Always returns an answer that matches the schema, or throws */
 export const ask = <T>(model: LanguageModel, { instructions, messages, schema, signal }: Question<T>) =>
   generateText({
     model,
@@ -72,11 +72,11 @@ export const ask = <T>(model: LanguageModel, { instructions, messages, schema, s
     timeout: ANSWER_TIMEOUT_MS,
   })
 
-/** เรียกจริงหนึ่งครั้ง พิสูจน์พร้อมกันว่า key, ชื่อโมเดล และการตอบตาม schema ใช้ได้ */
+/** One real call that proves the key, the model name and schema answers all work */
 export async function checkConnection(connection: AiConnection) {
   const { output } = await generateText({
     model: connectModel(connection),
-    prompt: 'ตั้งค่า ready เป็น true',
+    prompt: 'Set ready to true',
     output: Output.object({ schema: z.object({ ready: z.boolean() }) }),
     timeout: CHECK_TIMEOUT_MS,
     maxRetries: 0,

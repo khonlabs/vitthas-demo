@@ -9,7 +9,7 @@ import { useProject } from '~/lib/scope'
 
 const ALL = Object.keys(FRAMEWORKS) as KnownFramework[]
 
-/** ชั้นที่ชื่อเรียกต่างกันตามเฟรมเวิร์ก */
+/** Layers that go by different names in different frameworks. */
 const COLUMNS: { layer: Layer; stages: Stage[] }[] = [
   { layer: 'middleware', stages: ['middleware', 'interceptor'] },
   { layer: 'guard', stages: ['guard'] },
@@ -23,11 +23,13 @@ const nativeNames = (framework: KnownFramework, stages: Stage[]) =>
   [...new Set(stages.map((stage) => NATIVE[framework][stage]))].join(', ')
 
 function originOf(framework: KnownFramework, used: Set<string>) {
-  if (used.has(framework)) return 'ใช้ในโปรเจกต์นี้'
-  return (ADAPTERS as readonly string[]).includes(framework) ? 'มี SDK' : FRAMEWORKS[framework].language
+  if (used.has(framework)) return 'Used in this project'
+  return (ADAPTERS as readonly string[]).includes(framework)
+    ? 'SDK available'
+    : FRAMEWORKS[framework].language
 }
 
-/** ตารางเทียบชื่อที่แต่ละเฟรมเวิร์กใช้กับชั้นกลาง */
+/** What each framework calls the shared layers. */
 export function Mapping() {
   const { services } = useProject()
   const [shown, setShown] = useState<'relevant' | 'all'>('relevant')
@@ -35,15 +37,15 @@ export function Mapping() {
   const relevant = ALL.filter((id) => used.has(id) || (ADAPTERS as readonly string[]).includes(id))
   return (
     <Section
-      title="ชื่อต่างกัน ชั้นเดียวกัน"
-      note="แต่ละเฟรมเวิร์กเรียกขั้นตอนของตัวเองไม่เหมือนกัน Vitthas แปลงเป็นชั้นชุดเดียว บริการที่ใช้คนละเฟรมเวิร์กจึงเทียบกันได้"
+      title="Different names, same layers"
+      note="Every framework names its steps differently. Vitthas maps them to one set of layers, so services on different frameworks can be compared."
       actions={
         <Segmented
-          label="เฟรมเวิร์กที่แสดง"
+          label="Frameworks shown"
           value={shown}
           options={[
-            { value: 'relevant', label: 'ที่เกี่ยวกับคุณ' },
-            { value: 'all', label: `ทั้งหมด ${ALL.length}` },
+            { value: 'relevant', label: 'Relevant to you' },
+            { value: 'all', label: `All ${ALL.length}` },
           ]}
           onChange={setShown}
         />
@@ -53,7 +55,7 @@ export function Mapping() {
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="sticky left-0 z-10 bg-card pl-4">เฟรมเวิร์ก</TableHead>
+              <TableHead className="sticky left-0 z-10 bg-card pl-4">Framework</TableHead>
               {COLUMNS.map(({ layer }) => (
                 <TableHead key={layer}>
                   <LayerTag layer={layer} />

@@ -12,7 +12,7 @@ export const Route = createFileRoute('/_app/traces/$traceId')({
       { title: loaderData ? `${loaderData.trace.method} ${loaderData.trace.path} | Vitthas` : 'Vitthas' },
     ],
   }),
-  // state ของการเลือกและซูมเป็นของ trace แต่ละตัว
+  // Selection and zoom state belong to one trace
   remountDeps: ({ params }) => params,
   component: TracePage,
 })

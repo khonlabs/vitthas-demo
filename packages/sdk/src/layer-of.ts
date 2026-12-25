@@ -1,6 +1,6 @@
 import { getRuntime, type RequestLayer } from './runtime'
 
-/** ชื่อที่ชุมชน Node.js ใช้กับฟังก์ชันตรวจสิทธิ์ และฟังก์ชันอ่านหรือตรวจข้อมูลขาเข้า */
+/** Names the Node.js community uses for functions that check permissions, and for functions that read or validate input */
 const CONVENTIONS: [RegExp, RequestLayer][] = [
   [/auth|guard|permission|jwt|csrf|acl|rbac/i, 'guard'],
   [/^(?:require|ensure|verify|check|is|has|can|only|protect|restrict)(?=[A-Z_])/, 'guard'],
@@ -8,8 +8,8 @@ const CONVENTIONS: [RegExp, RequestLayer][] = [
 ]
 
 /**
- * เฟรมเวิร์กที่ใช้ฟังก์ชันแบบเดียวกันทุกหน้าที่ไม่บอกว่าตัวไหนตรวจสิทธิ์ จึงดูจากชื่อ
- * ชื่อที่เดาผิดแก้ได้ด้วยตัวเลือก `layers`
+ * Frameworks that use the same kind of function for everything do not say which one checks permissions, so the name decides.
+ * A wrong guess can be corrected with the `layers` option.
  */
 export function layerOf(name: string, fallback: RequestLayer): RequestLayer {
   const declared = getRuntime()?.layers[name]

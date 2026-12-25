@@ -1,7 +1,7 @@
 /**
- * หน่วยความจำที่ข้อมูลใช้โดยประมาณ เป็น byte
+ * Roughly how much memory the data uses, in bytes.
  *
- * span หนึ่งตัวใหญ่ต่างกันได้เป็นพันเท่าตาม attribute และ stack trace นับจำนวน span อย่างเดียวจึงคุมหน่วยความจำไม่ได้
+ * Spans can differ in size a thousandfold depending on attributes and stack traces, so counting spans alone cannot limit memory.
  */
 export function approximateBytes(value: unknown): number {
   if (typeof value === 'string') return 32 + value.length
