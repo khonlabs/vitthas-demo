@@ -1,21 +1,19 @@
 import { useQuery } from '@tanstack/react-query'
 import { getRouteApi, Link } from '@tanstack/react-router'
 import { type ErrorGroup, type IssueStatus, IssueStatusSchema } from '@vitthas/contracts'
-import { Check, CircleCheck, RotateCcw } from 'lucide-react'
+import { CircleCheck } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
-import type { MouseEvent } from 'react'
 import { ServiceTag } from '~/components/badges'
 import { SparkBars } from '~/components/charts/spark'
 import { PageHeader } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
-import { Button } from '~/components/ui/button'
-import { focusHeading } from '~/lib/focus'
+import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
 import { ago, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { OriginBadge } from './origin-badge'
-import { STATUS_LABEL, useErrorStatus } from './use-error-status'
+import { useErrorStatus } from './use-error-status'
 
 const pageRoute = getRouteApi('/_app/errors/')
 
@@ -86,22 +84,8 @@ export function ErrorsPage() {
   )
 }
 
-/** แถวที่เพิ่งเปลี่ยนสถานะจะหายไปจากรายการ จึงย้ายโฟกัสไปแถวข้างเคียง */
-function focusNeighbour(button: HTMLElement) {
-  const row = button.closest('li')
-  const next = row?.nextElementSibling ?? row?.previousElementSibling
-  const link = next?.querySelector('a')
-  if (link) link.focus()
-  else focusHeading()
-}
-
 function GroupRow({ group: g }: { group: ErrorGroup }) {
   const setStatus = useErrorStatus()
-  const isOpen = g.status === 'open'
-  const change = (e: MouseEvent<HTMLElement>) => {
-    focusNeighbour(e.currentTarget)
-    setStatus(g, isOpen ? 'resolved' : 'open')
-  }
   return (
     <>
       <div className="min-w-0">
@@ -128,14 +112,7 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
         <p className="text-[13px] text-muted-foreground">{ago(g.lastSeen)}</p>
       </div>
       <div className="relative w-24 text-right max-lg:hidden">
-        <Button
-          variant="outline"
-          aria-label={isOpen ? `ปิดเรื่อง ${g.type} ทำเครื่องหมายว่าแก้แล้ว` : `เปิดใหม่ ${g.type}`}
-          onClick={change}
-        >
-          {isOpen ? <Check aria-hidden /> : <RotateCcw aria-hidden />}
-          {isOpen ? 'ปิดเรื่อง' : 'เปิดใหม่'}
-        </Button>
+        <StatusToggle status={g.status} name={g.type} onChange={(status) => setStatus(g, status)} />
       </div>
     </>
   )

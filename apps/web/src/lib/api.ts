@@ -117,6 +117,12 @@ export const api = {
   setErrorStatus: (project: string, fingerprint: string, status: IssueStatus) =>
     read(client().projects({ project }).errors({ fingerprint }).patch({ status })),
 
+  issues: (project: string, service: string) =>
+    read(client().projects({ project }).issues.get(serviceQuery(service))),
+  issue: (project: string, issue: string) => read(client().projects({ project }).issues({ issue }).get()),
+  setIssueStatus: (project: string, issue: string, status: IssueStatus) =>
+    read(client().projects({ project }).issues({ issue }).patch({ status })),
+
   deploys: (project: string, service: string) =>
     read(client().projects({ project }).deploys.get(serviceQuery(service))),
   deploy: (project: string, deploy: string) => read(client().projects({ project }).deploys({ deploy }).get()),

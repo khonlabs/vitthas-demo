@@ -1,4 +1,4 @@
-import type { Span } from '@vitthas/contracts'
+import { REPEATED_QUERY_MIN, type Span } from '@vitthas/contracts'
 
 type Place = { key: string; depth: number /** key ของแถวแม่ */; parent: string | null }
 
@@ -6,9 +6,6 @@ export type SpanRow = Place & { kind: 'span'; span: Span; hasChildren: boolean }
 /** query เดียวกันที่ถูกเรียกติดกัน ยุบเป็นแถวเดียว */
 export type RepeatRow = Place & { kind: 'repeat'; spans: Span[]; start: number; end: number }
 export type Row = SpanRow | RepeatRow
-
-/** query เดียวกันติดกันตั้งแต่กี่ครั้งขึ้นไปจึงถือว่าเป็น N+1 */
-export const REPEAT_MIN = 5
 
 /** มุมมองแบบไม่มี adapter: เหลือเฉพาะ HTTP, DB แล้วต่อ span ลูกเข้ากับบรรพบุรุษที่ยังอยู่ */
 export function withoutAdapter(spans: Span[]): Span[] {
@@ -78,7 +75,7 @@ function layout(spans: Span[], open: (row: Row) => boolean): Row[] {
     rows.push(row)
     if (!open(row)) return
     for (const run of runsOf(kids)) {
-      if (run.length < REPEAT_MIN) {
+      if (run.length < REPEATED_QUERY_MIN) {
         for (const s of run) visit(s, depth + 1, row.key)
         continue
       }

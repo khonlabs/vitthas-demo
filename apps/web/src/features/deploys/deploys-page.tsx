@@ -17,13 +17,18 @@ export function DeploysPage() {
   const { project, service } = useScope()
   const { data, isPlaceholderData } = useQuery(queries.deploys(project, service))
   if (!data) return <PageSkeleton />
-  if (!data.length) return <EmptyState icon={Rocket} title="ไม่มี deploy ของบริการนี้ใน 24 ชั่วโมงล่าสุด" />
+  if (!data.length)
+    return (
+      <EmptyState icon={Rocket} title="ไม่มี deploy ใน 7 วันล่าสุด">
+        ระบบจะเพิ่มให้เองเมื่อเห็นเวอร์ชันใหม่ใน trace หรือเมื่อ CI แจ้งเข้ามา
+      </EmptyState>
+    )
   const harmful = data.filter(isHarmful).length
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
-        title={harmful ? `${harmful} จาก ${data.length} deploy ทำให้บางอย่างแย่ลง` : 'ไม่มี deploy ที่ทำให้แย่ลง'}
-        note={`เทียบไม่เกิน ${minutes(data[0].windowMinutes)}ก่อนและหลังแต่ละ deploy ใน 24 ชั่วโมงล่าสุด`}
+        title={harmful ? `${harmful} จาก ${data.length} deploy มีบางอย่างแย่ลงตามมา` : 'ไม่มีอะไรแย่ลงหลัง deploy'}
+        note={`Deploy ใน 7 วันล่าสุด แต่ละครั้งเทียบคำขอ ${minutes(data[0].windowMinutes)}ก่อนและหลัง`}
       />
       <ol>
         {data.map((detail) => (

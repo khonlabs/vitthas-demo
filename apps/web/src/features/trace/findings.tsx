@@ -1,8 +1,10 @@
 import type { Deploy, Span, TraceSummary } from '@vitthas/contracts'
 import { CircleAlert, type LucideIcon, Repeat2, Rocket, Timer } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { Code, CodeText } from '~/components/code-text'
 import { TextLink } from '~/components/page'
 import { Button } from '~/components/ui/button'
+import { batchedQuery } from '~/lib/batched-query'
 import { dateTime, ms, percent } from '~/lib/format'
 import { type NPlusOne, withoutAdapter } from '~/lib/span-tree'
 
@@ -57,9 +59,9 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
             หรือ {percent(nPlusOne.total / trace.duration)} ของคำขอ{' '}
             {plain ? 'แต่ถ้าไม่มี adapter จะไม่รู้ว่าโค้ดส่วนไหนเรียก' : 'ลองดึงครั้งเดียวด้วย'}
           </p>
-          <pre className="mt-2 rounded-md bg-muted px-2.5 py-1.5 font-mono text-[13px] break-words whitespace-pre-wrap">
-            {plain ? nPlusOne.statement : batched(nPlusOne.statement)}
-          </pre>
+          <CodeText className="mt-2">
+            {plain ? nPlusOne.statement : batchedQuery(nPlusOne.statement)}
+          </CodeText>
           <Actions>
             <Button variant="outline" size="sm" onClick={() => onInspect(nPlusOne.key)}>
               ดู query ที่ซ้ำ
@@ -111,9 +113,6 @@ export function Findings({ trace, thrower, nPlusOne, bottleneck, deploy, plain, 
   )
 }
 
-/** query ที่ดึงทีละแถว เขียนเป็นดึงหลายแถวในครั้งเดียว ตามวิธีเขียนตัวแปรของ PostgreSQL หรือ MySQL */
-const batched = (statement: string) => statement.replace(/= \$1\b/, '= ANY($1)').replace(/= \?/, 'IN (?)')
-
 type FindingProps = { icon: LucideIcon; tone: string; title: string; children: ReactNode }
 
 function Finding({ icon: Icon, tone, title, children }: FindingProps) {
@@ -130,9 +129,6 @@ function Finding({ icon: Icon, tone, title, children }: FindingProps) {
   )
 }
 
-const Code = ({ children }: { children: ReactNode }) => (
-  <code className="font-mono text-[13px] break-words text-foreground">{children}</code>
-)
 const Actions = ({ children }: { children: ReactNode }) => (
   <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">{children}</div>
 )

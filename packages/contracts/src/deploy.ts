@@ -34,10 +34,13 @@ export type ReportDeployInput = z.infer<typeof ReportDeployInputSchema>
 
 const RouteSideSchema = z.object({
   count: z.number(),
+  /** p95 และเวลาแยกตามชั้นคิดจากคำขอที่สำเร็จ คำขอที่ล้มเหลวจึงไม่ทำให้ดูเร็วหรือช้าผิดไป */
   p95: z.number(),
   errorRate: z.number(),
+  /** เวลาเฉลี่ยต่อคำขอ */
   layers: LayerTimesSchema,
 })
+export type RouteSide = z.infer<typeof RouteSideSchema>
 
 export const RouteCompareSchema = z.object({
   routeId: z.string(),
@@ -69,6 +72,7 @@ export type DeployDetail = z.infer<typeof DeployDetailSchema>
 export const InsightSchema = z.object({
   deploy: DeploySchema,
   route: RouteCompareSchema,
-  sampleTraceId: z.string(),
+  /** null เมื่อ sampling ไม่ได้เก็บ trace ของช่วงนั้นไว้ */
+  sampleTraceId: z.string().nullable(),
 })
 export type Insight = z.infer<typeof InsightSchema>

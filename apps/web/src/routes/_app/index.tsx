@@ -14,7 +14,7 @@ export const Route = createFileRoute('/_app/')({
       queryClient.ensureQueryData(queries.timeline(deps)),
       // ส่วนประกอบของหน้า โหลดไม่สำเร็จก็ยังเปิดหน้าได้
       queryClient.prefetchQuery(queries.insights(deps)),
-      queryClient.prefetchQuery(queries.errors(deps.project, deps.service)),
+      queryClient.prefetchQuery(queries.issues(deps.project, deps.service)),
       queryClient.prefetchQuery(queries.alerts(deps.project)),
     ),
   head: () => ({ meta: [{ title: 'ภาพรวม | Vitthas' }] }),

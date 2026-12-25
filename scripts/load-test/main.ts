@@ -10,7 +10,7 @@ import type { SamplingPolicy } from '@vitthas/contracts'
 import { createProject, schema } from '@vitthas/postgres'
 import { createTestDatabases } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
-import { startIngest } from './ingest'
+import { startMeasuredIngest } from './ingest'
 import { createSender } from './sender'
 import { createSwitchableProxy } from './switchable-proxy'
 
@@ -61,7 +61,7 @@ async function numbersStayTheSame() {
   const projects = await Promise.all(
     BASELINES.map((baselinePercent) => newProject(`เก็บ ${baselinePercent}%`, { baselinePercent })),
   )
-  const ingest = await startIngest({
+  const ingest = await startMeasuredIngest({
     DATABASE_URL: `postgres://vitthas:vitthas@127.0.0.1:${postgres.port}/${db.name}`,
     CLICKHOUSE_URL: `http://127.0.0.1:${clickhouse.port}`,
     CLICKHOUSE_DB: db.name,
@@ -105,7 +105,7 @@ async function numbersStayTheSame() {
 
 async function memoryIsBounded() {
   const project = await newProject('โหลดสูง', { baselinePercent: 10 })
-  const ingest = await startIngest({ ...db.env, INGEST_MEMORY_MB: String(MEMORY_LIMIT_MB) })
+  const ingest = await startMeasuredIngest({ ...db.env, INGEST_MEMORY_MB: String(MEMORY_LIMIT_MB) })
   const stages = []
   let sent = 0
   for (const rate of RATES) {

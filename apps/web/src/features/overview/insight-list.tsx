@@ -50,19 +50,21 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                 หลัง {deploy.service} {deploy.version} เวลา {time(deploy.ts)} น.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Link
-                  to="/traces/$traceId"
-                  params={{ traceId: sampleTraceId }}
-                  className={cn(
-                    buttonVariants({
-                      size: compact ? 'default' : 'lg',
-                      variant: compact ? 'outline' : 'default',
-                      className: 'px-3',
-                    }),
-                  )}
-                >
-                  ดู trace ตัวอย่าง <ArrowRight aria-hidden />
-                </Link>
+                {sampleTraceId && (
+                  <Link
+                    to="/traces/$traceId"
+                    params={{ traceId: sampleTraceId }}
+                    className={cn(
+                      buttonVariants({
+                        size: compact ? 'default' : 'lg',
+                        variant: compact ? 'outline' : 'default',
+                        className: 'px-3',
+                      }),
+                    )}
+                  >
+                    ดู trace ตัวอย่าง <ArrowRight aria-hidden />
+                  </Link>
+                )}
                 <Link
                   to="/deploys/$deployId"
                   params={{ deployId: deploy.id }}

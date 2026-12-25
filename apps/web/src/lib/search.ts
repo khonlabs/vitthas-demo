@@ -33,6 +33,7 @@ export const RequestsSearchSchema = z.object({
 })
 export type RequestsSearch = z.infer<typeof RequestsSearchSchema>
 
-export const ErrorsSearchSchema = z.object({
+/** หน้าปัญหาและหน้าข้อผิดพลาด */
+export const StatusSearchSchema = z.object({
   status: IssueStatusSchema.optional().catch(undefined),
 })

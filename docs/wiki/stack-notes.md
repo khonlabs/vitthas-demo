@@ -34,7 +34,7 @@
 
 - ใช้ `snakeCase.table` และ `defineRelations` เงื่อนไขเขียนเป็น object: `where: { projectId }`
 - `getSQLType()` ของคอลัมน์ array คืนชนิดของสมาชิก ดูว่าเป็น array จาก `column.dimensions`
-- เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })`
+- เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })` หรือ `value ?? EmptyFilter`
 
 ## ClickHouse และ hypequery
 
@@ -46,6 +46,10 @@
 - ตารางที่ตั้ง `non_replicated_deduplication_window` ทิ้งชุดที่เนื้อหาเหมือนกันเมื่อไม่ได้ส่ง token `insert` ของเราจึงสร้าง token ให้ทุกครั้ง
 - ข้อความที่ถูกตัดกลาง emoji กลายเป็น JSON ที่ ClickHouse ไม่รับทั้งชุด แก้ด้วย `input_format_json_throw_on_bad_escape_sequence: 0`
 - `SimpleAggregateFunction(max, Tuple(...))` เทียบจากช่องแรกของ tuple ใส่เวลาไว้หน้าสุดก็ได้ทั้งแถวของครั้งล่าสุด แก้ชื่อช่องแล้วต้องแก้ใน view ด้วย
+- คอลัมน์จาก CTE ใน hypequery ต้องเลือกด้วย `rawAs('cte.column', 'column')` ไม่เช่นนั้น type ไม่รู้จัก
+- `in` กับรายการว่างใน hypequery ได้ผลว่าง ส่วน `notIn` ได้ทุกแถว จึงไม่ต้องดักเอง
+- ข้อความ query อยู่ใน `attributes` ซึ่งอ่านช้า นับจากคอลัมน์เล็กก่อนแล้ว join เฉพาะแถวที่เข้าข่าย เร็วขึ้นมาก
+- เขียนทีละ trace พร้อมกันหลายร้อยครั้งทำให้ ClickHouse ตัดการเชื่อมต่อ เทสต์จึงใช้ `storeTraces` เขียนเป็นชุด
 - `intDiv` ปัดค่าติดลบเข้าหาศูนย์ ข้อมูลก่อนช่วงเวลาจึงไหลเข้าแท่งแรก ใช้ `slotOf` ใน `queries/window.ts`
 - `quantileTDigestResample` คืน `null` ในช่วงที่ไม่มีข้อมูลเมื่ออ่านเป็น JSON ได้แนวโน้มทุก route ใน query เดียว
 - `docker/clickhouse.yaml` ลดหน่วยความจำและปิด system log ให้พอดีกับเครื่องเล็ก

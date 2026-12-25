@@ -555,4 +555,9 @@ export const talad: Scenario = {
     },
   ],
   routes,
+  problems: [
+    { kind: 'latency_regression', service: 'orders-api', route: 'GET /orders', version: 'v2.14.0' },
+    { kind: 'repeated_query', service: 'orders-api', route: 'GET /orders', version: 'v2.14.0' },
+    { kind: 'error_rate_regression', service: 'orders-api', route: 'POST /orders', version: 'v2.14.0' },
+  ],
 }

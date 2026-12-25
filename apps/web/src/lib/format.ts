@@ -1,5 +1,8 @@
 import type { Range } from '@vitthas/contracts'
+import { ms } from '@vitthas/core/format'
 import { MIN } from './duration'
+
+export { ms, percent } from '@vitthas/core/format'
 
 /* จัดรูปแบบเองด้วยเวลาไทย (UTC+7) เพื่อให้ server กับ browser ได้ข้อความเดียวกัน */
 
@@ -38,14 +41,6 @@ export const int = (n: number) =>
     .toString()
     .replace(/\B(?=(\d{3})+$)/g, ',')
 
-export function ms(n: number) {
-  if (n === 0) return '0 ms'
-  if (n < 0.1) return `${Math.max(1, Math.round(n * 1000))} µs`
-  if (n >= 1000) return `${(n / 1000).toFixed(2)} s`
-  return n >= 10 ? `${Math.round(n)} ms` : `${n.toFixed(1)} ms`
-}
-
-export const percent = (ratio: number) => `${(ratio * 100).toFixed(ratio > 0 && ratio < 0.1 ? 1 : 0)}%`
 export const times = (ratio: number) => `${ratio.toFixed(1)} เท่า`
 export const RANGE_LABELS: Record<Range, string> = {
   '1h': '1 ชั่วโมงล่าสุด',

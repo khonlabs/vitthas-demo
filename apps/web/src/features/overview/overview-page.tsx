@@ -3,20 +3,24 @@ import type { Insight } from '@vitthas/contracts'
 import { Fragment, useState } from 'react'
 import { RequestChart } from '~/components/charts/request-chart'
 import { PageHeader, TextLink } from '~/components/page'
-import { describeChange } from '~/components/route-change'
+import { byImpact, describeChange } from '~/components/route-change'
 import { StatRow } from '~/components/stat-row'
 import { PageSkeleton, Stale } from '~/components/states'
 import { int, RANGE_LABELS, time } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { InsightList, insightKey } from './insight-list'
-import { OpenErrors } from './open-errors'
+import { OpenIssues } from './open-issues'
 import { ServiceLayers } from './service-layers'
 
 export function OverviewPage() {
   const scope = useScope()
   const { data, isPlaceholderData } = useQuery(queries.overview(scope))
-  const { data: insights } = useQuery({ ...queries.insights(scope), throwOnError: false })
+  const { data: insights } = useQuery({
+    ...queries.insights(scope),
+    select: (items) => items.toSorted((a, b) => byImpact(a.route, b.route)),
+    throwOnError: false,
+  })
   const [picked, setPicked] = useState<string>()
   if (!data) return <PageSkeleton />
   const focused = insights?.find((i) => insightKey(i) === picked) ?? insights?.[0]
@@ -32,7 +36,7 @@ export function OverviewPage() {
       </div>
       <div className="mt-12 grid gap-x-10 gap-y-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <ServiceLayers services={data.services} />
-        <OpenErrors scope={scope} />
+        <OpenIssues scope={scope} />
       </div>
     </Stale>
   )
@@ -69,12 +73,12 @@ function Headline({ insights, count }: HeadlineProps) {
         title={`กำลังแจ้งเตือนอยู่ ${firing} กฎ`}
         note={
           <>
-            ไม่พบว่าเกิดจาก deploy <TextLink to="/alerts">ดูการแจ้งเตือน</TextLink>
+            ไม่มี route ที่แย่ลงหลัง deploy ใน {RANGE_LABELS[range]} <TextLink to="/alerts">ดูการแจ้งเตือน</TextLink>
           </>
         }
       />
     ) : (
-      <PageHeader title="ทุก route เป็นปกติ" note="ไม่มี route ที่แย่ลงหลัง deploy ใน 24 ชั่วโมงล่าสุด" />
+      <PageHeader title="ไม่มี route ที่แย่ลงหลัง deploy" note={`${int(count)} คำขอใน ${RANGE_LABELS[range]}`} />
     )
 
   const rest = insights.length - HEADLINE_MAX

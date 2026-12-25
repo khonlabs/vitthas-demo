@@ -495,4 +495,15 @@ export const kapao: Scenario = {
     },
   ],
   routes,
+  problems: [
+    { kind: 'latency_regression', service: 'risk-engine', route: 'POST /v1/transfers', version: 'v4.6.0' },
+    {
+      kind: 'error_rate_regression',
+      service: 'risk-engine',
+      route: 'POST /v1/transfers',
+      version: 'v4.6.0',
+      faint: true,
+    },
+    { kind: 'slow_dependency', service: 'risk-engine', route: 'POST /identity' },
+  ],
 }
