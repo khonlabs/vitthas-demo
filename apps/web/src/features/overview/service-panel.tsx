@@ -21,6 +21,7 @@ import { presentLayers, totalOf } from '~/lib/layers'
 import { queries } from '~/lib/queries'
 import { useProject } from '~/lib/scope'
 import type { Scope } from '~/lib/search'
+import { ServiceIcon } from './service-icon'
 
 const TABS = ['summary', 'routes', 'issues', 'deploys'] as const
 type Tab = (typeof TABS)[number]
@@ -59,6 +60,7 @@ export function ServicePanel({ scope, service, onClose }: ServicePanelProps) {
         {last && (
           <>
             <div className="flex items-start gap-3 px-5 pt-4 pr-14 pb-3">
+              <ServiceIcon kind={last.kind} />
               <div className="min-w-0 flex-1">
                 <SheetTitle
                   ref={title}

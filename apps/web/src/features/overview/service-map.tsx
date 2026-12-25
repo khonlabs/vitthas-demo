@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import type { Overview, Project } from '@vitthas/contracts'
 import { frameworkLabel } from '@vitthas/semantics'
 import { cn } from 'cn'
-import { CircleAlert, CircleCheck, Cog, Database, Globe, Moon } from 'lucide-react'
+import { CircleAlert, CircleCheck, Database, Moon } from 'lucide-react'
 import { type CSSProperties, useEffect, useId, useRef } from 'react'
 import { LayerBar, LayerLegend } from '~/components/layers'
 import { storeLabel } from '~/lib/data-stores'
@@ -12,6 +12,7 @@ import { queries } from '~/lib/queries'
 import { useProject } from '~/lib/scope'
 import type { Scope } from '~/lib/search'
 import { layoutMap, type PlacedService } from './map-layout'
+import { ServiceIcon } from './service-icon'
 
 type ServiceStats = Overview['services'][number]
 
@@ -126,7 +127,6 @@ type ServiceCardProps = {
 }
 
 function ServiceCard({ place, service, stats, stores, openIssues, selected, faded }: ServiceCardProps) {
-  const Icon = service.kind === 'worker' ? Cog : Globe
   const ref = useRef<HTMLLIElement>(null)
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
@@ -150,9 +150,7 @@ function ServiceCard({ place, service, stats, stores, openIssues, selected, fade
     >
       <div className="flex min-h-0 flex-1 flex-col justify-between gap-2 p-3.5">
         <div className="flex items-center gap-2.5">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted">
-            <Icon className="size-4" aria-hidden />
-          </span>
+          <ServiceIcon kind={service.kind} />
           <div className="min-w-0 leading-tight">
             <Link
               to="."
