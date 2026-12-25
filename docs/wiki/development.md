@@ -1,0 +1,27 @@
+# การพัฒนาในเครื่อง
+
+ต้องมี Bun 1.5 และ Docker
+
+```sh
+bun install
+bun run dev     # http://localhost:3000 และตัวรับ OTLP ที่ port 4318
+bun run seed    # อีกหน้าต่าง: โปรเจกต์ตัวอย่าง 3 ระบบ ใช้เวลาไม่ถึงครึ่งนาที
+```
+
+`bun run seed --live` ส่งข้อมูลต่อเนื่อง ใช้ตอนทำหน้าจอที่ต้องเห็นข้อมูลไหลเข้า ข้อมูลจำลองมีปัญหาที่ตั้งใจใส่ไว้ เช่น N+1 หลัง deploy และข้อผิดพลาดใหม่ ดูได้ใน `packages/simulator/src/scenarios`
+
+ฐานข้อมูลของ `bun run dev` ชื่อ `vitthas-dev` แยกจากระบบที่ติดตั้งด้วย `docker-compose.yml` ล้างแล้วเริ่มใหม่ได้ด้วย `docker compose -f compose.dev.yml down --volumes`
+
+## เทสต์
+
+| ชนิด | ที่อยู่ | ใช้เมื่อ |
+| --- | --- | --- |
+| หน่วย | `*.test.ts` ข้างโค้ด | ตรรกะที่ไม่แตะ I/O โดยเฉพาะ `packages/core` |
+| เชื่อมต่อ | `*.integration.test.ts` | query, migration, API แต่ละไฟล์ได้ฐานข้อมูลของตัวเองจาก `createTestDatabases()` จึงรันพร้อมกันได้ |
+| ทั้งระบบ | `tests/e2e` | เส้นทางติดตั้งครั้งแรก ใช้ Docker image จริงและเบราว์เซอร์จริง |
+
+## แก้ schema
+
+- PostgreSQL: แก้ `packages/postgres/src/schema` แล้ว `bun run db:generate`
+- ClickHouse: เพิ่มไฟล์ SQL ถัดไปใน `packages/clickhouse/migrations`, `bun run migrate` แล้ว `bun run ch:generate`
+- แก้ [ER Diagram](../design/er-diagram.md) ให้ตรง แล้วรัน `bun run docs:check`

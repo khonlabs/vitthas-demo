@@ -7,9 +7,9 @@
  *   bun run seed --live          ส่งต่อเนื่องหลังจากนั้น
  */
 import { parseArgs } from 'node:util'
-import { connectPostgres, recreateSampleProject } from '../packages/postgres/src'
-import { readEnv } from '../packages/runtime/src'
-import { SCENARIOS, simulate } from '../packages/simulator/src'
+import { connectPostgres, recreateSampleProject } from '@vitthas/postgres'
+import { readEnv } from '@vitthas/runtime'
+import { SCENARIOS, simulate } from '@vitthas/simulator'
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,

@@ -31,15 +31,16 @@ flowchart LR
 
 ## Package
 
-ลูกศรคือทิศทางการ import package ชั้นล่างไม่รู้จักชั้นบน และ `core` ไม่ต่อฐานข้อมูลหรือเครือข่าย
+ลูกศรคือทิศทางการ import ไม่แสดงเส้นที่ผ่าน package อื่นอยู่แล้ว package ชั้นล่างไม่รู้จักชั้นบน และ `core` ไม่ต่อฐานข้อมูลหรือเครือข่าย
 
 ```mermaid
 flowchart TD
   web[apps/web] --> contracts[packages/contracts]
+  web --> core[packages/core]
   web --> postgres[packages/postgres]
   web --> clickhouse[packages/clickhouse]
   web --> runtime[packages/runtime]
-  ingest[apps/ingest] --> core[packages/core]
+  ingest[apps/ingest] --> core
   ingest --> postgres
   ingest --> clickhouse
   ingest --> runtime
@@ -55,7 +56,8 @@ flowchart TD
   core --> contracts
   contracts --> semantics[packages/semantics]
   sdk[packages/sdk-*] --> semantics
-  simulator[packages/simulator] --> semantics
+  scripts --> simulator[packages/simulator]
+  simulator --> semantics
 ```
 
 | Package | มีอะไร | ห้ามมีอะไร |
@@ -66,6 +68,7 @@ flowchart TD
 | `postgres` | Drizzle schema, migration, client | ตรรกะของหน้าจอ |
 | `clickhouse` | SQL migration, type ที่ hypequery สร้าง, client, ตัวเขียน | ตรรกะของหน้าจอ |
 | `runtime` | อ่าน env, secret, log, ปิด process อย่างนุ่มนวล | ตรรกะของโดเมน |
+| `testing` | ฐานข้อมูลเปล่าต่อหนึ่งไฟล์เทสต์ | การใช้งานนอกเทสต์ |
 | `simulator` | สร้าง trace จำลองแล้วส่งเป็น OTLP จริง | ทางลัดเขียนลงฐานข้อมูลโดยตรง |
 
 ## เส้นทางของ trace หนึ่งตัว

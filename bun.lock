@@ -204,6 +204,21 @@
         "typescript": "catalog:",
       },
     },
+    "scripts": {
+      "name": "@vitthas/scripts",
+      "version": "0.0.0",
+      "dependencies": {
+        "@vitthas/clickhouse": "workspace:*",
+        "@vitthas/postgres": "workspace:*",
+        "@vitthas/runtime": "workspace:*",
+        "@vitthas/simulator": "workspace:*",
+        "drizzle-orm": "catalog:",
+      },
+      "devDependencies": {
+        "@types/bun": "catalog:",
+        "typescript": "catalog:",
+      },
+    },
   },
   "catalog": {
     "@clickhouse/client": "1.26.0",
@@ -716,6 +731,8 @@
     "@vitthas/postgres": ["@vitthas/postgres@workspace:packages/postgres"],
 
     "@vitthas/runtime": ["@vitthas/runtime@workspace:packages/runtime"],
+
+    "@vitthas/scripts": ["@vitthas/scripts@workspace:scripts"],
 
     "@vitthas/semantics": ["@vitthas/semantics@workspace:packages/semantics"],
 

@@ -4,7 +4,7 @@
 FROM oven/bun:1.5.0-alpine AS build
 WORKDIR /app
 # ติดตั้งก่อนคัดลอกโค้ด แก้โค้ดแล้ว build ใหม่จะได้ไม่ต้องโหลด dependency ซ้ำ
-COPY --parents package.json bun.lock apps/*/package.json packages/*/package.json ./
+COPY --parents package.json bun.lock apps/*/package.json packages/*/package.json scripts/package.json ./
 RUN bun install --frozen-lockfile
 COPY . .
 RUN bun run build

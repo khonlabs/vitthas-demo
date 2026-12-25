@@ -7,6 +7,8 @@ import {
   ErrorDetailSchema,
   ErrorGroupSchema,
   InsightSchema,
+  IssueExplanationSchema,
+  IssueSchema,
   ProjectSummarySchema,
   RangeSchema,
   RouteDetailSchema,
@@ -30,8 +32,8 @@ const ServiceQuerySchema = ScopeQuerySchema.pick({ service: true })
 const RangeQuerySchema = z.object({ range: RangeSchema.default('6h') })
 
 /**
- * endpoint ที่ตกลงรูปแบบข้อมูลแล้วแต่ยังไม่ได้เขียนการทำงาน หน้าจอเรียกใช้จริงแล้วทั้งหมด
- * ผู้ที่รับไปทำย้าย route ออกจากไฟล์นี้ไปไว้ใน module ของตัวเอง หน้าจอจะใช้งานได้ทันที
+ * endpoint ที่ตกลงรูปแบบข้อมูลแล้วแต่ยังไม่ได้เขียนการทำงาน ใครรับส่วนไหนดู docs/wiki/plan.md
+ * ผู้ที่รับไปทำย้าย route ออกจากไฟล์นี้ไปไว้ใน module ของตัวเอง หน้าจอที่เรียกอยู่แล้วจะใช้งานได้ทันที
  */
 export const planned = (context: Context) =>
   new Elysia({ name: 'planned', prefix: '/projects' })
@@ -80,6 +82,12 @@ export const planned = (context: Context) =>
         )
         .patch('/alerts/:alert', { project: true, body: z.object({ enabled: z.boolean() }) }, notBuilt)
         .delete('/alerts/:alert', { project: true }, notBuilt)
+        .get('/issues', { project: true, response: z.array(IssueSchema) }, notBuilt)
+        .get('/issues/:issue', { project: true, response: IssueSchema }, notBuilt)
+        .patch('/issues/:issue', { project: true, body: UpdateIssueStatusInputSchema }, notBuilt)
+        .post('/issues/:issue/explanation', { project: true, response: IssueExplanationSchema }, notBuilt)
+        .get('/sampling', { project: true, response: SamplingPolicySchema }, notBuilt)
+        .put('/sampling', { project: true, body: SamplingPolicySchema }, notBuilt)
         .post(
           '/sampling/preview',
           { project: true, body: SamplingPolicySchema, response: SamplingResultSchema },
