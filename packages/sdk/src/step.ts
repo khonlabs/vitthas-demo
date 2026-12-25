@@ -145,6 +145,33 @@ function endWhenAwaited(step: Step, query: { then: Then }) {
   if (!Reflect.defineProperty(query, 'then', { value: wait, configurable: true, writable: true })) step.end()
 }
 
+/**
+ * An error lists the functions that waited for it, and people read that in the log of their app.
+ * On Bun the list stops at the first `.then`, and on Node.js every `await` of ours would add a line to it.
+ */
+const endWith: (step: Step, result: Promise<unknown>) => Promise<unknown> = process.versions.bun
+  ? async (step, result) => {
+      try {
+        const value = await result
+        step.end()
+        return value
+      } catch (error) {
+        step.end(error)
+        throw error
+      }
+    }
+  : (step, result) =>
+      result.then(
+        (value) => {
+          step.end()
+          return value
+        },
+        (error) => {
+          step.end(error)
+          throw error
+        },
+      )
+
 /** Ends the step when the Promise settles. Any other value means the work is already done. */
 export function endWhenSettled<T>(step: Step, result: T): T {
   if (!(result instanceof Promise)) {
@@ -155,16 +182,7 @@ export function endWhenSettled<T>(step: Step, result: T): T {
     endWhenAwaited(step, result as { then: Then })
     return result
   }
-  const settled = result.then(
-    (value) => {
-      step.end()
-      return value
-    },
-    (error) => {
-      step.end(error)
-      throw error
-    },
-  )
+  const settled = endWith(step, result)
   if (isPlainPromise(result)) return settled as T
   settled.catch(() => {})
   return result

@@ -73,6 +73,36 @@ describe('traceService', () => {
     expect(await names(() => expect(() => stock.check()).toThrow(error))).toEqual(['stock.check'])
   })
 
+  test('an error still says who called the function that failed', async () => {
+    const repository = traceService(
+      {
+        async find() {
+          await slow()
+          throw new Error('no such order')
+        },
+      },
+      'repository',
+    )
+    const service = traceService(
+      {
+        async findOrder() {
+          return await repository.find()
+        },
+      },
+      'service',
+    )
+    async function showOrder() {
+      return await service.findOrder()
+    }
+    let stack = ''
+    await recorder.inRequest(() => showOrder().catch((error: Error) => (stack = error.stack!)))
+    const callers = ['find', 'findOrder', 'showOrder'].map((name) =>
+      stack.search(RegExp(`at (async )?${name} `)),
+    )
+    expect(callers).not.toContain(-1)
+    expect(callers).toEqual(callers.toSorted((a, b) => a - b))
+  })
+
   test('a Promise that a library has extended stays the same object', async () => {
     const query = Object.assign(slow(), { cancel: () => 'cancelled' })
     const db = traceService({ find: () => query }, 'db')
