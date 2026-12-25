@@ -201,7 +201,7 @@ async function firingRule() {
     notice: {} as never,
     attempts: 8,
     nextAttemptAt: new Date(THIS_MINUTE + 30 * MINUTE),
-    lastError: "Can't connect to the destination",
+    lastError: "Couldn't reach the destination. Check the URL and the network.",
   })
   const watchingSince = async () =>
     (await db.postgres.query.alertRule.findFirst({ where: { id: rule!.id } }))!.watchingSince
@@ -264,7 +264,7 @@ test('only the admin sees and changes email settings, and the password is never 
   const moved = await email().test.post({ ...visible, host: 'evil.example.com', password: '' })
   expect(moved.error?.value).toMatchObject({ detail: expect.stringContaining('password') })
   const unreachable = await email().test.post({ ...visible, password: '' })
-  expect(unreachable.error?.value).toMatchObject({ detail: expect.stringContaining("Can't connect") })
+  expect(unreachable.error?.value).toMatchObject({ detail: expect.stringContaining("Couldn't reach") })
 
   await db.postgres.update(schema.user).set({ isAdmin: false })
   expect((await email().get()).status).toBe(403)

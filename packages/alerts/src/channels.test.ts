@@ -97,11 +97,11 @@ test('chat rooms get only the fields they accept, and text from the app cannot m
 test('a receiver that refuses, redirects or cannot be reached counts as a failed delivery', async () => {
   reply = () => new Response('secret detail', { status: 500 })
   await expect(send('webhook', http.url.href)).rejects.toThrow(
-    new DeliveryError('The receiver answered HTTP 500'),
+    new DeliveryError('The destination answered HTTP 500'),
   )
   reply = () => Response.redirect('http://127.0.0.1:8123/')
   await expect(send('webhook', http.url.href)).rejects.toThrow('redirects to another address')
-  await expect(send('webhook', 'http://127.0.0.1:1/')).rejects.toThrow("Couldn't reach the receiver")
+  await expect(send('webhook', 'http://127.0.0.1:1/')).rejects.toThrow("Couldn't reach the destination")
 })
 
 test('sending the same email again keeps its Message-ID, so the reader can show it once', async () => {

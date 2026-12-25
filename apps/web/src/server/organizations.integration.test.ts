@@ -298,7 +298,7 @@ describe('your own account', () => {
     const wrong = await change('not-the-password')
     expect([wrong.status, await wrong.json()]).toMatchObject([
       400,
-      { detail: 'The current password is wrong' },
+      { detail: 'Your current password is wrong.' },
     ])
     expect((await change(PASSWORD)).status).toBe(200)
     expect(await mali.user()).toMatchObject({ name: 'Mali S.' })

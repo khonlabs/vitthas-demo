@@ -17,7 +17,7 @@ const isBadKey = ({ statusCode, responseBody }: APICallError) =>
 function callFailure(error: APICallError) {
   const { statusCode } = error
   if (statusCode === undefined)
-    return 'Could not reach the AI provider. Check the address and the internet connection of this server.'
+    return "Couldn't reach the AI provider. Check the address and the internet connection of this server."
   if (isBadKey(error)) return 'The AI provider rejected this API key. Check the key and its permissions.'
   if (statusCode === 404) return 'The AI provider has no such model or address. Check the model name.'
   if (statusCode === 429)
