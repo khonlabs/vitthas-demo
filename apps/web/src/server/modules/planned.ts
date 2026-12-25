@@ -7,8 +7,6 @@ import {
   InsightSchema,
   IssueExplanationSchema,
   IssueSchema,
-  SamplingPolicySchema,
-  SamplingResultSchema,
   ScopeQuerySchema,
   UpdateIssueStatusInputSchema,
 } from '@vitthas/contracts'
@@ -54,12 +52,5 @@ export const planned = (context: Context) =>
       .get('/issues', { project: true, response: z.array(IssueSchema) }, notBuilt)
       .get('/issues/:issue', { project: true, response: IssueSchema }, notBuilt)
       .patch('/issues/:issue', { project: true, body: UpdateIssueStatusInputSchema }, notBuilt)
-      .post('/issues/:issue/explanation', { project: true, response: IssueExplanationSchema }, notBuilt)
-      .get('/sampling', { project: true, response: SamplingPolicySchema }, notBuilt)
-      .put('/sampling', { project: true, body: SamplingPolicySchema }, notBuilt)
-      .post(
-        '/sampling/preview',
-        { project: true, body: SamplingPolicySchema, response: SamplingResultSchema },
-        notBuilt,
-      ),
+      .post('/issues/:issue/explanation', { project: true, response: IssueExplanationSchema }, notBuilt),
   )

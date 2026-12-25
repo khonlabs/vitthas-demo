@@ -107,9 +107,11 @@ export const queries = {
       queryFn: condition ? () => api.previewAlert(project, condition) : skipToken,
       ...keepWithin(project),
     }),
-  sampling: (project: string, policy: SamplingPolicy) =>
+  samplingPolicy: (project: string) =>
+    queryOptions({ queryKey: ['sampling-policy', project], queryFn: () => api.samplingPolicy(project) }),
+  samplingPreview: (project: string, policy: SamplingPolicy) =>
     queryOptions({
-      queryKey: ['sampling', project, policy],
+      queryKey: ['sampling-preview', project, policy],
       queryFn: () => api.previewSampling(project, policy),
       ...keepWithin(project),
     }),

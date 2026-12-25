@@ -13,7 +13,7 @@ Vitthas บอกทีมเล็กที่ไม่มี DevOps ว่า 
 
 | เทคโนโลยี | ทำงานอย่างไร | โค้ด |
 | --- | --- | --- |
-| Tail-based Sampling | รอ trace ครบแล้วตัดสินจากผลจริง: ล้มเหลว ช้า หรือสุ่ม แต่นับทุกคำขอ | `apps/ingest/src/pipeline`, `packages/core/src/sampling.ts` |
+| Tail-based Sampling | รอ trace ครบแล้วตัดสินจากผลจริง: ล้มเหลว ช้า หรือสุ่ม แต่นับทุกคำขอ [รายละเอียดและผลทดสอบ](sampling.md) | `apps/ingest/src/pipeline`, `packages/core/src/sampling.ts` |
 | Trace-Deploy Correlation | ผูก trace กับเวอร์ชันที่รัน เทียบ route เดียวกันก่อนและหลัง deploy แยกตามชั้น และบอกว่าข้อผิดพลาดใหม่มาจาก deploy ไหน | `apps/worker/src/jobs/detect-deployments.ts`, `packages/postgres/src/deployments.ts`, `apps/worker/src/suspect-deploy.ts` |
 | Error Fingerprinting | รวมข้อผิดพลาดเดียวกันจากชนิด ข้อความที่ตัดค่าเปลี่ยนแปลงออก และฟังก์ชันของแอปที่เกิดเหตุ ดู [การจัดกลุ่มข้อผิดพลาด](error-grouping.md) | `packages/core/src/fingerprint.ts`, `apps/worker/src/jobs/group-errors.ts` |
 

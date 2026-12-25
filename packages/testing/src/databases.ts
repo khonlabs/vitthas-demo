@@ -33,8 +33,11 @@ export async function createTestDatabases() {
   ])
 
   return {
+    name,
     postgres,
     clickhouse,
+    /** สำหรับ process แยกที่ต้องต่อฐานข้อมูลชุดเดียวกัน */
+    env: { DATABASE_URL: `${POSTGRES}/${name}`, CLICKHOUSE_DB: name },
     async drop() {
       await Promise.all([postgres.close(), clickhouse.close()])
       await Promise.all([
