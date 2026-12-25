@@ -5,8 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "bun --bun vite dev",
-    "build": "bun --bun vite build && bun build src/main.ts src/reset-password.ts --target bun --sourcemap=linked --outdir dist",
-    "typecheck": "tsc --noEmit"
+    "build": "bun --bun vite build && bun build src/main.ts src/reset-password.ts --target bun --sourcemap=linked --outdir dist"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -53,7 +52,6 @@
     "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
-    "typescript": "catalog:",
     "vite": "^8.4.6"
   }
 }

@@ -37,7 +37,7 @@ app.post('/orders/:id/cancel', async (req, res) => {
   res.json(await orders.cancel(req.params.id))
 })
 app.get('/orders/:id/tracking', async (req, res) => {
-  res.json(await orders.track(upstream(String(req.query.status))))
+  res.json(await orders.track(upstream(req.query.status as string)))
 })
 app.post('/users', async (req, res) => {
   res.json(await users.create(req.body.email))
@@ -58,7 +58,7 @@ app.get('/images/:name', async (req, res) => {
   res.send(await catalog.image(req.params.name))
 })
 app.get('/stock', async (req, res) => {
-  res.json(await catalog.stock(upstream(String(req.query.status))))
+  res.json(await catalog.stock(upstream(req.query.status as string)))
 })
 app.get('/recommendations', async (_req, res) => {
   res.json(await catalog.recommend(process.env.CLOSED_URL!))

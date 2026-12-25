@@ -1,6 +1,6 @@
 import { replaceMethods, wrapFunction } from './methods'
 import { sanitizeSql, summarizeSql } from './sql'
-import { type Step, startStep, traceCall } from './step'
+import { startStep, type Step, traceCall } from './step'
 
 type Connection = { adapter?: string; hostname?: string; port?: number; database?: string }
 type Query = Record<symbol, unknown> & Record<string, (...args: unknown[]) => unknown>

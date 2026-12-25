@@ -1,6 +1,6 @@
 import { type ClickHouse, instant, rawAs } from '@vitthas/clickhouse'
 import type { Overview, ScopeQuery } from '@vitthas/contracts'
-import { averageLayers, STATS, selectRequests, statsOf, toStats } from './requests'
+import { averageLayers, selectRequests, STATS, statsOf, toStats } from './requests'
 import { previousWindow, type Window, windowOf } from './window'
 
 /** Each service counts every call to it and only its own time, not the services it calls. */

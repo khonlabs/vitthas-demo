@@ -1,6 +1,6 @@
 import { type ClickHouse, instant, rawAs } from '@vitthas/clickhouse'
 import type { Range, RouteDetail, RouteStats, ScopeQuery } from '@vitthas/contracts'
-import { averageLayers, STATS, selectRequests, summariesOf, toStats } from './requests'
+import { averageLayers, selectRequests, STATS, summariesOf, toStats } from './requests'
 import { slotOf, type TimeBuckets, windowOf } from './window'
 
 /** How many examples a route page shows. The requests page has them all. */

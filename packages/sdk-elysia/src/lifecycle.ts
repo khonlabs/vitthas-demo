@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-floating-promises -- Elysia's trace listeners return a promise for when that phase starts, and we only need the callback */
 import { layerOf, NOTABLE_MS, type RequestLayer, type StepOptions } from '@vitthas/sdk'
 import { NATIVE } from '@vitthas/semantics'
 import type { InternalRoute, TraceHandler } from 'elysia'

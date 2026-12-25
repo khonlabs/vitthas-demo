@@ -110,7 +110,7 @@ test('a worker that stopped while waiting for the AI continues after a restart',
   await expect(run(stopping.signal)).rejects.toThrow(DOMException)
   expect(await explanation()).toMatchObject({ status: 'pending', completedAt: null })
 
-  ai?.stop()
+  await ai?.stop()
   await connectTo(() => ANSWER)
   await run()
   expect(await explanation()).toMatchObject({ status: 'ready' })

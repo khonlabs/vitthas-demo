@@ -8,8 +8,7 @@
     "./migrate": "./src/migrate.ts"
   },
   "scripts": {
-    "generate": "bun scripts/generate.ts",
-    "typecheck": "tsc --noEmit"
+    "generate": "bun scripts/generate.ts"
   },
   "dependencies": {
     "@clickhouse/client": "catalog:",
@@ -19,7 +18,6 @@
   },
   "devDependencies": {
     "@hypequery/cli": "1.35.0",
-    "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "@types/bun": "catalog:"
   }
 }

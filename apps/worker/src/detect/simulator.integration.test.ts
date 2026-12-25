@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { schema } from '@vitthas/postgres'
-import { SCENARIOS, type Scenario, simulate } from '@vitthas/simulator'
+import { type Scenario, SCENARIOS, simulate } from '@vitthas/simulator'
 import { createTestDatabases, createTestProject, startIngest } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
 import { findIssues } from '../jobs/detect-issues'

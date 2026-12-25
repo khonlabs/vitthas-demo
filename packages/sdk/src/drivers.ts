@@ -1,6 +1,6 @@
-import { type TracingChannelSubscribers, tracingChannel } from 'node:diagnostics_channel'
+import { tracingChannel, type TracingChannelSubscribers } from 'node:diagnostics_channel'
 import { sanitizeSql, summarizeSql } from './sql'
-import { type Step, startStep } from './step'
+import { startStep, type Step } from './step'
 
 type Command = {
   query?: string

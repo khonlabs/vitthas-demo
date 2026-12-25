@@ -79,7 +79,7 @@ test('a downstream service that sends late is not counted as a new request, and 
   await pipeline.stop()
 
   const rows = written.requests.map((r) => [r.trace_id[0], r.service, r.is_root, r.sampled])
-  expect(rows.sort()).toEqual([
+  expect(rows.toSorted((a, b) => (String(a) < String(b) ? -1 : 1))).toEqual([
     ['a', 'api', true, true],
     ['a', 'orders', false, true],
     ['b', 'api', true, false],

@@ -65,7 +65,7 @@ describe('first install', () => {
       post('/setup', OWNER),
       post('/setup', { ...OWNER, email: 'other@example.com' }),
     ])
-    expect(responses.map((r) => r.status).sort()).toEqual([200, 409])
+    expect(responses.map((r) => r.status).toSorted((a, b) => a - b)).toEqual([200, 409])
     expect(await db.postgres.$count(schema.user)).toBe(1)
     cookie = cookieOf(responses.find((r) => r.ok)!)
     const { data } = await api().session.get()
@@ -240,7 +240,7 @@ describe('telemetry', () => {
   })
 
   test('the chart, the dots and the list show the same requests for every filter', async () => {
-    const [{ data: all }] = await Promise.all([shop().requests.get({ query: {} })])
+    const { data: all } = await shop().requests.get({ query: {} })
     const pay = all!.items.find((r) => r.path === '/pay')!
     const { data: projects } = await api().projects.get()
     const called = projects!.flatMap((p) => p.routes).find((r) => r.service === 'orders')!

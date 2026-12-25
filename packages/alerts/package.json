@@ -6,9 +6,6 @@
   "exports": {
     ".": "./src/index.ts"
   },
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@vitthas/clickhouse": "workspace:*",
     "@vitthas/contracts": "workspace:*",
@@ -20,7 +17,6 @@
   "devDependencies": {
     "@types/bun": "catalog:",
     "@vitthas/testing": "workspace:*",
-    "smtp-server": "3.23.1",
-    "typescript": "catalog:"
+    "smtp-server": "3.23.1"
   }
 }

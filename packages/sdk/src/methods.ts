@@ -1,6 +1,6 @@
 import { NOTABLE_MS, startJob, startStep, traceCall } from './step'
 
-// biome-ignore lint/suspicious/noExplicitAny: wraps user functions without knowing their types
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- wraps user functions without knowing their types
 export type AnyFunction = (...args: any[]) => any
 
 const wrapped = new WeakSet<object>()

@@ -76,7 +76,7 @@ beforeAll(async () => {
   issueId = issue!.id
 })
 afterAll(async () => {
-  ai.stop()
+  await ai.stop()
   await db.drop()
 })
 
@@ -119,7 +119,7 @@ describe('AI settings', () => {
     expect((await api().settings.ai.put({ ...COMPATIBLE, apiKey: '', baseUrl })).data).toMatchObject({
       hasApiKey: false,
     })
-    elsewhere.stop()
+    await elsewhere.stop()
     await api().settings.ai.put(COMPATIBLE)
   })
 

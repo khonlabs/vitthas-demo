@@ -8,7 +8,7 @@ import { compareDeploy, sampleRoutes, sidesOf } from '@vitthas/clickhouse'
 import type { Deploy } from '@vitthas/contracts'
 import { COMPARE_MS, type CompareWindow, routeLabel, type Sample } from '@vitthas/core'
 import { listDeployments } from '@vitthas/postgres'
-import { SCENARIOS, type Scenario, simulate } from '@vitthas/simulator'
+import { type Scenario, SCENARIOS, simulate } from '@vitthas/simulator'
 import { createTestDatabases, createTestProject, startIngest } from '@vitthas/testing'
 import { findIssues } from '../src/jobs/detect-issues'
 

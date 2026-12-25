@@ -70,34 +70,43 @@ describe.each([
     expect(spans.some((span) => span.failed)).toBe(false)
   })
 
-  test.concurrent('an error is recorded once in the layer where it happened, with the app stack', async () => {
-    const [missing, broken] = await Promise.all([app.request('/orders/404'), app.request('/orders/500')])
-    expect(missing.status).toBe(404)
-    expect(missing.spans.some((span) => span.failed)).toBe(false)
-    expect(broken.status).toBe(500)
-    const recorded = broken.spans.filter((span) => span.exceptions.length > 0)
-    expect(recorded.map((span) => span.name)).toEqual(['OrdersService.find'])
-    expect(recorded[0]!.exceptions[0]!['exception.message']).toBe('The database did not answer')
-    expect(recorded[0]!.exceptions[0]!['exception.stacktrace']).toMatch(/at (OrdersService\.)?find .*tests/)
-  })
+  test.concurrent(
+    'an error is recorded once in the layer where it happened, with the app stack',
+    async () => {
+      const [missing, broken] = await Promise.all([app.request('/orders/404'), app.request('/orders/500')])
+      expect(missing.status).toBe(404)
+      expect(missing.spans.some((span) => span.failed)).toBe(false)
+      expect(broken.status).toBe(500)
+      const recorded = broken.spans.filter((span) => span.exceptions.length > 0)
+      expect(recorded.map((span) => span.name)).toEqual(['OrdersService.find'])
+      expect(recorded[0]!.exceptions[0]!['exception.message']).toBe('The database did not answer')
+      expect(recorded[0]!.exceptions[0]!['exception.stacktrace']).toMatch(/at (OrdersService\.)?find .*tests/)
+    },
+  )
 
-  test.concurrent('an Observable is timed until its last value, and a Subject stays the same object', async () => {
-    const [watched, same] = await Promise.all([
-      app.request('/orders/7/watch'),
-      app.request('/orders/changes/same'),
-    ])
-    expect(JSON.parse(watched.body)).toEqual({ id: 7 })
-    for (const name of ['OrdersController.watch', 'OrdersService.watch']) {
-      expect(watched.spans.find((span) => span.name === name)!.durationMs).toBeGreaterThan(4)
-    }
-    expect(JSON.parse(same.body)).toEqual({ same: true })
-  })
+  test.concurrent(
+    'an Observable is timed until its last value, and a Subject stays the same object',
+    async () => {
+      const [watched, same] = await Promise.all([
+        app.request('/orders/7/watch'),
+        app.request('/orders/changes/same'),
+      ])
+      expect(JSON.parse(watched.body)).toEqual({ id: 7 })
+      for (const name of ['OrdersController.watch', 'OrdersService.watch']) {
+        expect(watched.spans.find((span) => span.name === name)!.durationMs).toBeGreaterThan(4)
+      }
+      expect(JSON.parse(same.body)).toEqual({ same: true })
+    },
+  )
 
-  test.concurrent('a provider created for every request is measured, and excluded routes have no middleware', async () => {
-    const { outline } = await app.request('/cart')
-    expect(outline).toContain('      provider CartService.load')
-    expect(outline.join()).not.toContain('LocaleMiddleware')
-  })
+  test.concurrent(
+    'a provider created for every request is measured, and excluded routes have no middleware',
+    async () => {
+      const { outline } = await app.request('/cart')
+      expect(outline).toContain('      provider CartService.load')
+      expect(outline.join()).not.toContain('LocaleMiddleware')
+    },
+  )
 
   test.concurrent('every run of a scheduled job is its own trace', async () => {
     const [job] = await app.collector.waitFor((spans) => spans.filter((span) => span.layer === 'job'))

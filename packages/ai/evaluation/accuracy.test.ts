@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 import { recordings } from './corpus'
-import { answeredIn, CHECKS, caughtBy, fabricate } from './score'
+import { answeredIn, caughtBy, CHECKS, fabricate } from './score'
 
 const recorded = recordings()
 const vitthas = CHECKS['**Vitthas**']!

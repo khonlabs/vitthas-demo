@@ -65,7 +65,9 @@ export const alertIncident = snakeCase.table(
   (table) => [
     index().on(table.ruleId, table.startedAt),
     // A rule can have only one open incident at a time
-    uniqueIndex('alert_incident_open').on(table.ruleId).where(sql`${table.endedAt} is null`),
+    uniqueIndex('alert_incident_open')
+      .on(table.ruleId)
+      .where(sql`${table.endedAt} is null`),
   ],
 )
 

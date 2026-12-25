@@ -3,12 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "bun test --timeout 180000",
-    "typecheck": "tsc --noEmit"
+    "test": "bun test --timeout 180000"
   },
   "devDependencies": {
     "@types/bun": "^1.5.0",
-    "playwright": "1.63.0",
-    "typescript": "^7.1.2"
+    "playwright": "1.63.0"
   }
 }
