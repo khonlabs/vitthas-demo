@@ -85,6 +85,26 @@ describe('recorded errors', () => {
     expect(JSON.stringify(result)).not.toContain('secret')
   })
 
+  const failing = () => {
+    throw new Error('not yours to read')
+  }
+  test.each([
+    ['a stack that is not text', Object.assign(new Error('odd'), { stack: ['frame'] })],
+    ['a stack that throws', Object.defineProperty(new Error('odd'), 'stack', { get: failing })],
+    ['a cause that throws', Object.defineProperty(new Error('odd'), 'cause', { get: failing })],
+    ['a status that throws', Object.defineProperty(new Error('odd'), 'status', { get: failing })],
+    ['getStatus() that wants arguments', Object.assign(new Error('odd'), { getStatus: failing })],
+    ['no constructor', Object.assign(new Error('odd'), { constructor: undefined })],
+  ])('the app keeps its own error when that has %s', async (_, error) => {
+    const { failed, message, exceptions } = await failWith(error)
+    expect({ failed, message, count: exceptions.length }).toEqual({ failed: true, message: 'odd', count: 1 })
+  })
+
+  test('the app keeps an error that refuses every question', async () => {
+    const closed = new Proxy({}, { get: failing, has: failing })
+    expect((await failWith(closed)).failed).toBe(true)
+  })
+
   test('one error passing through several steps is recorded once per trace', async () => {
     const error = new Error('down')
     const failTwice = () =>

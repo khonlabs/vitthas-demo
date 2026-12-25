@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, test } from 'bun:test'
 import { layerOf, traceJob, traceService } from '../src'
 import { recordSpans } from './recorder'
+import * as recorderModule from './recorder'
 
 const recorder = recordSpans({ tenant: 'guard', validateCart: 'middleware' })
 afterAll(recorder.stop)
@@ -79,6 +80,48 @@ describe('traceService', () => {
       expect(db.find().cancel()).toBe('cancelled')
       await query
     })
+  })
+
+  test('a query that nobody waits for is not run, and one that the app waits for is measured', async () => {
+    const run: string[] = []
+    /** The way postgres.js and `Bun.sql` work: the query starts when someone waits for it */
+    class Query extends Promise<string> {
+      readonly #answer: (rows: string) => void
+      readonly #sql: string
+      static override get [Symbol.species]() {
+        return Promise
+      }
+      constructor(sql: string) {
+        let answer = (_: string) => {}
+        super((resolve) => {
+          answer = resolve
+        })
+        this.#answer = answer
+        this.#sql = sql
+      }
+      // eslint-disable-next-line unicorn/no-thenable -- the libraries do this too
+      override then<A, B>(...listeners: Parameters<Promise<string>['then']>) {
+        run.push(this.#sql)
+        setTimeout(() => this.#answer('rows'), 3)
+        return super.then(...listeners) as Promise<A | B>
+      }
+    }
+    const orders = traceService(
+      { onlyPaid: () => new Query('paid = true'), list: () => new Query('select * from orders') },
+      'orders',
+    )
+    const seen = await names(async () => {
+      void orders.onlyPaid()
+      expect(await orders.list()).toBe('rows')
+    })
+    expect(run).toEqual(['select * from orders'])
+    expect(seen).toEqual(['orders.list'])
+  })
+
+  test('an object that cannot be changed works as before, without being measured', () => {
+    const frozen = Object.freeze({ total: () => 1 })
+    expect(traceService(frozen, 'frozen').total()).toBe(1)
+    expect(traceService(recorderModule, 'module').recordSpans).toBeFunction()
   })
 
   test('outside a request, methods work normally without being measured', async () => {

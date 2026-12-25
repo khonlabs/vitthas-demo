@@ -19,6 +19,8 @@ export class ReportingExporter implements SpanExporter {
   readonly #inner: SpanExporter
   readonly #target: string
   #failing = false
+  #closing = false
+  readonly #sending = new Set<Promise<void>>()
 
   constructor(inner: SpanExporter, target: string) {
     this.#inner = inner
@@ -29,8 +31,18 @@ export class ReportingExporter implements SpanExporter {
     return this.#failing
   }
 
+  /** The app is about to end. A receiver that does not answer must not keep it alive, one batch after the other. */
+  close() {
+    this.#closing = true
+  }
+
   export(spans: ReadableSpan[], done: (result: ExportResult) => void) {
+    if (this.#closing && this.#failing) return done({ code: ExportResultCode.FAILED })
+    const { promise, resolve } = Promise.withResolvers<void>()
+    this.#sending.add(promise)
     this.#inner.export(spans, (result) => {
+      this.#sending.delete(promise)
+      resolve()
       const failed = result.code === ExportResultCode.FAILED
       if (failed && !this.#failing) warn(explain(result.error, this.#target))
       if (!failed && this.#failing) warn('Sending traces works again')
@@ -39,8 +51,9 @@ export class ReportingExporter implements SpanExporter {
     })
   }
 
+  /** Also waits for batches that were already on their way */
   async forceFlush() {
-    await this.#inner.forceFlush?.()
+    await Promise.all(this.#sending)
   }
 
   shutdown() {

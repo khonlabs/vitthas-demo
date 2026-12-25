@@ -1,4 +1,5 @@
 import { replaceMethods, wrapFunction } from './methods'
+import { safely } from './safely'
 import { sanitizeSql, summarizeSql } from './sql'
 import { startStep, type Step, traceCall } from './step'
 
@@ -64,7 +65,7 @@ function traceSql() {
   const before = (name: string, action: (query: Query, argument: unknown) => void) => {
     const original = prototype[name]!
     prototype[name] = function (this: Query, ...args) {
-      action(this, args[0])
+      safely(() => action(this, args[0]))
       return original.apply(this, args)
     }
   }

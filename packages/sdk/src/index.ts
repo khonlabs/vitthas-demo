@@ -11,6 +11,7 @@ export {
 export type { VitthasOptions } from './options'
 export { endWithResponse, type Next, setRoute, traceMiddleware } from './response'
 export { getRuntime, type RequestLayer } from './runtime'
+export { safely } from './safely'
 export { flush, start } from './start'
 export {
   endWhenSettled,

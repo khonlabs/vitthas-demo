@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from 'bun:test'
+import { afterAll, beforeAll, expect, mock, test } from 'bun:test'
 import { tracingChannel } from 'node:diagnostics_channel'
 import { traceDrivers } from '../src/drivers'
 import { recordSpans } from './recorder'
@@ -50,6 +50,15 @@ test('a failed query reports the database code', async () => {
   })
   expect(span!.attributes['error.type']).toBe('ER_NO_SUCH_TABLE')
   expect(span!.events[0]!.attributes!['exception.message']).toBe("Table 'nope' doesn't exist")
+})
+
+test('a message that a library sends in another shape does not end the app', async () => {
+  const uncaught = mock()
+  process.on('uncaughtException', uncaught)
+  await publish('mysql2:query', { query: { sql: 'SELECT 1' } })
+  await Bun.sleep(1)
+  process.off('uncaughtException', uncaught)
+  expect(uncaught).not.toHaveBeenCalled()
 })
 
 test('queries at startup, outside a request, are not sent', async () => {

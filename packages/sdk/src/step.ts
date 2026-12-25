@@ -11,6 +11,7 @@ import { FW, type Layer, SDK_VERSION } from '@vitthas/semantics'
 import { now } from './clock'
 import { recordFailure } from './failure'
 import { getRuntime, type Runtime } from './runtime'
+import { safely } from './safely'
 
 export type StepOptions = {
   name: string
@@ -78,7 +79,7 @@ export class Step {
 
   end(error?: unknown) {
     if (this.#endedAt !== undefined) return
-    if (error !== undefined) recordFailure(this.#span, error)
+    if (error !== undefined) safely(() => recordFailure(this.#span, error))
     this.#endedAt = now()
     if (!this.#notableMs) this.#span.end(this.#endedAt)
     else if (error !== undefined || this.#endedAt - this.#startedAt >= this.#notableMs) this.keep()
@@ -98,13 +99,13 @@ export function startStep(options: StepOptions): Step | undefined {
   const runtime = getRuntime()
   const parent = context.active()
   if (!runtime || !trace.getSpan(parent)) return undefined
-  return new Step(options, parent, runtime)
+  return safely(() => new Step(options, parent, runtime))
 }
 
 /** A background job starts its own trace, even when it is started from a request */
 export function startJob(options: Pick<StepOptions, 'name' | 'native'>): Step | undefined {
   const runtime = getRuntime()
-  return runtime && new Step({ ...options, layer: 'job' }, ROOT_CONTEXT, runtime)
+  return runtime && safely(() => new Step({ ...options, layer: 'job' }, ROOT_CONTEXT, runtime))
 }
 
 /**
@@ -114,10 +115,44 @@ export function startJob(options: Pick<StepOptions, 'name' | 'native'>): Step | 
 const isPlainPromise = (value: Promise<unknown>) =>
   value.constructor === Promise && Object.keys(value).length === 0
 
+type Then = (
+  onValue?: ((value: unknown) => unknown) | null,
+  onError?: ((error: unknown) => unknown) | null,
+) => unknown
+
+/**
+ * A query of postgres.js or `Bun.sql` starts only when someone waits for it, and a part of a larger query never should.
+ * Waiting for it here would run it, so the step waits until the app does.
+ */
+function endWhenAwaited(step: Step, query: { then: Then }) {
+  const { then } = query
+  const wait: Then = (onValue, onError) =>
+    step.run(() =>
+      then.call(
+        query,
+        (value) => {
+          step.end()
+          return onValue ? onValue(value) : value
+        },
+        (error) => {
+          step.end(error)
+          if (onError) return onError(error)
+          throw error
+        },
+      ),
+    )
+  // eslint-disable-next-line unicorn/no-thenable -- it is one already, and only this copy of its method is replaced
+  if (!Reflect.defineProperty(query, 'then', { value: wait, configurable: true, writable: true })) step.end()
+}
+
 /** Ends the step when the Promise settles. Any other value means the work is already done. */
 export function endWhenSettled<T>(step: Step, result: T): T {
   if (!(result instanceof Promise)) {
     step.end()
+    return result
+  }
+  if (result.then !== Promise.prototype.then) {
+    endWhenAwaited(step, result as { then: Then })
     return result
   }
   const settled = result.then(

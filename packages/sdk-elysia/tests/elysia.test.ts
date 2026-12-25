@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { connect } from 'node:net'
 import { launchTracedApp, type TracedApp } from '@vitthas/testing/traced-app'
 
 const HOOKS = ['  middleware requestId', '  middleware onRequest hook']
@@ -139,6 +140,20 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     expect(body).toBe('first,second')
   })
 
+  test.concurrent('a request whose Host is missing or is not an address is answered as usual', async () => {
+    const statusOf = async (head: string) => {
+      const answer = Promise.withResolvers<string>()
+      const { port } = new URL(app.url)
+      const socket = connect(Number(port), 'localhost', () =>
+        socket.write(`${head}\r\nConnection: close\r\n\r\n`),
+      )
+      socket.once('data', (data) => answer.resolve(data.toString().split('\r\n')[0]!))
+      return answer.promise.finally(() => socket.destroy())
+    }
+    expect(await statusOf('GET /hello HTTP/1.0')).toEndWith('200 OK')
+    expect(await statusOf('GET /hello HTTP/1.1\r\nHost: my app:99999')).toEndWith('200 OK')
+  })
+
   test.concurrent('a streamed answer that breaks halfway does not stop the app', async () => {
     const { body } = await app.request('/export/broken')
     expect(body).toBe('first,')
@@ -151,6 +166,31 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     expect(missing.spans.find((span) => span.kind === 'server')!.attributes).toMatchObject({
       'http.response.status_code': '404',
       'url.path': '/nope',
+    })
+  })
+
+  describe('without hooks of its own', () => {
+    let plain: TracedApp
+    beforeAll(async () => {
+      plain = await launchTracedApp(`${import.meta.dir}/plain-app.ts`, { runtime })
+    })
+    afterAll(() => plain[Symbol.asyncDispose]())
+
+    test('an app that signs its cookies starts and answers', async () => {
+      expect((await plain.request('/')).body).toBe('ok')
+    })
+
+    test('a stream made by hand is sent as it is without the SDK', async () => {
+      const response = await fetch(`${plain.url}/events`)
+      expect(await response.text()).toBe('data: 1\n\n')
+      // `EventSource` in a browser accepts no other type
+      if (runtime === 'node') expect(response.headers.get('content-type')).toStartWith('text/event-stream')
+    })
+
+    test('a stream that breaks before its first part gets the same error as without the SDK', async () => {
+      const { status, body } = await plain.request('/refused')
+      expect(status).toBe(500)
+      expect(body).toBe('The export never started')
     })
   })
 })
