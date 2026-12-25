@@ -17,7 +17,12 @@ logger.configure({ level: 'error', enabled: false })
 export function connectClickHouse(options: ClickHouseOptions) {
   const client: ClickHouseClient = createClient({ ...options, clickhouse_settings: SETTINGS })
   /** ทุก query ผ่าน hypequery ค่าที่ผู้ใช้ส่งมาจึงเป็นพารามิเตอร์เสมอ ไม่ถูกต่อเข้าไปใน SQL */
-  const query = createQueryBuilder<IntrospectedSchema>({ client, parameterBinding: 'server' })
+  const query = createQueryBuilder<IntrospectedSchema>({
+    client,
+    parameterBinding: 'server',
+    // ไม่อย่างนั้น hypequery จะสั่งทับ SETTINGS ให้ส่งจำนวนนับมาเป็นข้อความ
+    integerJsonEncoding: 'server-default',
+  })
   /** type ของแถวผูกกับชื่อตาราง เขียนผิดตารางไม่ผ่าน typecheck */
   const insert = async <T extends keyof TelemetryRows>(table: T, values: TelemetryRows[T]) => {
     if (values.length > 0) await client.insert<unknown>({ table, values, format: 'JSONEachRow' })

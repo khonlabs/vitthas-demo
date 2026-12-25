@@ -1,3 +1,4 @@
+import { epochMs } from '@vitthas/clickhouse'
 import { schema } from '@vitthas/postgres'
 import type { Job } from '../job'
 
@@ -12,7 +13,13 @@ export const detectDeployments: Job = {
     const versions = await clickhouse.query
       .table('service_versions')
       .final()
-      .select(['project_id', 'service', 'environment', 'service_version', 'first_seen'])
+      .select([
+        'project_id',
+        'service',
+        'environment',
+        'service_version',
+        epochMs('first_seen', 'first_seen_ms'),
+      ])
       .where('service_version', 'neq', '')
       .execute()
 
@@ -26,7 +33,7 @@ export const detectDeployments: Job = {
         environment: row.environment,
         version: row.service_version,
         source: 'detected' as const,
-        deployedAt: new Date(`${row.first_seen.replace(' ', 'T')}Z`),
+        deployedAt: new Date(row.first_seen_ms),
       }))
     if (rows.length > 0) await postgres.insert(deployment).values(rows).onConflictDoNothing()
   },

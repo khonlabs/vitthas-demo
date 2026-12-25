@@ -55,6 +55,8 @@ export type Timeline = z.infer<typeof TimelineSchema>
 
 /** จุดบนกราฟ หนึ่งจุดคือหนึ่งคำขอ เก็บเป็นคอลัมน์เพื่อให้เล็กและวาดได้เร็ว */
 export const PointsSchema = z.object({
+  /** จำนวนคำขอทั้งหมด มากกว่าจำนวนจุดเมื่อคำขอเยอะเกินกว่าจะวาดได้ครบ */
+  total: z.number(),
   routes: z.array(z.string()),
   id: z.array(z.string()),
   ts: z.array(z.number()),

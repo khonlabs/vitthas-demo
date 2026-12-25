@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { FrameworkSchema, LayerTimesSchema, StatsSchema } from './common'
-import { InsightSchema } from './deploy'
 import { TraceSummarySchema } from './trace'
 
 export const RouteStatsSchema = StatsSchema.extend({
@@ -25,7 +24,6 @@ export const OverviewSchema = z.object({
   stats: StatsSchema,
   /** ช่วงก่อนหน้าที่ยาวเท่ากัน null เมื่อข้อมูลย้อนไปไม่ถึง */
   previous: StatsSchema.nullable(),
-  insights: z.array(InsightSchema),
   services: z.array(
     StatsSchema.extend({
       service: z.string(),
