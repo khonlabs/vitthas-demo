@@ -21,7 +21,7 @@ import type { Domain } from '~/lib/scale'
 import { niceStep } from '~/lib/scale'
 import { allRows, closestRow, isOpen, type Row, toRows } from '~/lib/span-tree'
 import { Minimap } from './minimap'
-import { isZoomed, panWindow, windowOf, zoomWindow } from './time-window'
+import { isZoomed, panWindow, timelineLength, windowOf, zoomWindow } from './time-window'
 import { ROW_GRID, spanOf, WaterfallRow } from './waterfall-row'
 
 /** Beyond this depth the indent shrinks, so step names keep enough room to be read. */
@@ -52,7 +52,7 @@ export function Waterfall({
   const treeId = useId()
   const treeRef = useRef<HTMLDivElement>(null)
   const rowsRef = useRef<HTMLDivElement>(null)
-  const total = spans[0].duration
+  const total = timelineLength(spans)
   const [view, setView] = useState<Domain>([0, total])
   const domain = useAnimatedDomain(view[0], view[1])
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())

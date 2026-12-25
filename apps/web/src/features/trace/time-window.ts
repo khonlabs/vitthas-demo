@@ -1,6 +1,11 @@
+import type { Span } from '@vitthas/contracts'
 import type { Domain } from '~/lib/scale'
 
 const MIN_SHARE = 0.02
+
+/** Steps such as a stream or a hook after the answer can end later than the request itself. */
+export const timelineLength = (spans: Pick<Span, 'start' | 'duration'>[]) =>
+  Math.max(...spans.map(({ start, duration }) => start + duration))
 
 /** Keeps the window inside the request and never zooms in further than can be read. */
 export function clampWindow([from, to]: Domain, total: number): Domain {

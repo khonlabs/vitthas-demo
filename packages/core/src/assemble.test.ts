@@ -42,6 +42,18 @@ describe('assembleTrace', () => {
     expect(requests[0]?.layers).toEqual({ request: 20, handler: 30, db: 50 })
   })
 
+  test('work after the answer does not count as time that the caller waited', () => {
+    const { requests, spans } = assembleTrace([
+      request('root', null, { startMs: 0, durationMs: 100 }),
+      span('handler', 'root', { layer: 'handler', startMs: 10, durationMs: 80 }),
+      span('stream', 'root', { layer: 'handler', startMs: 95, durationMs: 60_000 }),
+      span('query of the stream', 'stream', { layer: 'db', startMs: 5000, durationMs: 40 }),
+      span('hook after the answer', 'root', { layer: 'middleware', startMs: 101, durationMs: 30 }),
+    ])
+    expect(requests[0]?.layers).toEqual({ request: 15, handler: 85, db: 0, middleware: 0 })
+    expect(spans.find((s) => s.spanId === 'stream')?.selfMs).toBe(59_960)
+  })
+
   test('a request gets its framework from other spans of the same service, not of another service', () => {
     const { requests } = assembleTrace([
       request('gateway', null, { service: 'gateway', framework: '' }),

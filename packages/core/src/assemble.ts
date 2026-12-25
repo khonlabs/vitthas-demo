@@ -126,11 +126,26 @@ function enclosingEntry(node: Node): Node | null {
   return null
 }
 
+const endOf = ({ startMs, durationMs }: Span) => startMs + durationMs
+
+/** A stream or a hook after the answer goes on when the caller has its answer already, so only the time before that counts */
+function selfTimeBefore(end: number, { span, children }: Node) {
+  if (endOf(span) <= end) return span.selfMs
+  const durationMs = Math.max(0, end - span.startMs)
+  return selfTime(
+    { ...span, durationMs },
+    children.map((child) => child.span),
+  )
+}
+
 function sumLayers(root: Node, include: (node: Node) => boolean): LayerTimes {
   const times: Partial<Record<Layer, number>> = {}
+  const end = endOf(root.span)
   const visit = (node: Node) => {
     if (!include(node)) return
-    times[node.span.layer] = (times[node.span.layer] ?? 0) + node.span.selfMs
+    // The clock of another machine says nothing about when this request ended
+    const time = node.span.service === root.span.service ? selfTimeBefore(end, node) : node.span.selfMs
+    times[node.span.layer] = (times[node.span.layer] ?? 0) + time
     node.children.forEach(visit)
   }
   visit(root)
