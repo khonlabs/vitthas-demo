@@ -1,0 +1,1 @@
+ALTER TABLE "alert_rule" ADD COLUMN "watching_since" timestamp with time zone DEFAULT now() NOT NULL;

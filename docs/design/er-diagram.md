@@ -146,6 +146,7 @@ erDiagram
     alert_channel channel
     text target
     boolean enabled
+    timestamptz watching_since
     uuid created_by FK
     timestamptz created_at
     timestamptz updated_at

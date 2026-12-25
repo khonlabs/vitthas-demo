@@ -177,6 +177,7 @@ test('สร้าง ปิด และลบกฎได้ ปิดแล�
   // กฎของโปรเจกต์อื่นแก้ผ่านโปรเจกต์นี้ไม่ได้
   const other = (await createTestProject(db.postgres, 'Other')).project.slug
   expect((await alerts(other)({ alert: rule!.id }).patch({ enabled: false })).status).toBe(404)
+  expect((await alerts(other)({ alert: rule!.id }).put(INPUT)).status).toBe(404)
   expect((await alerts(other)({ alert: rule!.id }).delete()).status).toBe(404)
 
   expect((await alerts()({ alert: rule!.id }).patch({ enabled: false })).status).toBe(204)
@@ -184,6 +185,46 @@ test('สร้าง ปิด และลบกฎได้ ปิดแล�
   expect((await alerts().get()).data![0]).toMatchObject({ enabled: false, firing: false, delivery: null })
   expect((await alerts()({ alert: rule!.id }).delete()).status).toBe(204)
   expect((await alerts().get()).data).toEqual([])
+})
+
+/** กฎที่กำลังแจ้งเตือนและข้อความแรกยังส่งไม่ถึง */
+async function firingRule() {
+  await alerts().post(INPUT)
+  const [rule] = (await alerts().get()).data!
+  const [incident] = await db.postgres
+    .insert(schema.alertIncident)
+    .values({ ruleId: rule!.id, startedAt: new Date(THIS_MINUTE - 5 * MINUTE), peakValue: 512 })
+    .returning()
+  await db.postgres.insert(schema.notificationDelivery).values({
+    incidentId: incident!.id,
+    event: 'firing',
+    notice: {} as never,
+    attempts: 8,
+    nextAttemptAt: new Date(THIS_MINUTE + 30 * MINUTE),
+    lastError: 'ต่อปลายทางไม่ได้',
+  })
+  const watchingSince = async () =>
+    (await db.postgres.query.alertRule.findFirst({ where: { id: rule!.id } }))!.watchingSince
+  return { id: rule!.id, watchingSince }
+}
+
+test('แก้ชื่อและปลายทางแล้วเหตุการณ์ยังเปิดอยู่ ข้อความที่ค้างถูกส่งไปปลายทางใหม่ทันที', async () => {
+  const { id, watchingSince } = await firingRule()
+  const before = await watchingSince()
+  const changed = { ...INPUT, name: 'ชื่อใหม่', target: 'https://example.com/fixed' }
+  expect((await alerts()({ alert: id }).put(changed)).status).toBe(204)
+  const [rule] = (await alerts().get()).data!
+  expect(rule).toMatchObject({ ...changed, firing: true, delivery: { status: 'pending', error: null } })
+  expect(rule!.delivery!.nextAttemptAt).toBeLessThanOrEqual(Date.now())
+  expect(await watchingSince()).toEqual(before)
+})
+
+test('เปลี่ยนเกณฑ์แล้วเริ่มเฝ้าใหม่ เหตุการณ์และข้อความของเกณฑ์เดิมจบไป', async () => {
+  const { id, watchingSince } = await firingRule()
+  const before = await watchingSince()
+  expect((await alerts()({ alert: id }).put({ ...INPUT, threshold: 900 })).status).toBe(204)
+  expect((await alerts().get()).data![0]).toMatchObject({ threshold: 900, firing: false, delivery: null })
+  expect((await watchingSince()).getTime()).toBeGreaterThan(before.getTime())
 })
 
 test('ปลายทางต้องเป็น http หรือ https และอีเมลต้องถูกรูปแบบ', async () => {

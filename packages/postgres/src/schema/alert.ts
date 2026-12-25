@@ -42,6 +42,8 @@ export const alertRule = snakeCase.table(
     channel: alertChannel().notNull(),
     target: text().notNull(),
     enabled: boolean().notNull().default(true),
+    /** ประเมินเฉพาะสิ่งที่เกิดหลังเวลานี้ เริ่มใหม่เมื่อเปิดกฎหรือเปลี่ยนเงื่อนไข */
+    watchingSince: time().notNull().defaultNow(),
     createdBy: uuid().references(() => user.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "44985f5f-7f77-4600-bb53-e0693c95e2c3",
+  "prevIds": [
+    "038e4c96-4965-4450-99b8-da7cb3ab01a0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "alert_rule",
+        "watching_since"
+      ],
+      "writes": [
+        "s|col|public.alert_rule.watching_since",
+        "n|col|public.alert_rule.watching_since",
+        "e|col|public.alert_rule.watching_since"
+      ],
+      "reads": [
+        "n|tbl|public.alert_rule",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "alert_rule",
+        "name": "watching_since",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

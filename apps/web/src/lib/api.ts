@@ -178,6 +178,8 @@ export const api = {
     read(client().projects({ project }).alerts.preview.post(condition)),
   createAlert: (project: string, input: AlertInput) =>
     read(client().projects({ project }).alerts.post(input)),
+  updateAlert: (project: string, alert: string, input: AlertInput) =>
+    read(client().projects({ project }).alerts({ alert }).put(input)),
   toggleAlert: (project: string, alert: string, enabled: boolean) =>
     read(client().projects({ project }).alerts({ alert }).patch({ enabled })),
   deleteAlert: (project: string, alert: string) =>

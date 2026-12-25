@@ -136,33 +136,71 @@ export async function countFiring(postgres: Database, projectId: string) {
 export const createAlert = (postgres: Database, projectId: string, userId: string, input: AlertInput) =>
   postgres.insert(alertRule).values({ ...input, projectId, createdBy: userId })
 
-/**
- * เปิดหรือปิดกฎ ได้ `false` เมื่อโปรเจกต์นี้ไม่มีกฎนั้น
- * ปิดแล้วเหตุการณ์ที่ค้างอยู่จบทันที และข้อความที่ยังส่งไม่สำเร็จไม่ถูกส่งตามมา
- */
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
+
+const incidentsOfRule = (tx: Transaction, ruleId: string) =>
+  tx.select({ id: alertIncident.id }).from(alertIncident).where(eq(alertIncident.ruleId, ruleId))
+
+/** เงื่อนไขเดิมใช้ไม่ได้แล้ว เหตุการณ์ที่ค้างจบทันที และข้อความที่ยังส่งไม่ถึงไม่ถูกส่งตามมา */
+async function stopWatching(tx: Transaction, ruleId: string) {
+  await tx
+    .delete(notificationDelivery)
+    .where(
+      and(
+        eq(notificationDelivery.status, 'pending'),
+        inArray(notificationDelivery.incidentId, incidentsOfRule(tx, ruleId)),
+      ),
+    )
+  await tx
+    .update(alertIncident)
+    .set({ endedAt: new Date() })
+    .where(and(eq(alertIncident.ruleId, ruleId), isNull(alertIncident.endedAt)))
+}
+
+/** เปิดหรือปิดกฎ ได้ `false` เมื่อโปรเจกต์นี้ไม่มีกฎนั้น */
 export const setAlertEnabled = (postgres: Database, projectId: string, id: string, enabled: boolean) =>
   postgres.transaction(async (tx) => {
     const [rule] = await tx
       .update(alertRule)
-      .set({ enabled })
+      .set({ enabled, ...(enabled && { watchingSince: new Date() }) })
       .where(and(eq(alertRule.id, id), eq(alertRule.projectId, projectId)))
       .returning({ id: alertRule.id })
-    if (!rule) return false
-    if (!enabled) {
-      const ofRule = tx
-        .select({ id: alertIncident.id })
-        .from(alertIncident)
-        .where(eq(alertIncident.ruleId, id))
+    if (rule && !enabled) await stopWatching(tx, id)
+    return !!rule
+  })
+
+const CONDITION = ['metric', 'routeId', 'threshold', 'windowMinutes'] as const
+
+/**
+ * แก้กฎ ได้ `false` เมื่อโปรเจกต์นี้ไม่มีกฎนั้น
+ * เปลี่ยนเงื่อนไขแล้วเริ่มเฝ้าใหม่ ส่วนชื่อและปลายทางเปลี่ยนได้โดยเหตุการณ์ที่เปิดอยู่ไม่สะดุด
+ */
+export const updateAlert = (postgres: Database, projectId: string, id: string, input: AlertInput) =>
+  postgres.transaction(async (tx) => {
+    const [saved] = await tx
+      .select()
+      .from(alertRule)
+      .where(and(eq(alertRule.id, id), eq(alertRule.projectId, projectId)))
+      .for('update')
+    if (!saved) return false
+    const now = new Date()
+    const conditionChanged = CONDITION.some((key) => saved[key] !== input[key])
+    await tx
+      .update(alertRule)
+      .set({ ...input, ...(conditionChanged && { watchingSince: now }) })
+      .where(eq(alertRule.id, id))
+    if (conditionChanged) await stopWatching(tx, id)
+    // เหตุผลที่แก้ปลายทางมักเป็นเพราะส่งไม่ถึง จึงไม่ต้องรอรอบลองใหม่ของปลายทางเดิม
+    else if (saved.channel !== input.channel || saved.target !== input.target)
       await tx
-        .delete(notificationDelivery)
+        .update(notificationDelivery)
+        .set({ attempts: 0, nextAttemptAt: now, lastError: null })
         .where(
-          and(eq(notificationDelivery.status, 'pending'), inArray(notificationDelivery.incidentId, ofRule)),
+          and(
+            eq(notificationDelivery.status, 'pending'),
+            inArray(notificationDelivery.incidentId, incidentsOfRule(tx, id)),
+          ),
         )
-      await tx
-        .update(alertIncident)
-        .set({ endedAt: new Date() })
-        .where(and(eq(alertIncident.ruleId, id), isNull(alertIncident.endedAt)))
-    }
     return true
   })
 

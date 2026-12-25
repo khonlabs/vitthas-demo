@@ -5,15 +5,17 @@ import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 
-export function useCreateAlert(onCreated: () => void) {
+/** สร้างกฎใหม่ หรือแก้กฎเดิมเมื่อมี `id` */
+export function useSaveAlert(id: string | undefined, onSaved: () => void) {
   const { project } = useScope()
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (input: AlertInput) => api.createAlert(project, input),
+    mutationFn: (input: AlertInput) =>
+      id ? api.updateAlert(project, id, input) : api.createAlert(project, input),
     onSuccess: async (_data, input) => {
       await client.invalidateQueries({ queryKey: ['alerts', project] })
-      toast.success(`สร้างกฎ ${input.name} แล้ว`)
-      onCreated()
+      toast.success(id ? `บันทึกกฎ ${input.name} แล้ว` : `สร้างกฎ ${input.name} แล้ว`)
+      onSaved()
     },
     onError: (error) => toast.error(error.message),
   })
