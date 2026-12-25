@@ -29,7 +29,7 @@ function Frame({ invitation, children }: { invitation: InvitationPreview; childr
   return (
     <div className="mx-auto w-full max-w-sm">
       <PageHeader
-        title={`${invitedBy ?? 'มีคน'}ชวนคุณเข้า ${organization.name}`}
+        title={`${invitedBy ? `${invitedBy} ชวนคุณ` : 'คุณได้รับเชิญ'}เข้า ${organization.name}`}
         note={`Vitthas บอกว่า backend พังเพราะอะไร คุณเข้าร่วมในฐานะ${label} ${can}`}
       />
       {children}

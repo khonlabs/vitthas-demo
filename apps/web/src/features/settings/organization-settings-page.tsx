@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import type { Organization, OrganizationInput } from '@vitthas/contracts'
 import { toast } from 'sonner'
 import { ConfirmButton } from '~/components/confirm-button'
-import { PageHeader, Section } from '~/components/page'
+import { PageHeader, Section, TextLink } from '~/components/page'
 import { OrganizationForm } from '~/features/organizations/organization-form'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
@@ -35,7 +35,7 @@ function RenameOrganization({ organization }: { organization: Organization }) {
     },
   })
   return (
-    <Section title="ชื่อองค์กร">
+    <Section title="เปลี่ยนชื่อ">
       <OrganizationForm
         name={organization.name}
         action="บันทึก"
@@ -56,7 +56,21 @@ const useExit = (exit: () => Promise<unknown>) =>
 
 function LeaveOrganization({ organization }: { organization: Organization }) {
   const me = useCurrentUser()
+  const { data: members } = useSuspenseQuery(queries.members(organization.id))
   const leave = useExit(() => api.removeMember(organization.id, me.id))
+  const hasOtherOwner = members.some((member) => member.role === 'owner' && member.id !== me.id)
+  if (organization.role === 'owner' && !hasOtherOwner)
+    return (
+      <Section
+        title="ออกจากองค์กร"
+        note={
+          <>
+            คุณเป็นเจ้าของคนเดียว ให้คนอื่นเป็นเจ้าของใน<TextLink to="/settings/members">หน้าสมาชิก</TextLink>ก่อน
+            แล้วจึงออกได้
+          </>
+        }
+      />
+    )
   return (
     <Section title="ออกจากองค์กร" note="คุณจะไม่เห็นโปรเจกต์ในองค์กรนี้อีก จนกว่าเจ้าของจะเชิญกลับเข้ามา">
       <ConfirmButton
@@ -80,7 +94,7 @@ function DeleteOrganization({ organization }: { organization: Organization }) {
   return (
     <Section
       title="ลบองค์กร"
-      note={`${projects > 0 ? `ทั้ง ${projects} โปรเจกต์` : 'ทุกโปรเจกต์'}และข้อมูลข้างในหายไปถาวร ส่วนบัญชีของสมาชิกยังอยู่`}
+      note={`${projects > 1 ? `ทั้ง ${projects} โปรเจกต์` : 'โปรเจกต์'}และข้อมูลข้างในหายไปถาวร ส่วนบัญชีของสมาชิกยังอยู่`}
     >
       <ConfirmButton
         variant="destructive"

@@ -26,21 +26,20 @@ export const Route = createFileRoute('/_app')({
   validateSearch: ScopeSearchSchema,
   // ตัวกรองติดไปทุกหน้าโดยลิงก์ไม่ต้องส่งเอง
   search: { middlewares: [retainSearchParams(['project', 'organization', 'range', 'service'])] },
-  beforeLoad: requireUser,
-  loaderDeps: ({ search }) => {
-    const { project, service } = scopeOf(search)
-    return { project, service, organization: search.organization }
-  },
-  loader: async ({ context: { queryClient }, deps, location }) => {
+  // ทำใน beforeLoad เพราะ loader ของหน้าย่อยจะยังไม่เริ่มดึงข้อมูลจนกว่าจะรู้ว่าเป็นโปรเจกต์ไหน
+  beforeLoad: async ({ context, search, location }) => {
+    await requireUser({ context, location })
+    const { queryClient } = context
+    const wanted = scopeOf(search)
     const [organizations, projects] = await Promise.all([
       queryClient.ensureQueryData(queries.organizations()),
       queryClient.ensureQueryData(queries.projects()),
     ])
-    const project = projects.find((p) => p.slug === deps.project)
+    const project = projects.find((p) => p.slug === wanted.project)
     if (project) {
       if (project.sample === 'preparing')
         throw redirect({ to: '/projects/$project/preparing', params: { project: project.slug } })
-      if (deps.service !== 'all' && !project.services.some((s) => s.id === deps.service))
+      if (wanted.service !== 'all' && !project.services.some((s) => s.id === wanted.service))
         throw redirect({ to: '/', search: { project: project.slug, service: undefined } })
       return
     }
@@ -50,11 +49,11 @@ export const Route = createFileRoute('/_app')({
       const candidates = projects.filter((p) => !organizationId || p.organizationId === organizationId)
       return candidates.find((p) => !p.sample) ?? candidates[0]
     }
-    const chosen = organizations.find((o) => o.id === deps.organization)
+    const chosen = organizations.find((o) => o.id === search.organization)
     const first = firstIn(chosen?.id)
     if (first)
       // ลิงก์ที่ไม่ระบุโปรเจกต์อยู่หน้าเดิม ส่วนลิงก์เก่าที่ไม่มีโปรเจกต์นั้นแล้วพาไปภาพรวม
-      throw deps.project
+      throw wanted.project
         ? redirect({ to: '/', search: { project: first.slug, service: undefined, organization: undefined } })
         : redirect({
             to: location.pathname,
@@ -65,7 +64,7 @@ export const Route = createFileRoute('/_app')({
     const organization = chosen ?? organizations[0]
     if (!organization) throw redirect({ to: '/organizations/new' })
     const opens = OPENS_WITHOUT_PROJECT.test(location.pathname)
-    if (!opens || deps.project || deps.organization !== organization.id)
+    if (!opens || wanted.project || search.organization !== organization.id)
       throw redirect({
         to: opens ? location.pathname : '/projects',
         search: { organization: organization.id, project: undefined, service: undefined },
