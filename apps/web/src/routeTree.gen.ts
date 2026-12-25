@@ -29,6 +29,7 @@ import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects.ind
 import { Route as AppRoutesIndexRouteImport } from './routes/_app/routes.index'
 import { Route as AppRoutesRouteIdRouteImport } from './routes/_app/routes.$routeId'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings.index'
+import { Route as AppSettingsEmailRouteImport } from './routes/_app/settings.email'
 import { Route as AppSettingsProjectRouteImport } from './routes/_app/settings.project'
 import { Route as AppTracesTraceIdRouteImport } from './routes/_app/traces.$traceId'
 import { Route as FocusProjectsNewRouteImport } from './routes/_focus/projects.new'
@@ -131,6 +132,11 @@ const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsEmailRoute = AppSettingsEmailRouteImport.update({
+  id: '/email',
+  path: '/email',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppSettingsProjectRoute = AppSettingsProjectRouteImport.update({
   id: '/project',
   path: '/project',
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
   '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/settings/email': typeof AppSettingsEmailRoute
   '/settings/project': typeof AppSettingsProjectRoute
   '/traces/$traceId': typeof AppTracesTraceIdRoute
   '/projects/new': typeof FocusProjectsNewRoute
@@ -182,6 +189,7 @@ export interface FileRoutesByTo {
   '/errors/$fingerprint': typeof AppErrorsFingerprintRoute
   '/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/settings/email': typeof AppSettingsEmailRoute
   '/settings/project': typeof AppSettingsProjectRoute
   '/traces/$traceId': typeof AppTracesTraceIdRoute
   '/projects/new': typeof FocusProjectsNewRoute
@@ -208,6 +216,7 @@ export interface FileRoutesById {
   '/_app/errors/$fingerprint': typeof AppErrorsFingerprintRoute
   '/_app/issues/$issueId': typeof AppIssuesIssueIdRoute
   '/_app/routes/$routeId': typeof AppRoutesRouteIdRoute
+  '/_app/settings/email': typeof AppSettingsEmailRoute
   '/_app/settings/project': typeof AppSettingsProjectRoute
   '/_app/traces/$traceId': typeof AppTracesTraceIdRoute
   '/_focus/projects/new': typeof FocusProjectsNewRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/errors/$fingerprint'
     | '/issues/$issueId'
     | '/routes/$routeId'
+    | '/settings/email'
     | '/settings/project'
     | '/traces/$traceId'
     | '/projects/new'
@@ -255,6 +265,7 @@ export interface FileRouteTypes {
     | '/errors/$fingerprint'
     | '/issues/$issueId'
     | '/routes/$routeId'
+    | '/settings/email'
     | '/settings/project'
     | '/traces/$traceId'
     | '/projects/new'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/_app/errors/$fingerprint'
     | '/_app/issues/$issueId'
     | '/_app/routes/$routeId'
+    | '/_app/settings/email'
     | '/_app/settings/project'
     | '/_app/traces/$traceId'
     | '/_focus/projects/new'
@@ -439,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsIndexRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/email': {
+      id: '/_app/settings/email'
+      path: '/email'
+      fullPath: '/settings/email'
+      preLoaderRoute: typeof AppSettingsEmailRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/settings/project': {
       id: '/_app/settings/project'
       path: '/project'
@@ -464,11 +483,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppSettingsRouteChildren {
+  AppSettingsEmailRoute: typeof AppSettingsEmailRoute
   AppSettingsProjectRoute: typeof AppSettingsProjectRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
+  AppSettingsEmailRoute: AppSettingsEmailRoute,
   AppSettingsProjectRoute: AppSettingsProjectRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }

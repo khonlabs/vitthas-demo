@@ -54,7 +54,7 @@ export function incidentsOf(points: AlertPoint[], limit: Limit, open?: AlertInci
   return incidents
 }
 
-const LABELS: Record<AlertMetric, string> = {
+export const ALERT_METRIC_LABELS: Record<AlertMetric, string> = {
   p95: 'p95',
   errorRate: 'อัตราล้มเหลว',
   newError: 'ข้อผิดพลาดใหม่',
@@ -70,7 +70,7 @@ export function formatAlertValue(metric: AlertMetric, value: number) {
 export const describeLimit = ({ metric, threshold }: Limit) =>
   metric === 'newError'
     ? `พบข้อผิดพลาดใหม่ตั้งแต่ ${formatAlertValue(metric, threshold)}`
-    : `${LABELS[metric]} เกิน ${formatAlertValue(metric, threshold)}`
+    : `${ALERT_METRIC_LABELS[metric]} เกิน ${formatAlertValue(metric, threshold)}`
 
 /** เช่น "p95 เกิน 300 ms ใน 15 นาที" */
 export const describeCondition = (condition: Limit & Pick<AlertCondition, 'windowMinutes'>) =>
