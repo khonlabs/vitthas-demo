@@ -1,12 +1,15 @@
 import type { KnownFramework } from './frameworks'
 
-/** The SDK version served by the trace receiver */
-export const SDK_VERSION = '0.1.0'
+/**
+ * The version of the SDK that the Connect page installs. It has nothing to do with the version of Vitthas.
+ * Raise it with the first change after a release. Packing the SDK fails if a published version changes.
+ */
+export const SDK_VERSION = '0.2.0'
 
 /** Frameworks with a Vitthas adapter. The others use standard OpenTelemetry. */
 export const ADAPTERS = ['elysia', 'nestjs'] as const satisfies KnownFramework[]
 
 export type Adapter = (typeof ADAPTERS)[number]
 
-/** The trace receiver serves this file at `/sdk/<file name>`, so the version always matches the receiver */
+/** The trace receiver serves this file at `/sdk/<file name>`, next to the files of every older version */
 export const sdkFile = (adapter: Adapter) => `vitthas-${adapter}-${SDK_VERSION}.tgz`
