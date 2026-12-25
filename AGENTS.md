@@ -22,6 +22,7 @@
 
 - `apps/web` หน้าเว็บและ API (`src/server`), `apps/ingest` รับ OTLP, `apps/worker` งานเบื้องหลัง, `apps/migrate` เตรียมฐานข้อมูล
 - `packages/semantics` ชื่อ attribute และชั้น, `contracts` Zod schema ของ API, `core` ตรรกะของ trace ที่ไม่แตะ I/O
+- `packages/sdk` แกนกลางของ SDK ที่ติดตั้งในแอปของผู้ใช้, `sdk-elysia` และ `sdk-nestjs` คือ adapter
 - `packages/postgres`, `clickhouse`, `runtime`, `simulator`, `testing`
 - ทิศทางการ import และสิ่งที่ห้ามอยู่ในแต่ละ package ดู [สถาปัตยกรรม](docs/design/architecture.md)
 

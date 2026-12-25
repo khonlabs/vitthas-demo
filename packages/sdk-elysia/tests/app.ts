@@ -80,4 +80,11 @@ new Elysia({ adapter: typeof Bun === 'undefined' ? node() : undefined })
       return status(403)
     },
   })
+  .group('/reports', (app) =>
+    app
+      .mapResolve(function loadUser({ headers }) {
+        return { user: headers.authorization }
+      })
+      .get('/daily', () => 'รายงาน'),
+  )
   .listen(Number(process.env.PORT), () => console.log('listening'))

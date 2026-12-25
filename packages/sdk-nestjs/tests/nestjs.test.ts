@@ -8,7 +8,7 @@ const member: RequestInit = {
   headers: { 'content-type': 'application/json', role: 'member' },
 }
 // อ่าน body เร็วกว่า 1 ms ไม่ถูกส่ง จึงมีบ้างไม่มีบ้างตามจังหวะของเครื่อง
-const withoutParser = (outline: string[]) => outline.filter((line) => line !== '  pipe jsonParser')
+const withoutParser = (outline: string[]) => outline.filter((line) => !/^ {2}pipe \w+Parser$/.test(line))
 
 describe.each([
   ['bun', 'Express'],

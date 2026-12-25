@@ -1,23 +1,24 @@
-type Dialect = { identifier: string; text: string }
+type Dialect = { identifier: string; text: string; lineComment: string }
 
-const LINE_COMMENT = String.raw`--[^\n]*`
 const BLOCK_COMMENT = String.raw`/\*[\s\S]*?(?:\*/|$)`
 const NUMBER = String.raw`\b(?:0x[\da-f]+|\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b`
 
 /** รวมทุกแบบไว้ใน RegExp เดียวเพื่ออ่านจากซ้ายไปขวารอบเดียว เครื่องหมายคำพูดที่อยู่ในข้อความจึงไม่ถูกเข้าใจผิด */
-const tokens = ({ identifier, text }: Dialect) =>
-  new RegExp(`(?<kept>${identifier})|(?<comment>${LINE_COMMENT}|${BLOCK_COMMENT})|${text}|${NUMBER}`, 'gi')
+const tokens = ({ identifier, text, lineComment }: Dialect) =>
+  new RegExp(`(?<kept>${identifier})|(?<comment>${lineComment}|${BLOCK_COMMENT})|${text}|${NUMBER}`, 'gi')
 
 /** ข้อความที่ไม่มีเครื่องหมายปิด เพราะถูกตัดหรือเขียนผิด ถือเป็นค่าไปจนจบ */
 const STANDARD = tokens({
   identifier: String.raw`\$\d+|"(?:[^"]|"")*"`,
   text: String.raw`\be'(?:[^'\\]|\\.|'')*(?:'|$)|'(?:[^']|'')*(?:'|$)|\$(?<tag>\w*)\$[\s\S]*?(?:\$\k<tag>\$|$)`,
+  lineComment: String.raw`--[^\n]*`,
 })
 
 /** MySQL ใช้ backslash ในข้อความได้ และเครื่องหมายคำพูดคู่คือข้อความ ไม่ใช่ชื่อคอลัมน์ */
 const MYSQL = tokens({
   identifier: '`[^`]*`',
   text: String.raw`'(?:[^'\\]|\\[\s\S]|'')*(?:'|$)|"(?:[^"\\]|\\[\s\S]|"")*(?:"|$)`,
+  lineComment: String.raw`(?:--|#)[^\n]*`,
 })
 
 /** แทนค่าทุกตัวในคำสั่งด้วย `?` เหลือแต่โครงของคำสั่ง comment ถูกตัดเพราะมักมีข้อมูลที่แอปแนบมา */

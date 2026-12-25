@@ -7,11 +7,21 @@ type Lifecycle = Parameters<TraceHandler>[0]
 type Phase = Parameters<NonNullable<Parameters<Lifecycle['onHandle']>[0]>>[0]
 type Hook = Parameters<NonNullable<Parameters<Phase['onEvent']>[0]>>[0]
 
+/** มี hook ชนิดนี้อย่างน้อยหนึ่งตัว Elysia จึงใส่คำตอบของ handler ใน `context.response` ทันทีที่ได้ */
+export function keepResponse() {}
+
+/** hook สองชนิดนี้เปลี่ยน context เป็น object ใหม่ที่ `.trace()` ไม่ได้รับ จึงดูจาก context เดิมไม่ได้ว่าใครตอบ */
+const REPLACES_CONTEXT = ['mapDerive', 'mapResolve']
+
 /**
- * guard ที่ตอบคำขอเองทำให้ Elysia แจ้งว่า handler เริ่มแล้วจบทันทีโดยไม่ได้เรียกจริง
- * ช่วงว่างนั้นสั้นกว่านี้เสมอ ส่วน handler จริงที่เร็วขนาดนี้ไม่มีผลกับเวลาของคำขอ
+ * guard ที่ตอบคำขอเองทำให้ Elysia แจ้งว่า handler เริ่มแล้วจบ ทั้งที่ไม่ได้เรียก
+ * ต่างจากที่เรียกจริงตรงที่ยังไม่มีคำตอบใน context
  */
-const UNCALLED_MS = 0.1
+function answeredByGuard({ hooks }: InternalRoute, context: object) {
+  const { transform = [], beforeHandle = [] } = hooks
+  if (beforeHandle.length === 0 || 'response' in context) return false
+  return ![...transform, ...beforeHandle].some(({ subType }) => REPLACES_CONTEXT.includes(subType))
+}
 
 /** Elysia ใช้ชื่อนี้กับฟังก์ชันที่ไม่มีชื่อ */
 const ANONYMOUS = ['', 'anonymous']
@@ -59,6 +69,7 @@ export function traceLifecycle(
   const watch = (phase: Phase) => phase.onStop(({ error }) => error && cursor.leave(error))
   const eachHook = (describe: (hook: Hook) => StepOptions) => (phase: Phase) => {
     phase.onEvent((hook) => {
+      if (hook.name === keepResponse.name) return
       cursor.enter(describe(hook))
       hook.onStop(({ error }) => cursor.leave(error ?? undefined))
     })
@@ -92,9 +103,7 @@ export function traceLifecycle(
     })
   })
 
-  let guarded = false
   lifecycle.onBeforeHandle((phase) => {
-    guarded = phase.total > 0
     cursor.leave()
     eachHook(({ name, index }) => {
       const isResolve = /resolve/i.test(route()?.hooks.beforeHandle?.[index]?.subType ?? '')
@@ -107,9 +116,12 @@ export function traceLifecycle(
       name: nameOr(phase.name, `${context.request.method} ${context.route}`),
       layer: 'handler',
       native: NATIVE.elysia.handler,
-      notableMs: guarded ? UNCALLED_MS : 0,
     })
-    phase.onStop(({ error }) => cursor.leave(error ?? undefined))
+    phase.onStop(({ error }) => {
+      const registered = route()
+      if (!error && registered && answeredByGuard(registered, context)) cursor.discard()
+      else cursor.leave(error ?? undefined)
+    })
   })
 
   lifecycle.onAfterHandle(middleware('onAfterHandle hook'))

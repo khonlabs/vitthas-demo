@@ -38,14 +38,15 @@ const NATIVE_CLIENTS: Record<string, string> = {
 const instrumentationOf = ({ instrumentationScope: { name } }: ReadableSpan) =>
   name.startsWith(INSTRUMENTATION) ? name.slice(INSTRUMENTATION.length) : undefined
 
-/** ปลายทางภายนอกมักมีกุญแจอยู่ใน URL จึงเหลือแค่โครงของ path */
+/** ปลายทางภายนอกมักมีกุญแจอยู่ใน URL จึงเหลือแค่โครงของ path คำขอผ่าน proxy อาจได้ที่อยู่ที่อ่านไม่ออก */
 function describeUrl(full: string) {
-  const { origin, host, pathname } = new URL(full)
-  const path = pathname
+  const url = URL.parse(full)
+  if (!url) return undefined
+  const path = url.pathname
     .split('/')
     .map((segment) => (VARIABLE_SEGMENT.test(segment) ? ':id' : segment))
     .join('/')
-  return { url: origin + path, target: host + path }
+  return { url: url.origin + path, target: url.host + path }
 }
 
 function clean(span: Span, client: string) {
@@ -54,8 +55,12 @@ function clean(span: Span, client: string) {
   const url = attributes['url.full']
   const sql = attributes['db.query.text']
   if (typeof url === 'string') {
-    const { url: safe, target } = describeUrl(url)
-    span.setAttribute('url.full', safe).updateName(`${attributes['http.request.method']} ${target}`)
+    const described = describeUrl(url)
+    if (described) {
+      span
+        .setAttribute('url.full', described.url)
+        .updateName(`${attributes['http.request.method']} ${described.target}`)
+    } else delete attributes['url.full']
   }
   if (typeof sql === 'string') {
     const safe = sanitizeSql(sql, String(attributes['db.system.name']))

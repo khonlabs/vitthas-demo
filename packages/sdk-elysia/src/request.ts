@@ -49,6 +49,11 @@ export class RequestCursor implements Context {
 
   leave(error?: unknown) {
     this.#step?.end(error)
+    this.discard()
+  }
+
+  /** ขั้นตอนที่เปิดไว้แต่ไม่ได้เกิดขึ้นจริง span ที่ไม่จบไม่ถูกส่ง */
+  discard() {
     this.#step = undefined
   }
 }

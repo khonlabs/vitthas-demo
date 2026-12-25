@@ -1,7 +1,7 @@
 import { context } from '@opentelemetry/api'
 import { flush, getRuntime, start, traceJob, traceService, type VitthasOptions } from '@vitthas/sdk'
 import { Elysia, type InternalRoute } from 'elysia'
-import { routeIndex, traceLifecycle } from './lifecycle'
+import { keepResponse, routeIndex, traceLifecycle } from './lifecycle'
 import { RequestTrace } from './request'
 
 export { flush, traceJob, traceService, type VitthasOptions }
@@ -30,6 +30,7 @@ export function vitthas(options?: VitthasOptions) {
         return requestTrace.run(() => handle(...args))
       }
     })
+    .onAfterHandle({ as: 'global' }, keepResponse)
     .trace({ as: 'global' }, (lifecycle) => {
       const requestTrace = requests.get(context.active())
       if (!requestTrace) return

@@ -90,6 +90,12 @@ describe.each(['bun', 'node'] as const)('แอป Elysia บน %s', (runtime) 
     expect(hooked.outline.join()).not.toContain('handler')
   })
 
+  test.concurrent('handler ที่ผ่าน guard มาแล้วแสดงเสมอ แม้จบทันทีหรือ hook เปลี่ยน context', async () => {
+    const { outline } = await app.request('/reports/daily')
+    expect(outline).toContain('  guard loadUser')
+    expect(outline).toContain('  handler GET /reports/daily')
+  })
+
   test.concurrent('error ที่ไม่ได้ตั้งใจถูกบันทึกครั้งเดียวในชั้นที่เกิด พร้อม stack ของแอป', async () => {
     const { status, spans } = await app.request('/orders/500')
     expect(status).toBe(500)

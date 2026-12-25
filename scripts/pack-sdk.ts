@@ -41,7 +41,7 @@ async function pack(framework: Adapter) {
       outDir: join(staging, 'dist'),
       format: ['esm', 'cjs'],
       platform: 'node',
-      target: 'node20',
+      target: 'node22',
       dts: true,
       logLevel: 'warn',
       deps: {
@@ -60,6 +60,8 @@ async function pack(framework: Adapter) {
           type: 'module',
           exports: { '.': { import: exportsOf('mjs', 'd.mts'), require: exportsOf('cjs', 'd.cts') } },
           files: ['dist'],
+          // OpenTelemetry ไม่รองรับรุ่นที่เก่ากว่านี้
+          engines: { node: '>=22.15.0' },
           dependencies: resolveCatalog(dependencies),
           peerDependencies,
         },

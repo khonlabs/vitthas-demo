@@ -93,30 +93,44 @@ classDiagram
 
 ```mermaid
 classDiagram
-  class VitthasClient {
-    +start(options) void
-    +startLayer(stage) LayerSpan
-    +shutdown() Promise
-  }
-  class LayerSpan {
-    +string layer
-    +string native
-    +fail(error) void
-    +end() void
-  }
-  class FrameworkAdapter {
-    <<interface>>
+  class Runtime {
     +string framework
-    +install(app, client) void
+    +boolean ownsProvider
+    +flush() Promise
   }
-  class ExpressAdapter
-  class FastifyAdapter
-  class NestAdapter
-  FrameworkAdapter <|.. ExpressAdapter
-  FrameworkAdapter <|.. FastifyAdapter
-  FrameworkAdapter <|.. NestAdapter
-  FrameworkAdapter ..> VitthasClient : uses
-  VitthasClient ..> LayerSpan : creates
+  class Step {
+    +Context context
+    +run(fn) T
+    +exit(fn) T
+    +end(error) void
+  }
+  class StepOptions {
+    +string name
+    +Layer layer
+    +string native
+    +number notableMs
+  }
+  class CleaningProcessor {
+    +onStart(span) void
+    +onEnding(span) void
+  }
+  class ReportingExporter {
+    +boolean failing
+    +export(spans) void
+  }
+  class ElysiaAdapter {
+    +vitthas(options) Elysia
+  }
+  class NestAdapter {
+    +forRoot(options) DynamicModule
+  }
+  ElysiaAdapter ..> Runtime : starts
+  NestAdapter ..> Runtime : starts
+  ElysiaAdapter ..> Step : creates
+  NestAdapter ..> Step : creates
+  Step ..> StepOptions
+  Runtime *-- CleaningProcessor
+  CleaningProcessor --> ReportingExporter : batches spans
 ```
 
 ## Pipeline รับข้อมูล

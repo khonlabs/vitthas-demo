@@ -8,7 +8,8 @@ const FRAME = /^\s+at /
 /** error ที่บันทึกแล้วในแต่ละ trace ตัวเดิมลอยผ่านหลายขั้นตอนแต่เป็นเหตุการณ์เดียว */
 const recordedIn = new WeakMap<Error, string>()
 
-const isStatus = (value: unknown): value is number => typeof value === 'number' && value >= 100 && value < 600
+const asStatus = (value: unknown) =>
+  typeof value === 'number' && value >= 100 && value < 600 ? value : undefined
 
 /** สถานะที่ตั้งใจตอบผู้เรียก เช่น NotFoundException ของ NestJS หรือ `throw status(404)` ของ Elysia */
 function intendedStatus(thrown: unknown) {
@@ -16,8 +17,9 @@ function intendedStatus(thrown: unknown) {
   // error ของ HTTP client มีสถานะของปลายทาง ไม่ใช่ของคำขอนี้
   if ('config' in thrown || 'request' in thrown) return undefined
   const { getStatus, statusCode, status, code } = thrown as Record<string, unknown>
-  const declared = typeof getStatus === 'function' ? getStatus.call(thrown) : (statusCode ?? status ?? code)
-  return isStatus(declared) ? declared : undefined
+  if (typeof getStatus === 'function') return asStatus(getStatus.call(thrown))
+  // `status(404)` ของ Elysia ไม่ใช่ Error ส่วน `code` ของ Error เป็นรหัสของ library เช่น 112 ของ MongoDB
+  return asStatus(statusCode ?? status ?? (thrown instanceof Error ? undefined : code))
 }
 
 /** ต่อที่อยู่หลายตัวไม่ได้ Node.js รวมเป็น AggregateError ที่ไม่มีข้อความ */

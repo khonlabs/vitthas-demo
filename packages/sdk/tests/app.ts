@@ -17,7 +17,7 @@ if (process.env.OWN_PROVIDER) {
 start('nestjs')
 if (process.env.OWN_SIGNAL_HANDLER) {
   process.on('SIGTERM', async () => {
-    await wait(50)
+    await wait(500)
     console.log('ปิดฐานข้อมูลแล้ว')
     process.exit(3)
   })

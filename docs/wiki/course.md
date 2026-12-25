@@ -8,15 +8,16 @@
 | Deep Tech ใช้จริงในระบบ | ตารางใน [ภาพรวม](overview.md) | ดู [แผนงาน](plan.md) |
 | ห้ามใช้ NoSQL แทน RDB | PostgreSQL พร้อม foreign key เก็บ metadata ทั้งหมด ClickHouse เก็บเฉพาะ telemetry | ครบ |
 | ติดตั้งด้วย Docker Compose คำสั่งเดียว | `docker-compose.yml` และ `tests/e2e/first-run.test.ts` | ครบ |
-| วัด overhead ของ SDK | ยังไม่มี | รอ SDK |
+| วัด overhead ของ SDK | ยังไม่มี | SDK พร้อมแล้ว รอส่วน H ใน [แผนงาน](plan.md) |
 | วัดว่าหาสาเหตุได้เร็วกว่าใช้ log | ยังไม่มี | รอระบบครบ |
 
 ## สิ่งที่เล่มต้องแก้ตาม
 
 stack เปลี่ยนจากที่เขียนไว้เดิม ถ้าบทที่ 1 หรือ 2 กล่าวถึงสิ่งเหล่านี้ต้องปรับ
 
-- รันบน Bun แทน Node.js (SDK ยังรันบน Node.js) ใช้ Bun workspaces แทน pnpm และ Turborepo
+- รันบน Bun แทน Node.js (SDK รันได้ทั้งสองแบบ) ใช้ Bun workspaces แทน pnpm และ Turborepo
 - รับ OTLP เองและทำ tail-based sampling เอง OpenTelemetry Collector เป็นทางเลือก ดู [ADR 0003](decisions/0003-otlp-without-collector.md)
+- วัตถุประสงค์ข้อ 2 เปลี่ยนจาก Express, Fastify และ NestJS เป็น ElysiaJS v1 และ NestJS ดู [คำสั่ง](../sources/2026-12-25-adapter-scope.md)
 - กราฟเขียนเองแทน ECharts และใช้ `bun test` แทน Vitest
 
 ## กำหนดการ

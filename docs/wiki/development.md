@@ -18,6 +18,7 @@ bun run seed    # อีกหน้าต่าง: โปรเจกต์ต
 | --- | --- | --- |
 | หน่วย | `*.test.ts` ข้างโค้ด | ตรรกะที่ไม่แตะ I/O โดยเฉพาะ `packages/core` |
 | เชื่อมต่อ | `*.integration.test.ts` | query, migration, API แต่ละไฟล์ได้ฐานข้อมูลของตัวเองจาก `createTestDatabases()` จึงรันพร้อมกันได้ |
+| แอปจริงกับ SDK | `packages/sdk*/tests` | `launchTracedApp()` รันแอปเป็นโปรเซสแยกบน Bun หรือ Node.js แล้วคืนขั้นตอนที่ส่งมา |
 | ทั้งระบบ | `tests/e2e` | เส้นทางติดตั้งครั้งแรก ใช้ Docker image จริงและเบราว์เซอร์จริง |
 
 ## แก้ schema

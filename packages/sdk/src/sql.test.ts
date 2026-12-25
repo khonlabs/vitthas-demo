@@ -33,6 +33,11 @@ describe('sanitizeSql', () => {
     ).toBe('SELECT ? FROM t WHERE a = ?')
   })
 
+  test('comment แบบ # ของ MySQL ถูกตัด แต่ PostgreSQL ใช้ # เป็นเครื่องหมายของ JSON', () => {
+    expect(sanitizeSql('SELECT 1 # user=somchai\n FROM t', 'mysql')).toBe('SELECT ? FROM t')
+    expect(sanitizeSql('SELECT data #> $1 FROM t', 'postgresql')).toBe('SELECT data #> $1 FROM t')
+  })
+
   test('คำสั่งยาวมากไม่ทำให้แอปค้าง', () => {
     const startedAt = performance.now()
     sanitizeSql(`INSERT INTO t VALUES ${"('x''y', 1), ".repeat(50_000)}`, 'postgresql')

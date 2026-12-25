@@ -45,6 +45,15 @@ describe('error ที่แอปตั้งใจตอบผู้เรี�
     })
     expect((await failWith(fromClient)).failed).toBe(true)
   })
+
+  test('รหัสตัวเลขของ library ไม่ใช่สถานะ HTTP', async () => {
+    const writeConflict = Object.assign(new Error('WriteConflict'), { code: 412 })
+    expect((await failWith(writeConflict)).failed).toBe(true)
+  })
+
+  test('object ที่มี code แบบ status(404) ของ Elysia ไม่นับเป็นข้อผิดพลาด', async () => {
+    expect(await failWith({ code: 404, response: 'ไม่พบ' })).toMatchObject({ failed: false, type: '404' })
+  })
 })
 
 describe('ข้อผิดพลาดที่บันทึก', () => {

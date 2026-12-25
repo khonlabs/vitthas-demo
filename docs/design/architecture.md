@@ -55,7 +55,8 @@ flowchart TD
   postgres --> contracts
   core --> contracts
   contracts --> semantics[packages/semantics]
-  sdk[packages/sdk-*] --> semantics
+  adapters[packages/sdk-elysia, sdk-nestjs] --> sdk[packages/sdk]
+  sdk --> semantics
   scripts --> simulator[packages/simulator]
   simulator --> semantics
 ```
@@ -68,7 +69,9 @@ flowchart TD
 | `postgres` | Drizzle schema, migration, client | ตรรกะของหน้าจอ |
 | `clickhouse` | SQL migration, type ที่ hypequery สร้าง, client, ตัวเขียน | ตรรกะของหน้าจอ |
 | `runtime` | อ่าน env, secret, log, ปิด process อย่างนุ่มนวล | ตรรกะของโดเมน |
-| `testing` | ฐานข้อมูลเปล่าต่อหนึ่งไฟล์เทสต์ | การใช้งานนอกเทสต์ |
+| `sdk` | แกนกลางของ SDK: สร้างขั้นตอน, บันทึกข้อผิดพลาด, ลบข้อมูลส่วนตัว, ส่ง OTLP | โค้ดเฉพาะเฟรมเวิร์ก และ dependency อื่นนอกจาก OpenTelemetry |
+| `sdk-elysia`, `sdk-nestjs` | แปลงขั้นตอนของเฟรมเวิร์กเป็นชั้นกลาง | dependency อื่นนอกจากเฟรมเวิร์กนั้นและ `sdk` |
+| `testing` | ฐานข้อมูลเปล่าต่อหนึ่งไฟล์เทสต์ และตัวเปิดแอปจริงที่ใช้ SDK | การใช้งานนอกเทสต์ |
 | `simulator` | สร้าง trace จำลองแล้วส่งเป็น OTLP จริง | ทางลัดเขียนลงฐานข้อมูลโดยตรง |
 
 ## เส้นทางของ trace หนึ่งตัว
