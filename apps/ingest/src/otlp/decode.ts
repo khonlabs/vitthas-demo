@@ -33,24 +33,22 @@ function decodeProtobuf(body: Uint8Array): OtlpResourceSpans[] {
   return fromBinary(ExportTraceServiceRequestSchema, body).resourceSpans.map(({ resource, scopeSpans }) => ({
     resource: protobufAttributes(resource?.attributes ?? []),
     spans: scopeSpans.flatMap(({ spans }) =>
-      spans.map(
-        (span): OtlpSpan => ({
-          traceId: hex(span.traceId),
-          spanId: hex(span.spanId),
-          parentSpanId: hex(span.parentSpanId),
-          name: span.name,
-          kind: span.kind,
-          startNano: span.startTimeUnixNano,
-          endNano: span.endTimeUnixNano,
-          attributes: protobufAttributes(span.attributes),
-          statusCode: span.status?.code ?? 0,
-          statusMessage: span.status?.message ?? '',
-          events: span.events.map((event) => ({
-            name: event.name,
-            attributes: protobufAttributes(event.attributes),
-          })),
-        }),
-      ),
+      spans.map((span): OtlpSpan => ({
+        traceId: hex(span.traceId),
+        spanId: hex(span.spanId),
+        parentSpanId: hex(span.parentSpanId),
+        name: span.name,
+        kind: span.kind,
+        startNano: span.startTimeUnixNano,
+        endNano: span.endTimeUnixNano,
+        attributes: protobufAttributes(span.attributes),
+        statusCode: span.status?.code ?? 0,
+        statusMessage: span.status?.message ?? '',
+        events: span.events.map((event) => ({
+          name: event.name,
+          attributes: protobufAttributes(event.attributes),
+        })),
+      })),
     ),
   }))
 }
@@ -102,23 +100,22 @@ function decodeJson(body: Uint8Array): OtlpResourceSpans[] {
   return (request.resourceSpans ?? []).map(({ resource, scopeSpans = [] }) => ({
     resource: jsonAttributes(resource?.attributes),
     spans: scopeSpans.flatMap(({ spans = [] }) =>
-      spans.map(
-        (span): OtlpSpan => ({
-          traceId: (span.traceId ?? '').toLowerCase(),
-          spanId: (span.spanId ?? '').toLowerCase(),
-          parentSpanId: (span.parentSpanId ?? '').toLowerCase(),
-          name: String(span.name ?? ''),
-          kind: span.kind ?? 0,
-          startNano: BigInt(span.startTimeUnixNano ?? 0),
-          endNano: BigInt(span.endTimeUnixNano ?? 0),
-          attributes: jsonAttributes(span.attributes),
-          statusCode: span.status?.code ?? 0,
-          statusMessage: String(span.status?.message ?? ''),
-          events: (span.events ?? []).map(
-            (event): OtlpEvent => ({ name: event.name ?? '', attributes: jsonAttributes(event.attributes) }),
-          ),
-        }),
-      ),
+      spans.map((span): OtlpSpan => ({
+        traceId: (span.traceId ?? '').toLowerCase(),
+        spanId: (span.spanId ?? '').toLowerCase(),
+        parentSpanId: (span.parentSpanId ?? '').toLowerCase(),
+        name: String(span.name ?? ''),
+        kind: span.kind ?? 0,
+        startNano: BigInt(span.startTimeUnixNano ?? 0),
+        endNano: BigInt(span.endTimeUnixNano ?? 0),
+        attributes: jsonAttributes(span.attributes),
+        statusCode: span.status?.code ?? 0,
+        statusMessage: String(span.status?.message ?? ''),
+        events: (span.events ?? []).map((event): OtlpEvent => ({
+          name: event.name ?? '',
+          attributes: jsonAttributes(event.attributes),
+        })),
+      })),
     ),
   }))
 }

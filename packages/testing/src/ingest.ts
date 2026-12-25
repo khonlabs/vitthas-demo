@@ -2,16 +2,16 @@ import { join } from 'node:path'
 
 const INGEST = join(import.meta.dir, '../../../apps/ingest/src/main.ts')
 
-function freePort() {
+async function freePort() {
   const server = Bun.serve({ port: 0, fetch: () => new Response() })
   const { port } = server
-  server.stop(true)
+  await server.stop(true)
   return port
 }
 
 /** The real OTLP receiver writing to the test databases. `env` comes from `createTestDatabases()`. */
 export async function startIngest(env: Record<string, string>) {
-  const port = String(freePort())
+  const port = String(await freePort())
   const endpoint = `http://localhost:${port}`
   const ingest = Bun.spawn(['bun', INGEST], {
     env: { ...process.env, ...env, INGEST_PORT: port },

@@ -23,7 +23,7 @@ test('shuffling loses nothing and leaves the original alone', () => {
   const items = [1, 2, 3, 4]
   const result = shuffled(items, () => 0)
   expect(result).not.toEqual(items)
-  expect(result.toSorted()).toEqual([1, 2, 3, 4])
+  expect(result.toSorted((a, b) => a - b)).toEqual([1, 2, 3, 4])
   expect(items).toEqual([1, 2, 3, 4])
 })
 

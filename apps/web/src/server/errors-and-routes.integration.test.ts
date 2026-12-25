@@ -181,8 +181,8 @@ describe('route', () => {
   test('a route counts every call, and its trend has gaps where there were no requests', async () => {
     await succeed(5, 300)
     const { data } = await shop().routes.get({ query: { range: '6h' } })
-    const [gateway, orders] = ['gateway', 'orders'].map(
-      (service) => data!.find((r) => r.service === service)!,
+    const [gateway, orders] = ['gateway', 'orders'].map((service) =>
+      data!.find((r) => r.service === service)!,
     )
     expect(data).toHaveLength(2)
     expect(gateway).toMatchObject({ method: 'GET', path: '/orders', framework: 'express', count: 4 })

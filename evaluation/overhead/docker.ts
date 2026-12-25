@@ -24,9 +24,19 @@ export async function startDatabase(directory: string) {
   await docker('network', 'create', NETWORK).nothrow()
   await remove(DATABASE)
   await docker(
-    ...['run', '--detach', '--name', DATABASE, '--network', NETWORK, '--cpuset-cpus', OTHER_CPUS],
-    ...['--tmpfs', '/var/lib/postgresql', ...environment({ POSTGRES_PASSWORD: 'postgres' })],
-    ...['--volume', `${directory}/database.sql:/docker-entrypoint-initdb.d/database.sql:ro`],
+    'run',
+    '--detach',
+    '--name',
+    DATABASE,
+    '--network',
+    NETWORK,
+    '--cpuset-cpus',
+    OTHER_CPUS,
+    '--tmpfs',
+    '/var/lib/postgresql',
+    ...environment({ POSTGRES_PASSWORD: 'postgres' }),
+    '--volume',
+    `${directory}/database.sql:/docker-entrypoint-initdb.d/database.sql:ro`,
     'postgres:18-alpine',
   )
   // The temporary server used during setup does not accept TCP, so a TCP connection means the data is loaded.
@@ -37,8 +47,16 @@ export async function startDatabase(directory: string) {
 export async function startApp(image: string, command: string[], env: Record<string, string>) {
   await remove(APP)
   await docker(
-    ...['run', '--detach', '--name', APP, '--network', NETWORK, '--cpuset-cpus', APP_CPU],
-    ...['--add-host', 'host.docker.internal:host-gateway'],
+    'run',
+    '--detach',
+    '--name',
+    APP,
+    '--network',
+    NETWORK,
+    '--cpuset-cpus',
+    APP_CPU,
+    '--add-host',
+    'host.docker.internal:host-gateway',
     ...environment({ NODE_ENV: 'production', DATABASE_URL, ...env }),
     image,
     ...command,
@@ -54,9 +72,19 @@ export async function startApp(image: string, command: string[], env: Record<str
 
 export const runK6 = (script: string, env: Record<string, string | number>) =>
   docker(
-    ...['run', '--rm', '--network', NETWORK, '--cpuset-cpus', OTHER_CPUS],
-    ...['--volume', `${script}:/load.js:ro`, ...environment(env)],
-    ...['grafana/k6', 'run', '--quiet', '/load.js'],
+    'run',
+    '--rm',
+    '--network',
+    NETWORK,
+    '--cpuset-cpus',
+    OTHER_CPUS,
+    '--volume',
+    `${script}:/load.js:ro`,
+    ...environment(env),
+    'grafana/k6',
+    'run',
+    '--quiet',
+    '/load.js',
   ).json()
 
 export async function cleanUp() {

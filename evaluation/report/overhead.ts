@@ -1,6 +1,6 @@
 import type { Measured } from '../lib/results'
 import { mean } from '../lib/statistics'
-import { APPS, type App, ROUTES, type Route, type Sample, VARIANTS, type Variant } from '../overhead/cases'
+import { type App, APPS, type Route, ROUTES, type Sample, type Variant, VARIANTS } from '../overhead/cases'
 import { compareWithNone, READ } from '../overhead/summary'
 import { groupedBars, type Series } from './chart'
 import { interval, number, percent, table } from './table'
@@ -59,7 +59,14 @@ export function overheadReport({ data: samples }: Measured<Sample[]>) {
   const average = (app: App, variant: Variant, read: (sample: Sample) => number) =>
     mean(samples.filter((sample) => sample.app === app && sample.variant === variant).map(read))
   const resources = table(
-    ['แอป', 'แบบ', 'CPU ที่ 400 คำขอต่อวินาที', 'หน่วยความจำ (MB)', 'span ต่อคำขอ', 'ข้อมูลที่ส่งต่อคำขอ (ไบต์)'],
+    [
+      'แอป',
+      'แบบ',
+      'CPU ที่ 400 คำขอต่อวินาที',
+      'หน่วยความจำ (MB)',
+      'span ต่อคำขอ',
+      'ข้อมูลที่ส่งต่อคำขอ (ไบต์)',
+    ],
     APPS.flatMap((app) =>
       VARIANTS.map((variant) => [
         APP_NAMES[app],

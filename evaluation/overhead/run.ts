@@ -16,15 +16,15 @@ import { $ } from 'bun'
 import { saveResults } from '../lib/results'
 import { shuffled } from '../lib/statistics'
 import {
-  APPS,
   type App,
+  APPS,
   type Load,
   type Peak,
-  ROUTES,
   type Route,
+  ROUTES,
   type Sample,
-  VARIANTS,
   type Variant,
+  VARIANTS,
 } from './cases'
 import { startCollector } from './collector'
 import { cleanUp, runK6, startApp, startDatabase, stayOffAppCpu } from './docker'

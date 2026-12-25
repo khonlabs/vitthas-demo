@@ -3,9 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "typecheck": "tsc --noEmit"
-  },
   "dependencies": {
     "@vitthas/clickhouse": "workspace:*",
     "@vitthas/contracts": "workspace:*",
@@ -19,6 +16,6 @@
   },
   "devDependencies": {
     "@types/bun": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "^7.1.2"
   }
 }

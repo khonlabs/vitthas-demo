@@ -7,6 +7,7 @@ import http from 'k6/http'
  * Without it, the app is kept as busy as it can be.
  */
 
+/* global __ENV */
 const { TARGET, ROUTES, SECONDS, RATE, TOKEN } = __ENV
 const routes = ROUTES.split(',')
 const duration = `${SECONDS}s`

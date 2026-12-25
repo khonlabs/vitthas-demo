@@ -4,7 +4,7 @@ import { Elysia, status, t } from 'elysia'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// biome-ignore lint/complexity/noStaticOnlyClass: the pattern that the Elysia guide recommends
+// eslint-disable-next-line @typescript-eslint/no-extraneous-class -- the pattern that the Elysia guide recommends
 abstract class OrderService {
   static async find(id: number) {
     await wait(3)

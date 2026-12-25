@@ -87,4 +87,4 @@ async function start() {
   const app = await NestFactory.create(AppModule, { logger: ['error'] })
   await app.listen(3000)
 }
-start()
+void start()

@@ -1,4 +1,4 @@
-import { type Run, type Storage, scoreRun } from '../detection/score'
+import { type Run, scoreRun, type Storage } from '../detection/score'
 import { INCIDENTS } from '../incidents/incidents'
 import type { Measured } from '../lib/results'
 import { CAUSES } from './causes'

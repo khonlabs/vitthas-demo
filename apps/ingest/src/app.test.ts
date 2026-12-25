@@ -243,7 +243,7 @@ test('serves only SDK files of existing adapters, without an API key', async () 
     Bun.write(join(sdkDirectory, 'secret.tgz'), 'secret'),
   ])
   const { app } = setup({ sdkDirectory })
-  const get = (file: string) => app.fetch(new Request(`http://localhost/sdk/${file}`))
+  const get = async (file: string) => app.fetch(new Request(`http://localhost/sdk/${file}`))
   expect(await (await get(sdkFile('elysia'))).text()).toBe('package')
   const refused = await Promise.all(['secret.tgz', '..%2Fsecret.tgz'].map(get))
   expect(refused.map(({ status }) => status)).toEqual([404, 404])

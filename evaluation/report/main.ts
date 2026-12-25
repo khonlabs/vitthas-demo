@@ -5,7 +5,7 @@
  *   bun run eval:report
  */
 import { join } from 'node:path'
-import { RESULTS, readResults } from '../lib/results'
+import { readResults, RESULTS } from '../lib/results'
 import { readSessions } from '../root-cause/session'
 import { capacityReport } from './capacity'
 import { saveChart } from './chart'

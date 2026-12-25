@@ -90,28 +90,34 @@ describe.each(['bun', 'node'] as const)('Elysia app on %s', (runtime) => {
     expect(hooked.outline.join()).not.toContain('handler')
   })
 
-  test.concurrent('a handler behind a guard always shows, even when it ends at once or a hook replaced the context', async () => {
-    const { outline } = await app.request('/reports/daily')
-    expect(outline).toContain('  guard loadUser')
-    expect(outline).toContain('  handler GET /reports/daily')
-  })
+  test.concurrent(
+    'a handler behind a guard always shows, even when it ends at once or a hook replaced the context',
+    async () => {
+      const { outline } = await app.request('/reports/daily')
+      expect(outline).toContain('  guard loadUser')
+      expect(outline).toContain('  handler GET /reports/daily')
+    },
+  )
 
-  test.concurrent('an unexpected error is recorded once in the layer where it happened, with the app stack', async () => {
-    const { status, spans } = await app.request('/orders/500')
-    expect(status).toBe(500)
-    const recorded = spans.filter((span) => span.exceptions.length > 0)
-    expect(recorded.map((span) => span.name)).toEqual(['OrderService.find'])
-    expect(recorded[0]!.exceptions[0]).toMatchObject({
-      'exception.type': 'Error',
-      'exception.message': 'The database did not answer',
-    })
-    expect(recorded[0]!.exceptions[0]!['exception.stacktrace']).toContain('find')
-    expect(spans.filter((span) => span.failed).map((span) => span.layer)).toContainValues([
-      'provider',
-      'handler',
-      'request',
-    ])
-  })
+  test.concurrent(
+    'an unexpected error is recorded once in the layer where it happened, with the app stack',
+    async () => {
+      const { status, spans } = await app.request('/orders/500')
+      expect(status).toBe(500)
+      const recorded = spans.filter((span) => span.exceptions.length > 0)
+      expect(recorded.map((span) => span.name)).toEqual(['OrderService.find'])
+      expect(recorded[0]!.exceptions[0]).toMatchObject({
+        'exception.type': 'Error',
+        'exception.message': 'The database did not answer',
+      })
+      expect(recorded[0]!.exceptions[0]!['exception.stacktrace']).toContain('find')
+      expect(spans.filter((span) => span.failed).map((span) => span.layer)).toContainValues([
+        'provider',
+        'handler',
+        'request',
+      ])
+    },
+  )
 
   test.concurrent('an error with a 4xx status is a normal answer of the app', async () => {
     const { status, spans } = await app.request('/orders/404')

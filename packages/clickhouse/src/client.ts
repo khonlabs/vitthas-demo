@@ -40,7 +40,7 @@ export function connectClickHouse(options: ClickHouseOptions) {
     // Otherwise hypequery overrides SETTINGS and sends counts as text
     integerJsonEncoding: 'server-default',
   })
-  /** Row types are tied to the table name, so writing to the wrong table fails the typecheck */
+  /** Row types are tied to the table name, so writing to the wrong table fails the type check */
   const insert = async <T extends keyof TelemetryRows>(
     table: T,
     values: TelemetryRows[T],

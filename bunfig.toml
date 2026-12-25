@@ -1,0 +1,97 @@
+[lint]
+maxWarnings = 0
+ignorePatterns = [
+  "*.gen.ts",
+  "*.generated.ts",
+  "/apps/ingest/src/otlp/gen/",
+  "/apps/web/src/components/ui/",
+  "/evaluation/shop/",
+]
+
+[lint.categories]
+correctness = "error"
+
+[lint.rules]
+# Our factories return plain functions, which work without `this`
+"@typescript-eslint/unbound-method" = "off"
+# An SVG with role="img" and a text with role="status" are right as they are
+"jsx-a11y/prefer-tag-over-role" = "off"
+"react/react-in-jsx-scope" = "off"
+# TypeScript already checks imports, and knows CommonJS packages better
+"import/default" = "off"
+"jsx-a11y/no-autofocus" = ["error", { ignoreNonDOM = true }]
+"no-empty" = ["error", { allowEmptyCatch = true }]
+
+# Likely mistakes
+"array-callback-return" = "error"
+"default-case-last" = "error"
+"eqeqeq" = ["error", "smart"]
+"jsx-a11y/anchor-ambiguous-text" = "error"
+"no-constructor-return" = "error"
+"no-self-compare" = "error"
+"no-sequences" = "error"
+"no-template-curly-in-string" = "error"
+"oxc/approx-constant" = "error"
+"oxc/misrefactored-assign-op" = "error"
+"oxc/no-accumulating-spread" = "error"
+"radix" = "error"
+"react/button-has-type" = "error"
+"react/jsx-no-comment-textnodes" = "error"
+"react/jsx-no-target-blank" = "error"
+"unicorn/no-document-cookie" = "error"
+"unicorn/no-instanceof-array" = "error"
+"unicorn/prefer-number-properties" = "error"
+
+# Code that React Compiler would skip
+"react-hooks/hooks" = "error"
+"react-hooks/invariant" = "error"
+"react-hooks/syntax" = "error"
+"react-hooks/todo" = "error"
+"react-hooks/unsupported-syntax" = "error"
+
+# One way to write the same thing
+"@typescript-eslint/consistent-type-imports" = "error"
+"@typescript-eslint/no-extraneous-class" = ["error", { allowWithDecorator = true }]
+"@typescript-eslint/prefer-function-type" = "error"
+"@typescript-eslint/prefer-optional-chain" = "error"
+"dot-notation" = "error"
+"no-lone-blocks" = "error"
+"no-undef-init" = "error"
+"no-unneeded-ternary" = "error"
+"no-useless-constructor" = "error"
+"prefer-arrow-callback" = ["error", { allowNamedFunctions = true }]
+"prefer-exponentiation-operator" = "error"
+"prefer-regex-literals" = "error"
+"prefer-template" = "error"
+"react/jsx-no-useless-fragment" = "error"
+"unicorn/no-useless-switch-case" = "error"
+"unicorn/prefer-array-index-of" = "error"
+"unicorn/prefer-date-now" = "error"
+"unicorn/prefer-math-min-max" = "error"
+"unicorn/prefer-node-protocol" = "error"
+
+[fmt]
+printWidth = 110
+semi = false
+singleQuote = true
+ignorePatterns = [
+  "*.md",
+  "*.gen.ts",
+  "*.generated.ts",
+  "/apps/ingest/src/otlp/gen/",
+  "/apps/web/src/components/ui/",
+  "/evaluation/results/",
+  # The patches of the incidents only apply to this exact text
+  "/evaluation/shop/",
+  "/packages/ai/evaluation/issues.json",
+  "/packages/ai/evaluation/answers/",
+  "/packages/core/evaluation/corpus.*.json",
+  "/packages/postgres/migrations/",
+]
+
+[fmt.sortImports]
+newlinesBetween = false
+
+[[fmt.overrides]]
+files = ["*.css", "*.yml", "*.yaml"]
+options = { singleQuote = false }

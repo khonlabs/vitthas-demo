@@ -21,10 +21,10 @@ export async function installShop(work: string) {
   await $`bun add --no-save ${ADAPTERS.map((adapter) => `./sdk/${sdkFile(adapter)}`)}`.cwd(work).quiet()
 }
 
-function freePort() {
+async function freePort() {
   const server = Bun.serve({ port: 0, fetch: () => new Response() })
   const port = String(server.port)
-  server.stop(true)
+  await server.stop(true)
   return port
 }
 
@@ -46,7 +46,7 @@ export async function openShop({ work, name, database, telemetry }: Options) {
   const repository = await createRepository(join(directory, 'repository'), Date.now())
 
   const providers = startProviders()
-  const ports: Record<Service, string> = { catalog: freePort(), orders: freePort() }
+  const ports: Record<Service, string> = { catalog: await freePort(), orders: await freePort() }
   const urls = { catalog: `http://localhost:${ports.catalog}`, orders: `http://localhost:${ports.orders}` }
   const env = {
     PATH: process.env.PATH,

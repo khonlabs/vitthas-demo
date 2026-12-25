@@ -32,10 +32,21 @@ async function delayedPort(target: number) {
 export async function startShopDatabase(seedFile: string) {
   await docker('rm', '--force', '--volumes', CONTAINER).nothrow()
   await docker(
-    ...['run', '--detach', '--name', CONTAINER, '--publish', '127.0.0.1::5432'],
-    ...['--env', 'POSTGRES_PASSWORD=postgres', '--env', 'POSTGRES_DB=shop'],
-    ...['--volume', `${seedFile}:/docker-entrypoint-initdb.d/database.sql:ro`],
-    ...['postgres:19.0-alpine', '-c', 'max_connections=500'],
+    'run',
+    '--detach',
+    '--name',
+    CONTAINER,
+    '--publish',
+    '127.0.0.1::5432',
+    '--env',
+    'POSTGRES_PASSWORD=postgres',
+    '--env',
+    'POSTGRES_DB=shop',
+    '--volume',
+    `${seedFile}:/docker-entrypoint-initdb.d/database.sql:ro`,
+    'postgres:19.0-alpine',
+    '-c',
+    'max_connections=500',
   )
   while ((await docker('exec', CONTAINER, 'pg_isready', '--host', '127.0.0.1').nothrow()).exitCode !== 0)
     await Bun.sleep(200)

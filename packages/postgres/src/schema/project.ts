@@ -82,7 +82,10 @@ export const deployment = snakeCase.table(
     commitSha: text(),
     message: text(),
     author: text(),
-    filesChanged: text().array().notNull().default(sql`'{}'`),
+    filesChanged: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
     deployedAt: time().notNull(),
     createdAt: createdAt(),
   },
