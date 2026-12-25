@@ -82,6 +82,16 @@ export function judgeErrors(before: Sample, after: Sample): ErrorChange {
   return high < UNNOTICED_ERROR_RATE ? 'same' : 'unsure'
 }
 
+/**
+ * โอกาสสูงสุดที่จะเห็น `seen` จาก `total` ครั้งโดยบังเอิญ เมื่อปกติเกิดในสัดส่วน `usual` ซึ่งน้อยกว่าที่เห็น
+ * เป็นขอบบนของ Chernoff ใช้ได้ทั้งตอนมีคำขอไม่กี่ครั้งและหลายแสนครั้ง
+ */
+export function chanceOf(seen: number, total: number, usual: number) {
+  const rate = seen / total
+  const weigh = (a: number, b: number) => (a === 0 ? 0 : a * Math.log(a / b))
+  return Math.exp(-total * (weigh(rate, usual) + weigh(1 - rate, 1 - usual)))
+}
+
 function verdictOf(errors: ErrorChange, latency: LatencyChange): RouteCompare['verdict'] {
   if (errors === 'more') return 'errors'
   if (latency === 'slower' || latency === 'faster') return latency

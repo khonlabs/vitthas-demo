@@ -108,6 +108,7 @@
       },
       "devDependencies": {
         "@types/bun": "catalog:",
+        "@vitthas/simulator": "workspace:*",
         "@vitthas/testing": "workspace:*",
         "typescript": "catalog:",
       },
@@ -185,6 +186,7 @@
       "name": "@vitthas/simulator",
       "version": "0.0.0",
       "dependencies": {
+        "@vitthas/contracts": "workspace:*",
         "@vitthas/semantics": "workspace:*",
       },
       "devDependencies": {

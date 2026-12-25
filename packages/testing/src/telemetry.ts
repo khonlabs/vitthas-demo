@@ -37,21 +37,40 @@ export const exceptionIn = (fn: string, message = 'boom', type = 'TypeError'): R
   stacktrace: `${type}: ${message}\n    at ${fn} (/srv/src/orders.ts:3:1)`,
 })
 
-/** เก็บ trace ด้วยขั้นตอนเดียวกับ `ingest` */
+type TraceSpans = [Span, ...Span[]]
+
+/** เก็บหลาย trace ในครั้งเดียวด้วยขั้นตอนเดียวกับ `ingest` */
+export async function storeTraces(
+  clickhouse: ClickHouse,
+  projectId: string,
+  traces: TraceSpans[],
+  { sampled = true } = {},
+) {
+  const assembled = traces.map(assembleTrace)
+  const rows = assembled.map((trace) =>
+    toRows(projectId, trace, sampled ? { keep: true, reason: 'baseline' } : { keep: false, reason: null }),
+  )
+  await clickhouse.insert(
+    'requests',
+    rows.flatMap((row) => row.requests),
+  )
+  await clickhouse.insert(
+    'spans',
+    rows.flatMap((row) => row.spans),
+  )
+  await clickhouse.insert(
+    'exceptions',
+    rows.flatMap((row) => row.exceptions),
+  )
+  return assembled
+}
+
 export async function storeTrace(
   clickhouse: ClickHouse,
   projectId: string,
-  spans: [Span, ...Span[]],
-  { sampled = true } = {},
+  spans: TraceSpans,
+  options?: { sampled?: boolean },
 ) {
-  const trace = assembleTrace(spans)
-  const rows = toRows(
-    projectId,
-    trace,
-    sampled ? { keep: true, reason: 'baseline' } : { keep: false, reason: null },
-  )
-  await clickhouse.insert('requests', rows.requests)
-  await clickhouse.insert('spans', rows.spans)
-  await clickhouse.insert('exceptions', rows.exceptions)
-  return trace
+  const [trace] = await storeTraces(clickhouse, projectId, [spans], options)
+  return trace!
 }

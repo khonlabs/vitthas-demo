@@ -2,6 +2,7 @@ import { connectClickHouse } from '@vitthas/clickhouse'
 import { connectPostgres } from '@vitthas/postgres'
 import { clickHouseOptions, createLogger, onShutdown, readEnv } from '@vitthas/runtime'
 import { detectDeployments } from './jobs/detect-deployments'
+import { detectIssues } from './jobs/detect-issues'
 import { groupErrors } from './jobs/group-errors'
 import { startScheduler } from './scheduler'
 
@@ -10,7 +11,7 @@ const env = readEnv()
 const postgres = connectPostgres(env.DATABASE_URL, { max: 4 })
 const clickhouse = connectClickHouse(clickHouseOptions(env))
 
-const jobs = [detectDeployments, groupErrors]
+const jobs = [detectDeployments, groupErrors, detectIssues]
 const scheduler = startScheduler(jobs, { postgres, clickhouse, log })
 log.info('เริ่มงานเบื้องหลัง', { jobs: jobs.map((job) => job.name) })
 

@@ -402,4 +402,17 @@ export const phak: Scenario = {
     },
   ],
   routes,
+  problems: [
+    { kind: 'error_rate_regression', service: 'search-api', route: 'GET /search', version: 'v1.10.0' },
+    { kind: 'latency_regression', service: 'booking-api', route: 'GET /bookings', version: 'v5.3.0' },
+    { kind: 'latency_regression', service: 'booking-api', route: 'POST /bookings', version: 'v5.3.0' },
+    {
+      kind: 'latency_regression',
+      service: 'booking-api',
+      route: 'PATCH /bookings/{booking}',
+      version: 'v5.3.0',
+    },
+    { kind: 'repeated_query', service: 'queue', route: 'SyncChannelRates' },
+    { kind: 'slow_dependency', service: 'queue', route: 'SyncChannelRates', faint: true },
+  ],
 }

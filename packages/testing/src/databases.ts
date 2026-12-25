@@ -35,6 +35,8 @@ export async function createTestDatabases() {
   return {
     postgres,
     clickhouse,
+    /** ให้ process ที่เทสต์เปิดเองต่อเข้าฐานข้อมูลชุดเดียวกัน */
+    env: { DATABASE_URL: `${POSTGRES}/${name}`, CLICKHOUSE_DB: name },
     async drop() {
       await Promise.all([postgres.close(), clickhouse.close()])
       await Promise.all([

@@ -33,6 +33,8 @@ type SimulateOptions = Target & {
   /** ส่งต่อเนื่องตามเวลาจริงหลังข้อมูลย้อนหลังจบ */
   live?: boolean
   seed?: number
+  /** เวลาที่ข้อมูลย้อนหลังจบ */
+  now?: number
 }
 
 /** ส่งระบบจำลองเข้ามาทางเดียวกับแอปจริง คือ OTLP และการแจ้ง deploy ไม่เขียนลงฐานข้อมูลเอง */
@@ -41,11 +43,12 @@ export async function simulate({
   requests = scenario.requests,
   live,
   seed,
+  now = Date.now(),
   ...target
 }: SimulateOptions) {
   // สุ่ม seed ใหม่ทุกครั้ง ส่งซ้ำแล้ว trace id จะไม่ชนกับครั้งก่อน
   const generator = createGenerator(scenario, seed ?? crypto.getRandomValues(new Uint32Array(1))[0])
-  const shift = Date.now() - SCENARIO_NOW
+  const shift = now - SCENARIO_NOW
 
   for (const { id: _, previousVersion: __, ts, ...deploy } of scenario.deploys)
     await post(target, '/v1/deploys', { ...deploy, deployedAt: new Date(ts + shift).toISOString() })

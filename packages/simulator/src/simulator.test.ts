@@ -4,6 +4,9 @@ import { toOtlp } from './otlp'
 import { HOUR, SCENARIO_NOW } from './scenario'
 import { SCENARIOS } from './scenarios'
 
+const nameOf = ({ method, path }: { method: string; path: string }) =>
+  method === 'JOB' ? path : `${method} ${path}`
+
 describe.each(SCENARIOS.map((s) => [s.name, s] as const))('%s', (_, scenario) => {
   const generator = createGenerator(scenario)
   const traces = generator
@@ -14,6 +17,16 @@ describe.each(SCENARIOS.map((s) => [s.name, s] as const))('%s', (_, scenario) =>
     expect(new Set(traces.map((t) => t.route.id))).toEqual(new Set(scenario.routes.map((r) => r.id)))
     const services = new Set(traces.flatMap((t) => t.spans.map((s) => s.node.service)))
     expect([...services].sort()).toEqual(Object.keys(scenario.services).sort())
+  })
+
+  test('เฉลยอ้างถึงบริการ route และเวอร์ชันที่มีอยู่จริง', () => {
+    const names = new Set(traces.flatMap((t) => t.spans.map((s) => `${s.node.service} ${s.node.name}`)))
+    for (const { service, route, version } of scenario.problems) {
+      expect(names).toContain(
+        `${scenario.routes.find((r) => nameOf(r) === route)?.service ?? service} ${route}`,
+      )
+      if (version) expect(scenario.deploys).toContainEqual(expect.objectContaining({ service, version }))
+    }
   })
 
   test('deploy ที่ทำให้เกิดปัญหามีผลให้เห็น', () => {
