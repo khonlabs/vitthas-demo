@@ -2,7 +2,10 @@
 
 Answers objective 4: how much the SDK slows an app down, and whether users find a cause faster than with logs. It also measures how much one ingest can take and how well detection works on real apps. The full tables and the charts for chapter 4 are in the [report](../../evaluation/results/report.md), which is in Thai like the thesis and is built from the raw values next to it.
 
-TODO_SUMMARY
+- **Overhead**: at most 1.2 ms more median response time, and 0.07 to 0.6 ms more CPU per request. Standard OpenTelemetry costs nearly as much
+- **Capacity**: one ingest on one CPU takes 3,000 traces per second with the default settings
+- **Detection**: every problem that a code change caused was found, with the right deploy, in 0.2 to 5.2 minutes. Faults of an external service were found too, but often blamed on the last deploy
+- **Time to root cause**: not measured yet, because it needs participants
 
 ## SDK overhead
 
@@ -41,7 +44,6 @@ Requests per second when the app has one full CPU, and the share left compared w
 - Most of the cost is tracing itself. Standard OpenTelemetry costs nearly as much. With Vitthas, a request to a route with queries takes 9 to 26% more CPU than with OpenTelemetry. An instant NestJS answer takes 10 to 14% less.
 - A collector that never answers does not slow the app down further. It costs 50 to 66 MB more memory, because the spans wait to be sent.
 
-
 ## What one ingest can take
 
 `bun run eval:capacity` runs the image users install, with one CPU for ingest and one for ClickHouse. It raises the load in steps of 20 seconds until ingest refuses data or falls more than 15 seconds behind, three times from an empty database. The data is generated and compressed beforehand, so the sender uses almost no CPU.
@@ -64,7 +66,23 @@ The simulated systems in [detection](detection.md) have steadier traffic than re
 - There are three rounds, keeping 100%, 25% and 5% of normal traces. A round opens nine shops at once, 27 in total. More shops at once would slow each other down in the database, and that would look like an incident.
 - A finding is right when its kind, route, service and blamed deploy all match.
 
-TODO_DETECTION
+| Problem | Reported as | 100% kept | 25% kept | 5% kept |
+| --- | --- | --- | --- | --- |
+| N+1 queries | slower, repeated query | 2.8, 0.8 min | 3.1, 2.0 min | 3.2, 1.1 min |
+| Search without an index | slower | 2.8 min | 3.1 min | 3.2 min |
+| Missing coupon not checked | failing more, error | 3.9, 0.2 min | 5.2, 0.8 min | 3.2, 0.3 min |
+| Slow hash in the auth guard | slower, on 3 routes | 2.8 min | 3.1 min | 3.3 min |
+| Slow query in the service behind | slower | 2.8 min | 3.1 min | 3.3 min |
+| Calls the shipping provider on every request | slower | 3.9 min | 3.1 min | 3.3 min |
+| Payment provider becomes slow | slow external service | 4.9 min | not found | 12.2 min, wrong blame |
+| Payment provider fails now and then | error | 0.6 min, wrong blame | 0.3 min, wrong blame | 0.2 min, wrong blame |
+
+- All 30 reports about the six code changes blame the right deploy. That includes the slow query, where the service that customers see is not the one that changed.
+- Slower routes take about 3 minutes, because the comparison skips the first 2 minutes after a deploy and runs once a minute.
+- Keeping fewer normal traces changes nothing. The times differ between rounds because customers arrive at random.
+- When the payment provider is at fault, the slower or failing route is always reported as well, and it blames the harmless deploy from 5 minutes earlier. The evidence still points at the payment provider. Nothing checks whether the first requests after the deploy were still fine.
+- The slow provider is only recognized as a slow external service once half of the requests in the clock hour are slow. In the second round that had not happened when the shop closed, 12 minutes after the problem started.
+- There was one false alarm in 10.8 hours of use and 57 harmless deploys: `GET /search` went from 22 to 32 ms just after a deploy. Each shop also reports the requests that really fail while a service restarts for a deploy.
 
 ## Time to root cause compared with logs
 

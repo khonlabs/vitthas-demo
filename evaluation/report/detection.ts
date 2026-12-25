@@ -48,7 +48,11 @@ export function detectionReport({ data: { runs, storage } }: Measured<DetectionR
       'detection-time': dotRows({
         axis: 'นาทีตั้งแต่ปัญหาเริ่มจนระบบแจ้ง',
         series: kept.map((name, i) => ({ name: name.replace('trace ปกติ ', ''), color: COLORS[i]! })),
-        rows: rows.map(({ label, results }) => ({ label, values: results.map(({ minutes }) => minutes) })),
+        rows: rows.map(({ cause, label, results }) => ({
+          label: cause,
+          detail: label,
+          values: results.map(({ minutes }) => minutes),
+        })),
       }),
     },
     markdown: `## การตรวจจับปัญหากับแอปจริง

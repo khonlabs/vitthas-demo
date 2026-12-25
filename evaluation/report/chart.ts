@@ -11,6 +11,12 @@ const SURFACE = '#ffffff'
 
 const escapeXml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;')
 
+/**
+ * resvg draws the letter after a sara am on top of it. Written as its two parts, it looks the same and keeps its width.
+ * The first part goes below a tone mark.
+ */
+const splitSaraAm = (text: string) => text.replace(/([\u0e48-\u0e4b]?)\u0e33/g, '\u0e4d$1\u0e32')
+
 type TextOptions = { size?: number; color?: string; anchor?: 'start' | 'middle' | 'end'; weight?: number }
 const text = (
   x: number,
@@ -18,7 +24,7 @@ const text = (
   content: string,
   { size = 14, color = MUTED, anchor = 'start', weight = 400 }: TextOptions = {},
 ) =>
-  `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" fill="${color}" text-anchor="${anchor}" font-weight="${weight}">${escapeXml(content)}</text>`
+  `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" fill="${color}" text-anchor="${anchor}" font-weight="${weight}">${escapeXml(splitSaraAm(content))}</text>`
 
 const line = (x1: number, y1: number, x2: number, y2: number, color: string, width = 1, dash = '') =>
   `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="${width}" ${dash && `stroke-dasharray="${dash}"`}/>`
@@ -111,9 +117,9 @@ export function dotRows({
 }: {
   axis: string
   series: Series[]
-  rows: { label: string; values: (number | undefined)[] }[]
+  rows: { label: string; detail?: string; values: (number | undefined)[] }[]
 }) {
-  const [left, top, rowHeight, plotWidth] = [290, 48, 36, 440]
+  const [left, top, rowHeight, plotWidth] = [330, 48, 44, 440]
   const ticks = ticksFor(Math.max(...rows.flatMap(({ values }) => values.map((value) => value ?? 0))))
   const x = (value: number) => left + (plotWidth * value) / ticks.at(-1)!
   const bottom = top + rows.length * rowHeight
@@ -122,13 +128,15 @@ export function dotRows({
       line(x(tick), top, x(tick), bottom, GRID) +
       text(x(tick), bottom + 20, String(tick), { anchor: 'middle' }),
   )
-  const drawn = rows.map(({ label, values }, i) => {
+  const drawn = rows.map(({ label, detail, values }, i) => {
     const y = top + (i + 0.5) * rowHeight
     // Shifted a little vertically, so equal values do not hide each other.
     const dots = values.map((value, s) =>
       value === undefined ? '' : dot(x(value), y + (s - (series.length - 1) / 2) * 8, series[s]!.color),
     )
-    return text(left - 16, y + 5, label, { anchor: 'end', color: INK }) + dots.join('')
+    const heading = text(left - 16, detail ? y - 2 : y + 5, label, { anchor: 'end', color: INK })
+    const note = detail ? text(left - 16, y + 15, detail, { anchor: 'end', size: 12 }) : ''
+    return heading + note + dots.join('')
   })
   return document(
     left + plotWidth + 30,
