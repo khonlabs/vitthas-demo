@@ -1,12 +1,10 @@
-import { NATIVE, type Stage } from '~/lib/frameworks'
-import type { Framework, Layer, ServiceId, SpanError } from '~/schemas'
-import { fingerprintInput, hashParts } from './fingerprint'
-import type { ErrorDef, Node } from './projects/types'
+import { type KnownFramework, type Layer, NATIVE, type Stage } from '@vitthas/semantics'
 import type { Rng } from './random'
+import type { ErrorDef, Failure, Node } from './scenario'
 
 type Extra = Partial<Pick<Node, 'error' | 'native' | 'attributes'>>
 
-const DB_SYSTEM: Record<Framework, 'postgresql' | 'mysql'> = {
+const DB_SYSTEM: Record<KnownFramework, 'postgresql' | 'mysql'> = {
   express: 'postgresql',
   fastify: 'postgresql',
   nestjs: 'postgresql',
@@ -27,8 +25,8 @@ function sqlName(statement: string) {
 
 /** ตัวช่วยสร้างขั้นตอนของบริการหนึ่ง ใช้ชื่อเรียกตามเฟรมเวิร์กของบริการนั้น */
 export function adapter(
-  service: ServiceId,
-  framework: Framework,
+  service: string,
+  framework: KnownFramework,
   natives: Partial<Record<Stage, string>> = {},
 ) {
   const names = { ...NATIVE[framework], ...natives }
@@ -47,6 +45,12 @@ export function adapter(
   const db = stage('db')
   return {
     request: stage('request'),
+    /** งานเบื้องหลัง เป็นจุดเริ่มแทน request */
+    job: (name: string, self: number, children: Node[] = [], extra: Extra = {}): Node => ({
+      ...stage('request')(name, self, children, extra),
+      layer: 'job',
+      native: 'queue consumer',
+    }),
     middleware: stage('middleware'),
     interceptor: stage('interceptor'),
     guard: stage('guard'),
@@ -55,13 +59,13 @@ export function adapter(
     provider: stage('provider'),
     sql: (statement: string, self: number, extra: Extra = {}) =>
       db(sqlName(statement), self, [], {
-        attributes: { 'db.system': DB_SYSTEM[framework], 'db.statement': statement },
+        attributes: { 'db.system.name': DB_SYSTEM[framework], 'db.query.text': statement },
         ...extra,
       }),
     redis: (command: string, self: number, extra: Extra = {}) =>
       db(command, self, [], {
         native: 'Redis client',
-        attributes: { 'db.system': 'redis', 'db.statement': command },
+        attributes: { 'db.system.name': 'redis', 'db.query.text': command },
         ...extra,
       }),
     external: (name: string, self: number, children: Node[] = [], extra: Extra = {}): Node => ({
@@ -77,12 +81,8 @@ export function adapter(
   }
 }
 
-export function raise(def: ErrorDef, r: Rng): SpanError {
-  const message = def.message(r)
-  return {
-    type: def.type,
-    message,
-    stack: def.stack,
-    fingerprint: hashParts(fingerprintInput(def.type, message, def.stack)),
-  }
-}
+export const raise = (def: ErrorDef, r: Rng): Failure => ({
+  type: def.type,
+  message: def.message(r),
+  stack: def.stack,
+})

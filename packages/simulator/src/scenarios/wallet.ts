@@ -1,6 +1,6 @@
-import { adapter, raise } from '../adapters'
 import { around, type Rng } from '../random'
-import { app, bangkok, type ErrorDef, lib, type Node, type ProjectDef, type RouteDef } from './types'
+import { app, at, type ErrorDef, lib, type Node, type RouteDef, type Scenario } from '../scenario'
+import { adapter, raise } from '../stages'
 
 const ERRORS = {
   pool: {
@@ -434,7 +434,7 @@ const routes: RouteDef[] = [
       const fail = r() < 0.02
       return {
         status: fail ? 500 : 200,
-        root: settle.request(label, around(r, 0.8), [
+        root: settle.job(label, around(r, 0.8), [
           settle.handler(
             'PayoutListener.onMessage',
             around(r, 1.5),
@@ -453,7 +453,7 @@ const routes: RouteDef[] = [
   },
 ]
 
-export const kapao: ProjectDef = {
+export const kapao: Scenario = {
   id: 'kapao-wallet',
   name: 'Kapao Wallet',
   description: 'กระเป๋าเงินดิจิทัล',
@@ -472,7 +472,7 @@ export const kapao: ProjectDef = {
       service: 'wallet-api',
       version: 'v1.12.0',
       previousVersion: 'v1.11.4',
-      ts: bangkok('2026-12-23T18:30:00'),
+      ts: at('2026-12-23T18:30:00'),
       commit: '41d0c8e',
       message: 'perf(transactions): switch to keyset pagination',
       author: 'mint',
@@ -483,7 +483,7 @@ export const kapao: ProjectDef = {
       service: 'risk-engine',
       version: 'v4.6.0',
       previousVersion: 'v4.5.2',
-      ts: bangkok('2026-12-24T08:20:00'),
+      ts: at('2026-12-24T08:20:00'),
       commit: 'a97f3b1',
       message: 'feat(risk): screen every transfer against live sanctions list',
       author: 'thee',
@@ -495,39 +495,4 @@ export const kapao: ProjectDef = {
     },
   ],
   routes,
-  alerts: [
-    {
-      id: 'rule-transfer-p95',
-      name: 'โอนเงินช้า',
-      metric: 'p95',
-      routeId: 'wallet-transfer',
-      threshold: 250,
-      windowMinutes: 15,
-      channel: 'webhook',
-      target: 'https://hooks.example.com/kapao-oncall',
-      enabled: true,
-    },
-    {
-      id: 'rule-topup-errors',
-      name: 'เติมเงินไม่สำเร็จ',
-      metric: 'errorRate',
-      routeId: 'wallet-topup',
-      threshold: 10,
-      windowMinutes: 60,
-      channel: 'email',
-      target: 'oncall@example.com',
-      enabled: true,
-    },
-    {
-      id: 'rule-wallet-new-error',
-      name: 'พบข้อผิดพลาดใหม่',
-      metric: 'newError',
-      routeId: 'all',
-      threshold: 1,
-      windowMinutes: 120,
-      channel: 'webhook',
-      target: 'https://hooks.example.com/kapao-oncall',
-      enabled: true,
-    },
-  ],
 }

@@ -1,6 +1,6 @@
-import { adapter, raise } from '../adapters'
 import { around, intBetween, type Rng } from '../random'
-import { app, bangkok, type ErrorDef, lib, type Node, type ProjectDef, type RouteDef } from './types'
+import { app, at, type ErrorDef, lib, type Node, type RouteDef, type Scenario } from '../scenario'
+import { adapter, raise } from '../stages'
 
 const ERRORS = {
   nilPointer: {
@@ -58,7 +58,7 @@ const hook = adapter('payment-hooks', 'elysia')
 const queue = adapter('queue', 'laravel', { request: 'queued job', handler: 'job handle()' })
 
 /** ช่วงที่ระบบของช่องทางขายปลายทางล่ม */
-const CHANNEL_OUTAGE = [bangkok('2026-12-24T03:10:00'), bangkok('2026-12-24T04:00:00')] as const
+const CHANNEL_OUTAGE = [at('2026-12-24T03:10:00'), at('2026-12-24T04:00:00')] as const
 
 type LaravelStages = { form?: string; policy?: string; audit?: boolean }
 
@@ -321,7 +321,7 @@ const routes: RouteDef[] = [
     weight: 6,
     build: ({ r, label }) => ({
       status: 200,
-      root: queue.request(label, around(r, 2), [
+      root: queue.job(label, around(r, 2), [
         queue.handler('SendBookingConfirmation->handle', around(r, 2), [
           queue.sql('SELECT * FROM bookings WHERE id = ? LIMIT 1', around(r, 4)),
           queue.provider('BookingConfirmed->render', around(r, 34), [], { native: 'Mailable' }),
@@ -341,7 +341,7 @@ const routes: RouteDef[] = [
       const fail = ts >= CHANNEL_OUTAGE[0] && ts <= CHANNEL_OUTAGE[1]
       return {
         status: fail ? 500 : 200,
-        root: queue.request(label, around(r, 2), [
+        root: queue.job(label, around(r, 2), [
           queue.handler('SyncChannelRates->handle', around(r, 3), [
             queue.sql('SELECT * FROM rooms WHERE sync_enabled = 1', around(r, 6)),
             ...Array.from({ length: intBetween(r, 8, 16) }, () =>
@@ -365,7 +365,7 @@ const routes: RouteDef[] = [
   },
 ]
 
-export const phak: ProjectDef = {
+export const phak: Scenario = {
   id: 'phak-booking',
   name: 'Phak Booking',
   description: 'จองที่พัก',
@@ -383,7 +383,7 @@ export const phak: ProjectDef = {
       service: 'search-api',
       version: 'v1.10.0',
       previousVersion: 'v1.9.2',
-      ts: bangkok('2026-12-24T07:15:00'),
+      ts: at('2026-12-24T07:15:00'),
       commit: '5bc27d9',
       message: 'feat(search): filter by amenities',
       author: 'pluem',
@@ -394,7 +394,7 @@ export const phak: ProjectDef = {
       service: 'booking-api',
       version: 'v5.3.0',
       previousVersion: 'v5.2.1',
-      ts: bangkok('2026-12-24T09:05:00'),
+      ts: at('2026-12-24T09:05:00'),
       commit: 'd2e6a40',
       message: 'feat(audit): record every booking request to audit service',
       author: 'fern',
@@ -402,39 +402,4 @@ export const phak: ProjectDef = {
     },
   ],
   routes,
-  alerts: [
-    {
-      id: 'rule-search-errors',
-      name: 'ค้นหาที่พักล้มเหลว',
-      metric: 'errorRate',
-      routeId: 'booking-search',
-      threshold: 3,
-      windowMinutes: 15,
-      channel: 'webhook',
-      target: 'https://hooks.example.com/phak-alerts',
-      enabled: true,
-    },
-    {
-      id: 'rule-bookings-p95',
-      name: 'หน้ารายการจองช้า',
-      metric: 'p95',
-      routeId: 'booking-list',
-      threshold: 120,
-      windowMinutes: 30,
-      channel: 'email',
-      target: 'oncall@example.com',
-      enabled: true,
-    },
-    {
-      id: 'rule-booking-create',
-      name: 'จองไม่สำเร็จ',
-      metric: 'errorRate',
-      routeId: 'booking-create',
-      threshold: 8,
-      windowMinutes: 60,
-      channel: 'webhook',
-      target: 'https://hooks.example.com/phak-alerts',
-      enabled: true,
-    },
-  ],
 }

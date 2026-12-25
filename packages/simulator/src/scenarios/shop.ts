@@ -1,7 +1,7 @@
-import { adapter, raise } from '../adapters'
 import type { Rng } from '../random'
 import { around } from '../random'
-import { app, bangkok, type ErrorDef, lib, type Node, type ProjectDef, type RouteDef } from './types'
+import { app, at, type ErrorDef, lib, type Node, type RouteDef, type Scenario } from '../scenario'
+import { adapter, raise } from '../stages'
 
 const ERRORS = {
   coupon: {
@@ -73,7 +73,7 @@ const ERRORS = {
   },
 } satisfies Record<string, ErrorDef>
 
-const REDIS_OUTAGE = [bangkok('2026-12-23T13:20:00'), bangkok('2026-12-23T14:05:00')] as const
+const REDIS_OUTAGE = [at('2026-12-23T13:20:00'), at('2026-12-23T14:05:00')] as const
 
 const gw = adapter('gateway', 'express')
 const cat = adapter('catalog-api', 'fastify')
@@ -440,7 +440,7 @@ const routes: RouteDef[] = [
       const fail = r() < 0.02
       return {
         status: fail ? 500 : 200,
-        root: job.request(label, around(r, 1), [
+        root: job.job(label, around(r, 1), [
           job.handler('ReceiptProcessor.process', around(r, 2), [
             job.sql('SELECT * FROM orders WHERE id = $1', around(r, 5)),
             job.provider('ReceiptRenderer.toPdf', around(r, 95, 0.25)),
@@ -468,7 +468,7 @@ const routes: RouteDef[] = [
       const fail = ts >= REDIS_OUTAGE[0] && ts <= REDIS_OUTAGE[1]
       return {
         status: fail ? 500 : 200,
-        root: job.request(label, around(r, 1), [
+        root: job.job(label, around(r, 1), [
           job.handler('InventoryProcessor.process', around(r, 4), [
             job.provider(
               'InventoryCache.acquireLock',
@@ -492,7 +492,7 @@ const routes: RouteDef[] = [
   },
 ]
 
-export const talad: ProjectDef = {
+export const talad: Scenario = {
   id: 'talad-shop',
   name: 'Talad Shop',
   description: 'ร้านค้าออนไลน์',
@@ -510,7 +510,7 @@ export const talad: ProjectDef = {
       service: 'catalog-api',
       version: 'v3.2.1',
       previousVersion: 'v3.2.0',
-      ts: bangkok('2026-12-23T16:10:00'),
+      ts: at('2026-12-23T16:10:00'),
       commit: '7be21f4',
       message: 'perf(search): cache facet counts and retry failed shards',
       author: 'nina',
@@ -521,7 +521,7 @@ export const talad: ProjectDef = {
       service: 'gateway',
       version: 'v1.8.2',
       previousVersion: 'v1.8.1',
-      ts: bangkok('2026-12-23T21:40:00'),
+      ts: at('2026-12-23T21:40:00'),
       commit: 'c03d9aa',
       message: 'chore: bump helmet and tidy proxy headers',
       author: 'korn',
@@ -532,7 +532,7 @@ export const talad: ProjectDef = {
       service: 'orders-api',
       version: 'v2.14.0',
       previousVersion: 'v2.13.4',
-      ts: bangkok('2026-12-24T08:52:00'),
+      ts: at('2026-12-24T08:52:00'),
       commit: 'e91c5d2',
       message: 'feat(orders): show items in order history, add coupon pricing',
       author: 'korn',
@@ -547,7 +547,7 @@ export const talad: ProjectDef = {
       service: 'worker',
       version: 'v2.14.0',
       previousVersion: 'v2.13.4',
-      ts: bangkok('2026-12-24T08:55:00'),
+      ts: at('2026-12-24T08:55:00'),
       commit: 'e91c5d2',
       message: 'feat(orders): show items in order history, add coupon pricing',
       author: 'korn',
@@ -555,50 +555,4 @@ export const talad: ProjectDef = {
     },
   ],
   routes,
-  alerts: [
-    {
-      id: 'rule-orders-p95',
-      name: 'รายการคำสั่งซื้อช้า',
-      metric: 'p95',
-      routeId: 'get-orders',
-      threshold: 250,
-      windowMinutes: 15,
-      channel: 'webhook',
-      target: 'https://hooks.example.com/backend-alerts',
-      enabled: true,
-    },
-    {
-      id: 'rule-checkout-errors',
-      name: 'สั่งซื้อไม่สำเร็จ',
-      metric: 'errorRate',
-      routeId: 'post-orders',
-      threshold: 5,
-      windowMinutes: 30,
-      channel: 'email',
-      target: 'oncall@example.com',
-      enabled: true,
-    },
-    {
-      id: 'rule-new-error',
-      name: 'พบข้อผิดพลาดใหม่',
-      metric: 'newError',
-      routeId: 'all',
-      threshold: 1,
-      windowMinutes: 120,
-      channel: 'webhook',
-      target: 'https://hooks.example.com/backend-alerts',
-      enabled: true,
-    },
-    {
-      id: 'rule-search-p95',
-      name: 'ค้นหาสินค้าช้า',
-      metric: 'p95',
-      routeId: 'get-search',
-      threshold: 400,
-      windowMinutes: 30,
-      channel: 'email',
-      target: 'oncall@example.com',
-      enabled: false,
-    },
-  ],
 }
