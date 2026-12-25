@@ -49,7 +49,7 @@ Done. Someone who has never seen the system still has to follow the screens befo
 
 ### H. Evaluation
 
-- SDK overhead with k6 (a rough measurement while building the SDK, on a route that does almost nothing: the median grew by at most 0.3 ms, but peak throughput at full CPU dropped to about a third. In NestJS with a guard, a pipe, an interceptor and two services, a request costs 0.2 ms more CPU on Bun and 0.25 ms on Node.js), how much the receiver can take, and time to find a cause compared with logs
+- SDK overhead with k6 (a rough measurement while building the SDK, on a route that does almost nothing: the median grew by at most 0.3 ms, but peak throughput at full CPU dropped to about a third. For Elysia, CPU per request is in [adapters](adapters.md#what-it-costs). In NestJS with a guard, a pipe, an interceptor and two services, a request costs 0.2 ms more CPU on Bun and 0.25 ms on Node.js), how much the receiver can take, and time to find a cause compared with logs
 - Done when the tables and charts can go into chapter 4, with steps to repeat them
 
 ## Order

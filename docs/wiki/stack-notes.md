@@ -29,13 +29,14 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 
 ## Elysia 1 (adapter only)
 
-- `.trace()` sends no end event when `resolve` or `derive` returns `status()`, and sends `parse` twice when there is a body
-- There is a `handle` event even after a guard has answered. Whether the handler really ran shows in `'response' in context`, which is only there when the route has at least one `onAfterHandle`
-- `mapDerive` and `mapResolve` replace the context with a new object, while `.trace()` keeps the old one
+- Elysia reads the source of handlers and hooks to decide what code to write for a route, so a function around one of them has to show the same `toString()` and constructor. `.trace()` changes that code, see [ADR 0023](decisions/0023-wrap-elysia-instead-of-trace.md)
+- `mapDerive` and `mapResolve` replace the context with a new object
 - An error in `onRequest` gets an HTTP 200 response. That is how Elysia itself behaves
-- With `.trace()` on, a handler's stream is copied three ways to time it. The copy loses its type, so with headers set the answer becomes `{}`, or misses its first chunk in 1.4.20. An error halfway also reaches the two copies nobody reads, which ends the process. `packages/sdk-elysia/src/stream.ts` keeps Elysia from copying
-- In an app that signs its cookies, Elysia writes `await` into the code of every route that has a hook or `.trace()`. When nothing on the route is async, that code does not compile and Elysia ends the process at the first request. The SDK's own hook is async for this reason
-- With `.trace()` on, `@elysiajs/node` sends a `ReadableStream` as `text/plain` in place of `text/event-stream` if no header is set, and an error before the first part of a stream becomes JSON in place of text. The SDK undoes both
+- With `aot: false`, Elysia ignores `.wrap()`, and answers 500 to a body that it cannot read
+- In an app that signs its cookies, Elysia writes `await` into the code of every route that has a hook. When nothing on the route is async, that code does not compile and Elysia ends the process at the first request, also without the SDK
+- `precompile: true` changes more than the time of compiling. Some wrong inputs get a 500 in place of a 422, so the SDK never turns it on or off
+- Up to 1.4.20, a constant answer whose route has a parser, a `transform`, a `beforeHandle` and an `afterHandle` skips all of them, and its schemas too
+- Older versions export fewer classes, such as no `InvalidFileType` in 1.4.10, and make `fetch` a function that replaces itself in place of a getter
 - `request.url` is no address when the caller sends no `Host`, as old load balancers do with HTTP/1.0, or a wrong one. Elysia still answers, so never pass it to `new URL()`
 
 ## NestJS (adapter only)
