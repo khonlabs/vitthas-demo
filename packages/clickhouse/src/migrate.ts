@@ -2,14 +2,16 @@ import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { ClickHouseClient } from '@clickhouse/client'
 
-const TTL_COLUMN = {
-  requests: 'start_time',
-  spans: 'start_time',
-  exceptions: 'time',
-  request_stats_1m: 'minute',
-} as const
-
+/** `days` คืออายุของข้อมูลละเอียด `metricDays` คืออายุของข้อมูลที่สรุปแล้วซึ่งเล็กกว่ามาก */
 type Retention = { days: number; metricDays: number }
+
+const TTL = {
+  requests: ['start_time', 'days'],
+  spans: ['start_time', 'days'],
+  exceptions: ['time', 'days'],
+  request_stats_1m: ['minute', 'metricDays'],
+  error_groups: ['latest.time', 'metricDays'],
+} as const
 
 /** แยกคำสั่งที่จบด้วย ; ท้ายบรรทัด และตัด comment ทิ้ง */
 const statementsOf = (sql: string) =>
@@ -41,11 +43,10 @@ export async function migrateClickHouse(client: ClickHouseClient, folder: string
 }
 
 /** ปรับอายุข้อมูลได้โดยแก้ตัวแปรแล้วเริ่มใหม่ partition ที่หมดอายุถูกลบทั้งก้อนจึงไม่กินแรงเครื่อง */
-async function applyRetention(client: ClickHouseClient, { days, metricDays }: Retention) {
-  for (const [table, column] of Object.entries(TTL_COLUMN)) {
-    const ttl = table === 'request_stats_1m' ? metricDays : days
+async function applyRetention(client: ClickHouseClient, retention: Retention) {
+  for (const [table, [column, age]] of Object.entries(TTL)) {
     await client.command({
-      query: `ALTER TABLE ${table} MODIFY TTL toDateTime(${column}) + INTERVAL ${Math.trunc(ttl)} DAY`,
+      query: `ALTER TABLE ${table} MODIFY TTL toDateTime(${column}) + INTERVAL ${Math.trunc(retention[age])} DAY`,
       clickhouse_settings: { materialize_ttl_after_modify: 0 },
     })
   }

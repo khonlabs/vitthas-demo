@@ -1,7 +1,7 @@
 /** สร้าง type จาก schema จริงหลัง migrate ผลลัพธ์อยู่ใน repository จึง build ได้โดยไม่ต้องมีฐานข้อมูล */
 import { $ } from 'bun'
 
-const TABLES = ['requests', 'spans', 'exceptions', 'request_stats_1m', 'service_versions']
+const TABLES = ['requests', 'spans', 'exceptions', 'request_stats_1m', 'service_versions', 'error_groups']
 const OUTPUT = 'src/schema.generated.ts'
 
 await $`hypequery --no-telemetry generate --output ${OUTPUT} --tables ${TABLES.join(',')}`.env({
