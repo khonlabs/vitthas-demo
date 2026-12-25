@@ -1,17 +1,24 @@
-# เปิดใช้งาน: docker compose up -d แล้วเปิด http://localhost:3000
-# ไม่ต้องมีไฟล์ .env ค่าที่ปรับได้ทั้งหมดอยู่ใน docs/wiki/operations.md
+# Vitthas: find out why your backend broke
+#
+# This file is all you need. Start everything, then open http://localhost:3000
+#
+#   docker compose up -d
+#
+# To update, replace this file with the one from the latest release and run the same command.
+# Data stays in Docker volumes. Settings go in a .env file next to this file, not in here.
+# All settings: https://github.com/khonlabs/vitthas-demo/blob/main/docs/wiki/operations.md
 name: vitthas
 
 x-app: &app
-  image: vitthas
-  build: .
+  # Each release ships this file with its own version instead of `latest`
+  image: ghcr.io/khonlabs/vitthas:latest
   restart: unless-stopped
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   volumes: ["data:/data"]
-  # Linux ไม่มีชื่อนี้ให้เอง ปลายทางของ webhook มักอยู่บนเครื่องเดียวกัน
+  # Linux does not provide this name, and webhooks often point at the same machine
   extra_hosts: ["host.docker.internal:host-gateway"]
   environment: &env
     DATABASE_URL: postgres://vitthas:vitthas@postgres:5432/vitthas
@@ -23,6 +30,35 @@ x-app: &app
   depends_on: &after-migrate
     migrate:
       condition: service_completed_successfully
+
+configs:
+  # The defaults of ClickHouse assume a large dedicated server. These values let it share a small machine.
+  clickhouse:
+    content: &clickhouse-config |
+      logger:
+        level: warning
+        console: true
+
+      max_server_memory_usage_to_ram_ratio: 0.5
+      mark_cache_size: 268435456
+
+      # Keep only the query history, to find slow queries
+      query_log:
+        ttl: event_date + INTERVAL 7 DAY
+
+      # The other internal logs are written all the time and outgrow the traces of a small team
+      asynchronous_insert_log: { "@remove": "1" }
+      asynchronous_metric_log: { "@remove": "1" }
+      background_schedule_pool_log: { "@remove": "1" }
+      error_log: { "@remove": "1" }
+      metric_log: { "@remove": "1" }
+      part_log: { "@remove": "1" }
+      processors_profile_log: { "@remove": "1" }
+      query_metric_log: { "@remove": "1" }
+      query_thread_log: { "@remove": "1" }
+      query_views_log: { "@remove": "1" }
+      text_log: { "@remove": "1" }
+      trace_log: { "@remove": "1" }
 
 services:
   web:
@@ -47,7 +83,7 @@ services:
     environment:
       <<: *env
       INGEST_MEMORY_MB: ${INGEST_MEMORY_MB:-}
-    # trace ที่ยังรอให้ครบต้องมีเวลาเขียนลงฐานข้อมูลก่อนปิด
+    # Traces that are still waiting for spans need time to be written before shutdown
     stop_grace_period: 30s
     healthcheck:
       <<: *healthcheck
@@ -59,10 +95,10 @@ services:
     environment:
       <<: *env
       INGEST_URL: http://ingest:4318
-    # ข้อความแจ้งเตือนที่กำลังส่งต้องรู้ผลก่อนปิด ไม่อย่างนั้นอาจถูกส่งซ้ำ
+    # An alert being sent must learn its result before shutdown, or it could be sent twice
     stop_grace_period: 30s
 
-  # เตรียมฐานข้อมูลและ secret แล้วจบ บริการข้างบนรอขั้นนี้
+  # Prepares the databases and the secret, then exits. The services above wait for it.
   migrate:
     <<: *app
     command: ["bun", "apps/migrate/dist/main.js"]
@@ -71,7 +107,7 @@ services:
       postgres: { condition: service_healthy }
       clickhouse: { condition: service_healthy }
 
-  # ฐานข้อมูลไม่เปิด port ออกมา เข้าถึงได้เฉพาะบริการในไฟล์นี้
+  # The databases publish no ports. Only the services in this file can reach them.
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
@@ -81,7 +117,7 @@ services:
       POSTGRES_DB: vitthas
     volumes: ["postgres:/var/lib/postgresql"]
     healthcheck:
-      # ตอนติดตั้งครั้งแรก image เปิดตัวชั่วคราวที่ไม่รับ TCP จึงต้องตรวจผ่าน TCP
+      # The first start runs a temporary server that refuses TCP, so the check must use TCP
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vitthas -d vitthas"]
       interval: 10s
       start_period: 60s
@@ -94,12 +130,15 @@ services:
       CLICKHOUSE_USER: vitthas
       CLICKHOUSE_PASSWORD: vitthas
       CLICKHOUSE_DB: vitthas
-    volumes:
-      - clickhouse:/var/lib/clickhouse
-      - ./docker/clickhouse.yaml:/etc/clickhouse-server/config.d/vitthas.yaml:ro
+    volumes: ["clickhouse:/var/lib/clickhouse"]
+    configs:
+      - source: clickhouse
+        target: /etc/clickhouse-server/config.d/vitthas.yaml
+    # Compose does not notice a changed config. It does notice a changed label, and then applies the new config.
+    labels: { vitthas.config: *clickhouse-config }
     stop_grace_period: 30s
     healthcheck:
-      # ตัวชั่วคราวของ ClickHouse ฟังแค่ 127.0.0.1 จึงต้องตรวจผ่านชื่อเครื่อง
+      # The temporary server of the first start listens only on 127.0.0.1, so the check must use the host name
       test: ["CMD-SHELL", "wget -qO- http://$$(hostname):8123/ping"]
       interval: 10s
       start_period: 60s

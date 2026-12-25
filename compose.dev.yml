@@ -1,37 +1,11 @@
-# ฐานข้อมูลสำหรับพัฒนาในเครื่อง ใช้ผ่าน `bun run infra` ส่วนการติดตั้งจริงใช้ docker-compose.yml
+# Opens the databases of docker-compose.yml for local development. Used by `bun run infra`.
 name: vitthas-dev
 
 services:
   postgres:
-    image: postgres:18-alpine
-    environment:
-      POSTGRES_USER: vitthas
-      POSTGRES_PASSWORD: vitthas
-      POSTGRES_DB: vitthas
+    restart: "no"
     ports: ["127.0.0.1:5432:5432"]
-    volumes: ["postgres:/var/lib/postgresql"]
-    healthcheck:
-      # ตอนติดตั้งครั้งแรก image เปิดตัวชั่วคราวที่ไม่รับ TCP จึงต้องตรวจผ่าน TCP
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vitthas -d vitthas"]
-      interval: 2s
-      retries: 30
 
   clickhouse:
-    image: clickhouse/clickhouse-server:26.8-alpine
-    environment:
-      CLICKHOUSE_USER: vitthas
-      CLICKHOUSE_PASSWORD: vitthas
-      CLICKHOUSE_DB: vitthas
+    restart: "no"
     ports: ["127.0.0.1:8123:8123"]
-    volumes:
-      - clickhouse:/var/lib/clickhouse
-      - ./docker/clickhouse.yaml:/etc/clickhouse-server/config.d/vitthas.yaml:ro
-    healthcheck:
-      # ตัวชั่วคราวของ ClickHouse ฟังแค่ 127.0.0.1 จึงต้องตรวจผ่านชื่อเครื่อง
-      test: ["CMD-SHELL", "wget -qO- http://$$(hostname):8123/ping"]
-      interval: 2s
-      retries: 30
-
-volumes:
-  postgres:
-  clickhouse:

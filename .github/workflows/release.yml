@@ -1,0 +1,80 @@
+name: Release
+
+# Pushing a tag such as v0.1.0 publishes that version. Nothing else does.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/khonlabs/vitthas
+
+jobs:
+  check:
+    name: Check
+    uses: ./.github/workflows/ci.yml
+
+  image:
+    name: Publish the image
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Adds `latest` by itself, except for a pre-release such as v0.2.0-rc.1
+      - uses: docker/metadata-action@v6
+        id: meta
+        with:
+          images: ${{ env.IMAGE }}
+          tags: type=semver,pattern={{version}}
+          labels: |
+            org.opencontainers.image.title=Vitthas
+            org.opencontainers.image.description=Find out why your backend broke
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    name: Publish docker-compose.yml
+    needs: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.image.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Pin the version
+        run: |
+          mkdir "$RUNNER_TEMP/vitthas"
+          sed "s|image: $IMAGE:latest|image: $IMAGE:$VERSION|" docker-compose.yml > "$RUNNER_TEMP/vitthas/docker-compose.yml"
+          grep "image: $IMAGE:$VERSION" "$RUNNER_TEMP/vitthas/docker-compose.yml"
+      # This job never signs in to the registry, so it also proves that anyone can pull the image
+      - name: Install from that one file
+        working-directory: ${{ runner.temp }}/vitthas
+        run: docker compose up --detach --wait web ingest worker
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/vitthas/docker-compose.yml"
+          --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
+          ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
