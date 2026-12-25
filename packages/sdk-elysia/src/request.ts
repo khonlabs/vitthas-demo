@@ -11,6 +11,7 @@ import {
 import { getRPCMetadata, type RPCMetadata } from '@opentelemetry/core'
 import { getRuntime, now, SCOPE, startStep, type Step, type StepOptions } from '@vitthas/sdk'
 import { FW, NATIVE, SDK_VERSION } from '@vitthas/semantics'
+import { StreamGuard } from './stream'
 
 /**
  * Elysia says when each step starts and ends but does not let us wrap the call, so `context.with` cannot change the context of that phase.
@@ -88,6 +89,7 @@ function startRequestSpan(request: Request) {
 /** One request, from when Elysia receives it until the answer is sent */
 export class RequestTrace {
   readonly cursor: RequestCursor
+  readonly stream = new StreamGuard()
   /** Missing when the app runs on `node:http`, where the standard instrumentation has already opened the request span */
   readonly #span: Span | undefined
   readonly #metadata: RPCMetadata | undefined

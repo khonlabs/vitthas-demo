@@ -11,12 +11,16 @@ export type Around<F extends AnyFunction> = (
   args: Parameters<F>,
 ) => ReturnType<F>
 
-/** A Proxy keeps the name, the argument count and any properties that other libraries put on the function */
+/**
+ * A Proxy keeps the name, the argument count and any properties that other libraries put on the function.
+ * It also keeps the source text, which Elysia reads to see what a handler needs.
+ */
 export function wrapFunction<F extends AnyFunction>(original: F, around: Around<F>): F {
   if (wrapped.has(original)) return original
   const wrapper = new Proxy(original, {
     apply: (fn, self, args) =>
       around((replaced = args as Parameters<F>) => Reflect.apply(fn, self, replaced), args as Parameters<F>),
+    get: (fn, key) => (key === 'toString' ? () => fn.toString() : Reflect.get(fn, key)),
   })
   wrapped.add(wrapper)
   return wrapper
