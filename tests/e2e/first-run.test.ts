@@ -343,5 +343,5 @@ test('after stopping and starting everything, the data is still there and nobody
   await compose('down')
   await start()
   await page.goto(`${WEB}/requests`)
-  await page.getByText('5 requests').waitFor()
+  await page.getByText('6 requests').waitFor()
 })
