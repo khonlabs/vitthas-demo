@@ -3,13 +3,13 @@ import type { Cited, ExplanationState, IssueExplanation } from '@vitthas/contrac
 import { LoaderCircle, RotateCcw, Sparkles, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { toast } from 'sonner'
+import { Ago } from '~/components/ago'
 import { Panel, Section, TextLink } from '~/components/page'
 import { SectionError } from '~/components/states'
 import { Button } from '~/components/ui/button'
 import { AI_PROVIDERS } from '~/lib/ai-providers'
 import { api } from '~/lib/api'
 import { MIN } from '~/lib/duration'
-import { ago, dateTime } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { useCurrentUser } from '~/lib/session'
@@ -158,9 +158,8 @@ function Explained({ content, evidence, model, createdAt }: IssueExplanation) {
         </div>
       </div>
       <p className="mt-6 border-t pt-3 text-[13px] text-muted-foreground">
-        Explained by {model} <span title={dateTime(createdAt)}>{ago(createdAt)}</span>. Numbers and names were
-        checked against the evidence, but the conclusion can still be wrong. Open the evidence before you
-        change anything.
+        Explained by {model} <Ago ts={createdAt} />. Numbers and names were checked against the evidence, but
+        the conclusion can still be wrong. Open the evidence before you change anything.
       </p>
     </div>
   )

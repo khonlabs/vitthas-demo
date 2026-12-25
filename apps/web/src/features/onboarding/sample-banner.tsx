@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { type Project, SAMPLE_PROJECT } from '@vitthas/contracts'
+import { Ago } from '~/components/ago'
 import { ConfirmButton } from '~/components/confirm-button'
 import { Button, buttonVariants } from '~/components/ui/button'
 import { useDeleteProject } from '~/features/projects/use-delete-project'
-import { ago } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useProjectsIn } from '~/lib/scope'
 import { useCreateSample } from './use-create-sample'
@@ -25,7 +25,11 @@ export function SampleBanner({ project }: { project: Project }) {
       <p className="mr-auto text-[13px]">
         <strong className="font-semibold">This is sample data.</strong>{' '}
         {/* No new data comes in, so the pages go empty once it is older than the selected range */}
-        {data?.lastSeenAt && `Last request ${ago(data.lastSeenAt)}.`}
+        {data?.lastSeenAt && (
+          <>
+            Last request <Ago ts={data.lastSeenAt} />.
+          </>
+        )}
       </p>
       <div className="flex flex-wrap items-center gap-1">
         {project.name === SAMPLE_PROJECT && (

@@ -2,12 +2,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type ApiKey, CreateApiKeyInputSchema, type CreatedApiKey } from '@vitthas/contracts'
 import { Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { Ago } from '~/components/ago'
 import { ConfirmButton } from '~/components/confirm-button'
 import { CopyButton } from '~/components/copy-button'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { Section } from '~/components/page'
 import { api } from '~/lib/api'
-import { ago, day } from '~/lib/format'
+import { day } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useCreateApiKey } from './use-create-api-key'
 
@@ -65,9 +66,13 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
                 <p className="truncate font-medium">{key.name}</p>
                 <p className="text-[13px] text-muted-foreground">
                   <span className="font-mono">{key.prefix}…</span>{' '}
-                  {key.lastUsedAt
-                    ? `Last used ${ago(key.lastUsedAt)}`
-                    : `Created on ${day(key.createdAt)}, never used`}
+                  {key.lastUsedAt ? (
+                    <>
+                      Last used <Ago ts={key.lastUsedAt} />
+                    </>
+                  ) : (
+                    `Created on ${day(key.createdAt)}, never used`
+                  )}
                 </p>
               </div>
               <ConfirmButton

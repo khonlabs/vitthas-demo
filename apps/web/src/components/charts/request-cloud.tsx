@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import type { Bucket, Deploy, Points } from '@vitthas/contracts'
-import { type PointerEvent, useCallback, useMemo, useRef, useState } from 'react'
+import { type PointerEvent, useRef, useState } from 'react'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
 import { useWidth } from '~/hooks/use-width'
 import { count, int, ms, time, timeSec } from '~/lib/format'
@@ -66,28 +66,25 @@ export function RequestCloud({
 
   const plotBottom = height - AXIS - VOLUME - GAP
   const volumeBottom = height - AXIS
-  const x = useMemo(() => linear(domain, PAD.left, width - PAD.right), [domain, width])
-  const y = useMemo(() => log(LATENCY_DOMAIN, plotBottom, PAD.top), [plotBottom])
+  const x = linear(domain, PAD.left, width - PAD.right)
+  const y = log(LATENCY_DOMAIN, plotBottom, PAD.top)
 
-  const nearest = useCallback(
-    (at: { x: number; y: number; touch: boolean }) => {
-      if (!points) return null
-      let best = -1
-      let bestDistance = (at.touch ? 26 : 12) ** 2
-      for (let i = 0; i < points.ts.length; i++) {
-        const dx = x.at(points.ts[i]) - at.x
-        if (dx * dx > bestDistance) continue
-        const dy = y.at(points.duration[i]) - at.y
-        const d = dx * dx + dy * dy
-        if (d < bestDistance) {
-          best = i
-          bestDistance = d
-        }
+  const nearest = (at: { x: number; y: number; touch: boolean }) => {
+    if (!points) return null
+    let best = -1
+    let bestDistance = (at.touch ? 26 : 12) ** 2
+    for (let i = 0; i < points.ts.length; i++) {
+      const dx = x.at(points.ts[i]) - at.x
+      if (dx * dx > bestDistance) continue
+      const dy = y.at(points.duration[i]) - at.y
+      const d = dx * dx + dy * dy
+      if (d < bestDistance) {
+        best = i
+        bestDistance = d
       }
-      return best < 0 ? null : best
-    },
-    [points, x, y],
-  )
+    }
+    return best < 0 ? null : best
+  }
   const hovered = cursor && !draft ? nearest(cursor) : null
 
   const locate = (e: PointerEvent<HTMLDivElement>) => {

@@ -3,13 +3,14 @@ import { getRouteApi, Link } from '@tanstack/react-router'
 import { type ErrorGroup, type IssueStatus, IssueStatusSchema } from '@vitthas/contracts'
 import { CircleCheck } from 'lucide-react'
 import { AnimatePresence, m } from 'motion/react'
+import { Ago } from '~/components/ago'
 import { ServiceTag } from '~/components/badges'
 import { SparkBars } from '~/components/charts/spark'
 import { PageHeader } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { STATUS_LABEL, StatusToggle } from '~/components/status-actions'
-import { ago, count } from '~/lib/format'
+import { count } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
 import { OriginBadge } from './origin-badge'
@@ -109,7 +110,9 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
       </div>
       <div className="text-right tabular-nums max-lg:row-start-1 max-lg:col-start-2">
         <p className="font-semibold">{count(g.count, 'time')}</p>
-        <p className="text-[13px] text-muted-foreground">{ago(g.lastSeen)}</p>
+        <p className="text-[13px] text-muted-foreground">
+          <Ago ts={g.lastSeen} />
+        </p>
       </div>
       <div className="relative w-24 text-right max-lg:hidden">
         <StatusToggle status={g.status} name={g.type} onChange={(status) => setStatus(g, status)} />
