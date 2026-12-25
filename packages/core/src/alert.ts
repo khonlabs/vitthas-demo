@@ -18,8 +18,12 @@ export function alertValue(
   metric: Exclude<AlertMetric, 'newError'>,
   { total, failures, p95 }: WindowStats,
 ): number | null {
-  if (metric === 'p95') return total >= MIN_REQUESTS ? p95 : null
-  return total >= MIN_REQUESTS || failures >= MIN_FAILURES ? (failures / total) * 100 : null
+  switch (metric) {
+    case 'p95':
+      return total >= MIN_REQUESTS ? p95 : null
+    case 'errorRate':
+      return total >= MIN_REQUESTS || failures >= MIN_FAILURES ? (failures / total) * 100 : null
+  }
 }
 
 type Limit = Pick<AlertCondition, 'metric' | 'threshold'>
@@ -60,11 +64,12 @@ export const ALERT_METRIC_LABELS: Record<AlertMetric, string> = {
   newError: 'New errors',
 }
 
-export function formatAlertValue(metric: AlertMetric, value: number) {
-  if (metric === 'p95') return ms(value)
-  if (metric === 'newError') return count(value, 'error')
-  return `${value.toFixed(value > 0 && value < 10 ? 1 : 0)}%`
+const FORMATS: Record<AlertMetric, (value: number) => string> = {
+  p95: ms,
+  errorRate: (value) => `${value.toFixed(value > 0 && value < 10 ? 1 : 0)}%`,
+  newError: (value) => count(value, 'error'),
 }
+export const formatAlertValue = (metric: AlertMetric, value: number) => FORMATS[metric](value)
 
 /** Such as "p95 above 300 ms" */
 export const describeLimit = ({ metric, threshold }: Limit) =>

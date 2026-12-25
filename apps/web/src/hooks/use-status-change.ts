@@ -1,8 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import type { IssueStatus } from '@vitthas/contracts'
 import { toast } from 'sonner'
-import { STATUS_LABEL } from '~/components/status-actions'
 import { isStillSaving } from '~/lib/api-error'
+import { STATUS_LABEL } from '~/lib/issue-status'
 import { useScope } from '~/lib/scope'
 
 /** Long enough to read and still undo. */

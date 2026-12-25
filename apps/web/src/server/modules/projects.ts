@@ -13,13 +13,14 @@ export const projects = (context: Context) =>
     .use(guards(context))
     /** The projects of every organization the user is in. */
     .get('/', { user: true, response: z.array(ProjectSchema) }, async ({ user }) => {
-      const [rows, catalog] = await Promise.all([
-        context.postgres.query.project.findMany({
-          where: { organization: { members: { userId: user.id } } },
-          orderBy: { createdAt: 'asc' },
-        }),
-        listCatalog(context.clickhouse),
-      ])
+      const rows = await context.postgres.query.project.findMany({
+        where: { organization: { members: { userId: user.id } } },
+        orderBy: { createdAt: 'asc' },
+      })
+      const catalog = await listCatalog(
+        context.clickhouse,
+        rows.map(({ id }) => id),
+      )
       return rows.map(({ id, organizationId, slug, name, sample }) => ({
         id,
         organizationId,

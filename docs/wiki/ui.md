@@ -52,7 +52,7 @@ The whole system is in English. There is no language switch.
 - Buttons name what happens: "Delete project", never "OK"
 - An error says what happened and what to do next. It is written once, in `apps/web/src/server/errors.ts`, and the page shows it as is
 - No long dashes or arrows in place of words
-- Numbers, counts and times go through `lib/format.ts`. Use `count(n, 'request')` for plurals. Times are in Thailand time (UTC+7) on both the server and the browser
+- Numbers, counts and times go through `lib/format.ts`. Use `count(n, 'request')` for plurals. Times are in the time zone of the person looking. The browser keeps it in a cookie, so the server renders the same text. Alert messages reach many people, so they use the zone of the server and name it
 
 The words for things are in the [glossary](overview.md#glossary). Use these for everything else, so the same thing always has the same name:
 

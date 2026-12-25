@@ -3,7 +3,7 @@ import type { ErrorDetail, ErrorGroup, IssueStatus, TraceSummary } from '@vittha
 import { groupingOf, routeLabel } from '@vitthas/core'
 import { type Database, listDeployments, schema } from '@vitthas/postgres'
 import { isLayer } from '@vitthas/semantics'
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, inArray, ne } from 'drizzle-orm'
 import { SUMMARY, toSummary } from './requests'
 import { slotOf, type TimeBuckets, windowOf } from './window'
 
@@ -155,18 +155,25 @@ export async function errorDetailOf(
   }
 }
 
-/** Unresolved errors of every project, counted the same way as the errors page */
-export async function openErrorCounts({ clickhouse, postgres }: Stores) {
+/** Unresolved errors of these projects, counted the same way as the errors page */
+export async function openErrorCounts({ clickhouse, postgres }: Stores, projectIds: string[]) {
   const [groups, closed] = await Promise.all([
     clickhouse.query
       .table('exceptions')
       .select(['project_id', 'fingerprint'])
+      .where('project_id', 'in', projectIds)
       .groupBy(['project_id', 'fingerprint'])
       .execute(),
     postgres
       .select({ projectId: issue.projectId, fingerprint: issue.fingerprint })
       .from(issue)
-      .where(and(eq(issue.kind, 'error'), ne(issue.status, 'open' satisfies IssueStatus))),
+      .where(
+        and(
+          inArray(issue.projectId, projectIds),
+          eq(issue.kind, 'error'),
+          ne(issue.status, 'open' satisfies IssueStatus),
+        ),
+      ),
   ])
   const isClosed = new Set(closed.map((row) => `${row.projectId} ${row.fingerprint}`))
   const open = groups.filter((row) => !isClosed.has(`${row.project_id} ${row.fingerprint}`))

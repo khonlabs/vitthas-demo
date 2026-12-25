@@ -27,6 +27,7 @@ x-app: &app
     PUBLIC_URL: ${PUBLIC_URL:-}
     RETENTION_DAYS: ${RETENTION_DAYS:-}
     METRIC_RETENTION_DAYS: ${METRIC_RETENTION_DAYS:-}
+    TZ: ${TZ:-UTC}
   depends_on: &after-migrate
     migrate:
       condition: service_completed_successfully

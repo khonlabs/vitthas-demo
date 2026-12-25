@@ -11,10 +11,10 @@ import { describeChange } from '~/components/route-change'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { Badge } from '~/components/ui/badge'
 import { Button, buttonVariants } from '~/components/ui/button'
-import { TrySample } from '~/features/onboarding/try-sample'
 import { count, int, ms, percent } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { scopeSearch, useOrganization, useProjectsIn, useScope } from '~/lib/scope'
+import { TrySample } from './try-sample'
 
 export function ProjectsPage() {
   const { range } = useScope()

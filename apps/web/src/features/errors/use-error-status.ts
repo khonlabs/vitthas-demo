@@ -1,6 +1,6 @@
 import type { ErrorDetail, ErrorGroup } from '@vitthas/contracts'
+import { useStatusChange } from '~/hooks/use-status-change'
 import { api } from '~/lib/api'
-import { useStatusChange } from '~/lib/use-status-change'
 
 /** The list and the detail page store different shapes but share one status. */
 export const useErrorStatus = () =>

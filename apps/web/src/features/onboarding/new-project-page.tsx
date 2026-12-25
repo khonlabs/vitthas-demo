@@ -3,11 +3,11 @@ import { useSearch } from '@tanstack/react-router'
 import { type CreatedProject, CreateProjectInputSchema, type Organization } from '@vitthas/contracts'
 import { useAppForm, validateOnSubmit } from '~/components/form'
 import { BackLink, PageHeader, TextLink } from '~/components/page'
+import { TrySample } from '~/features/projects/try-sample'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
 import { useOrganizations, useProjectsIn } from '~/lib/scope'
 import { FirstConnection } from './first-connection'
-import { TrySample } from './try-sample'
 
 export function NewProjectPage() {
   const { organization: chosen } = useSearch({ from: '/_focus/projects/new' })
