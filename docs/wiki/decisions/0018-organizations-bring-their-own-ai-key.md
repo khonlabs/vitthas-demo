@@ -16,8 +16,7 @@ One instance can host several teams that must not see each other's data. AI was 
 ## Consequences
 
 - An admin who wants every organization to use one model connects it in each of them.
-- An owner can make the server call any address it can reach, because Ollama usually runs on the same machine or network. Webhooks of alerts already allow the same. Vitthas never shows the body of an unexpected answer.
-- A connection that existed before the migration moves to the organizations its admin owns.
+- An owner can make the server call any address it can reach, because Ollama usually runs on the same machine or network. Webhooks of alerts already allow the same. Vitthas only shows an error message from an answer that looks like one from an AI server.
 
 ## Alternatives
 
