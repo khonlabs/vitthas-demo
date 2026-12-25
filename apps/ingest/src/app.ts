@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { type ReportDeployInput, ReportDeployInputSchema } from '@vitthas/contracts'
 import type { Logger } from '@vitthas/runtime'
-import { ADAPTERS, API_KEY_HEADER, sdkFile } from '@vitthas/semantics'
+import { API_KEY_HEADER } from '@vitthas/semantics'
 import { Elysia, ElysiaError, HTTPError, problem } from 'elysia'
 import type { KeyResolver } from './api-keys'
 import { decodeTraces, MalformedPayload } from './otlp/decode'
@@ -39,8 +39,11 @@ type Dependencies = {
   log: Logger
 }
 
-/** Serves the SDK from the same place that receives traces, so one command installs the matching version */
-const SDK_FILES = ADAPTERS.map(sdkFile)
+/**
+ * Serves the SDK from the same place that receives traces, so it installs without an account or a registry.
+ * Older versions stay available, because an app installs the exact file it has locked.
+ */
+const SDK_FILE = /^vitthas-[a-z]+-\d+\.\d+\.\d+\.tgz$/
 
 const formatOf = (headers: Headers): OtlpFormat =>
   headers.get('content-type')?.includes('json') ? 'json' : 'protobuf'
@@ -87,9 +90,10 @@ export function createApp({ keys, pipeline, reportDeploy, sdkDirectory, log }: D
       return problem(500)
     })
     .get('/health', () => ({ status: 'ok' }))
-    .get('/sdk/:file', ({ params, status }) => {
-      if (!SDK_FILES.includes(params.file)) return status(404)
-      return new Response(Bun.file(join(sdkDirectory, params.file)))
+    .get('/sdk/:file', async ({ params, status }) => {
+      if (!SDK_FILE.test(params.file)) return status(404)
+      const file = Bun.file(join(sdkDirectory, params.file))
+      return (await file.exists()) ? new Response(file) : status(404)
     })
     .post('/v1/traces', { parse: 'none' }, async ({ request }) => {
       const projectId = await authenticate(request)
