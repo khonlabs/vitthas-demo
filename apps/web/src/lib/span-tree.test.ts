@@ -48,6 +48,12 @@ test('a bottleneck has to take most of the request', () => {
   expect(findBottleneck([root, span('ok', 'root', 'external', 20)])).toBeNull()
 })
 
+test('work after the answer is no bottleneck, because nobody waited for it', () => {
+  const root = { ...span('root', null, 'request'), duration: 100 }
+  const stream = { ...span('stream', 'root', 'handler', 60_000), start: 98 }
+  expect(findBottleneck([root, stream])).toBeNull()
+})
+
 test('when the selected row is folded away, its visible parent row is selected', () => {
   const all = allRows(repeated)
   const closest = (key: string, toggled: string[]) =>
