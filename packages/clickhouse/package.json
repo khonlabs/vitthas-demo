@@ -1,0 +1,24 @@
+{
+  "name": "@vitthas/clickhouse",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./migrate": "./src/migrate.ts"
+  },
+  "scripts": {
+    "generate": "bun scripts/generate.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@clickhouse/client": "catalog:",
+    "@hypequery/clickhouse": "2.16.0",
+    "@vitthas/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@hypequery/cli": "1.35.0",
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}

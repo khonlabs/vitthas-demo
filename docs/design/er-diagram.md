@@ -175,7 +175,6 @@ erDiagram
   }
   job_state {
     text name PK
-    timestamptz cursor
     timestamptz last_started_at
     timestamptz last_succeeded_at
     text last_error

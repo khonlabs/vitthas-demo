@@ -1,0 +1,38 @@
+import { defineRelations } from 'drizzle-orm'
+import * as schema from './schema'
+
+export const relations = defineRelations(schema, (r) => ({
+  user: {
+    sessions: r.many.session({ from: r.user.id, to: r.session.userId }),
+    accounts: r.many.account({ from: r.user.id, to: r.account.userId }),
+  },
+  session: { user: r.one.user({ from: r.session.userId, to: r.user.id }) },
+  account: { user: r.one.user({ from: r.account.userId, to: r.user.id }) },
+  project: {
+    apiKeys: r.many.apiKey({ from: r.project.id, to: r.apiKey.projectId }),
+    samplingPolicy: r.one.samplingPolicy({ from: r.project.id, to: r.samplingPolicy.projectId }),
+    deployments: r.many.deployment({ from: r.project.id, to: r.deployment.projectId }),
+    issues: r.many.issue({ from: r.project.id, to: r.issue.projectId }),
+    alertRules: r.many.alertRule({ from: r.project.id, to: r.alertRule.projectId }),
+  },
+  apiKey: {
+    project: r.one.project({ from: r.apiKey.projectId, to: r.project.id, optional: false }),
+    samplingPolicy: r.one.samplingPolicy({
+      from: r.apiKey.projectId,
+      to: r.samplingPolicy.projectId,
+      optional: false,
+    }),
+  },
+  issue: {
+    suspectDeployment: r.one.deployment({ from: r.issue.suspectDeploymentId, to: r.deployment.id }),
+    explanations: r.many.issueExplanation({ from: r.issue.id, to: r.issueExplanation.issueId }),
+  },
+  alertRule: { incidents: r.many.alertIncident({ from: r.alertRule.id, to: r.alertIncident.ruleId }) },
+  alertIncident: {
+    rule: r.one.alertRule({ from: r.alertIncident.ruleId, to: r.alertRule.id, optional: false }),
+    deliveries: r.many.notificationDelivery({
+      from: r.alertIncident.id,
+      to: r.notificationDelivery.incidentId,
+    }),
+  },
+}))

@@ -70,8 +70,7 @@ sequenceDiagram
   participant Web as web
   participant AI as ผู้ให้บริการ AI
   loop ทุก 1 นาที
-    Worker->>PG: อ่าน cursor ล่าสุด
-    Worker->>CH: อ่านข้อมูลตั้งแต่ cursor
+    Worker->>CH: อ่านข้อมูลช่วงล่าสุดเทียบกับช่วงก่อนหน้า
     CH-->>Worker: ข้อผิดพลาด latency และ query ซ้ำ
     Worker->>PG: หา deploy ที่ใกล้ที่สุด
     Worker->>PG: สร้างหรืออัปเดตปัญหาพร้อมหลักฐาน

@@ -1,0 +1,13 @@
+/** สร้าง type จาก schema จริงหลัง migrate ผลลัพธ์อยู่ใน repository จึง build ได้โดยไม่ต้องมีฐานข้อมูล */
+import { $ } from 'bun'
+
+const TABLES = ['requests', 'spans', 'exceptions', 'request_stats_1m', 'service_versions']
+const OUTPUT = 'src/schema.generated.ts'
+
+await $`hypequery --no-telemetry generate --output ${OUTPUT} --tables ${TABLES.join(',')}`.env({
+  ...process.env,
+  CLICKHOUSE_URL: process.env.CLICKHOUSE_URL ?? 'http://localhost:8123',
+  CLICKHOUSE_USERNAME: process.env.CLICKHOUSE_USER ?? 'vitthas',
+  CLICKHOUSE_PASSWORD: process.env.CLICKHOUSE_PASSWORD ?? 'vitthas',
+  CLICKHOUSE_DATABASE: process.env.CLICKHOUSE_DB ?? 'vitthas',
+})

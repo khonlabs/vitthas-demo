@@ -1,0 +1,20 @@
+{
+  "name": "@vitthas/migrate",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "bun src/main.ts",
+    "build": "bun build src/main.ts --target bun --sourcemap=linked --outdir dist",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vitthas/clickhouse": "workspace:*",
+    "@vitthas/postgres": "workspace:*",
+    "@vitthas/runtime": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "typescript": "catalog:"
+  }
+}
