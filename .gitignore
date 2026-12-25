@@ -5,6 +5,7 @@ dist
 .tanstack
 .vite
 .env*
+!.env.example
 *.log
 .DS_Store
 .built

@@ -4,7 +4,7 @@ The goal is to get from `docker compose up -d` to the first trace of your own ap
 
 ## The person who installs it
 
-1. Open `http://localhost:3000` and get a single form: name, email, password and organization name
+1. Open `http://localhost:4319` and get a single form: name, email, password and organization name
 2. Name a project, one field, or press **Try the sample data** to see first what you get
 3. Pick a framework (Elysia, NestJS or other). You get an `.env` file with the real API key and the address of this machine already in it, a one-line install command, and the code to add
 4. Call your app's API once. The page changes on its own when the trace arrives, with a button to open it. If it takes long, the page says what to check from what the system knows, such as a key that has never been used

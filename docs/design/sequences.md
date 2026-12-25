@@ -16,7 +16,7 @@ sequenceDiagram
   Migrate->>Migrate: create the secret if there is none
   Migrate->>DB: create tables
   Docker->>Web: start when migrate has succeeded
-  User->>Web: open http://localhost:3000
+  User->>Web: open http://localhost:4319
   Web->>DB: is there an account yet
   DB-->>Web: no
   Web-->>User: setup page
