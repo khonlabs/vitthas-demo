@@ -73,7 +73,7 @@ function ProjectRow({
               </Link>
             </h2>
             <p className="text-[13px] text-muted-foreground">
-              {project.isSample ? 'ข้อมูลตัวอย่าง' : project.slug}
+              {project.sample ? 'ข้อมูลตัวอย่าง' : project.slug}
             </p>
           </div>
         </div>

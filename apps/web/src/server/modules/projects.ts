@@ -1,13 +1,15 @@
 import {
   CreatedProjectSchema,
+  CreatedSampleSchema,
   CreateProjectInputSchema,
   ProjectActivitySchema,
   ProjectSchema,
   ProjectSummarySchema,
   RenameProjectInputSchema,
+  SAMPLE_PROJECT,
   ScopeQuerySchema,
 } from '@vitthas/contracts'
-import { createProject, schema } from '@vitthas/postgres'
+import { createProject, recreateSampleProject, schema } from '@vitthas/postgres'
 import { eq } from 'drizzle-orm'
 import { Elysia } from 'elysia'
 import { z } from 'zod'
@@ -26,7 +28,7 @@ export const projects = (context: Context) =>
         context.postgres.query.project.findMany({ orderBy: { createdAt: 'asc' } }),
         listCatalog(context.clickhouse),
       ])
-      return rows.map(({ id, slug, name, isSample }) => ({ id, slug, name, isSample, ...catalog.of(id) }))
+      return rows.map(({ id, slug, name, sample }) => ({ id, slug, name, sample, ...catalog.of(id) }))
     })
     .post(
       '/',
@@ -40,6 +42,13 @@ export const projects = (context: Context) =>
         }
       },
     )
+    .post('/sample', { user: true, response: CreatedSampleSchema }, async () => {
+      const { project } = await recreateSampleProject(context.postgres, {
+        name: SAMPLE_PROJECT,
+        sample: 'preparing',
+      })
+      return { slug: project.slug }
+    })
     .get(
       '/summaries',
       { user: true, query: ScopeQuerySchema.pick({ range: true }), response: z.array(ProjectSummarySchema) },
@@ -58,7 +67,7 @@ export const projects = (context: Context) =>
     )
     .delete('/:project', { project: true }, async ({ project, user, status }) => {
       // ข้อมูลของทุกคนหายไปด้วย จึงให้เจ้าของเท่านั้น ยกเว้นข้อมูลตัวอย่างที่สร้างใหม่ได้เสมอ
-      if (!project.isSample && user.role !== 'owner') throw new OwnerOnlyError()
+      if (!project.sample && user.role !== 'owner') throw new OwnerOnlyError()
       await context.postgres.delete(schema.project).where(eq(schema.project.id, project.id))
       return status(204)
     })

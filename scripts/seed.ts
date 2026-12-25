@@ -23,7 +23,7 @@ const postgres = connectPostgres(readEnv().DATABASE_URL)
 
 await Promise.all(
   scenarios.map(async (scenario) => {
-    const { apiKey } = await recreateSampleProject(postgres, scenario.name)
+    const { apiKey } = await recreateSampleProject(postgres, { name: scenario.name, sample: 'ready' })
     console.log(`ส่งข้อมูลของ ${scenario.name}`)
     await simulate({ scenario, apiKey: apiKey.secret, endpoint: values.endpoint, live: values.live })
     console.log(`ส่งข้อมูลย้อนหลังของ ${scenario.name} ครบแล้ว`)

@@ -132,7 +132,7 @@ describe('สิทธิ์', () => {
     expect((await shop(mali).delete()).status).toBe(403)
     expect((await shop(mali).patch({ name: 'ร้านใหม่' })).status).toBe(204)
     expect((await owner.api().projects.get()).data).toMatchObject([{ slug: 'shop', name: 'ร้านใหม่' }])
-    await db.postgres.update(schema.project).set({ isSample: true })
+    await db.postgres.update(schema.project).set({ sample: 'ready' })
     expect((await shop(mali).delete()).status).toBe(204)
     expect((await owner.api().projects.get()).data).toEqual([])
   })

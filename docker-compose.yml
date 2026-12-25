@@ -54,6 +54,9 @@ services:
   worker:
     <<: *app
     command: ["bun", "apps/worker/dist/main.js"]
+    environment:
+      <<: *env
+      INGEST_URL: http://ingest:4318
 
   # เตรียมฐานข้อมูลและ secret แล้วจบ บริการข้างบนรอขั้นนี้
   migrate:

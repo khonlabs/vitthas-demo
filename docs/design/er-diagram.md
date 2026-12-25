@@ -64,7 +64,7 @@ erDiagram
     uuid id PK
     text slug UK
     text name
-    boolean is_sample
+    sample_status sample
     uuid created_by FK
     timestamptz created_at
     timestamptz updated_at

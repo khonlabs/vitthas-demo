@@ -8,7 +8,7 @@ classDiagram
     +uuid id
     +string slug
     +string name
-    +boolean isSample
+    +SampleStatus sample
   }
   class ApiKey {
     +string prefix

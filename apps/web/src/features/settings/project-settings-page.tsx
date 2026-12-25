@@ -18,7 +18,7 @@ export function ProjectSettingsPage() {
       <PageHeader title="โปรเจกต์นี้" note="ชื่อที่ทีมเห็น และการลบโปรเจกต์" />
       <div className="space-y-14">
         <RenameProject project={project} />
-        {(role === 'owner' || project.isSample) && <DeleteProject project={project} />}
+        {(role === 'owner' || project.sample) && <DeleteProject project={project} />}
       </div>
     </div>
   )
@@ -78,7 +78,7 @@ function DeleteProject({ project }: { project: Project }) {
         title={`ลบ ${project.name} หรือไม่`}
         description="ข้อมูลทั้งหมดของโปรเจกต์นี้จะหายไปและกู้คืนไม่ได้"
         action="ลบโปรเจกต์"
-        typeToConfirm={project.isSample ? undefined : project.name}
+        typeToConfirm={project.sample ? undefined : project.name}
         onConfirm={() => remove.mutate()}
       >
         ลบโปรเจกต์
