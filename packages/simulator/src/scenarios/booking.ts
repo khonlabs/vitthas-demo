@@ -412,7 +412,7 @@ export const phak: Scenario = {
       route: 'PATCH /bookings/{booking}',
       version: 'v5.3.0',
     },
-    { kind: 'repeated_query', service: 'queue', route: 'SyncChannelRates' },
-    { kind: 'slow_dependency', service: 'queue', route: 'SyncChannelRates', faint: true },
+    { kind: 'repeated_query', service: 'queue', route: 'JOB SyncChannelRates' },
+    { kind: 'slow_dependency', service: 'queue', route: 'JOB SyncChannelRates', faint: true },
   ],
 }

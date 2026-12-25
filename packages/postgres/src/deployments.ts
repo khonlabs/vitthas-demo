@@ -47,6 +47,6 @@ export async function listDeployments(
     .from(versions)
     .where(and(...conditions))
     .orderBy(desc(versions.deployedAt))
-    .limit(limit ?? 100)
+    .limit(limit ?? ids?.length ?? 100)
   return rows.map(({ deployedAt, ...row }) => ({ ...row, ts: deployedAt.getTime() }))
 }

@@ -1,9 +1,9 @@
 import { count, epochMs, instant, quantile, rawAs } from '@vitthas/clickhouse'
 import { REPEATED_QUERY_MIN } from '@vitthas/contracts'
-import { shortHash } from '@vitthas/core'
+import { routeLabel, shortHash } from '@vitthas/core'
 import { suspectDeployOf } from '../suspect-deploy'
 import { STATEMENT } from './culprit'
-import { type DetectContext, type Finding, nameOf, numbered, type Window } from './finding'
+import { type DetectContext, type Finding, numbered, type Window } from './finding'
 
 /** query ที่เร็วมากซ้ำกี่ครั้งก็ยังไม่มีใครรู้สึก */
 const MEANINGFUL_MS = 20
@@ -124,7 +124,7 @@ export async function detectRepeatedQueries(context: DetectContext, window: Wind
       return {
         kind: 'repeated_query' as const,
         fingerprint: shortHash(['repeated_query', row.route_id, row.statement]),
-        title: `${nameOf({ method: row.method, path: row.route })} ส่ง query เดิมซ้ำราว ${Math.round(row.typical)} ครั้งต่อคำขอ`,
+        title: `${routeLabel({ method: row.method, path: row.route })} ส่ง query เดิมซ้ำราว ${Math.round(row.typical)} ครั้งต่อคำขอ`,
         service: row.service,
         routeId: row.route_id,
         evidence: numbered([

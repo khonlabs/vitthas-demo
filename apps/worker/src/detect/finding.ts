@@ -37,7 +37,3 @@ type WithoutId<T> = T extends { id: string } ? Omit<T, 'id'> : never
 /** ให้รหัส E1, E2 ตามลำดับที่ควรอ่าน */
 export const numbered = (evidence: WithoutId<Evidence>[]) =>
   evidence.map((item, index) => ({ id: `E${index + 1}`, ...item })) as Evidence[]
-
-/** งานเบื้องหลังไม่มี HTTP method ให้แสดง */
-export const nameOf = ({ method, path }: { method: string; path: string }) =>
-  method === 'JOB' ? path : `${method} ${path}`

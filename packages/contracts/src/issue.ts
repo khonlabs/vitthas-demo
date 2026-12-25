@@ -113,6 +113,8 @@ export const IssueSchema = z.object({
   suspectDeploy: DeploySchema.nullable(),
   firstSeen: z.number(),
   lastSeen: z.number(),
+  /** เวลาที่กลับมาเกิดอีกหลังแก้ไปแล้ว */
+  reopenedAt: z.number().nullable(),
   explanation: IssueExplanationSchema.nullable(),
 })
 export type Issue = z.infer<typeof IssueSchema>

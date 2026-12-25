@@ -1,8 +1,17 @@
 import { compareDeploy, type RouteImpact, sampleRoutes } from '@vitthas/clickhouse'
 import type { Deploy, Evidence } from '@vitthas/contracts'
-import { COMPARE_MS, judgeErrors, judgeLatency, ms, percent, type Sample, shortHash } from '@vitthas/core'
+import {
+  COMPARE_MS,
+  judgeErrors,
+  judgeLatency,
+  ms,
+  percent,
+  routeLabel,
+  type Sample,
+  shortHash,
+} from '@vitthas/core'
 import { newCauses, slowerStep } from './culprit'
-import { type DetectContext, type Finding, nameOf, numbered, type Window } from './finding'
+import { type DetectContext, type Finding, numbered, type Window } from './finding'
 
 const DAY = 24 * 60 * 60_000
 
@@ -30,13 +39,13 @@ async function slower(context: DetectContext, deploy: Deploy, impact: RouteImpac
   return {
     kind: 'latency_regression' as const,
     blame: impact.ownDelta,
-    title: `${nameOf(impact)} ช้าลงจาก ${ms(before.p95)} เป็น ${ms(after.p95)}`,
+    title: `${routeLabel(impact)} ช้าลงจาก ${ms(before.p95)} เป็น ${ms(after.p95)}`,
     evidence: numbered([
       { type: 'deployment', deploy },
       {
         type: 'metric',
         metric: 'p95',
-        label: nameOf(impact),
+        label: routeLabel(impact),
         unit: 'ms',
         before: before.p95,
         after: after.p95,
@@ -63,13 +72,13 @@ async function failing(context: DetectContext, deploy: Deploy, impact: RouteImpa
   return {
     kind: 'error_rate_regression' as const,
     blame: own.reduce((sum, cause) => sum + cause.evidence.count, 0),
-    title: `${nameOf(impact)} ล้มเหลวเพิ่มจาก ${percent(before.errorRate)} เป็น ${percent(after.errorRate)}`,
+    title: `${routeLabel(impact)} ล้มเหลวเพิ่มจาก ${percent(before.errorRate)} เป็น ${percent(after.errorRate)}`,
     evidence: numbered([
       { type: 'deployment', deploy },
       {
         type: 'metric',
         metric: 'error_rate',
-        label: nameOf(impact),
+        label: routeLabel(impact),
         unit: 'ratio',
         before: before.errorRate,
         after: after.errorRate,

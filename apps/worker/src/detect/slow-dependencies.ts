@@ -1,7 +1,7 @@
 import { count, epochMs, instant, quantile, rawAs } from '@vitthas/clickhouse'
-import { chanceOf, ms, shortHash } from '@vitthas/core'
+import { chanceOf, ms, routeLabel, shortHash } from '@vitthas/core'
 import { suspectDeployOf } from '../suspect-deploy'
-import { type DetectContext, type Finding, nameOf, numbered, type Window } from './finding'
+import { type DetectContext, type Finding, numbered, type Window } from './finding'
 
 const HOUR = 60 * 60_000
 
@@ -131,7 +131,7 @@ async function findingOf(context: DetectContext, hours: Hour[]): Promise<Finding
     {
       kind: 'slow_dependency',
       fingerprint: shortHash(['slow_dependency', start.route_id]),
-      title: `${nameOf({ method: start.method, path: start.route })} รอ ${label} นาน ${ms(typicalMs)}`,
+      title: `${routeLabel({ method: start.method, path: start.route })} รอ ${label} นาน ${ms(typicalMs)}`,
       service: start.service,
       routeId: start.route_id,
       evidence: numbered([
