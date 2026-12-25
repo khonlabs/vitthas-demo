@@ -1,7 +1,8 @@
-import { count, instant, selectErrorGroups } from '@vitthas/clickhouse'
-import type { Deploy, Evidence } from '@vitthas/contracts'
+import { count, instant, rawAs, selectErrorGroups } from '@vitthas/clickhouse'
+import type { Deploy, Evidence, StackFrame } from '@vitthas/contracts'
 import { listDeployments, schema } from '@vitthas/postgres'
 import { eq, min } from 'drizzle-orm'
+import { framesInApp } from '../detect/finding'
 import { type FoundIssue, saveIssues } from '../issues'
 import type { Job, JobContext } from '../job'
 import { suspectDeployOf } from '../suspect-deploy'
@@ -10,6 +11,8 @@ import { detectDeployments } from './detect-deployments'
 const { deployment, issue, project } = schema
 
 const DAY = 24 * 60 * 60_000
+/** รายการยาวกว่านี้ทำให้คำสั่งยาวเกินที่ ClickHouse รับ */
+const BATCH = 1000
 
 type ErrorGroup = Awaited<ReturnType<ReturnType<typeof selectErrorGroups>['execute']>>[number]
 type SavedIssue = Awaited<ReturnType<typeof savedIssues>>[number]
@@ -39,6 +42,31 @@ async function recentCounts({ query }: JobContext['clickhouse']) {
     .groupBy(['project_id', 'fingerprint'])
     .execute()
   return new Map(rows.map((row) => [keyOf(row.project_id, row.fingerprint), row.total]))
+}
+
+/** stack trace ของครั้งล่าสุดในแต่ละกลุ่ม */
+async function latestStacks({ query }: JobContext['clickhouse'], groups: ErrorGroup[]) {
+  const stacks = new Map<string, StackFrame[]>()
+  for (let start = 0; start < groups.length; start += BATCH) {
+    const batch = groups.slice(start, start + BATCH)
+    const rows = await query
+      .table('exceptions')
+      .select(['project_id', 'fingerprint', rawAs<StackFrame[], 'latest'>('argMax(stack, time)', 'latest')])
+      .where(
+        'fingerprint',
+        'in',
+        batch.map((group) => group.fingerprint),
+      )
+      .where(
+        'trace_id',
+        'in',
+        batch.map((group) => group.latest_occurrence.trace_id),
+      )
+      .groupBy(['project_id', 'fingerprint'])
+      .execute()
+    for (const row of rows) stacks.set(keyOf(row.project_id, row.fingerprint), row.latest)
+  }
+  return stacks
 }
 
 /** หา deploy ที่น่าสงสัยของแต่ละกลุ่ม อ่านประวัติ deploy ครั้งเดียวต่อโปรเจกต์ */
@@ -78,7 +106,9 @@ async function suspectFinder(postgres: JobContext['postgres'], projectIds: Set<s
   }
 }
 
-function issueOf(group: ErrorGroup, total: number, suspect: Deploy | null): FoundIssue {
+type Details = { total: number; stack: StackFrame[]; suspect: Deploy | null }
+
+function issueOf(group: ErrorGroup, { total, stack, suspect }: Details): FoundIssue {
   const { type, message, service, route_id, trace_id, span_name } = group.latest_occurrence
   const evidence: Evidence[] = [
     {
@@ -90,6 +120,7 @@ function issueOf(group: ErrorGroup, total: number, suspect: Deploy | null): Foun
       message,
       thrownIn: span_name,
       count: total,
+      stack: framesInApp(stack),
     },
   ]
   if (suspect) evidence.push({ id: 'E2', type: 'deployment', deploy: suspect })
@@ -134,15 +165,20 @@ export const groupErrors: Job = {
 
     // ข้อผิดพลาดในคำขอแรกของเวอร์ชันใหม่มาถึงพร้อมเวอร์ชันนั้น ต้องรู้จัก deploy ก่อนจึงจะโยงกันได้
     await detectDeployments.run(context)
-    const [totals, suspectOf] = await Promise.all([
+    const [totals, stacks, suspectOf] = await Promise.all([
       recentCounts(clickhouse),
+      latestStacks(clickhouse, news),
       suspectFinder(postgres, new Set(news.map((group) => group.project_id))),
     ])
     await saveIssues(
       postgres,
       news.map((group) => {
         const key = keyOf(group.project_id, group.fingerprint)
-        return issueOf(group, totals.get(key) ?? 0, suspectOf(group, savedOf.get(key)))
+        return issueOf(group, {
+          total: totals.get(key) ?? 0,
+          stack: stacks.get(key) ?? [],
+          suspect: suspectOf(group, savedOf.get(key)),
+        })
       }),
     )
   },

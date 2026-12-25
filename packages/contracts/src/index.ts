@@ -1,4 +1,5 @@
 export * from './account'
+export * from './ai-setting'
 export * from './alert'
 export * from './common'
 export * from './deploy'

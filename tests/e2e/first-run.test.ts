@@ -3,6 +3,7 @@ import { cp, mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { type Browser, chromium, type Page } from 'playwright'
+import { startAiServer } from '../../packages/testing/src/ai-server'
 
 /*
  * ติดตั้งจากศูนย์ด้วย Docker Compose แล้วทำตามหน้าจอเหมือนผู้ใช้ใหม่ทุกขั้น
@@ -32,6 +33,19 @@ const compose = async (...args: string[]) => {
   return stdout
 }
 const start = () => compose('up', '--detach', '--wait', 'web', 'ingest', 'worker')
+
+const cited = (text: string) => ({ evidence: ['E1'], text })
+/** โมเดลที่รันบนเครื่องของผู้ใช้ ตอบถูกหนึ่งข้อและแต่งขึ้นหนึ่งข้อ */
+const ai = startAiServer(({ messages }) =>
+  messages.at(-1)!.content.includes('ready')
+    ? { ready: true }
+    : {
+        claims: [cited('แอปโยน `TypeError` ตอนอ่านคำสั่งซื้อ'), cited('เพราะ `redis-cache` ล่ม')],
+        summary: cited('โค้ดอ่านค่าจากคำสั่งซื้อที่ไม่มีอยู่'),
+        nextSteps: [cited('ตรวจว่าพบคำสั่งซื้อก่อนอ่านค่า')],
+        unknowns: [],
+      },
+)
 
 let browser: Browser
 let page: Page
@@ -134,6 +148,7 @@ beforeAll(async () => {
 afterAll(async () => {
   // SDK มาตรฐานของ OpenTelemetry ดัก SIGTERM ไว้โดยไม่ปิด process
   for (const app of running) app.kill('SIGKILL')
+  ai.stop()
   await browser?.close()
   await compose('down', '--volumes')
 }, 60_000)
@@ -220,6 +235,30 @@ test.each(OTHERS)('แอป %s ต่อเพิ่มจากหน้าก
   await tree.waitFor()
   const seen = await tree.innerText()
   for (const step of steps) expect(seen).toContain(step)
+})
+
+test('AI บนเครื่องเดียวกันอธิบายข้อผิดพลาด ทุกข้อกดดูหลักฐานได้ และข้อที่แต่งขึ้นไม่แสดง', async () => {
+  await page.goto(`${WEB}/settings/ai`)
+  await page.waitForLoadState('networkidle')
+  await page.getByLabel('ผู้ให้บริการ').click()
+  await page.getByRole('option', { name: 'โมเดลที่รันเอง' }).click()
+  const address = page.getByLabel('ที่อยู่ของเซิร์ฟเวอร์')
+  // หน้าจอแนะนำที่อยู่ของ Ollama บนเครื่องเดียวกัน เทสต์เปลี่ยนแค่ port
+  await address.fill((await address.inputValue()).replace('11434', new URL(ai.baseUrl).port))
+  await page.getByLabel('โมเดล').fill('demo')
+  await page.getByRole('button', { name: 'ลองเชื่อมต่อแล้วบันทึก' }).click()
+  await page.getByText('เชื่อมต่ออยู่').waitFor()
+
+  await page.goto(`${WEB}/errors`)
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('link', { name: 'TypeError' }).click()
+  await page.getByRole('button', { name: 'อธิบายปัญหานี้' }).click()
+  await page.getByText('ตอนอ่านคำสั่งซื้อ').waitFor()
+  expect(await page.getByText('redis-cache').count()).toBe(0)
+
+  await page.getByRole('button', { name: 'หลักฐาน TypeError' }).first().click()
+  await page.getByRole('dialog').getByText('src/index.ts').waitFor()
+  await page.keyboard.press('Escape')
 })
 
 test('ข้อผิดพลาดที่ปิดเรื่องไปแล้วเปิดใหม่เองเมื่อเกิดซ้ำ', async () => {

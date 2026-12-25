@@ -9,7 +9,8 @@ import {
   type Side,
   sidesOf,
 } from '@vitthas/clickhouse'
-import { REPEATED_QUERY_MIN } from '@vitthas/contracts'
+import { REPEATED_QUERY_MIN, type StackFrame } from '@vitthas/contracts'
+import { framesInApp } from './finding'
 
 /** พอให้เห็นขั้นตอนที่เปลี่ยนไปโดยไม่ต้องอ่านทุก span ของ route ที่มีคนเรียกมาก */
 const TRACES = 100
@@ -108,8 +109,8 @@ function failuresOf({ clickhouse, projectId, deploy, impact }: Subject, side: Si
       'type',
       count('total'),
       // trace ที่ sampling ไม่ได้เก็บเปิดดูไม่ได้ จึงเลือกตัวที่เก็บไว้ก่อน
-      rawAs<[string, string, string], 'example'>(
-        'argMax((exceptions.trace_id, message, span_name), (sampled, time))',
+      rawAs<[string, string, string, StackFrame[]], 'example'>(
+        'argMax((exceptions.trace_id, message, span_name, stack), (sampled, time))',
         'example',
       ),
     ])
@@ -130,7 +131,7 @@ export async function newCauses(subject: Subject) {
     .filter((cause) => cause.total / after.count > 2 * (usual.get(cause.fingerprint) ?? 0))
     .sort((a, b) => b.total - a.total)
     .slice(0, CAUSES)
-    .map(({ fingerprint, service, type, total, example: [traceId, message, thrownIn] }) => ({
+    .map(({ fingerprint, service, type, total, example: [traceId, message, thrownIn, stack] }) => ({
       service,
       evidence: {
         type: 'exception' as const,
@@ -140,6 +141,7 @@ export async function newCauses(subject: Subject) {
         message,
         thrownIn,
         count: total,
+        stack: framesInApp(stack),
       },
     }))
 }

@@ -1,5 +1,5 @@
 import type { ClickHouse } from '@vitthas/clickhouse'
-import type { Deploy, Evidence, IssueKind } from '@vitthas/contracts'
+import type { Deploy, Evidence, IssueKind, StackFrame } from '@vitthas/contracts'
 
 /** ปัญหาที่ตัวตรวจจับพบ ยังไม่รู้ว่าผู้ใช้เคยจัดการไปแล้วหรือไม่ */
 export type Finding = {
@@ -31,6 +31,12 @@ export type DetectContext = {
 export type Window = { from: number; to: number }
 
 export type Detector = (context: DetectContext, window: Window) => Promise<Finding[]>
+
+/** พอให้เห็นว่าพังที่ไหนและใครเรียก */
+const FRAMES = 5
+
+/** ส่วนของ stack trace ที่ผู้ใช้แก้ได้ */
+export const framesInApp = (stack: StackFrame[]) => stack.filter((frame) => frame.inApp).slice(0, FRAMES)
 
 type WithoutId<T> = T extends { id: string } ? Omit<T, 'id'> : never
 

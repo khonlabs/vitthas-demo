@@ -1,0 +1,137 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a29be57a-ed6b-4a13-b4e5-c1b9d1b97a22",
+  "prevIds": [
+    "40c10a5d-f8df-4d79-8067-a38687e61530"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issue_explanation",
+        "issue_explanation_status_index"
+      ],
+      "writes": [
+        "s|idx|public.issue_explanation_status_index",
+        "n|idx|public.issue_explanation_status_index",
+        "e|idx|public.issue_explanation_status_index",
+        "n|rel|public.issue_explanation_status_index"
+      ],
+      "reads": [
+        "e|tbl|public.issue_explanation",
+        "n|sch|public",
+        "e|col|public.issue_explanation.status"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "issue_explanation",
+        "evidence"
+      ],
+      "writes": [
+        "s|col|public.issue_explanation.evidence",
+        "n|col|public.issue_explanation.evidence",
+        "e|col|public.issue_explanation.evidence"
+      ],
+      "reads": [
+        "n|tbl|public.issue_explanation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "issue_explanation",
+        "evidence_hash"
+      ],
+      "writes": [
+        "s|col|public.issue_explanation.evidence_hash",
+        "n|col|public.issue_explanation.evidence_hash",
+        "e|col|public.issue_explanation.evidence_hash"
+      ],
+      "reads": [
+        "n|tbl|public.issue_explanation",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issue_explanation",
+        "issue_explanation_pending"
+      ],
+      "writes": [
+        "s|idx|public.issue_explanation_pending",
+        "n|idx|public.issue_explanation_pending",
+        "e|idx|public.issue_explanation_pending",
+        "n|rel|public.issue_explanation_pending"
+      ],
+      "reads": [
+        "n|tbl|public.issue_explanation",
+        "n|sch|public",
+        "n|col|public.issue_explanation.issue_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_explanation",
+        "name": "evidence",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_explanation",
+        "name": "issue_explanation_pending",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "issue_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" = 'pending'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"issue_explanation\",\"evidence_hash\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"issue_explanation_status_index\"]"
+    }
+  ]
+}

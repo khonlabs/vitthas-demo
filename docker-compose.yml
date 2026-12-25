@@ -18,7 +18,7 @@ x-app: &app
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
   volumes: ["data:/data"]
-  # Linux does not provide this name, and webhooks often point at the same machine
+  # Linux does not provide this name. Webhooks and self-hosted AI models are often on the same machine.
   extra_hosts: ["host.docker.internal:host-gateway"]
   environment: &env
     DATABASE_URL: postgres://vitthas:vitthas@postgres:5432/vitthas

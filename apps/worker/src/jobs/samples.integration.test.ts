@@ -2,7 +2,6 @@ import { afterAll, beforeAll, expect, test } from 'bun:test'
 import { rawAs } from '@vitthas/clickhouse'
 import { SAMPLE_PROJECT } from '@vitthas/contracts'
 import { recreateSampleProject, schema } from '@vitthas/postgres'
-import { createLogger } from '@vitthas/runtime'
 import { SCENARIOS } from '@vitthas/simulator'
 import {
   createTestDatabases,
@@ -12,6 +11,7 @@ import {
   storeTrace,
 } from '@vitthas/testing'
 import { eq } from 'drizzle-orm'
+import { testContext } from '../test-context'
 import { prepareSamples } from './prepare-samples'
 import { removeDeletedTelemetry } from './remove-deleted-telemetry'
 
@@ -21,7 +21,7 @@ let db: Awaited<ReturnType<typeof createTestDatabases>>
 let ingest: Awaited<ReturnType<typeof startIngest>>
 let organizationId: string
 
-const context = () => ({ ...db, log: createLogger('test') })
+const context = () => testContext(db)
 
 beforeAll(async () => {
   db = await createTestDatabases()

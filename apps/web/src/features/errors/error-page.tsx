@@ -9,6 +9,7 @@ import { BackLink, PageHeader, Panel, Section, TextLink } from '~/components/pag
 import { StackTrace } from '~/components/stack-trace'
 import { StatusActions, StatusBadge } from '~/components/status-actions'
 import { TraceList } from '~/components/trace-list'
+import { ExplanationSection } from '~/features/explanation/explanation-section'
 import { ago, dateTime, int } from '~/lib/format'
 import { queries } from '~/lib/queries'
 import { useScope } from '~/lib/scope'
@@ -19,7 +20,7 @@ export function ErrorPage() {
   const { project } = useScope()
   const { fingerprint } = useParams({ from: '/_app/errors/$fingerprint' })
   const { data } = useSuspenseQuery(queries.error(project, fingerprint))
-  const { group, stack, buckets, bucketMs, traces } = data
+  const { group, issueId, stack, buckets, bucketMs, traces } = data
   const setStatus = useErrorStatus()
   return (
     <>
@@ -36,6 +37,7 @@ export function ErrorPage() {
       />
       <Origin issue={group} />
       <ErrorFacts group={group} />
+      {issueId && <ExplanationSection issueId={issueId} className="mt-10" />}
       <Section className="mt-10" title="เกิดขึ้นเมื่อไร">
         <CountChart
           buckets={buckets}

@@ -51,6 +51,17 @@ export class LinkExpiredError extends HTTPError.id('link-expired', 410) {
   readonly detail = 'ลิงก์นี้หมดอายุหรือถูกใช้ไปแล้ว ขอลิงก์ใหม่จากคนที่ส่งให้'
 }
 
+export class AiNotConnectedError extends HTTPError.id('ai-not-connected', 409) {
+  readonly detail = 'ยังไม่ได้เชื่อมต่อ AI ให้ผู้ดูแลระบบตั้งค่าที่หน้าตั้งค่า'
+}
+
+/** ลองเชื่อมต่อจริงแล้วไม่ผ่าน ข้อความจึงต่างไปตามสาเหตุ */
+export class AiConnectionError extends HTTPError.id('ai-connection', 422) {
+  constructor(readonly detail: string) {
+    super()
+  }
+}
+
 /** รหัสที่บันทึกไว้ใช้ได้กับเซิร์ฟเวอร์เดิมเท่านั้น ไม่อย่างนั้นเปลี่ยนที่อยู่แล้วรหัสจะรั่วไปที่ใหม่ */
 export class SmtpPasswordRequiredError extends HTTPError.id('smtp-password-required', 422) {
   readonly detail = 'ใส่รหัสผ่านด้วย เพราะยังไม่มีรหัสที่บันทึกไว้สำหรับเซิร์ฟเวอร์และชื่อผู้ใช้นี้'
@@ -61,9 +72,4 @@ export class NotDeliveredError extends HTTPError.id('not-delivered', 422) {
   constructor(readonly detail: string) {
     super()
   }
-}
-
-/** สัญญาของ API ส่วนนี้พร้อมแล้ว แต่ยังไม่ได้เขียนการทำงาน ดู docs/wiki/plan.md */
-export class NotBuiltError extends HTTPError.id('not-built', 501) {
-  readonly detail = 'ส่วนนี้กำลังพัฒนา'
 }

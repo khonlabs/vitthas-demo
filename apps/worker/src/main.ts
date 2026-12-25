@@ -14,6 +14,7 @@ import { deliverNotifications } from './jobs/deliver-notifications'
 import { detectDeployments } from './jobs/detect-deployments'
 import { detectIssues } from './jobs/detect-issues'
 import { evaluateAlerts } from './jobs/evaluate-alerts'
+import { explainIssues } from './jobs/explain-issues'
 import { groupErrors } from './jobs/group-errors'
 import { prepareSamples } from './jobs/prepare-samples'
 import { removeDeletedTelemetry } from './jobs/remove-deleted-telemetry'
@@ -35,6 +36,7 @@ const jobs = [
   detectIssues,
   evaluateAlerts,
   deliverNotifications,
+  explainIssues,
   prepareSamples(INGEST_URL),
   removeDeletedTelemetry,
 ]

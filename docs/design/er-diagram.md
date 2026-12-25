@@ -137,7 +137,7 @@ erDiagram
     explanation_status status
     text provider
     text model
-    text evidence_hash
+    jsonb evidence
     jsonb content
     text error
     integer input_tokens

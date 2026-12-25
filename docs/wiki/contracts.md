@@ -22,19 +22,18 @@
 | หลักฐานของปัญหา `EvidenceSchema` | `packages/contracts/src/issue.ts` | ตัวตรวจจับ | หน้าจอ, AI |
 | สิทธิ์ `user`, `admin`, `organization`, `project` | `apps/web/src/server/guards.ts` | `apps/web/src/server/guards.ts` | ทุก module ของ API |
 | โปรเจกต์ตัวอย่าง `project.sample` | `packages/postgres/src/schema/project.ts` | `web` ตั้งเป็น `preparing`, งาน `prepare-samples` ตั้งเป็น `ready` | หน้าจอ |
+| `explain` ถาม AI แล้วตรวจคำตอบกับหลักฐาน | `packages/ai/src/explain.ts` | `packages/ai` | งาน `explain-issues` |
+| คำขอและผลของคำอธิบาย `issue_explanation` | `packages/postgres/src/schema/issue.ts` | `web` สร้างคำขอ, `worker` เขียนผล | หน้าปัญหาและหน้าข้อผิดพลาด |
+| การเชื่อมต่อ AI `AiSetting` | `packages/contracts/src/ai-setting.ts` | `/settings/ai` | `web`, `worker` |
 | การตั้งค่าของทั้งระบบ `createSettings` | `packages/postgres/src/settings.ts` | หน้าตั้งค่า | `web`, `worker` |
 | API ของหน้าเว็บ | `packages/contracts` และ `apps/web/src/server` | `apps/web/src/server` | `apps/web/src/lib/api.ts` |
 
-## endpoint ที่ยังไม่ได้ทำ
+## เพิ่ม endpoint
 
-`apps/web/src/server/modules/planned.ts` ประกาศ endpoint ที่ตกลงรูปแบบแล้วทั้งหมด ตอบ 501 พร้อมข้อความ "ส่วนนี้กำลังพัฒนา" หน้าจอส่วนใหญ่เรียกใช้จริงแล้ว
-
-วิธีทำต่อ
-
-1. ย้าย route ออกจาก `planned.ts` ไปไว้ใน module ของตัวเอง แล้วเพิ่มใน `app.ts`
+1. เขียน module ใน `apps/web/src/server/modules` แล้วเพิ่มใน `app.ts` รูปแบบของคำขอและคำตอบอยู่ใน `packages/contracts`
 2. เขียน query ใน `apps/web/src/server/queries` คืนค่าตาม schema ใน `packages/contracts`
-3. เพิ่มเทสต์ใน `app.integration.test.ts` หรือไฟล์ข้างกัน ใช้ `createTestDatabases()`, `createTestProject()`, `requestSpan()` และ `storeTraces()` จาก `packages/testing` ถ้าต้องส่งผ่านตัวรับจริงใช้ `startIngest()`
-4. เปิดหน้าจอดูกับข้อมูลจาก `bun run seed` ส่วนที่เคยแสดงว่ากำลังพัฒนาจะใช้งานได้เอง
+3. เพิ่มเทสต์ใน `app.integration.test.ts` หรือไฟล์ข้างกัน ใช้ `createTestDatabases()`, `createTestProject()`, `requestSpan()` และ `storeTraces()` จาก `packages/testing` ถ้าต้องส่งผ่านตัวรับจริงใช้ `startIngest()` และใช้ `startAiServer()` แทนผู้ให้บริการ AI
+4. เปิดหน้าจอดูกับข้อมูลจาก `bun run seed`
 
 ## สิทธิ์
 
@@ -62,4 +61,5 @@
 - ไม่เก็บ cursor ตามเวลาของข้อมูล trace ที่มาช้าหรือส่งย้อนหลังจะถูกข้าม ให้อ่านช่วงล่าสุดซ้ำแล้วเขียนแบบ upsert
 - worker มีตัวเดียว งานชื่อเดียวกันไม่รันซ้อนกัน
 - ลบโปรเจกต์หรือองค์กรลบแค่ใน PostgreSQL งาน `remove-deleted-telemetry` ลบ telemetry ตามให้ภายในราวสิบนาที เพราะแอปอาจยังส่งเข้ามาอีกครู่หนึ่ง
+- งานที่รอนานต้องส่ง `context.signal` ต่อให้สิ่งที่รอ ไม่เช่นนั้น `worker` ปิดไม่ทันเวลาที่ Docker ให้
 - `saveIssues` หนึ่งครั้งห้ามมีโปรเจกต์และ fingerprint ซ้ำกัน PostgreSQL จะปฏิเสธทั้งชุด

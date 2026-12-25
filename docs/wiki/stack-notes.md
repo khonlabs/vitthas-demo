@@ -11,6 +11,8 @@
 - error ของ `Bun.sql` ไม่มี stack ต้องใช้ stack ของชั้นที่เรียก
 - stack ของ Bun ไม่มีชื่อ class และตัดฟังก์ชันที่จบด้วย `return other()` ออก ข้อความก็ต่างจาก Node.js เช่น `undefined is not an object (evaluating 'a.b')`
 - `Bun.Glob` ไม่รองรับ `/` ในวงเล็บปีกกา
+- `fetch` ตัดการเชื่อมต่อที่ไม่มีข้อมูลไหล 5 นาที แม้ตั้ง `signal` ไว้นานกว่า ปิดด้วย `timeout: false` ซึ่ง type ไม่รู้จัก
+- `Bun.serve` ตัดคำขอที่ยังไม่ตอบใน 10 วินาที `web` จึงตั้ง `idleTimeout: 60` เพราะการลองเชื่อมต่อ AI นานกว่านั้น
 
 ## Elysia 2 RC
 
@@ -36,7 +38,7 @@
 ## TanStack Start
 
 - error จาก loader ที่ข้ามจาก server ไป browser เหลือแค่ `message` `src/start.ts` ลงทะเบียนตัวแปลงของ `ApiError` ไว้แล้ว
-- หน้าที่ query ตอบ error ตอน hydrate มีข้อความ "concurrent rendering" ใน console เกิดเฉพาะส่วนที่ยังตอบ 501
+- หน้าที่ query ตอบ error ตอน hydrate มีข้อความ "concurrent rendering" ใน console หน้ายังใช้ต่อได้
 - Vite ต้องมี `optimizeDeps.exclude: ['bun']` ไม่เช่นนั้นตอน dev จะหา builtin ไม่เจอ
 - loader ของ route แม่และลูกเริ่มพร้อมกัน การพาไปโปรเจกต์ที่ถูกต้องจึงอยู่ใน `beforeLoad` ของ `_app` ไม่อย่างนั้นหน้าลูกดึงข้อมูลโดยยังไม่รู้โปรเจกต์
 - static handler ของ srvx ไม่ส่ง `Cache-Control` จึงมี `apps/web/src/main.ts` ของเราเอง
@@ -55,6 +57,13 @@
 - `defaultNow()` ใช้นาฬิกาของฐานข้อมูล ถ้าจะเทียบกับเวลาของ process ให้ใส่ `new Date()` เองตอน insert ไม่เช่นนั้นแถวใหม่อาจดูเหมือนอยู่ในอนาคต
 - `drizzle-kit generate` ถามว่าเปลี่ยนชื่อหรือสร้างใหม่ ถ้ารันโดยไม่มี terminal จะจบด้วย `missing_hints` ตอบได้ด้วย `--hints '<json>'` ตามที่ข้อความบอก
 - เงื่อนไขที่ค่าเป็น `undefined` ทำให้ query ล้มเหลว ไม่ได้ข้ามไป ใส่ด้วย `...(value && { value })` หรือ `value ?? EmptyFilter`
+
+
+## AI SDK 7
+
+- `Output.object` ของผู้ให้บริการแบบ `openai-compatible` ส่ง schema ไปบังคับจริงเมื่อตั้ง `supportsStructuredOutputs: true` เท่านั้น ไม่ตั้งจะเป็นแค่คำขอใน prompt
+- โมเดลที่ library ยังไม่รู้จักได้ `max_tokens` สั้น คำตอบจึงขาดกลางคัน ตั้ง `maxOutputTokens` เองใน `connectModel`
+- คำเตือนพิมพ์ลง `console` ตรง ๆ ปิดด้วย `globalThis.AI_SDK_LOG_WARNINGS = false`
 
 ## ClickHouse และ hypequery
 
