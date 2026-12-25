@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect, retainSearchParams, useMatches } from '@tanstack/react-router'
 import { AppSidebar } from '~/components/shell/app-sidebar'
+import { BottomBar } from '~/components/shell/bottom-bar'
 import { CommandMenu } from '~/components/shell/command-menu'
 import { Topbar } from '~/components/shell/topbar'
 import { SidebarInset, SidebarProvider } from '~/components/ui/sidebar'
@@ -86,7 +87,7 @@ function AppShell() {
     <SidebarProvider open={sidebarOpen} onOpenChange={setSidebarOpen}>
       <a
         href="#main"
-        className="sr-only z-50 rounded-md bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+        className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >
         Skip to content
       </a>
@@ -95,12 +96,13 @@ function AppShell() {
         <Topbar />
         <div
           id="main"
-          className="page-surface mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-16 sm:px-6 lg:px-8"
+          className="page-surface mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-16"
         >
           {project?.sample && <SampleBanner project={project} />}
           {waiting ? <FirstTracePage /> : <Outlet />}
         </div>
       </SidebarInset>
+      <BottomBar />
       <CommandMenu />
     </SidebarProvider>
   )

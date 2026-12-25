@@ -47,21 +47,15 @@ export function ProjectMenu() {
     <SidebarMenu>
       <SidebarMenuItem>
         <DropdownMenu onOpenChange={(open) => open && setOpened(true)}>
-          <DropdownMenuTrigger
-            render={
-              <SidebarMenuButton
-                size="lg"
-                tooltip={title}
-                className="border border-sidebar-border group-data-[collapsible=icon]:border-0"
-              />
-            }
-          >
-            <ProjectMark name={title} className="bg-sidebar-primary text-sidebar" />
-            <span className="grid min-w-0 flex-1 text-left leading-tight">
-              <span className="truncate font-medium text-sidebar-accent-foreground">{title}</span>
-              <span className="truncate text-xs">{project ? organization.name : 'No projects yet'}</span>
+          <DropdownMenuTrigger render={<SidebarMenuButton size="lg" tooltip={title} />}>
+            <ProjectMark name={title} className="bg-primary text-primary-foreground" />
+            <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
+              <span className="truncate font-bold">{title}</span>
+              <span className="truncate text-[13px] text-muted-foreground">
+                {project ? organization.name : 'No projects yet'}
+              </span>
             </span>
-            <ChevronsUpDown aria-hidden />
+            <ChevronsUpDown className="size-[18px] group-data-[collapsible=icon]:hidden" aria-hidden />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-80 max-w-[calc(100vw-2rem)]">
             <Caption>{organization.name}</Caption>
@@ -76,7 +70,7 @@ export function ProjectMenu() {
                 const open = summaries.data?.find((s) => s.slug === p.slug)?.openErrors
                 return (
                   <DropdownMenuRadioItem key={p.slug} value={p.slug} closeOnClick className="gap-3 py-2">
-                    <ProjectMark name={p.name} className="bg-accent text-primary" />
+                    <ProjectMark name={p.name} className="bg-accent text-foreground" />
                     <span className="grid min-w-0 flex-1 leading-snug">
                       <span className="font-medium">{p.name}</span>
                       <span className="truncate text-[13px] text-muted-foreground">{frameworksOf(p)}</span>

@@ -2,7 +2,7 @@ import type { Layer } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { ChevronRight, CircleAlert } from 'lucide-react'
 import { m } from 'motion/react'
-import { LayerDot } from '~/components/layers'
+import { LayerIcon } from '~/components/layers'
 import { ms } from '~/lib/format'
 import { LAYERS } from '~/lib/layers'
 import type { Domain } from '~/lib/scale'
@@ -83,12 +83,12 @@ export function WaterfallRow(props: WaterfallRowProps) {
         ) : (
           <span className="w-6 shrink-0" />
         )}
-        {!plain && <LayerDot layer={span.layer} className="mr-1.5" />}
+        {!plain && <LayerIcon layer={span.layer} className="mr-2 text-muted-foreground" />}
         <span title={span.name} className="truncate font-mono text-[13px]">
           {span.name}
         </span>
         {repeat && (
-          <span className="ml-2 shrink-0 rounded-md bg-warn-soft px-1.5 text-xs leading-5 font-medium text-warn-ink">
+          <span className="ml-2 shrink-0 rounded-full bg-warn-soft px-2 text-xs leading-5 font-medium text-warn-ink">
             ×{row.spans.length}
           </span>
         )}
@@ -105,8 +105,8 @@ export function WaterfallRow(props: WaterfallRowProps) {
           start={start}
           end={end}
           pieces={repeat ? row.spans : undefined}
-          // Spans with children are faint bars. The real work is in the innermost spans.
-          faded={!repeat && row.hasChildren && open}
+          // Spans with children are hollow bars. The real work is in the innermost spans.
+          hollow={!repeat && row.hasChildren && open}
           threw={threw}
         />
       </div>
@@ -122,19 +122,18 @@ type BarProps = {
   start: number
   end: number
   pieces?: { id: string; start: number; duration: number }[]
-  faded: boolean
+  hollow: boolean
   threw: boolean
 }
 
-function Bar({ layer, plain, domain: [from, to], start, end, pieces, faded, threw }: BarProps) {
+function Bar({ layer, plain, domain: [from, to], start, end, pieces, hollow, threw }: BarProps) {
   const place = (a: number, b: number) => ({
     left: `${((a - from) / (to - from)) * 100}%`,
     width: `${((b - a) / (to - from)) * 100}%`,
   })
-  const color = plain ? 'var(--bar)' : LAYERS[layer].color
-  const outline = threw ? '2px var(--critical)' : faded && `1px ${color}`
+  const outline = threw ? '2px var(--critical)' : hollow && '1px var(--dot)'
   const style = {
-    background: faded ? `color-mix(in oklab, ${color} 30%, transparent)` : color,
+    background: hollow ? 'var(--muted)' : plain ? 'var(--bar)' : LAYERS[layer].fill,
     boxShadow: outline ? `inset 0 0 0 ${outline}` : undefined,
   }
   const shape = 'absolute top-1/2 h-3.5 min-w-[3px] -translate-y-1/2 rounded-[3px]'

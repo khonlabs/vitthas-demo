@@ -1,6 +1,7 @@
 import { useMatches } from '@tanstack/react-router'
 import type { Range } from '@vitthas/contracts'
 import { frameworkLabel } from '@vitthas/semantics'
+import { cn } from 'cn'
 import { Search } from 'lucide-react'
 import { Segmented } from '~/components/segmented'
 import { Button } from '~/components/ui/button'
@@ -32,16 +33,22 @@ export function Topbar() {
   const scope = useScope()
   const setScope = useSetScope()
   return (
-    <div className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-2 py-2 border-b bg-background/85 px-3 backdrop-blur-md sm:px-5">
-      <SidebarTrigger aria-label="Toggle menu" className="size-9 shrink-0" />
+    <div className="sticky top-0 z-20 flex min-h-14 flex-wrap items-center gap-2 border-b bg-background/85 px-3 py-2 backdrop-blur-md sm:px-5">
+      <SidebarTrigger aria-label="Toggle menu" className="size-9 shrink-0 max-lg:hidden" />
       <Button
-        variant="outline"
+        variant="secondary"
         aria-label="Search or go to"
         onClick={() => setCommandOpen(true)}
-        className="h-9 justify-start text-muted-foreground max-md:w-9 max-md:px-0 md:w-64"
+        className={cn(
+          'h-9 justify-start text-muted-foreground md:w-72',
+          // Filters need the room on small screens
+          controls ? 'max-md:w-9 max-md:px-0' : 'max-md:flex-1',
+        )}
       >
-        <Search className="max-md:mx-auto" aria-hidden />
-        <span className="flex-1 text-left font-normal max-md:hidden">Search or go to…</span>
+        <Search className={cn(controls && 'max-md:mx-auto')} aria-hidden />
+        <span className={cn('flex-1 text-left font-normal', controls && 'max-md:hidden')}>
+          Search or go to…
+        </span>
         <Kbd className="max-md:hidden">⌘K</Kbd>
       </Button>
       <div className="ml-auto flex items-center gap-2">
@@ -72,7 +79,7 @@ function ServiceSelect({
   const { services } = useProject()
   return (
     <Select value={value} onValueChange={(v) => onChange(v as Scope['service'])}>
-      <SelectTrigger aria-label="Service" className="h-9! min-w-24 bg-background">
+      <SelectTrigger aria-label="Service" className="h-9! min-w-24 rounded-full">
         <SelectValue className="truncate">
           {(v: Scope['service']) => (v === 'all' ? 'All services' : v)}
         </SelectValue>

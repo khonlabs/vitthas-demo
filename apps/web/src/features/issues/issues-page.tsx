@@ -50,7 +50,7 @@ export function IssuesPage() {
       />
       <Segmented
         label="Status"
-        className="mb-6 w-full max-w-md"
+        look="tabs"
         value={status}
         onChange={(next) =>
           navigate({
@@ -64,7 +64,7 @@ export function IssuesPage() {
           label: `${STATUS_LABEL[value]} ${byStatus[value]?.length ?? 0}`,
         }))}
       />
-      <Stale active={isPlaceholderData} className="space-y-10">
+      <Stale active={isPlaceholderData} className="mt-6 space-y-10">
         {shown.length === 0 ? (
           <EmptyState icon={CircleCheck} title={EMPTY[status].title}>
             {EMPTY[status].note}
@@ -105,12 +105,12 @@ const groupsOf = (issues: Issue[]): Group[] =>
     .sort((a, b) => (b.deploy?.ts ?? 0) - (a.deploy?.ts ?? 0))
 
 function GroupHeading({ deploy }: { deploy: Deploy | null }) {
-  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-semibold">Not started by a deploy</h2>
+  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-bold">Not started by a deploy</h2>
   return (
     <div className="mb-3">
-      <h2 className="text-[17px] leading-snug font-semibold">
+      <h2 className="text-[17px] leading-snug font-bold">
         After{' '}
-        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }}>
+        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }} className="font-bold">
           {deploy.service} {deploy.version}
         </TextLink>
       </h2>

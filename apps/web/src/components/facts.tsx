@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react'
 
-/** The few key facts to see before the details. */
+/** The few key facts to see before the details, in one card. */
 export const Facts = ({ children }: { children: ReactNode }) => (
-  <dl className="grid grid-cols-2 gap-x-8 gap-y-5 lg:grid-cols-4">{children}</dl>
+  <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border lg:grid-cols-4">
+    {children}
+  </dl>
 )
 
-export const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
-  <div className="min-w-0 border-t-2 border-foreground/85 pt-2.5">
+type FactProps = { label: string; children: ReactNode }
+
+export const Fact = ({ label, children }: FactProps) => (
+  <div className="min-w-0 bg-card p-4">
     <dt className="text-[13px] text-muted-foreground">{label}</dt>
     <dd className="mt-0.5 text-base font-semibold [&_*]:whitespace-normal">{children}</dd>
   </div>
