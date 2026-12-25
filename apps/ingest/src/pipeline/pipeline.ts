@@ -19,8 +19,13 @@ type PipelineOptions = {
 export function startPipeline({ clickhouse, log, buffer: options, decide, policyOf }: PipelineOptions) {
   const writer = new BatchWriter(clickhouse, log)
   const buffer = new TraceBuffer(options, ({ projectId, spans }) => {
-    const trace = assembleTrace(spans)
-    writer.add(toRows(projectId, trace, decide(trace, policyOf(projectId))))
+    try {
+      const trace = assembleTrace(spans)
+      writer.add(toRows(projectId, trace, decide(trace, policyOf(projectId))))
+    } catch (error) {
+      // trace ที่ประมวลผลไม่ได้ตัวเดียวต้องไม่ล้ม process ที่ถือ trace ของทุกโปรเจกต์อยู่
+      log.error('ประกอบ trace ไม่สำเร็จ ข้าม trace นี้', { projectId, traceId: spans[0].traceId, error })
+    }
   })
   const timer = setInterval(() => {
     buffer.flushIdle()
