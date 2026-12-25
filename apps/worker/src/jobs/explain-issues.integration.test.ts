@@ -16,7 +16,7 @@ const EVIDENCE: Evidence[] = [
   },
 ]
 const cited = { evidence: ['E1'], text: 'คำขอเดียวส่ง query เดียวกัน 41 ครั้ง' }
-const ANSWER = { claims: [cited], summary: cited, nextSteps: [], unknowns: [] }
+const ANSWER = { claims: [cited], summary: cited, nextSteps: [cited], unknowns: [] }
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
 let issueId: string
