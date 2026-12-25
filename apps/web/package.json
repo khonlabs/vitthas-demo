@@ -13,6 +13,7 @@
     "@elysia/eden": "2.0.0-rc.2",
     "@elysia/openapi": "2.0.0-rc.2",
     "@fontsource-variable/anuphan": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.0",
     "@fontsource/ibm-plex-mono": "^5.3.2",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-query": "^5.108.9",

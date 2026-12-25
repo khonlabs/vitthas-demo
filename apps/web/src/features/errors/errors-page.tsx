@@ -45,7 +45,7 @@ export function ErrorsPage() {
       />
       <Segmented
         label="Status"
-        className="mb-4 w-full max-w-md"
+        look="tabs"
         value={status}
         onChange={(next) =>
           navigate({
@@ -63,7 +63,7 @@ export function ErrorsPage() {
         {shown.length === 0 ? (
           <EmptyState icon={CircleCheck} title={EMPTY[status]} />
         ) : (
-          <ul className="border-t">
+          <ul>
             <AnimatePresence initial={false} mode="popLayout">
               {shown.map((g) => (
                 <m.li

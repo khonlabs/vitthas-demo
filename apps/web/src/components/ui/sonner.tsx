@@ -9,6 +9,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
+      // Clear of the bottom bar on small screens
+      mobileOffset={{ bottom: "5rem" }}
       className="toaster group"
       icons={{
         success: (

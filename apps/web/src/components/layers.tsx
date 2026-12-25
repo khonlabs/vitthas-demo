@@ -5,20 +5,24 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import { ms, percent } from '~/lib/format'
 import { LAYERS, presentLayers, totalOf } from '~/lib/layers'
 
-export function LayerDot({ layer, className }: { layer: Layer; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn('inline-block size-2.5 shrink-0 rounded-[3px]', className)}
-      style={{ background: LAYERS[layer].color }}
-    />
-  )
+export function LayerIcon({ layer, className }: { layer: Layer; className?: string }) {
+  const { Icon } = LAYERS[layer]
+  return <Icon aria-hidden className={cn('size-3.5 shrink-0', className)} />
 }
+
+/** The same fill as in the bars, to look up what a part of a bar is. */
+export const LayerSwatch = ({ layer }: { layer: Layer }) => (
+  <span
+    aria-hidden
+    className="inline-block size-3 shrink-0 rounded-[3px]"
+    style={{ background: LAYERS[layer].fill }}
+  />
+)
 
 export function LayerTag({ layer }: { layer: Layer }) {
   return (
     <span className="inline-flex items-center gap-1.5 font-mono text-[13px] whitespace-nowrap">
-      <LayerDot layer={layer} />
+      <LayerSwatch layer={layer} />
       {layer}
     </span>
   )
@@ -63,7 +67,7 @@ export function LayerBar({ layers, max, className }: LayerBarProps) {
             <span
               key={layer}
               className="min-w-px transition-[flex-grow] duration-500 ease-out-quart"
-              style={{ background: LAYERS[layer].color, flex: `${time} 0 0` }}
+              style={{ background: LAYERS[layer].fill, flex: `${time} 0 0` }}
             />
           ))}
         </m.div>

@@ -129,7 +129,7 @@ export function RuleForm({ rule, onDone }: { rule?: AlertRule; onDone: () => voi
               </Field>
             )}
           </form.AppField>
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-5">
             <form.AppField name="threshold">
               {(field) => <field.NumberField label={threshold.label} unit={threshold.unit} min={0} />}
             </form.AppField>

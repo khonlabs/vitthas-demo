@@ -20,7 +20,7 @@ const CELLS = 200
 const PARTS = [
   { key: 'errors', label: 'Failed', color: 'var(--critical)' },
   { key: 'slow', label: 'Slow', color: 'var(--foreground)' },
-  { key: 'baseline', label: 'Random sample', color: 'var(--primary)' },
+  { key: 'baseline', label: 'Random sample', color: 'var(--bar)' },
   { key: 'dropped', label: 'Not kept', color: 'var(--border)' },
 ] as const
 

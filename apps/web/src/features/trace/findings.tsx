@@ -118,11 +118,11 @@ type FindingProps = { icon: LucideIcon; tone: string; title: string; children: R
 function Finding({ icon: Icon, tone, title, children }: FindingProps) {
   return (
     <li className="flex min-w-0 gap-3 rounded-xl border p-4">
-      <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
+      <span className={`grid size-10 shrink-0 place-items-center rounded-full ${tone}`}>
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <h2 className="text-[15px] leading-8 font-semibold">{title}</h2>
+        <h2 className="text-[15px] leading-6 font-bold">{title}</h2>
         <div className="text-muted-foreground">{children}</div>
       </div>
     </li>

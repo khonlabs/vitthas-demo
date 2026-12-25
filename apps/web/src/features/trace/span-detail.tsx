@@ -1,7 +1,7 @@
 import type { Span } from '@vitthas/contracts'
 import { frameworkLabel } from '@vitthas/semantics'
 import type { ReactNode } from 'react'
-import { LayerDot } from '~/components/layers'
+import { LayerIcon } from '~/components/layers'
 import { StackTrace } from '~/components/stack-trace'
 import { count, ms, percent } from '~/lib/format'
 import { type Row, sumDuration } from '~/lib/span-tree'
@@ -24,7 +24,7 @@ function RepeatDetail({ spans, total, plain }: { spans: Span[]; total: number; p
       <div className="p-4">
         <h2 className="font-mono text-[15px] font-medium break-words">{first.name}</h2>
         <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-          {!plain && <LayerDot layer={first.layer} />}
+          {!plain && <LayerIcon layer={first.layer} />}
           The same query, one after another
         </p>
         <Timeline spans={spans} total={total} />
@@ -50,7 +50,7 @@ function SpanDetail({ span, total, plain }: { span: Span; total: number; plain: 
         <h2 className="font-mono text-[15px] font-medium break-words">{span.name}</h2>
         {!plain && (
           <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
-            <LayerDot layer={span.layer} />
+            <LayerIcon layer={span.layer} />
             {span.layer}
             {/* Only for steps where the adapter gives the framework's own name */}
             {span.native && `, ${span.native} in ${frameworkLabel(span.framework)}`}

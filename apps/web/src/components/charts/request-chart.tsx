@@ -42,9 +42,9 @@ export function RequestChart({
   const selectRegion = onSelectRegion ?? openRegion
   return (
     <section className="min-w-0">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <div>
-          <h2 className="text-[17px] leading-snug font-semibold">{title}</h2>
+      <div className="mb-2 flex items-start justify-between gap-x-4">
+        <div className="min-w-0">
+          <h2 className="text-[17px] leading-snug font-bold">{title}</h2>
           <p className="text-[13px] text-muted-foreground">
             Each dot is one request.
             <Key color="var(--critical)">Failed</Key>
