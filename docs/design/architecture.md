@@ -1,0 +1,81 @@
+# สถาปัตยกรรม
+
+ระบบเป็น modular monolith หนึ่ง repository หนึ่ง Docker image แยกรันเป็น 3 process ตามลักษณะงาน เหตุผลอยู่ใน [ADR 0002](../wiki/decisions/0002-one-image-three-processes.md)
+
+## Deployment
+
+```mermaid
+flowchart LR
+  Browser[Browser] -->|HTTP 3000| Web[web: TanStack Start + Elysia]
+  App[User backend + adapter] -->|OTLP/HTTP 4318| Ingest[ingest: OTLP receiver + tail sampler]
+  CI[CI/CD] -->|POST /v1/deploys| Ingest
+  Migrate[migrate: one-shot] --> PG[(PostgreSQL)]
+  Migrate --> CH[(ClickHouse)]
+  Web --> PG
+  Web --> CH
+  Ingest -->|API key, policy| PG
+  Ingest -->|requests, spans, exceptions| CH
+  Worker[worker: detectors, alerts, AI] --> PG
+  Worker --> CH
+  Worker --> Out[Webhook / SMTP / AI provider]
+```
+
+| Process | หน้าที่ | ถ้าหยุดทำงาน |
+| --- | --- | --- |
+| `migrate` | สร้าง secret ครั้งแรก แล้ว migrate ทั้งสองฐานข้อมูล จบแล้วออก | process อื่นยังไม่เริ่ม |
+| `web` | หน้าเว็บ, Query API, บัญชีผู้ใช้ | ยังรับ trace และแจ้งเตือนต่อได้ |
+| `ingest` | รับ OTLP, ประกอบ trace, ตัดสิน sampling, เขียน ClickHouse | SDK ลองส่งใหม่เอง หน้าเว็บยังดูข้อมูลเดิมได้ |
+| `worker` | ตรวจจับ deploy และปัญหา, ประเมินกฎแจ้งเตือน, เรียก AI | เมื่อกลับมาจะทำต่อจาก cursor ใน `job_state` |
+
+ฐานข้อมูลไม่เปิดพอร์ตออกนอก Docker network
+
+## Package
+
+ลูกศรคือทิศทางการ import package ชั้นล่างไม่รู้จักชั้นบน และ `core` ไม่ต่อฐานข้อมูลหรือเครือข่าย
+
+```mermaid
+flowchart TD
+  web[apps/web] --> contracts[packages/contracts]
+  web --> postgres[packages/postgres]
+  web --> clickhouse[packages/clickhouse]
+  web --> runtime[packages/runtime]
+  ingest[apps/ingest] --> core[packages/core]
+  ingest --> postgres
+  ingest --> clickhouse
+  ingest --> runtime
+  worker[apps/worker] --> core
+  worker --> postgres
+  worker --> clickhouse
+  worker --> runtime
+  migrate[apps/migrate] --> postgres
+  migrate --> clickhouse
+  migrate --> runtime
+  clickhouse --> core
+  postgres --> contracts
+  core --> contracts
+  contracts --> semantics[packages/semantics]
+  sdk[packages/sdk-*] --> semantics
+  simulator[packages/simulator] --> semantics
+```
+
+| Package | มีอะไร | ห้ามมีอะไร |
+| --- | --- | --- |
+| `semantics` | ชื่อ attribute `fw.*`, ชั้น (layer), รายชื่อเฟรมเวิร์ก | dependency ใด ๆ เพราะติดไปกับ SDK ในแอปของผู้ใช้ |
+| `contracts` | Zod schema ของ API, หลักฐาน, คำอธิบาย, การตั้งค่า | โค้ดที่ทำงานกับฐานข้อมูล |
+| `core` | ประกอบ trace, คำนวณ self time, fingerprint, สรุปคำขอ | I/O ทุกชนิด จึงทดสอบได้โดยไม่ต้องมีฐานข้อมูล |
+| `postgres` | Drizzle schema, migration, client | ตรรกะของหน้าจอ |
+| `clickhouse` | SQL migration, type ที่ hypequery สร้าง, client, ตัวเขียน | ตรรกะของหน้าจอ |
+| `runtime` | อ่าน env, secret, log, ปิด process อย่างนุ่มนวล | ตรรกะของโดเมน |
+| `simulator` | สร้าง trace จำลองแล้วส่งเป็น OTLP จริง | ทางลัดเขียนลงฐานข้อมูลโดยตรง |
+
+## เส้นทางของ trace หนึ่งตัว
+
+1. SDK ส่งชุด span ไปที่ `POST /v1/traces` พร้อม header `x-vitthas-key`
+2. `ingest` หา project จาก hash ของ key (จำไว้ในหน่วยความจำ 30 วินาที)
+3. แปลง protobuf หรือ JSON เป็น `Span` รูปแบบเดียว และเดา layer จาก semantic conventions เมื่อไม่มี `fw.layer`
+4. `TraceBuffer` รวม span ตาม `trace_id` จนไม่มี span ใหม่มาอีกช่วงหนึ่ง
+5. คำนวณ self time แล้วสรุปเป็น **request หนึ่งแถวต่อ entry span หนึ่งตัว**
+6. ตัดสิน sampling จาก trace ทั้งตัว
+7. เขียน `requests` ทุกแถว เขียน `exceptions` ทุกแถว และเขียน `spans` เฉพาะ trace ที่ถูกเลือกเก็บ
+
+ข้อ 7 ทำให้จำนวนคำขอ, p95 และอัตราล้มเหลวตรงกับความจริงเสมอไม่ว่าจะตั้ง sampling ไว้เท่าไร นี่คือจุดที่ต่างจากการสุ่มที่ SDK หรือที่ OpenTelemetry Collector ดูเหตุผลใน [ADR 0004](../wiki/decisions/0004-count-every-request.md)
