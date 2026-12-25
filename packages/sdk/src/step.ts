@@ -21,6 +21,8 @@ export type StepOptions = {
   attributes?: Attributes
   /** Ending faster than this, without failing and without other spans inside, is not interesting and is not sent */
   notableMs?: number
+  /** For work that is known only after it was done */
+  startedAt?: number
 }
 
 export const SCOPE = '@vitthas/sdk'
@@ -37,7 +39,7 @@ export const keepEnclosing = (parent: Context) => (parent.getValue(STEP) as Step
 
 /** One framework step that a request passes through */
 export class Step {
-  readonly #startedAt = now()
+  readonly #startedAt: number
   readonly #parent: Context
   readonly #context: Context
   readonly #span: Span
@@ -46,7 +48,8 @@ export class Step {
   #endedAt: number | undefined
 
   constructor(options: StepOptions, parent: Context, runtime: Runtime) {
-    const { name, layer, native, attributes, notableMs = 0 } = options
+    const { name, layer, native, attributes, notableMs = 0, startedAt = now() } = options
+    this.#startedAt = startedAt
     // Child spans of other instrumentation can reach us only when the SDK set up OpenTelemetry itself
     this.#notableMs = runtime.ownsProvider ? notableMs : 0
     this.#parent = parent
@@ -77,10 +80,16 @@ export class Step {
     return context.with(this.#parent, fn)
   }
 
-  end(error?: unknown) {
+  /** Adds what the framework tells only after the step has started */
+  describe({ name, attributes }: Partial<Pick<StepOptions, 'name' | 'attributes'>>) {
+    if (name) this.#span.updateName(name)
+    if (attributes) this.#span.setAttributes(attributes)
+  }
+
+  end(error?: unknown, endedAt = now()) {
     if (this.#endedAt !== undefined) return
     if (error !== undefined) safely(() => recordFailure(this.#span, error))
-    this.#endedAt = now()
+    this.#endedAt = endedAt
     if (!this.#notableMs) this.#span.end(this.#endedAt)
     else if (error !== undefined || this.#endedAt - this.#startedAt >= this.#notableMs) this.keep()
   }
@@ -103,7 +112,7 @@ export function startStep(options: StepOptions): Step | undefined {
 }
 
 /** A background job starts its own trace, even when it is started from a request */
-export function startJob(options: Pick<StepOptions, 'name' | 'native'>): Step | undefined {
+export function startJob(options: Omit<StepOptions, 'layer'>): Step | undefined {
   const runtime = getRuntime()
   return runtime && safely(() => new Step({ ...options, layer: 'job' }, ROOT_CONTEXT, runtime))
 }
@@ -120,69 +129,74 @@ type Then = (
   onError?: ((error: unknown) => unknown) | null,
 ) => unknown
 
+/** Called once with what the work failed with, or with what it returned */
+export type EndStep = (error: unknown, value?: unknown) => void
+
 /**
  * A query of postgres.js or `Bun.sql` starts only when someone waits for it, and a part of a larger query never should.
  * Waiting for it here would run it, so the step waits until the app does.
  */
-function endWhenAwaited(step: Step, query: { then: Then }) {
+function endWhenAwaited(step: Step, query: { then: Then }, end: EndStep) {
   const { then } = query
   const wait: Then = (onValue, onError) =>
     step.run(() =>
       then.call(
         query,
         (value) => {
-          step.end()
+          end(undefined, value)
           return onValue ? onValue(value) : value
         },
         (error) => {
-          step.end(error)
+          end(error)
           if (onError) return onError(error)
           throw error
         },
       ),
     )
   // eslint-disable-next-line unicorn/no-thenable -- it is one already, and only this copy of its method is replaced
-  if (!Reflect.defineProperty(query, 'then', { value: wait, configurable: true, writable: true })) step.end()
+  if (!Reflect.defineProperty(query, 'then', { value: wait, configurable: true, writable: true }))
+    end(undefined)
 }
 
 /**
  * An error lists the functions that waited for it, and people read that in the log of their app.
  * On Bun the list stops at the first `.then`, and on Node.js every `await` of ours would add a line to it.
  */
-const endWith: (step: Step, result: Promise<unknown>) => Promise<unknown> = process.versions.bun
-  ? async (step, result) => {
+const endAfter: (result: Promise<unknown>, end: EndStep) => Promise<unknown> = process.versions.bun
+  ? async (result, end) => {
+      let value: unknown
       try {
-        const value = await result
-        step.end()
-        return value
+        value = await result
       } catch (error) {
-        step.end(error)
+        end(error)
         throw error
       }
+      end(undefined, value)
+      return value
     }
-  : (step, result) =>
+  : (result, end) =>
       result.then(
         (value) => {
-          step.end()
+          end(undefined, value)
           return value
         },
         (error) => {
-          step.end(error)
+          end(error)
           throw error
         },
       )
 
 /** Ends the step when the Promise settles. Any other value means the work is already done. */
-export function endWhenSettled<T>(step: Step, result: T): T {
+export function endWhenSettled<T>(step: Step, result: T, end: EndStep = (error) => step.end(error)): T {
   if (!(result instanceof Promise)) {
-    step.end()
+    end(undefined, result)
     return result
   }
   if (result.then !== Promise.prototype.then) {
-    endWhenAwaited(step, result as { then: Then })
+    endWhenAwaited(step, result as { then: Then }, end)
     return result
   }
-  const settled = endWith(step, result)
+  const settled = endAfter(result, end)
   if (isPlainPromise(result)) return settled as T
   settled.catch(() => {})
   return result
