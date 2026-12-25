@@ -17,30 +17,33 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '~
 import { AI_PROVIDERS } from '~/lib/ai-providers'
 import { api } from '~/lib/api'
 import { queries } from '~/lib/queries'
+import { useOrganization } from '~/lib/scope'
 
 const PROVIDERS = Object.keys(AI_PROVIDERS) as AiProvider[]
 
 /** The issue page shows what is connected, so it has to reload too */
-function useConnectionChange() {
+function useConnectionChange(organizationId: string) {
   const client = useQueryClient()
   return () =>
     Promise.all([
-      client.invalidateQueries(queries.aiSetting()),
+      client.invalidateQueries(queries.aiSetting(organizationId)),
       client.invalidateQueries({ queryKey: ['explanation'] }),
     ])
 }
 
 export function AiSettingsPage() {
-  const { connected } = useSuspenseQuery(queries.aiSetting()).data
+  const { id, name } = useOrganization()
+  const { connected } = useSuspenseQuery(queries.aiSetting(id)).data
   return (
-    <>
+    // A key typed halfway belongs to the previous organization
+    <div key={id}>
       <PageHeader
         title="AI"
-        note="Let AI summarize the cause of an issue from the measured evidence. Everything else works without it."
+        note={`Let AI summarize the cause of an issue in ${name} from the measured evidence. It uses your own API key, which other organizations can't see or use. Everything else works without it.`}
       />
       <div className="space-y-14">
-        {connected && <Connected setting={connected} />}
-        <Connect key={connected?.provider} connected={connected} />
+        {connected && <Connected organizationId={id} setting={connected} />}
+        <Connect key={connected?.provider} organizationId={id} connected={connected} />
         <Section
           title="What is sent"
           note="Only when someone asks for an explanation, and only the evidence of that issue."
@@ -64,14 +67,16 @@ export function AiSettingsPage() {
           </dl>
         </Section>
       </div>
-    </>
+    </div>
   )
 }
 
-function Connected({ setting: { provider, model, baseUrl } }: { setting: AiSettingView }) {
-  const changed = useConnectionChange()
+type ConnectedProps = { organizationId: string; setting: AiSettingView }
+
+function Connected({ organizationId, setting: { provider, model, baseUrl } }: ConnectedProps) {
+  const changed = useConnectionChange(organizationId)
   const remove = useMutation({
-    mutationFn: api.removeAiSetting,
+    mutationFn: () => api.removeAiSetting(organizationId),
     onSuccess: async () => {
       await changed()
       toast.success('Disconnected')
@@ -111,10 +116,12 @@ function valuesFor(provider: AiProvider, connected: AiSettingView | null): SaveA
     : { provider, model, baseUrl, apiKey: '' }
 }
 
-function Connect({ connected }: { connected: AiSettingView | null }) {
-  const changed = useConnectionChange()
+type ConnectProps = { organizationId: string; connected: AiSettingView | null }
+
+function Connect({ organizationId, connected }: ConnectProps) {
+  const changed = useConnectionChange(organizationId)
   const save = useMutation({
-    mutationFn: api.saveAiSetting,
+    mutationFn: (input: SaveAiSettingInput) => api.saveAiSetting(organizationId, input),
     onSuccess: async () => {
       await changed()
       form.setFieldValue('apiKey', '')
@@ -195,7 +202,7 @@ function Connect({ connected }: { connected: AiSettingView | null }) {
                               Create a key for {label} <ExternalLink className="size-3.5" aria-hidden />
                             </a>
                           ) : (
-                            "Leave empty if your server doesn't need one"
+                            !keepsKey && "Leave empty if your server doesn't need one"
                           )
                         }
                       />
