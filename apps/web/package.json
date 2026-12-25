@@ -10,6 +10,7 @@
   "dependencies": {
     "@base-ui/react": "^1.10.0",
     "@better-auth/drizzle-adapter": "1.7.32",
+    "@dagrejs/dagre": "^3.1.5",
     "@elysia/eden": "2.0.0-rc.2",
     "@elysia/openapi": "2.0.0-rc.2",
     "@fontsource-variable/anuphan": "^5.3.1",

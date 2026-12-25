@@ -41,10 +41,10 @@ export function RequestChart({
     navigate({ to: '/requests', search: { ...region, ...filter, service: scopeSearch(scope).service } })
   const selectRegion = onSelectRegion ?? openRegion
   return (
-    <section className="min-w-0">
+    <section className="min-w-0 rounded-xl border bg-card p-4">
       <div className="mb-2 flex items-start justify-between gap-x-4">
         <div className="min-w-0">
-          <h2 className="text-[17px] leading-snug font-bold">{title}</h2>
+          <h2 className="text-base leading-snug font-semibold">{title}</h2>
           <p className="text-[13px] text-muted-foreground">
             Each dot is one request.
             <Key color="var(--critical)">Failed</Key>
@@ -103,7 +103,7 @@ type BucketTableProps = {
 function BucketTable({ buckets, bucketMs, height, onSelect }: BucketTableProps) {
   const value = (v: number | null) => (v === null ? 'No data' : ms(v))
   return (
-    <div className="overflow-auto rounded-xl border" style={{ height }}>
+    <div className="overflow-auto rounded-lg border" style={{ height }}>
       <Table className="tabular-nums">
         <TableHeader className="sticky top-0 bg-card">
           <TableRow>

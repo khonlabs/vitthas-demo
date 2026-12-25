@@ -6,7 +6,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { Ago } from '~/components/ago'
 import { ServiceTag } from '~/components/badges'
 import { IssueLink, KindIcon } from '~/components/issue-link'
-import { PageHeader, TextLink } from '~/components/page'
+import { List, PageHeader, TextLink } from '~/components/page'
 import { Segmented } from '~/components/segmented'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { StatusToggle } from '~/components/status-actions'
@@ -66,7 +66,7 @@ export function IssuesPage() {
           label: `${STATUS_LABEL[value]} ${byStatus[value]?.length ?? 0}`,
         }))}
       />
-      <Stale active={isPlaceholderData} className="mt-6 space-y-10">
+      <Stale active={isPlaceholderData} className="mt-6 space-y-8">
         {shown.length === 0 ? (
           <EmptyState icon={CircleCheck} title={EMPTY[status].title}>
             {EMPTY[status].note}
@@ -75,7 +75,7 @@ export function IssuesPage() {
           groupsOf(shown).map(({ deploy, issues }) => (
             <section key={deploy?.id ?? 'none'}>
               <GroupHeading deploy={deploy} />
-              <ul className="border-t">
+              <List>
                 <AnimatePresence initial={false} mode="popLayout">
                   {issues.map((issue) => (
                     <m.li
@@ -83,13 +83,13 @@ export function IssuesPage() {
                       layout="position"
                       exit={{ opacity: 0, x: 24 }}
                       transition={{ duration: 0.25, ease: [0.25, 1, 0.5, 1] }}
-                      className="relative flex items-start gap-x-4 border-b bg-background px-2 py-3.5 transition-colors hover:bg-muted/60"
+                      className="relative flex items-start gap-x-3 bg-card px-4 py-3 transition-colors hover:bg-muted"
                     >
                       <Row issue={issue} />
                     </m.li>
                   ))}
                 </AnimatePresence>
-              </ul>
+              </List>
             </section>
           ))
         )}
@@ -107,12 +107,12 @@ const groupsOf = (issues: Issue[]): Group[] =>
     .sort((a, b) => (b.deploy?.ts ?? 0) - (a.deploy?.ts ?? 0))
 
 function GroupHeading({ deploy }: { deploy: Deploy | null }) {
-  if (!deploy) return <h2 className="mb-3 text-[17px] leading-snug font-bold">Not started by a deploy</h2>
+  if (!deploy) return <h2 className="mb-3 text-base leading-snug font-semibold">Not started by a deploy</h2>
   return (
     <div className="mb-3">
-      <h2 className="text-[17px] leading-snug font-bold">
+      <h2 className="text-base leading-snug font-semibold">
         After{' '}
-        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }} className="font-bold">
+        <TextLink to="/deploys/$deployId" params={{ deployId: deploy.id }} className="font-semibold">
           {deploy.service} {deploy.version}
         </TextLink>
       </h2>
@@ -129,7 +129,7 @@ function Row({ issue }: { issue: Issue }) {
     <>
       <KindIcon kind={issue.kind} />
       <div className="min-w-0 flex-1">
-        <IssueLink issue={issue} className="line-clamp-2 text-[15px] font-semibold break-words" />
+        <IssueLink issue={issue} className="line-clamp-2 font-medium break-words" />
         <p className="truncate font-mono text-[13px]">{causeOf(issue)}</p>
         <p className="text-[13px] text-muted-foreground">
           {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen{' '}

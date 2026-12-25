@@ -1,9 +1,14 @@
-type ProjectMarkProps = { name: string; className: string }
+import { cn } from 'cn'
+
+type ProjectMarkProps = { name: string; className?: string }
 
 export const ProjectMark = ({ name, className }: ProjectMarkProps) => (
   <span
     aria-hidden
-    className={`grid size-10 shrink-0 place-items-center rounded-xl text-base font-bold ${className}`}
+    className={cn(
+      'grid size-7 shrink-0 place-items-center rounded-md bg-primary text-[13px] font-semibold text-primary-foreground',
+      className,
+    )}
   >
     {name[0]}
   </span>

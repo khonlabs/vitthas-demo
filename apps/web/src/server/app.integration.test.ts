@@ -188,11 +188,21 @@ describe('telemetry', () => {
     durationMs: 5000,
     attributes: {},
   }
+  const receipt: Span = {
+    ...job,
+    spanId: 'f'.repeat(16),
+    parentSpanId: job.spanId,
+    layer: 'db',
+    kind: 'client',
+    name: 'SELECT receipts',
+    durationMs: 4000,
+    attributes: { 'db.system.name': 'postgresql' },
+  }
   const shop = () => api().projects({ project: 'talad-shop' })
 
   beforeAll(async () => {
     const project = (await db.postgres.query.project.findFirst({ where: { slug: 'talad-shop' } }))!
-    for (const spans of [[root, downstream], [fast], [job]] as [Span, ...Span[]][]) {
+    for (const spans of [[root, downstream], [fast], [job, receipt]] as [Span, ...Span[]][]) {
       const trace = assembleTrace(spans)
       const drop = spans[0] === fast
       const rows = toRows(
@@ -237,6 +247,18 @@ describe('telemetry', () => {
       ['orders', 1],
     ])
     expect(data?.services[0]?.layers).toEqual({ request: 25 })
+  })
+
+  test('the service map shows who calls whom and which data stores they use, only in this project', async () => {
+    const { data } = await shop()['service-map'].get({ query: { range: '1h' } })
+    expect(data).toEqual({
+      calls: [{ from: 'gateway', to: 'orders' }],
+      stores: [{ service: 'mailer', system: 'postgresql' }],
+    })
+    const other = await api()
+      .projects({ project: 'talad-shop-2' })
+      ['service-map'].get({ query: { range: '1h' } })
+    expect(other.data).toEqual({ calls: [], stores: [] })
   })
 
   test('the chart, the dots and the list show the same requests for every filter', async () => {

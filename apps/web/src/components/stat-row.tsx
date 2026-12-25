@@ -26,7 +26,7 @@ export function StatRow({ now, before }: StatRowProps) {
     <Facts>
       {ITEMS.map(({ key, label, format, upIsBad }) => (
         <Fact key={key} label={label}>
-          <span className="block text-3xl leading-tight font-bold tracking-tight">
+          <span className="block text-2xl leading-tight font-semibold tracking-tight">
             <AnimatedNumber value={now[key]} format={format} />
           </span>
           {before !== undefined && (

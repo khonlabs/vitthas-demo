@@ -10,6 +10,7 @@
 | Receive OTLP, assemble traces, self time, fingerprints, write to ClickHouse | Done |
 | A. [Tail-based sampling and receiver resilience](sampling.md) | Done |
 | Overview (request count, latency, errors), requests, trace waterfall | Done |
+| Service map with a panel for each service, layout after Railway and Vercel | Done, see [Screens and writing](ui.md#layout) |
 | Detect deploys from versions in traces, and accept `POST /v1/deploys` | Done |
 | B. SDK and adapters for Elysia v1 and NestJS, framework choice on the first-run page | Done, see [adapters](adapters.md) |
 | Routes, errors and projects pages, error grouping with measured accuracy, reopening issues that happen again | Done, see [Error grouping](error-grouping.md) |

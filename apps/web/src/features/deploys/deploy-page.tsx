@@ -4,7 +4,7 @@ import type { Deploy, DeployDetail, RouteCompare } from '@vitthas/contracts'
 import { FileCode2, Hourglass } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { LayerLegend } from '~/components/layers'
-import { BackLink, PageHeader, Section } from '~/components/page'
+import { List, PageHeader, Section } from '~/components/page'
 import { byImpact, describeChange, LayerCompare } from '~/components/route-change'
 import { EmptyState } from '~/components/states'
 import { count, dateTime, minutes, percent, signedMs } from '~/lib/format'
@@ -22,7 +22,6 @@ export function DeployPage() {
   return (
     <>
       <PageHeader
-        back={<BackLink to="/deploys">Deploys</BackLink>}
         title={headline(data)}
         note={
           <>
@@ -59,11 +58,11 @@ export function DeployPage() {
       )}
       {newErrors.length > 0 && (
         <Section className="mt-12" title="Errors that started after this deploy">
-          <ul className="divide-y border-y">
+          <List>
             {newErrors.map((e) => (
               <li
                 key={e.fingerprint}
-                className="relative flex items-center gap-4 px-2 py-3 hover:bg-muted/60"
+                className="relative flex items-center gap-4 px-4 py-3 hover:bg-muted/60"
               >
                 <div className="min-w-0 flex-1">
                   <Link
@@ -78,7 +77,7 @@ export function DeployPage() {
                 <span className="shrink-0 font-medium tabular-nums">{count(e.count, 'time')}</span>
               </li>
             ))}
-          </ul>
+          </List>
         </Section>
       )}
     </>
@@ -89,13 +88,13 @@ export function DeployPage() {
 function Change({ deploy: d }: { deploy: Deploy }) {
   if (d.source === 'detected')
     return (
-      <p className="mb-10 rounded-xl bg-muted px-4 py-3 text-muted-foreground">
+      <p className="mb-10 rounded-xl border bg-card px-4 py-3 text-muted-foreground">
         Vitthas found this version in your traces. Report deploys from CI to also see the commit and the
         changed files.
       </p>
     )
   return (
-    <div className="mb-10 rounded-xl bg-muted px-4 py-3">
+    <div className="mb-10 rounded-xl border bg-card px-4 py-3">
       <p className="font-medium break-words">
         {d.message}{' '}
         <span className="font-mono text-[13px] font-normal text-muted-foreground">{d.commit}</span>
@@ -125,7 +124,7 @@ function headline(detail: DeployDetail) {
 }
 
 const LayerChange = ({ route: r }: { route: RouteCompare }) => (
-  <li className="rounded-xl border p-4">
+  <li className="rounded-xl border bg-card p-4">
     <RouteName method={r.method} path={r.path} />
     <p className="mt-1 text-[15px]">
       <strong className="font-semibold">{r.topLayer}</strong> layer {signedMs(r.topLayerDelta)}

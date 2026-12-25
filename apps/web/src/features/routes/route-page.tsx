@@ -4,7 +4,7 @@ import { CircleCheck } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { RequestChart } from '~/components/charts/request-chart'
 import { LayerBar, LayerLegend } from '~/components/layers'
-import { BackLink, PageHeader, Section, TextLink } from '~/components/page'
+import { PageHeader, Section, TextLink } from '~/components/page'
 import { StatRow } from '~/components/stat-row'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
 import { TraceList } from '~/components/trace-list'
@@ -22,9 +22,8 @@ export function RoutePage() {
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
-        back={<BackLink to="/routes">Routes</BackLink>}
         title={
-          <RouteName method={route.method} path={route.path} className="text-[1.5rem] whitespace-normal" />
+          <RouteName method={route.method} path={route.path} className="text-[1.375rem] whitespace-normal" />
         }
         note={<ServiceTag service={route.service} />}
       />

@@ -129,6 +129,8 @@ export const api = {
     const { project, query } = scoped(scope)
     return read(project.overview.get({ query }))
   },
+  serviceMap: (project: string, range: Range) =>
+    read(client().projects({ project })['service-map'].get({ query: { range } })),
   insights: (scope: Scope) => {
     const { project, query } = scoped(scope)
     return read(project.insights.get({ query }))

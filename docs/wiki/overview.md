@@ -28,6 +28,7 @@ The status of each part is in the [plan](plan.md).
 | Admin | The person who installed Vitthas. Manages settings that all organizations share and creates password reset links |
 | Project | A group of services that work together. They share a set of API keys, so a trace can cross services |
 | Service | One app, by its `service.name`. Vitthas finds it in traces, with no registration |
+| Service map | The services of a project and which calls which, read from traces that were kept. Includes the data stores each one uses |
 | Request | One entry span: an HTTP request or a job that one service received. Pages only count the ones that start a trace |
 | Layer | A shared step that every framework maps to, such as `guard`, `handler` or `db` |
 | Native name | What a framework itself calls that step, such as `beforeHandle` |

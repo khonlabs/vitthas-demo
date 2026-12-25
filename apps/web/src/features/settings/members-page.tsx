@@ -3,7 +3,7 @@ import type { Member, Organization, OrganizationRole } from '@vitthas/contracts'
 import { KeyRound, UserMinus } from 'lucide-react'
 import { toast } from 'sonner'
 import { ConfirmButton } from '~/components/confirm-button'
-import { PageHeader, Section } from '~/components/page'
+import { List, PageHeader, Section } from '~/components/page'
 import { OneTimeLink } from '~/components/share-link'
 import { Badge } from '~/components/ui/badge'
 import { Button } from '~/components/ui/button'
@@ -83,9 +83,9 @@ function Members({ organization }: { organization: Organization }) {
           />
         </div>
       )}
-      <ul className="divide-y border-y">
+      <List>
         {members.map((member) => (
-          <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+          <li key={member.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <div className="min-w-48 flex-1">
               <p className="flex items-center gap-2 font-medium">
                 <span className="truncate">{member.name}</span>
@@ -135,7 +135,7 @@ function Members({ organization }: { organization: Organization }) {
             </div>
           </li>
         ))}
-      </ul>
+      </List>
     </Section>
   )
 }

@@ -14,18 +14,29 @@ The pages grew out of the earlier demo and keep the patterns that passed its UX 
 - The timeline of a trace with more than 200 rows only renders the rows near the screen, with `useVisibleRows`. The selected row is always rendered, so the keyboard and screen readers never lose it. The search of the browser only finds rendered rows
 - The zoom of the timeline is two CSS variables on the tree, `--from` and `--span`, so zooming renders no row again
 
+## Layout
+
+The layout follows the dashboards of Railway and Vercel: one sidebar that stays, a thin bar on top, and the system drawn as a map.
+
+- The sidebar holds everything that moves between pages: the project menu, search, the pages of the project and its services. A service there opens on the overview. The top bar only has breadcrumbs and the filters of the page
+- A route's `staticData` tells the shell what it needs: `scope` for the filters, `crumb` for the name of a page below a menu item, and `wholeOrganization` for pages about every project, which leave the current project out of the menu and the breadcrumbs
+- Breadcrumbs lead back up, so only `_focus` pages, which have no top bar, use `BackLink`
+- The overview starts with the service map. Lines go from the caller to the service it calls, and the strip below a card names its data stores. `map-layout.ts` places the cards, so nobody arranges them by hand. Small screens show the same cards as a list
+- Opening a service on the map shows a panel on the right and puts `open` in the URL, so the panel can be shared and the Back button closes it. The map stays usable next to it
+- Below 1024 px, a floating bar at the bottom has the four `pinned` pages of `components/shell/nav.ts`. The rest is behind Menu
+
 ## Look
 
-Black, white and gray, after the dark mode of X and Threads. Dark is the default. Light and the system setting are in the account menu.
+Black, white and gray. Dark is the default. Light and the system setting are in the account menu.
 
 - Every color is a token in `apps/web/src/styles.css`, for both themes. Pages and charts only use the names, so a new look is a change in one file
 - Red is the only hue and always means that something is broken. Success and warnings differ by icon and shade. To give them a hue again, change `--good-*` and `--warn-*`
 - Text needs a contrast of 4.5 on its own background, and the borders of fields need 3
 - Black hides shadows, so menus and dialogs have a soft glow (`--elevation`) and dim the page behind them (`--overlay`)
-- Buttons, filters and menu items are pills. Lists are rows between thin lines, without a card around each row. Links in text are underlined, because color can't set them apart
+- Buttons, fields and menu items are rectangles with slightly round corners. Only badges are pills. Links in text are underlined, because color can't set them apart
+- Content sits on cards (`--card`) with a thin border, a shade off the page. A list is one card with lines between its rows, made with `List`. Dots in the background (`dot-grid`) mean a map of services
 - The main action of a page is the one solid button. The others are outlined
-- `Segmented` has two looks: `tabs` chooses what the list below shows, and `pill` is for filters and settings
-- Below 1024 px, the bar at the bottom has the four `pinned` pages of `components/shell/nav.ts`. The rest is behind Menu
+- `Segmented` has two looks: `tabs` chooses what the list below shows, and `buttons` is for filters and settings
 
 The README shows three pages in `docs/images`. Take them again when these pages change: a new installation with the sample data, a window of 1280 by 800, at double scale.
 

@@ -6,6 +6,7 @@ import {
   RouteDetailSchema,
   RouteStatsSchema,
   ScopeQuerySchema,
+  ServiceMapSchema,
   TimelineQuerySchema,
   TimelineSchema,
   TraceDetailSchema,
@@ -19,6 +20,7 @@ import { guards } from '../guards'
 import { overviewOf } from '../queries/overview'
 import { bucketsOf, pageOf, pointsOf, selectRequests } from '../queries/requests'
 import { listRoutes, routeDetailOf } from '../queries/routes'
+import { serviceMapOf } from '../queries/service-map'
 import { traceOf } from '../queries/trace'
 import { windowOf } from '../queries/window'
 
@@ -30,6 +32,11 @@ export const telemetry = (context: Context) => {
       '/overview',
       { project: true, query: ScopeQuerySchema, response: OverviewSchema },
       ({ project, query }) => overviewOf(clickhouse, project.id, query),
+    )
+    .get(
+      '/service-map',
+      { project: true, query: ScopeQuerySchema.pick({ range: true }), response: ServiceMapSchema },
+      ({ project, query }) => serviceMapOf(clickhouse, project.id, query.range),
     )
     .get(
       '/timeline',

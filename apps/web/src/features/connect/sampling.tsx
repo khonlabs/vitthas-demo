@@ -57,7 +57,7 @@ export function Sampling({ project }: { project: string }) {
       title="Choose which traces to keep"
       note="Vitthas decides once a trace has finished. Request counts, latency and failure rates always cover every request. This only decides which traces can be opened step by step."
     >
-      <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-7">
           <div className="flex items-center justify-between gap-4">
             <label htmlFor={id}>Keep every failed trace</label>

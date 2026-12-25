@@ -3,6 +3,7 @@ import type { RouteCompare } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { m } from 'motion/react'
 import { RouteName } from '~/components/badges'
+import { List } from '~/components/page'
 import { ChangeBadge } from '~/components/route-change'
 import { count, int, ms, percent } from '~/lib/format'
 import { LATENCY_TICKS, log } from '~/lib/scale'
@@ -28,11 +29,11 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
         </div>
         <span className="text-right">Result</span>
       </div>
-      <ul className="divide-y border-y">
+      <List>
         {routes.map((r) => (
           <li
             key={r.routeId}
-            className={cn(GRID, 'relative items-center px-2 py-3 transition-colors hover:bg-muted/60')}
+            className={cn(GRID, 'relative items-center px-4 py-3 transition-colors hover:bg-muted/60')}
           >
             <div className="min-w-0">
               <Link to="/routes/$routeId" params={{ routeId: r.routeId }} className="row-link block truncate">
@@ -61,7 +62,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
             </div>
           </li>
         ))}
-      </ul>
+      </List>
     </div>
   )
 }

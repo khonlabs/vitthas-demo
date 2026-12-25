@@ -94,6 +94,12 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Compose does not recreate a container when only the `content` of a config changes. The ClickHouse config is therefore also a label of the service, because a changed label does recreate it
 - With both `build` and `image`, Compose pulls the image before it thinks of building. `docker-compose.override.yml` sets `pull_policy: build`, so a clone always runs its own code
 
+## dagre
+
+- It gives the center of a node, not its corner, and `width` and `height` of the whole graph are on `graph.graph()` after `layout`
+- The points of an edge are the border of the first node, one point between every two columns, one in each column that the edge only passes, and the border of the last node. A curve through all of them wobbles, so `map-layout.ts` only uses the points inside columns
+- Adding a dependency while the dev server runs makes Vite bundle the dependencies again. The first page load after that can log "Invalid hook call", because it has two copies of React. Reload the page
+
 ## Browser
 
 - `navigator.clipboard` only exists over HTTPS and on `localhost`, so people who open the app by IP don't have it. Every copy button uses `useCopy`, which has a fallback

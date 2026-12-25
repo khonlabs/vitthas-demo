@@ -18,7 +18,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
   const parts = presentLayers(layers)
   return (
     <section aria-label="Time by layer" className="mb-8">
-      <h2 className="text-[17px] leading-snug font-bold">Where the time goes</h2>
+      <h2 className="text-base leading-snug font-semibold">Where the time goes</h2>
       <p className="mb-3 text-[13px] text-muted-foreground">
         {active ? 'Click a layer to highlight its steps.' : 'This comes from the framework adapter.'}
       </p>
@@ -52,7 +52,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
                 aria-pressed={focus === l}
                 title={LAYERS[l].hint}
                 onClick={() => onFocus(focus === l ? null : l)}
-                className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
+                className="flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
               >
                 <LayerSwatch layer={l} />
                 <LayerIcon layer={l} />

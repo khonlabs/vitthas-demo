@@ -3,6 +3,7 @@ import type { TraceSummary } from '@vitthas/contracts'
 import { cn } from 'cn'
 import { RouteName, StatusCode, statusLabel } from '~/components/badges'
 import { LayerBar } from '~/components/layers'
+import { List } from '~/components/page'
 import { day, ms, timeSec } from '~/lib/format'
 
 type TraceListProps = {
@@ -14,13 +15,13 @@ type TraceListProps = {
 /** A list of requests. Click a row to open its trace. The colored bar shows which layer took the time. */
 export function TraceList({ traces, hideRoute }: TraceListProps) {
   return (
-    <ul className="divide-y border-y">
+    <List>
       {traces.map((t) => (
         <li
           // A route called several times in one trace has several rows
           key={`${t.id} ${t.ts} ${t.duration}`}
           className={cn(
-            'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-2 py-2 transition-colors hover:bg-muted/60',
+            'relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-2 transition-colors hover:bg-muted/60',
             hideRoute
               ? 'sm:grid-cols-[13.5rem_minmax(0,1fr)_4.5rem]'
               : 'sm:grid-cols-[minmax(0,1fr)_minmax(6rem,14rem)_4.5rem]',
@@ -46,6 +47,6 @@ export function TraceList({ traces, hideRoute }: TraceListProps) {
           <span className="text-right font-medium tabular-nums">{ms(t.duration)}</span>
         </li>
       ))}
-    </ul>
+    </List>
   )
 }

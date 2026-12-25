@@ -20,7 +20,6 @@ export function Filters({ search, onChange }: FiltersProps) {
       />
       <RouteSelect
         routes={service === 'all' ? routes : routes.filter((r) => r.service === service)}
-        className="rounded-full"
         value={search.route ?? null}
         onChange={(id) => onChange({ route: id ?? undefined })}
       />

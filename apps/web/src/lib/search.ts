@@ -15,6 +15,11 @@ export const ScopeSearchSchema = z.object({
 })
 export type ScopeSearch = z.infer<typeof ScopeSearchSchema>
 
+export const OverviewSearchSchema = z.object({
+  /** The service whose panel is open. Unlike `service`, it filters nothing. */
+  open: z.string().optional().catch(undefined),
+})
+
 export const RoutesSearchSchema = z.object({
   q: z.string().optional().catch(undefined),
   sort: z.enum(['count', 'p50', 'p95', 'errorRate']).optional().catch(undefined),

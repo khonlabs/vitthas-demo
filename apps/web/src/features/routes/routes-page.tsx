@@ -6,7 +6,7 @@ import { Route as RouteIcon } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { SparkLine } from '~/components/charts/spark'
 import { LayerBar, LayerLegend } from '~/components/layers'
-import { PageHeader } from '~/components/page'
+import { PageHeader, Panel } from '~/components/page'
 import { SearchInput } from '~/components/search-input'
 import { SortHeader } from '~/components/sort-header'
 import { EmptyState, PageSkeleton, Stale } from '~/components/states'
@@ -67,24 +67,26 @@ export function RoutesPage() {
         />
       ) : (
         <Stale active={isPlaceholderData}>
-          <Table>
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>Route</TableHead>
-                <TableHead className="max-lg:hidden">p95 trend</TableHead>
-                {header('count', 'Requests', 'max-md:hidden')}
-                {header('p50', 'p50', 'max-md:hidden')}
-                {header('p95', 'p95')}
-                {header('errorRate', 'Failed')}
-                <TableHead className="w-[28%] pl-6 max-lg:hidden">Average time by layer</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((r) => (
-                <Row key={r.id} route={r} />
-              ))}
-            </TableBody>
-          </Table>
+          <Panel>
+            <Table className="[&_:is(td,th):first-child]:pl-4 [&_:is(td,th):last-child]:pr-4">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Route</TableHead>
+                  <TableHead className="max-lg:hidden">p95 trend</TableHead>
+                  {header('count', 'Requests', 'max-md:hidden')}
+                  {header('p50', 'p50', 'max-md:hidden')}
+                  {header('p95', 'p95')}
+                  {header('errorRate', 'Failed')}
+                  <TableHead className="w-[28%] pl-6 max-lg:hidden">Average time by layer</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map((r) => (
+                  <Row key={r.id} route={r} />
+                ))}
+              </TableBody>
+            </Table>
+          </Panel>
           <div className="mt-4 max-lg:hidden">
             <LayerLegend />
           </div>

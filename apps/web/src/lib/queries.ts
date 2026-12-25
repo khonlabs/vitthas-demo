@@ -52,6 +52,12 @@ export const queries = {
       queryFn: () => api.overview(scope),
       ...keepWithin(scope.project),
     }),
+  serviceMap: ({ project, range }: Pick<Scope, 'project' | 'range'>) =>
+    queryOptions({
+      queryKey: ['service-map', project, range],
+      queryFn: () => api.serviceMap(project, range),
+      ...keepWithin(project),
+    }),
   insights: (scope: Scope) =>
     queryOptions({
       queryKey: ['insights', scope.project, scope],

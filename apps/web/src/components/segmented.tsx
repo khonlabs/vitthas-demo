@@ -5,16 +5,16 @@ import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group'
 
 const LOOKS = {
   /** For a filter or a setting, next to other controls. */
-  pill: {
-    group: 'h-9 rounded-full bg-muted p-0.5',
-    item: 'h-8 rounded-full! px-3.5! text-[13px] aria-pressed:font-semibold',
-    marker: 'inset-0 rounded-full bg-background shadow-xs ring-1 ring-border dark:bg-border',
+  buttons: {
+    group: 'h-9 rounded-lg border bg-muted p-0.5',
+    item: 'h-full rounded-md! px-3! text-[13px] aria-pressed:font-medium',
+    marker: 'inset-0 rounded-md bg-card shadow-xs ring-1 ring-border dark:bg-border',
   },
-  /** For what the list below shows. As wide as the list. */
+  /** For what the list below shows. The line runs as wide as the list. */
   tabs: {
-    group: 'h-12 w-full rounded-none border-b',
-    item: 'h-12 rounded-none! px-4! text-[15px] hover:bg-muted! aria-pressed:font-bold',
-    marker: 'inset-x-1/2 bottom-0 h-1 w-14 -translate-x-1/2 rounded-full bg-primary',
+    group: 'h-10 w-full gap-1 rounded-none border-b',
+    item: 'h-10 flex-none! rounded-none! px-3! hover:text-foreground! aria-pressed:font-medium',
+    marker: 'inset-x-0 -bottom-px h-0.5 bg-primary',
   },
 }
 
@@ -33,7 +33,7 @@ export function Segmented<T extends string>({
   value,
   options,
   onChange,
-  look = 'pill',
+  look = 'buttons',
   className,
 }: SegmentedProps<T>) {
   const id = useId()
