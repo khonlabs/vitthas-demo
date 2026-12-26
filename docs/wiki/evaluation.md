@@ -2,7 +2,7 @@
 
 Answers objective 4: how much the SDK slows an app down, and whether users find a cause faster than with logs. It also measures how much one ingest can take and how well detection works on real apps. The full tables and the charts for chapter 4 are in the [report](../../evaluation/results/report.md), which is in Thai like the thesis and is built from the raw values next to it.
 
-- **Overhead**: at most 1.2 ms more median response time, and 0.07 to 0.6 ms more CPU per request. Standard OpenTelemetry costs nearly as much
+- **Overhead**: at most 1.7 ms more median response time, and 0.03 to 0.7 ms more CPU per request. That is less than standard OpenTelemetry in Elysia, and more in NestJS routes with queries
 - **Capacity**: one ingest on one CPU takes 3,000 traces per second with the default settings
 - **Detection**: every problem that a code change caused was found, with the right deploy, in 0.2 to 5.2 minutes. Faults of an external service were found too, but often blamed on the last deploy
 - **Time to root cause**: not measured yet, because it needs participants
@@ -17,33 +17,35 @@ Answers objective 4: how much the SDK slows an app down, and whether users find 
 - Every round measures every variant in random order and compares inside the round. The 95% confidence intervals come from the paired differences.
 - Both SDKs send only traces, as compressed OTLP JSON, so the difference comes from how they collect.
 
-Median response time at normal load, in milliseconds. The brackets hold the 95% confidence interval of the difference. No request failed in six rounds.
+The numbers are from SDK 0.3.0. Median response time at normal load, in milliseconds. The brackets hold the 95% confidence interval of the difference. No request failed in six rounds.
 
 | App | Work | No SDK | OpenTelemetry adds | Vitthas adds |
 | --- | --- | --- | --- | --- |
-| Elysia on Bun | 1 query | 0.89 | 0.24 (0.04 to 0.44) | 0.43 (0.28 to 0.58) |
-| Elysia on Bun | 4 queries | 1.64 | 0.52 (0.06 to 0.99) | 0.90 (0.51 to 1.29) |
-| NestJS on Bun | 1 query | 0.91 | 0.37 (0.22 to 0.53) | 0.42 (0.24 to 0.60) |
-| NestJS on Bun | 4 queries | 1.54 | 0.88 (0.54 to 1.22) | 1.09 (0.86 to 1.32) |
-| NestJS on Node.js | 1 query | 1.12 | 0.29 (0.03 to 0.55) | 0.44 (0.11 to 0.77) |
-| NestJS on Node.js | 4 queries | 1.96 | 0.90 (0.43 to 1.38) | 1.19 (0.55 to 1.83) |
+| Elysia on Bun | 1 query | 0.98 | 0.28 (-0.01 to 0.58) | 0.27 (0.09 to 0.45) |
+| Elysia on Bun | 4 queries | 1.90 | 0.79 (0.21 to 1.37) | 0.80 (0.44 to 1.15) |
+| NestJS on Bun | 1 query | 1.10 | 0.36 (0.11 to 0.60) | 0.51 (0.18 to 0.85) |
+| NestJS on Bun | 4 queries | 2.13 | 0.86 (0.50 to 1.22) | 1.02 (0.37 to 1.66) |
+| NestJS on Node.js | 1 query | 1.24 | 0.63 (0.08 to 1.18) | 0.90 (0.29 to 1.51) |
+| NestJS on Node.js | 4 queries | 2.42 | 1.24 (0.56 to 1.92) | 1.52 (0.67 to 2.37) |
 
 Requests per second when the app has one full CPU, and the share left compared with no SDK. It comes from the CPU per request, because on some routes the database is full first.
 
 | App | Work | No SDK | OpenTelemetry | Vitthas |
 | --- | --- | --- | --- | --- |
-| Elysia on Bun | instant answer | 72,162 | 12,921 (18%) | 11,699 (16%) |
-| Elysia on Bun | 4 queries | 5,648 | 1,779 (31%) | 1,618 (29%) |
-| NestJS on Bun | instant answer | 35,370 | 7,342 (21%) | 8,501 (24%) |
-| NestJS on Bun | 4 queries | 5,133 | 1,915 (37%) | 1,583 (31%) |
-| NestJS on Node.js | instant answer | 28,501 | 6,180 (22%) | 6,928 (24%) |
-| NestJS on Node.js | 4 queries | 3,761 | 1,465 (39%) | 1,183 (31%) |
+| Elysia on Bun | instant answer | 63,873 | 12,070 (19%) | 22,028 (34%) |
+| Elysia on Bun | 4 queries | 5,236 | 1,723 (33%) | 1,704 (33%) |
+| NestJS on Bun | instant answer | 28,728 | 6,177 (22%) | 8,448 (29%) |
+| NestJS on Bun | 4 queries | 4,703 | 1,775 (38%) | 1,440 (31%) |
+| NestJS on Node.js | instant answer | 24,577 | 5,688 (23%) | 6,296 (26%) |
+| NestJS on Node.js | 4 queries | 3,466 | 1,325 (38%) | 1,028 (30%) |
 
-- Users will not notice the added time. The median grows by at most 1.2 ms on every route, and the 95th percentile by 1.5 to 7.5 ms.
-- The CPU cost is real. Each request takes 0.07 to 0.6 ms more CPU, so an app that already runs at full CPU needs more machines. At 400 requests per second the app goes from 12 to 18% of a CPU to 28 to 37%.
-- Most of the cost is tracing itself. Standard OpenTelemetry costs nearly as much. With Vitthas, a request to a route with queries takes 9 to 26% more CPU than with OpenTelemetry. An instant NestJS answer takes 10 to 14% less.
-- These numbers are from SDK 0.2.0. In 0.3.0 the Elysia adapter works in another way ([ADR 0023](decisions/0023-wrap-elysia-instead-of-trace.md)) and most small steps no longer make a span. Without a network or a database around it, the CPU that the SDK adds to a request of an Elysia app went from 65 to 36 microseconds for an instant answer on Bun and from 142 to 45 on Node.js. With two hooks, a guard and a schema it went from 92 to 55 and from 212 to 73. Run `eval:overhead` again before chapter 4 is final
-- A collector that never answers does not slow the app down further. It costs 50 to 66 MB more memory, because the spans wait to be sent.
+- Users will not notice the added time. The median grows by at most 1.7 ms on every route, and the 95th percentile by 0.7 to 10 ms.
+- The CPU cost is real. Each request takes 0.03 to 0.7 ms more CPU, so an app that already runs at full CPU needs more machines. At 400 requests per second the app goes from 14 to 22% of a CPU to 29 to 42%.
+- Most of the cost is tracing itself. Standard OpenTelemetry costs nearly as much:
+  - An Elysia request takes 45% less CPU with Vitthas than with OpenTelemetry when the answer is instant, and about the same when it has queries (8% less to 1% more).
+  - A NestJS request takes 10 to 27% less when the answer is instant, and 14 to 29% more when it has queries.
+- A collector that never answers does not slow the app down further. It costs 45 to 55 MB more memory, because the spans wait to be sent.
+- Compare variants inside one run, not between runs. The machine is a virtual one in the cloud whose speed changes. The same app without an SDK was 10 to 47% slower in this run than in one four hours earlier.
 
 ## What one ingest can take
 

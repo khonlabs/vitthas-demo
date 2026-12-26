@@ -1,6 +1,15 @@
 import type { Measured } from '../lib/results'
 import { mean } from '../lib/statistics'
-import { type App, APPS, type Route, ROUTES, type Sample, type Variant, VARIANTS } from '../overhead/cases'
+import {
+  type App,
+  APPS,
+  type OverheadResults,
+  type Route,
+  ROUTES,
+  type Sample,
+  type Variant,
+  VARIANTS,
+} from '../overhead/cases'
 import { compareWithNone, READ } from '../overhead/summary'
 import { groupedBars, type Series } from './chart'
 import { interval, number, percent, table } from './table'
@@ -30,7 +39,7 @@ const CHARTED: { variant: Variant; series: Series }[] = [
 ]
 const INSTRUMENTED = VARIANTS.filter((variant) => variant !== 'none')
 
-export function overheadReport({ data: samples }: Measured<Sample[]>) {
+export function overheadReport({ data: { sdkVersion, samples } }: Measured<OverheadResults>) {
   const rowsOf = (cells: (app: App, route: Route) => string[]) =>
     APPS.flatMap((app) => ROUTES.map((route) => [APP_NAMES[app], ROUTE_NAMES[route], ...cells(app, route)]))
   const added = (read: (route: Route) => (sample: Sample) => number, digits: number) =>
@@ -94,7 +103,7 @@ export function overheadReport({ data: samples }: Measured<Sample[]>) {
     },
     markdown: `## Overhead ของ SDK
 
-วัดแอปเดียวกันสี่แบบ คือไม่ใส่ SDK, ใส่ OpenTelemetry มาตรฐาน, ใส่ Vitthas และใส่ Vitthas ตอนที่ตัวรับไม่ตอบ แต่ละแบบมีงานสี่ระดับ ตั้งแต่ตอบทันทีจนถึงธุรกรรมที่เขียน PostgreSQL แอปได้ CPU หนึ่งตัวเป็นของตัวเอง ส่วนฐานข้อมูล ตัวยิงโหลด (k6) และตัวรับใช้ CPU ที่เหลือ
+วัดแอปเดียวกันสี่แบบ คือไม่ใส่ SDK, ใส่ OpenTelemetry มาตรฐาน, ใส่ Vitthas (SDK รุ่น ${sdkVersion}) และใส่ Vitthas ตอนที่ตัวรับไม่ตอบ แต่ละแบบมีงานสี่ระดับ ตั้งแต่ตอบทันทีจนถึงธุรกรรมที่เขียน PostgreSQL แอปได้ CPU หนึ่งตัวเป็นของตัวเอง ส่วนฐานข้อมูล ตัวยิงโหลด (k6) และตัวรับใช้ CPU ที่เหลือ
 
 โหลดปกติคือ 400 คำขอต่อวินาที ใช้ดูเวลาตอบ โหลดสูงสุดยิงทีละงานเต็มกำลัง ใช้คิด CPU ต่อคำขอ วัด ${Math.max(...samples.map(({ round }) => round))} รอบ ทุกรอบวัดครบทุกแบบในลำดับสุ่มแล้วเทียบภายในรอบเดียวกัน ตัวเลขในวงเล็บคือช่วงความเชื่อมั่น 95% ของผลต่างที่จับคู่แล้ว มีคำขอที่ล้มเหลวหรือยิงไม่ทันรวม ${failed} คำขอ
 
