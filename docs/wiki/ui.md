@@ -29,13 +29,13 @@ The layout follows the dashboards of Railway and Vercel: one sidebar that stays,
 
 ## Look
 
-Black, white and gray. Dark is the default. Light and the system setting are in the account menu.
+Black, white and gray, so the only colors are in the data. Dark is the default. Light and the system setting are in the account menu.
 
 - Every color is a token in `apps/web/src/styles.css`, for both themes. Pages and charts only use the names, so a new look is a change in one file
-- Red is the only hue and always means that something is broken. Success and warnings differ by icon and shade. To give them a hue again, change `--good-*` and `--warn-*`
+- Only data has a hue. Red always means that something is broken, and three [layers](#layers) have a color of their own. Buttons, links, menus and selected things stay gray. Success and warnings differ by icon and shade. To give them a hue again, change `--good-*` and `--warn-*`
 - Text needs a contrast of 4.5 on its own background, and the borders of fields need 3
-- Black hides shadows, so menus and dialogs have a soft glow (`--elevation`) and dim the page behind them (`--overlay`)
-- The components are the Lyra style of shadcn/ui (`base-lyra` in `components.json`), and everything is square: no round corners, no dots that are circles, and lines on the map turn at right angles. The theme has no radius, so `rounded-lg` does nothing. Leave out `rounded-full` and `rounded-[...]`, which still work. Lyra keeps its switch round, ours is square
+- Nothing has a shadow. Menus, tooltips and panels have a clearer border (`--input`) than cards, and dialogs dim the page behind them (`--overlay`)
+- The components are the Lyra style of shadcn/ui (`base-lyra` in `components.json`), and everything is square: no round corners, no dots that are circles, and lines on the map turn at right angles. The theme has no radius and no shadow, so `rounded-lg` and `shadow-md` do nothing. Leave out `rounded-full` and `rounded-[...]`, which still work. Lyra keeps its switch round, ours is square
 - Text is JetBrains Mono, the font of Lyra, with Anuphan for Thai. It is wide, so there are two sizes for text: 13 px (`text-sm`, the default) and 12 px (`text-xs`) for notes, tables and controls. Titles are `text-xl` and `text-base`. Fields have 16 px on small screens, because Safari on iPhones zooms in on anything smaller
 - Links in text are underlined, because color can't set them apart
 - Content sits on cards (`--card`) with a thin border, a shade off the page. A list is one card with lines between its rows, made with `List`. Dots in the background (`dot-grid`) mean a map of services
@@ -44,9 +44,9 @@ Black, white and gray. Dark is the default. Light and the system setting are in 
 
 The README shows three pages in `docs/images`. Take them again when these pages change: a new installation with the sample data, a window of 1280 by 800, at double scale.
 
-### Layers without color
+### Layers
 
-`apps/web/src/lib/layers.ts` gives each layer a shade, sometimes with stripes or dots, and an icon. Neighbors in a bar have shades far apart. Bars are never the only way to read a layer: names and times are next to them or in the tooltip. In the timeline, a step that enters a service shows the name of the service in place of its layer, a hollow bar waits for the steps inside it, a filled bar is a step's own work, and a red outline is where an error was thrown.
+`apps/web/src/lib/layers.ts` gives each layer a fill and an icon. The work of the app itself has a hue: blue for handlers, amber for providers and teal for the database. The layers around it are gray, and stripes or dots tell those apart. The three hues were checked for color blindness in both themes, so check them again before you change one. Bars are never the only way to read a layer: names and times are next to them or in the tooltip. In the timeline, a step that enters a service shows the name of the service in place of its layer, a hollow bar waits for the steps inside it, a filled bar is a step's own work, and a red outline is where an error was thrown.
 
 ## States every part needs
 

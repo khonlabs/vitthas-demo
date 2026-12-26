@@ -8,7 +8,7 @@ const LOOKS = {
   buttons: {
     group: 'h-9 border bg-muted p-0.5',
     item: 'h-full px-3! aria-pressed:font-medium',
-    marker: 'inset-0 bg-card shadow-xs ring-1 ring-border dark:bg-border',
+    marker: 'inset-0 bg-card ring-1 ring-border dark:bg-border',
   },
   /** For what the list below shows. The line runs as wide as the list. */
   tabs: {

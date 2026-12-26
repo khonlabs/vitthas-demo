@@ -68,7 +68,7 @@ export function LayerBar({ layers, max, className }: LayerBarProps) {
           ))}
         </m.div>
       </TooltipTrigger>
-      <TooltipContent className="block w-52 p-2.5">
+      <TooltipContent className="block w-60 p-2.5">
         {parts.map(({ layer, time }) => (
           <div key={layer} className="flex items-center justify-between gap-3 py-0.5">
             <LayerTag layer={layer} />

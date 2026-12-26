@@ -15,7 +15,7 @@ export function BottomBar() {
   return (
     <nav
       aria-label="Shortcuts"
-      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md border bg-popover/90 p-1 shadow-lg backdrop-blur-md lg:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md border border-input bg-popover/90 p-1 backdrop-blur-md lg:hidden"
     >
       {nav
         .filter((item) => item.pinned)

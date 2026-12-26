@@ -143,8 +143,8 @@ function ServiceCard({ place, service, stats, stores, openIssues, selected, fade
         } as CSSProperties
       }
       className={cn(
-        'relative flex flex-col overflow-hidden border bg-card transition-[border-color,box-shadow,opacity] duration-200 hover:border-input md:absolute md:top-(--y) md:left-(--x) md:h-(--height) md:w-(--width)',
-        selected && 'border-primary shadow-[0_0_0_1px_var(--primary)] hover:border-primary',
+        'relative flex flex-col overflow-hidden border bg-card transition-[border-color,opacity] duration-200 hover:border-input md:absolute md:top-(--y) md:left-(--x) md:h-(--height) md:w-(--width)',
+        selected && 'border-primary ring-1 ring-primary hover:border-primary',
         faded && 'opacity-50',
       )}
     >
