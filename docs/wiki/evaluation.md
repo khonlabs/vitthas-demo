@@ -84,7 +84,7 @@ The simulated systems in [detection](detection.md) have steadier traffic than re
 - All 6 reports about the payment provider blame no deploy, although a harmless one happened 5 minutes earlier.
 - Slower routes take about 3 minutes, because the comparison skips the first 2 minutes after a deploy and runs once a minute.
 - Keeping fewer normal traces changes nothing. The times differ between rounds because customers arrive at random.
-- Nothing else was reported in 10.8 hours of use and 57 harmless deploys, except the requests that really fail while a service restarts for a deploy. That error happens only a few times, so it can still name the last deploy of the calling service instead of the one that restarted.
+- Nothing else was reported in 10.8 hours of use and 57 harmless deploys, except the requests that really fail while a service restarts for a deploy. That error was reported 7 times. It happens only a few times in a row, so 5 of the reports name the last deploy of the calling service instead of the one that restarted.
 
 ### Before and after ADR 0024
 

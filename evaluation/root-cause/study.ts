@@ -8,8 +8,8 @@ import { mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { connectPostgres, createProject, schema } from '@vitthas/postgres'
-import { eq } from 'drizzle-orm'
+import { connectPostgres, createProject } from '@vitthas/postgres'
+import { isSameProblem } from '../detection/score'
 import { INCIDENTS } from '../incidents/incidents'
 import { createRepository, SERVICES } from '../incidents/repository'
 import { ask, askNumber, askYesNo, choose, closeTerminal } from './ask'
@@ -41,14 +41,18 @@ const directory = join(tmpdir(), 'vitthas-study', `P${participant}`)
 
 type Prepared = Assignment & { recording: Recording; materials: string }
 
-/** The data arrives all at once, so the worker has to finish first. Otherwise participants would see a screen without issues. */
+/**
+ * The data arrives all at once, so the worker has to finish first. Otherwise participants would see a screen without the
+ * problem. Counting issues is not enough, because errors from a restarting service are found before a slower route is.
+ */
 async function untilDetected(projectId: string, incident: string) {
   const { expected } = solutionOf(incident)
-  for (const deadline = Date.now() + DETECTION_LIMIT_MS; Date.now() < deadline; await Bun.sleep(1_000))
-    if ((await postgres.$count(schema.issue, eq(schema.issue.projectId, projectId))) >= expected.length)
-      return
+  for (const deadline = Date.now() + DETECTION_LIMIT_MS; Date.now() < deadline; await Bun.sleep(1_000)) {
+    const issues = await postgres.query.issue.findMany({ where: { projectId } })
+    if (expected.every((problem) => issues.some((issue) => isSameProblem(problem, issue)))) return
+  }
   throw new Error(
-    `No issues found yet for ${incident}. Check that bun run dev is running and the worker has no errors.`,
+    `Not every expected issue was found for ${incident}. Check that bun run dev is running and the worker has no errors.`,
   )
 }
 

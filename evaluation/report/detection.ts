@@ -24,6 +24,7 @@ function totalsOf(scored: ReturnType<typeof score>) {
     found: found.filter(({ reported }) => reported).length,
     blamedRight: found.filter(({ blameRight }) => blameRight).length,
     wrong: scored.flatMap(({ wrong }) => wrong).length,
+    otherErrors: scored.flatMap(({ otherErrors }) => otherErrors),
   }
 }
 
@@ -78,6 +79,8 @@ export function detectionReport(
 
 ${runs.length} ร้าน มี deploy รวม ${deploys} ครั้ง เป็น deploy ที่ทำให้พังจริง ${runs.filter(({ culprit }) => culprit).length} ครั้ง
 ปัญหาที่ต้องแจ้ง ${totals.expected} รายการ พบ ${totals.found} รายการ บอก deploy ต้นเหตุถูก ${totals.blamedRight} รายการ แจ้งเกิน ${totals.wrong} รายการ
+
+ตัวเลขนี้ไม่นับข้อผิดพลาดจริงอีก ${totals.otherErrors.length} รายการที่เกิดกับคำขอระหว่างบริการเริ่มใหม่เพราะ deploy ในจำนวนนี้ ${totals.otherErrors.filter(({ blames }) => blames).length} รายการโทษ deploy ของบริการที่เป็นฝ่ายเรียก แทนบริการที่เริ่มใหม่
 
 ![เวลาที่ใช้ตรวจพบ](detection-time.png)
 
