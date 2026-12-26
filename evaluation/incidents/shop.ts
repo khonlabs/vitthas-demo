@@ -71,7 +71,7 @@ export async function openShop({ work, name, database, telemetry }: Options) {
     const log = await open(join(logs, `${service}.log`), 'a')
     const app = Bun.spawn(['bun', 'src/main.ts'], {
       cwd: join(target, service),
-      env: { ...env, PORT: ports[service] },
+      env: { ...env, PORT: ports[service], OTEL_RESOURCE_ATTRIBUTES: `service.version=${version}` },
       stdout: log.fd,
       stderr: log.fd,
     })

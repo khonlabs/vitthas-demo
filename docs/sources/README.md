@@ -12,5 +12,6 @@ The originals that the [wiki](../wiki/index.md) summarizes. Add new files, never
 | [2026-12-26-english.md](2026-12-26-english.md) | Everything in the system is in English |
 | [2026-12-26-hono-adapter.md](2026-12-26-hono-adapter.md) | An adapter for Hono too |
 | [2026-12-26-own-ai-key.md](2026-12-26-own-ai-key.md) | Let users bring their own AI key |
+| [2026-12-26-version-from-code.md](2026-12-26-version-from-code.md) | The SDK makes the version from the code of the app when there is no commit |
 
 The thesis is a Google Doc, linked from the project instructions. When the advisors send feedback or a new PDF, add it here as a file before summarizing it in the wiki.
