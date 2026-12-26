@@ -91,8 +91,6 @@ test('errors with the same cause become one issue with evidence, and running aga
     title: 'TypeError: order 2 is gone',
     service: 'shop',
     routeId: latest.requests[0]!.route.id,
-    firstSeenAt: new Date(NOW - 300 * MINUTE),
-    lastSeenAt: new Date(NOW - 200 * MINUTE),
     suspectDeployment: null,
     evidence: [
       {
@@ -104,6 +102,8 @@ test('errors with the same cause become one issue with evidence, and running aga
       },
     ],
   })
+  expect(issue.firstSeenAt).toEqual(new Date(NOW - 300 * MINUTE))
+  expect(issue.lastSeenAt).toEqual(new Date(NOW - 200 * MINUTE))
   await run()
   expect(await issueOf(latest)).toEqual(issue)
   expect(await db.postgres.$count(schema.issue)).toBe(1)
@@ -129,10 +129,9 @@ test('a resolved issue reopens when it happens again and points to the deploy th
   await run()
   await fail('checkout', 70, { version: '1.1.0' })
   await run()
-  expect(await db.postgres.query.issue.findFirst({ where: { id } })).toMatchObject({
-    status: 'resolved',
-    lastSeenAt: new Date(NOW - 70 * MINUTE),
-  })
+  const resolved = await db.postgres.query.issue.findFirst({ where: { id } })
+  expect(resolved!.status).toBe('resolved')
+  expect(resolved!.lastSeenAt).toEqual(new Date(NOW - 70 * MINUTE))
 
   const again = await fail('checkout', 5, { version: '1.2.0' })
   await run()
@@ -142,14 +141,16 @@ test('a resolved issue reopens when it happens again and points to the deploy th
     status: 'open',
     resolvedAt: null,
     resolvedBy: null,
-    reopenedAt: new Date(NOW - 5 * MINUTE),
-    firstSeenAt: new Date(NOW - 100 * MINUTE),
     suspectDeployment: { version: '1.2.0' },
   })
+  expect(reopened.reopenedAt).toEqual(new Date(NOW - 5 * MINUTE))
+  expect(reopened.firstSeenAt).toEqual(new Date(NOW - 100 * MINUTE))
 
   await fail('checkout', 4, { version: '1.2.0' })
   await run()
-  expect(await issueOf(again)).toMatchObject({ status: 'open', reopenedAt: reopened.reopenedAt })
+  const stillOpen = await issueOf(again)
+  expect(stillOpen.status).toBe('open')
+  expect(stillOpen.reopenedAt).toEqual(reopened.reopenedAt)
 })
 
 test('coming back without a new deploy does not blame the deploy suspected before', async () => {
@@ -173,11 +174,9 @@ test('an ignored issue stays ignored but still knows when it last happened', asy
   await change(id, { status: 'ignored' })
   await fail('search', 10)
   await run()
-  expect(await issueOf(trace)).toMatchObject({
-    status: 'ignored',
-    lastSeenAt: new Date(NOW - 10 * MINUTE),
-    reopenedAt: null,
-  })
+  const ignored = await issueOf(trace)
+  expect(ignored).toMatchObject({ status: 'ignored', reopenedAt: null })
+  expect(ignored.lastSeenAt).toEqual(new Date(NOW - 10 * MINUTE))
 })
 
 test('evidence stops changing after two hours, so explanations that cite it still match', async () => {
@@ -187,11 +186,9 @@ test('evidence stops changing after two hours, so explanations that cite it stil
   await change(id, { createdAt: new Date(Date.now() - 121 * MINUTE) })
   await fail('export', 10, { message: 'row 2' })
   await run()
-  expect(await issueOf(trace)).toMatchObject({
-    title: 'TypeError: row 1',
-    evidence,
-    lastSeenAt: new Date(NOW - 10 * MINUTE),
-  })
+  const settled = await issueOf(trace)
+  expect(settled).toMatchObject({ title: 'TypeError: row 1', evidence })
+  expect(settled.lastSeenAt).toEqual(new Date(NOW - 10 * MINUTE))
 })
 
 test('telemetry of a deleted project does not break the job', async () => {

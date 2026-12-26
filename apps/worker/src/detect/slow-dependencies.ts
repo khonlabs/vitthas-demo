@@ -65,6 +65,7 @@ async function waitsOf(context: DetectContext, window: Window, route: Route, str
         `sumIf(${WAIT}, ${within}) / sumIf(arraySum(mapValues(service_layers)), ${within})`,
         'share',
       ),
+      count('total', within),
       count('others', `NOT (${within})`),
       rawAs<number, 'usual'>(`quantileTDigestIf(0.5)(${WAIT}, NOT (${within}))`, 'usual'),
       epochMs('min(start_time)', 'observed_ms'),
@@ -169,7 +170,7 @@ async function findingOf(context: DetectContext, window: Window, route: Route, s
         typicalMs: waits.typical,
         share: waits.share,
         usualMs: waits.others > 0 ? waits.usual : null,
-        sampleSize: stretches.reduce((sum, { total }) => sum + total, 0),
+        sampleSize: waits.total,
       },
       ...(target
         ? [

@@ -13,7 +13,8 @@ import { testContext } from '../test-context'
 import { detectIssues } from './detect-issues'
 
 const MINUTE = 60_000
-const NOW = Date.now()
+/** The start of a minute. Slow requests are counted by the minute, so where a slow stretch begins depends on it. */
+const NOW = Math.floor(Date.now() / MINUTE) * MINUTE
 const DEPLOYED = 90
 
 let db: Awaited<ReturnType<typeof createTestDatabases>>
@@ -220,7 +221,9 @@ test('an issue fixed by the next deploy does not reopen, but one marked resolved
   await shop.deploy('orders', '3', 24)
   await shop.traffic(40, 23, 3, { ms: 50, orders: '3' })
   await resolve(24)
-  expect(await shop.detect()).toMatchObject([{ status: 'resolved', lastSeenAt: reopened!.lastSeenAt }])
+  const [resolved] = await shop.detect()
+  expect(resolved!.status).toBe('resolved')
+  expect(resolved!.lastSeenAt).toEqual(reopened!.lastSeenAt)
 })
 
 describe('when a route gets worse some time after a deploy that was fine', () => {
@@ -241,9 +244,9 @@ describe('when a route gets worse some time after a deploy that was fine', () =>
         kind: 'slow_dependency',
         service: 'orders',
         suspectDeployment: null,
-        firstSeenAt: new Date(NOW - OUTAGE * MINUTE + 1),
       },
     ])
+    expect(issues[0]!.firstSeenAt).toEqual(new Date(NOW - OUTAGE * MINUTE + 1))
     expect(issues[0]!.evidence).toMatchObject([
       { type: 'dependency', target: 'payments.example', typicalMs: 3_000, usualMs: 60, sampleSize: 90 },
       { type: 'span' },
@@ -273,8 +276,8 @@ describe('when a route gets worse some time after a deploy that was fine', () =>
       kind: 'latency_regression',
       service: 'orders',
       suspectDeployment: null,
-      firstSeenAt: new Date(NOW - OUTAGE * MINUTE),
     })
+    expect(issue!.firstSeenAt).toEqual(new Date(NOW - OUTAGE * MINUTE))
     expect(issue!.evidence.some(({ type }) => type === 'deployment')).toBe(false)
   })
 
