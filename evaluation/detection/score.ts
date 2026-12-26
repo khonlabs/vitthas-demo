@@ -30,7 +30,7 @@ export type Storage = { table: string; rows: number; bytes: number }
 
 export type DetectionResults = { runs: Run[]; storage: Storage[] }
 
-const isSameProblem = (expected: Expected, reported: Reported) =>
+export const isSameProblem = (expected: Expected, reported: Pick<Reported, 'kind' | 'service' | 'title'>) =>
   reported.kind === expected.kind &&
   reported.service === expected.service &&
   reported.title.startsWith(expected.errorType ?? `${expected.route} `)
