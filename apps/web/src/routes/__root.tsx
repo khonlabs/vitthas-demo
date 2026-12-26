@@ -2,6 +2,9 @@ import type { QueryClient } from '@tanstack/react-query'
 import { createRootRouteWithContext, HeadContent, Outlet, Scripts, useRouter } from '@tanstack/react-router'
 import { LazyMotion, MotionConfig } from 'motion/react'
 import { type ReactNode, useEffect } from 'react'
+import touchIcon from '~/assets/apple-touch-icon.png?no-inline'
+import faviconPng from '~/assets/favicon.png?no-inline'
+import favicon from '~/assets/favicon.svg?no-inline'
 import { NotFound, PageError } from '~/components/states'
 import { Toaster } from '~/components/ui/sonner'
 import { TooltipProvider } from '~/components/ui/tooltip'
@@ -24,7 +27,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content: 'Backend observability that understands the framework you use',
       },
     ],
-    links: [{ rel: 'stylesheet', href: css }],
+    links: [
+      { rel: 'stylesheet', href: css },
+      // For browsers that can't show an SVG here
+      { rel: 'icon', type: 'image/png', sizes: '32x32', href: faviconPng },
+      { rel: 'icon', type: 'image/svg+xml', href: favicon },
+      { rel: 'apple-touch-icon', href: touchIcon },
+    ],
     scripts: [{ children: themeScript }, { children: timeZoneScript }],
   }),
   shellComponent: Document,
