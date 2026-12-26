@@ -101,8 +101,16 @@ ${wrong.length > 0 ? `\n### สิ่งที่แจ้งเกิน\n\n${t
 ${table(
   ['', 'ก่อนแก้', 'หลังแก้'],
   [
-    ['พบปัญหา', `${totalsBefore.found} จาก ${totalsBefore.expected}`, `${totals.found} จาก ${totals.expected}`],
-    ['บอก deploy ต้นเหตุถูก', `${totalsBefore.blamedRight} จาก ${totalsBefore.expected}`, `${totals.blamedRight} จาก ${totals.expected}`],
+    [
+      'พบปัญหา',
+      `${totalsBefore.found} จาก ${totalsBefore.expected}`,
+      `${totals.found} จาก ${totals.expected}`,
+    ],
+    [
+      'บอก deploy ต้นเหตุถูก',
+      `${totalsBefore.blamedRight} จาก ${totalsBefore.expected}`,
+      `${totals.blamedRight} จาก ${totals.expected}`,
+    ],
     ['แจ้งเกิน', number(totalsBefore.wrong), number(totals.wrong)],
   ],
 )}

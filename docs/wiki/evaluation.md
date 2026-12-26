@@ -4,7 +4,7 @@ Answers objective 4: how much the SDK slows an app down, and whether users find 
 
 - **Overhead**: at most 1.7 ms more median response time, and 0.03 to 0.7 ms more CPU per request. That is less than standard OpenTelemetry in Elysia, and more in NestJS routes with queries
 - **Capacity**: one ingest on one CPU takes 3,000 traces per second with the default settings
-- **Detection**: every problem that a code change caused was found, with the right deploy, in 0.2 to 5.2 minutes. Faults of an external service were found too, but often blamed on the last deploy
+- **Detection**: all 36 planted reports came, in 0.2 to 4.3 minutes. Those that a code change caused name the right deploy, and those that an external service caused name none. There was no false alarm in 10.8 hours
 - **Time to root cause**: not measured yet, because it needs participants
 
 ## SDK overhead
@@ -71,21 +71,36 @@ The simulated systems in [detection](detection.md) have steadier traffic than re
 
 | Problem | Reported as | 100% kept | 25% kept | 5% kept |
 | --- | --- | --- | --- | --- |
-| N+1 queries | slower, repeated query | 2.8, 0.8 min | 3.1, 2.0 min | 3.2, 1.1 min |
-| Search without an index | slower | 2.8 min | 3.1 min | 3.2 min |
-| Missing coupon not checked | failing more, error | 3.9, 0.2 min | 5.2, 0.8 min | 3.2, 0.3 min |
-| Slow hash in the auth guard | slower, on 3 routes | 2.8 min | 3.1 min | 3.3 min |
-| Slow query in the service behind | slower | 2.8 min | 3.1 min | 3.3 min |
-| Calls the shipping provider on every request | slower | 3.9 min | 3.1 min | 3.3 min |
-| Payment provider becomes slow | slow external service | 4.9 min | not found | 12.2 min, wrong blame |
-| Payment provider fails now and then | error | 0.6 min, wrong blame | 0.3 min, wrong blame | 0.2 min, wrong blame |
+| N+1 queries | slower, repeated query | 2.8, 0.8 min | 3.2, 1.1 min | 3.3, 2.2 min |
+| Search without an index | slower | 2.9 min | 3.2 min | 3.3 min |
+| Missing coupon not checked | failing more, error | 2.9, 0.2 min | 4.3, 0.2 min | 3.3, 0.3 min |
+| Slow hash in the auth guard | slower, on 3 routes | 2.9 min | 3.2 min | 3.3 min |
+| Slow query in the service behind | slower | 2.9 min | 3.2 min | 3.3 min |
+| Calls the shipping provider on every request | slower | 3.9 min | 3.2 min | 3.3 min |
+| Payment provider becomes slow | slow external service | 2.9 min | 3.2 min | 3.4 min |
+| Payment provider fails now and then | error | 0.4 min | 0.3 min | 0.6 min |
 
 - All 30 reports about the six code changes blame the right deploy. That includes the slow query, where the service that customers see is not the one that changed.
+- All 6 reports about the payment provider blame no deploy, although a harmless one happened 5 minutes earlier.
 - Slower routes take about 3 minutes, because the comparison skips the first 2 minutes after a deploy and runs once a minute.
 - Keeping fewer normal traces changes nothing. The times differ between rounds because customers arrive at random.
-- When the payment provider is at fault, the slower or failing route is always reported as well, and it blames the harmless deploy from 5 minutes earlier. The evidence still points at the payment provider. Nothing checks whether the first requests after the deploy were still fine.
-- The slow provider is only recognized as a slow external service once half of the requests in the clock hour are slow. In the second round that had not happened when the shop closed, 12 minutes after the problem started.
-- There was one false alarm in 10.8 hours of use and 57 harmless deploys: `GET /search` went from 22 to 32 ms just after a deploy. Each shop also reports the requests that really fail while a service restarts for a deploy.
+- Nothing else was reported in 10.8 hours of use and 57 harmless deploys, except the requests that really fail while a service restarts for a deploy. That error happens only a few times, so it can still name the last deploy of the calling service instead of the one that restarted.
+
+### Before and after ADR 0024
+
+The first run of this experiment found that detection blamed harmless deploys for faults of the payment provider. [ADR 0024](decisions/0024-blame-only-what-changed-with-the-deploy.md) is the answer to that, and the table above was measured after it. The raw values of the first run stay in `evaluation/results/detection-before-0024.json`.
+
+| | Before | After |
+| --- | --- | --- |
+| Problems found | 35 of 36 | 36 of 36 |
+| Right deploy, or none when no deploy did it | 31 of 36 | 36 of 36 |
+| Extra reports | 7 | 0 |
+| Payment provider becomes slow | 4.9 min, not found, 12.2 min with the wrong blame | 2.9, 3.2, 3.4 min |
+| Payment provider fails now and then | 0.6, 0.3, 0.2 min, all with the wrong blame | 0.4, 0.3, 0.6 min |
+
+- Six of the extra reports said that the slow or failing route got worse because of the harmless deploy. The seventh was a false alarm: `GET /search` went from 22 to 32 ms just after a deploy. Nothing was changed for that one, so it can happen again.
+- The SDK also changed between the two runs. To see the effect of detection alone, we recorded all nine shops again and played the same traces to the old and the new code. Only the two faults of the payment provider came out differently, at 100%, 25% and 5% kept.
+- The change was written with these incidents in mind, so the second run shows that they are solved, not how often it is right about others. `bun run eval:regressions` checks it on other systems, with 70 of 70 problems found and no false alarm, as before.
 
 ## Time to root cause compared with logs
 
