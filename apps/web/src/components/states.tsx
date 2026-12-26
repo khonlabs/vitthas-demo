@@ -81,7 +81,7 @@ export function PageError({ error }: ErrorComponentProps) {
 /** One part of the page failed to load. The rest still works. */
 export function SectionError({ query }: { query: Pick<UseQueryResult, 'error' | 'refetch' | 'isFetching'> }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed p-5">
+    <div className="flex flex-wrap items-center justify-between gap-3 border border-dashed p-5">
       <p>{query.error?.message}</p>
       <Button variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>
         Try again
@@ -98,7 +98,7 @@ export function PageSkeleton() {
         <Skeleton className="h-8 w-80 max-w-full" />
         <Skeleton className="h-5 w-120 max-w-full" />
       </div>
-      <Skeleton className="h-72 w-full rounded-xl" />
+      <Skeleton className="h-72 w-full" />
       <div className="space-y-3">
         {[92, 78, 85, 64, 73].map((w) => (
           <Skeleton key={w} className="h-5" style={{ width: `${w}%` }} />

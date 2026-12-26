@@ -41,11 +41,11 @@ export function RequestChart({
     navigate({ to: '/requests', search: { ...region, ...filter, service: scopeSearch(scope).service } })
   const selectRegion = onSelectRegion ?? openRegion
   return (
-    <section className="min-w-0 rounded-xl border bg-card p-4">
+    <section className="min-w-0 border bg-card p-4">
       <div className="mb-2 flex items-start justify-between gap-x-4">
         <div className="min-w-0">
           <h2 className="text-base leading-snug font-semibold">{title}</h2>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Each dot is one request.
             <Key color="var(--critical)">Failed</Key>
             <span className="ml-3 max-sm:hidden pointer-coarse:hidden">
@@ -64,7 +64,7 @@ export function RequestChart({
         </Button>
       </div>
       {!timeline.data ? (
-        <Skeleton className="w-full rounded-xl" style={{ height }} />
+        <Skeleton className="w-full" style={{ height }} />
       ) : asTable ? (
         <BucketTable
           buckets={timeline.data.buckets}
@@ -87,7 +87,7 @@ export function RequestChart({
 
 const Key = ({ color, children }: { color: string; children: ReactNode }) => (
   <span className="ml-3 inline-flex items-center gap-1.5">
-    <span aria-hidden className="size-2 rounded-full" style={{ background: color }} />
+    <span aria-hidden className="size-2" style={{ background: color }} />
     {children}
   </span>
 )
@@ -150,7 +150,7 @@ function BucketTable({ buckets, bucketMs, height, onSelect }: BucketTableProps) 
     enableSortingRemoval: false,
   })
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden border">
       <DataTable table={table} label="Requests over time" height={height} />
     </div>
   )

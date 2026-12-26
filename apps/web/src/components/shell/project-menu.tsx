@@ -70,9 +70,9 @@ export function ProjectMenu() {
                     <ProjectMark name={p.name} className="bg-accent text-foreground" />
                     <span className="grid min-w-0 flex-1 leading-snug">
                       <span className="font-medium">{p.name}</span>
-                      <span className="truncate text-[13px] text-muted-foreground">{frameworksOf(p)}</span>
+                      <span className="truncate text-xs text-muted-foreground">{frameworksOf(p)}</span>
                       {!!open && (
-                        <span className="text-[13px] text-critical-ink">{count(open, 'open error')}</span>
+                        <span className="text-xs text-critical-ink">{count(open, 'open error')}</span>
                       )}
                     </span>
                   </DropdownMenuRadioItem>
@@ -121,5 +121,5 @@ export function ProjectMenu() {
 }
 
 const Caption = ({ children }: { children: ReactNode }) => (
-  <p className="truncate px-2 pt-1.5 pb-1 text-[13px] text-muted-foreground">{children}</p>
+  <p className="truncate px-2 pt-1.5 pb-1 text-xs text-muted-foreground">{children}</p>
 )

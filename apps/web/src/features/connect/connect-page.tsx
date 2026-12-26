@@ -46,7 +46,7 @@ function Connection({ project }: { project: string }) {
 
 /** Real traces mixed into the sample data can't be separated again. */
 const OwnProjectFirst = ({ organizationId }: { organizationId: string }) => (
-  <div className="rounded-xl border border-dashed">
+  <div className="border border-dashed">
     <EmptyState
       icon={Plug}
       title="Connect your app to its own project"

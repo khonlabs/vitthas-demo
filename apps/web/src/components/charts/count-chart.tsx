@@ -2,7 +2,7 @@ import type { Deploy } from '@vitthas/contracts'
 import { useState } from 'react'
 import { useWidth } from '~/hooks/use-width'
 import { day, int, time } from '~/lib/format'
-import { barPath, linear, niceMax, timeTicks } from '~/lib/scale'
+import { linear, niceMax, timeTicks } from '~/lib/scale'
 import { DeployMarkers } from './deploy-markers'
 import { Tip } from './tip'
 
@@ -46,7 +46,7 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
         height={height}
         role="img"
         aria-label={`${label}: ${int(total)} in total`}
-        className="absolute inset-0 text-[12px] tabular-nums"
+        className="absolute inset-0 text-xs tabular-nums"
       >
         {[0, max / 2, max].map((v) => (
           <g key={v}>
@@ -82,9 +82,12 @@ export function CountChart({ buckets, bucketMs, deploys = [], label, height = 19
           const w = Math.max(1, x.at(b.ts + bucketMs) - x.at(b.ts) - 2)
           return (
             b.count > 0 && (
-              <path
+              <rect
                 key={b.ts}
-                d={barPath(x.at(b.ts) + 1, y.at(b.count), w, y.at(0) - y.at(b.count))}
+                x={x.at(b.ts) + 1}
+                y={y.at(b.count)}
+                width={w}
+                height={y.at(0) - y.at(b.count)}
                 fill="var(--critical)"
               />
             )

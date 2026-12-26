@@ -10,6 +10,8 @@ export type PlacedCall = { from: string; to: string; path: string }
 export type MapLayout = Size & { services: PlacedService[]; calls: PlacedCall[] }
 
 const GAP = { between: 20, across: 72 }
+/** The part of the gap between two columns where lines may turn. The rest is for the arrow. */
+const TURNS = 40
 
 /** Places callers left of the services they call. A call that skips a column gets its own lane, so it never hides behind a card. */
 export function layoutMap(services: (Size & { id: string })[], calls: ServiceMap['calls']): MapLayout {
@@ -23,6 +25,7 @@ export function layoutMap(services: (Size & { id: string })[], calls: ServiceMap
 
   const { width = 0, height = 0 } = graph.graph()
   const columnWidth = Math.max(...services.map((service) => service.width))
+  const callers = [...new Set(known.map(({ from }) => from))]
   return {
     width,
     height,
@@ -34,7 +37,14 @@ export function layoutMap(services: (Size & { id: string })[], calls: ServiceMap
     calls: known.map(({ from, to }) => ({
       from,
       to,
-      path: pathOf(graph.node(from), graph.node(to), lanesOf(graph.edge(from, to).points), columnWidth),
+      path: pathOf(
+        [
+          graph.node(from),
+          ...lanesOf(graph.edge(from, to).points).map((lane) => ({ ...lane, width: columnWidth })),
+          graph.node(to),
+        ],
+        ((callers.indexOf(from) + 0.5) / callers.length - 0.5) * TURNS,
+      ),
     })),
   }
 }
@@ -42,18 +52,17 @@ export function layoutMap(services: (Size & { id: string })[], calls: ServiceMap
 /** dagre puts one point between every two columns, and one in every column that the line only passes. Those are the lanes. */
 const lanesOf = (points: Point[]) => points.slice(1, -1).filter((_, index) => index % 2 === 1)
 
-/** Curves between columns and runs straight through them. A call back to an earlier column leaves from the left side. */
-function pathOf(source: Point & Size, target: Point & Size, lanes: Point[], columnWidth: number) {
+/**
+ * Runs straight through columns and turns between them. Every caller turns at its own place, so the lines of two
+ * callers never lie on top of each other. A call back to an earlier column leaves from the left side.
+ */
+function pathOf(stops: (Point & { width: number })[], shift: number) {
+  const [source, target] = [stops[0]!, stops.at(-1)!]
   const side = target.x >= source.x ? 1 : -1
-  const before = ({ x, y }: Point, width: number) => ({ x: x - (side * width) / 2, y })
-  const after = ({ x, y }: Point, width: number) => ({ x: x + (side * width) / 2, y })
-  const starts = [after(source, source.width), ...lanes.map((lane) => after(lane, columnWidth))]
-  const ends = [...lanes.map((lane) => before(lane, columnWidth)), before(target, target.width)]
-  return starts
-    .map((from, index) => {
-      const to = ends[index]!
-      const middle = (from.x + to.x) / 2
-      return `${index ? 'L' : 'M'}${from.x},${from.y}C${middle},${from.y} ${middle},${to.y} ${to.x},${to.y}`
-    })
-    .join('')
+  const enter = ({ x, width }: Point & { width: number }) => x - (side * width) / 2
+  const leave = ({ x, width }: Point & { width: number }) => x + (side * width) / 2
+  const turns = stops
+    .slice(1)
+    .map((stop, index) => `H${(leave(stops[index]!) + enter(stop)) / 2 + shift}V${stop.y}`)
+  return `M${leave(source)},${source.y}${turns.join('')}H${enter(target)}`
 }

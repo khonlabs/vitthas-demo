@@ -19,10 +19,10 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
   return (
     <section aria-label="Time by layer" className="mb-8">
       <h2 className="text-base leading-snug font-semibold">Where the time goes</h2>
-      <p className="mb-3 text-[13px] text-muted-foreground">
+      <p className="mb-3 text-xs text-muted-foreground">
         {active ? 'Click a layer to highlight its steps.' : 'This comes from the framework adapter.'}
       </p>
-      <div aria-hidden className={cn('flex h-7 overflow-hidden rounded-lg', active && 'gap-0.5')}>
+      <div aria-hidden className={cn('flex h-7 overflow-hidden', active && 'gap-0.5')}>
         {parts.map(({ layer: l, time }) => (
           // The legend below has the same buttons with names, so this bar is hidden from screen readers
           // eslint-disable-next-line jsx-a11y/control-has-associated-label
@@ -42,7 +42,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
         ))}
       </div>
       <div className="mt-2 grid *:[grid-area:1/1]">
-        {!active && <p className="self-center text-[13px]">No layer data, only the total of {ms(total)}</p>}
+        {!active && <p className="self-center text-xs">No layer data, only the total of {ms(total)}</p>}
         {/* Hidden but still takes up space, so the content below stays put when the view changes */}
         <ul className={cn('-ml-3 flex flex-wrap gap-x-1', !active && 'invisible')}>
           {parts.map(({ layer: l, time }) => (
@@ -52,7 +52,7 @@ export function LayerBreakdown({ layers, active, focus, onFocus }: LayerBreakdow
                 aria-pressed={focus === l}
                 title={LAYERS[l].hint}
                 onClick={() => onFocus(focus === l ? null : l)}
-                className="flex h-9 items-center gap-1.5 rounded-md px-3 text-[13px] outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
+                className="flex h-9 items-center gap-1.5 px-3 text-xs outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
               >
                 <LayerSwatch layer={l} />
                 <LayerIcon layer={l} />

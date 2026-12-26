@@ -20,9 +20,9 @@ export function SampleBanner({ project }: { project: Project }) {
   return (
     <aside
       aria-label="Sample data"
-      className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card py-1.5 pr-1.5 pl-3"
+      className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 border bg-card py-1.5 pr-1.5 pl-3"
     >
-      <p className="mr-auto text-[13px]">
+      <p className="mr-auto text-xs">
         <strong className="font-semibold">This is sample data.</strong>{' '}
         {/* No new data comes in, so the pages go empty once it is older than the selected range */}
         {data?.lastSeenAt && (

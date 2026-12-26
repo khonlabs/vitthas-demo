@@ -42,7 +42,7 @@ function NoOrganization() {
   const { email } = useCurrentUser()
   const signOut = useSignOut()
   return (
-    <aside className="mt-10 space-y-3 border-t pt-6 text-[13px] text-muted-foreground">
+    <aside className="mt-10 space-y-3 border-t pt-6 text-xs text-muted-foreground">
       <p>
         {email} is not in any organization right now. To join someone else's, ask them for an invite link for
         this email and open it.

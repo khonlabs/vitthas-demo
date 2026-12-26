@@ -18,10 +18,7 @@ export const insightKey = ({ deploy, route }: Insight) => `${deploy.id} ${route.
 /** What got worse after a deploy. Hover an item to highlight that route's dots on the chart. */
 export function InsightList({ items, focused, onFocus }: InsightListProps) {
   return (
-    <section
-      aria-label="Routes that got worse after a deploy"
-      className="overflow-hidden rounded-xl border bg-card"
-    >
+    <section aria-label="Routes that got worse after a deploy" className="overflow-hidden border bg-card">
       <h2 className="px-4 pt-4 pb-2 text-base leading-snug font-semibold">Worse after a deploy</h2>
       <ul className="divide-y">
         {items.map((item, index) => {
@@ -43,7 +40,7 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
               <div className="flex items-center gap-2">
                 <span
                   aria-hidden
-                  className={cn('size-2.5 rounded-full transition-colors', active ? 'bg-primary' : 'bg-axis')}
+                  className={cn('size-2.5 transition-colors', active ? 'bg-primary' : 'bg-axis')}
                 />
                 <RouteName method={r.method} path={r.path} />
               </div>
@@ -53,7 +50,7 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
                 {describeChange(r)}
               </p>
               {!compact && <Finding route={r} />}
-              <p className="mt-1 text-[13px] text-muted-foreground">
+              <p className="mt-1 text-xs text-muted-foreground">
                 After {deploy.service} {deploy.version} at {time(deploy.ts)}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -89,14 +86,14 @@ export function InsightList({ items, focused, onFocus }: InsightListProps) {
 
 function Finding({ route: r }: { route: RouteCompare }) {
   if (r.verdict === 'errors')
-    return <p className="text-[13px] text-muted-foreground">Up from {percent(r.before.errorRate)}</p>
+    return <p className="text-xs text-muted-foreground">Up from {percent(r.before.errorRate)}</p>
   return (
     <>
-      <p className="text-[13px] text-muted-foreground tabular-nums">
+      <p className="text-xs text-muted-foreground tabular-nums">
         p95 went from {ms(r.before.p95)} to {ms(r.after.p95)}
       </p>
       <LayerCompare route={r} />
-      <p className="mt-1 text-[13px] text-muted-foreground">
+      <p className="mt-1 text-xs text-muted-foreground">
         Average time. The {r.topLayer} layer grew the most, {signedMs(r.topLayerDelta)}.
       </p>
     </>

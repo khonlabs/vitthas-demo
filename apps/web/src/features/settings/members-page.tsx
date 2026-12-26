@@ -91,7 +91,7 @@ function Members({ organization }: { organization: Organization }) {
                 <span className="truncate">{member.name}</span>
                 {member.id === me.id && <Badge variant="outline">You</Badge>}
               </p>
-              <p className="truncate text-[13px] text-muted-foreground">
+              <p className="truncate text-xs text-muted-foreground">
                 {member.email}, joined on {day(member.joinedAt)}
               </p>
             </div>

@@ -18,12 +18,12 @@ function tokens(code: string) {
 
 export function CodeBlock({ title, code }: { title: string; code: string }) {
   return (
-    <figure className="overflow-hidden rounded-xl border">
-      <figcaption className="flex items-center justify-between gap-3 border-b bg-muted py-1.5 pr-1.5 pl-4 font-mono text-[13px]">
+    <figure className="overflow-hidden border">
+      <figcaption className="flex items-center justify-between gap-3 border-b bg-muted py-1.5 pr-1.5 pl-4 font-mono text-xs">
         <span className="truncate">{title}</span>
         <CopyButton text={code} variant="ghost" />
       </figcaption>
-      <pre className="p-4 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] [tab-size:2]">
+      <pre className="p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] [tab-size:2]">
         {tokens(code).map((t, i) => (
           <span
             key={i}

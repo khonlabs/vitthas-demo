@@ -13,7 +13,7 @@ export function TrySample({ organizationId }: { organizationId: string }) {
     <aside className="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-6">
       <div className="min-w-0">
         <p className="font-medium">Want to see what it does first?</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Explore a sample store with problems to find. You can delete it at any time.
         </p>
       </div>

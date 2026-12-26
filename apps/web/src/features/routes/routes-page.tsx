@@ -33,7 +33,7 @@ const COLUMNS = column.columns([
         <Link to="/routes/$routeId" params={{ routeId: route.id }} className="row-link">
           <RouteName method={route.method} path={route.path} />
         </Link>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           <ServiceTag service={route.service} />
         </p>
       </div>
@@ -150,7 +150,7 @@ export function RoutesPage() {
           </TextLink>
         </p>
       )}
-      <p aria-live="polite" className="mb-2 text-[13px] text-muted-foreground tabular-nums">
+      <p aria-live="polite" className="mb-2 text-xs text-muted-foreground tabular-nums">
         {count(shown, 'route')}
       </p>
       {shown === 0 ? (

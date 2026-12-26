@@ -15,7 +15,7 @@ export const IssueList = ({ issues }: { issues: Issue[] }) => (
         <KindIcon kind={issue.kind} />
         <div className="min-w-0 flex-1">
           <IssueLink issue={issue} className="line-clamp-2 font-medium break-words" />
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {KINDS[issue.kind].label} in {issue.service}, last seen <Ago ts={issue.lastSeen} />
           </p>
         </div>

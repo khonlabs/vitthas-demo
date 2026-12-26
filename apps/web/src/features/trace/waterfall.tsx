@@ -138,7 +138,7 @@ export function Waterfall({
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h2 className="text-base leading-snug font-semibold">Timeline</h2>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {plain
               ? 'Only HTTP and database steps, as in a trace without an adapter.'
               : 'Steps are named as in your code.'}
@@ -199,7 +199,7 @@ export function Waterfall({
         }}
         style={{ '--from': domain[0], '--span': domain[1] - domain[0] } as CSSProperties}
         className={cn(
-          'mt-3 rounded-md outline-none [--indent:0.5rem] [--row:48px] sm:[--row:34px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
+          'mt-3 outline-none [--indent:0.5rem] [--row:48px] sm:[--row:34px] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background',
           !deep && 'sm:[--indent:0.875rem]',
         )}
       >
@@ -230,7 +230,7 @@ export function Waterfall({
           })}
         </div>
       </div>
-      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground pointer-coarse:hidden">
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground pointer-coarse:hidden">
         <span>
           <Kbd>↑</Kbd> <Kbd>↓</Kbd> Move
         </span>

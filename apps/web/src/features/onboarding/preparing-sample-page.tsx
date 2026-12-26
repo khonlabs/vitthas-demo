@@ -43,12 +43,12 @@ export function PreparingSamplePage() {
         title="Preparing the sample store"
         note="Vitthas is loading 24 hours of traces. This takes about 15 seconds."
       />
-      <p role="status" className="flex items-center gap-3 rounded-xl border bg-card p-5">
+      <p role="status" className="flex items-center gap-3 border bg-card p-5">
         <LoaderCircle className="size-5 shrink-0 animate-spin text-primary" aria-hidden />
         {isError ? "Can't reach the server. Trying again." : 'This page moves on when the data is ready.'}
       </p>
       {slow && (
-        <p className="mt-3 text-[13px] text-muted-foreground">
+        <p className="mt-3 text-xs text-muted-foreground">
           This is taking longer than usual. To see why, run{' '}
           <code className="font-mono">docker compose logs worker ingest</code>
         </p>

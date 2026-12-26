@@ -12,10 +12,11 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-/** Layers that would need too many shades of gray to tell apart have stripes or dots instead. */
+/** The app's own work has a hue. The layers around it are gray, and stripes or dots tell those apart. */
 const stripes = (color: string, angle: number) =>
   `repeating-linear-gradient(${angle}deg, ${color} 0 3px, ${faint(color)} 3px 6px)`
-const dots = (color: string) => `radial-gradient(circle, ${color} 1.2px, ${faint(color)} 1.5px) 0 0 / 4px 4px`
+const dots = (color: string) =>
+  `conic-gradient(from 270deg at 2px 2px, ${color} 90deg, ${faint(color)} 0) 0 0 / 4px 4px`
 const faint = (color: string) => `color-mix(in oklab, ${color} 62%, var(--background))`
 
 type LayerLook = {

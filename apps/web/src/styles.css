@@ -1,20 +1,19 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/jetbrains-mono";
 @import "@fontsource-variable/anuphan";
-@import "@fontsource/ibm-plex-mono/400.css";
-@import "@fontsource/ibm-plex-mono/500.css";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Black, white and gray. Red is the only hue, and it always means that something is broken.
+ * Black, white and gray. Only data has a hue: red for what is broken, and three layers of a request.
  * Every color of the app is here. Pages and charts only use the names.
  */
 :root {
   color-scheme: light;
-  --radius: 0.5rem;
+  /* Every corner is square. Toasts read this one. */
+  --radius: 0;
 
   --background: #fafafb;
   --foreground: #0f1419;
@@ -29,7 +28,6 @@
   --input: #878b8f;
   --primary: #0f1419;
   --primary-foreground: #ffffff;
-  --elevation: 0 4px 20px rgb(0 0 0 / 0.14);
   --overlay: rgb(0 0 0 / 0.4);
 
   /* Status, always shown with an icon and text. Only `critical` has a hue. */
@@ -47,15 +45,18 @@
   --dot: #848688;
   --bar: #9c9fa1;
 
-  /* One shade per layer, with the same meaning on every page. Never use them for anything else. */
+  /*
+   * One color per layer, with the same meaning on every page. Never use them for anything else.
+   * The three hues are where an app spends its own time, and can be told apart by the color blind.
+   */
   --l-request: #bbbec0;
   --l-job: #bbbec0;
   --l-middleware: #67696b;
   --l-guard: #67696b;
   --l-pipe: #67696b;
-  --l-handler: #909294;
-  --l-provider: #404344;
-  --l-db: #0f1419;
+  --l-handler: #1f6fd0;
+  --l-provider: #c98500;
+  --l-db: #00a386;
   --l-external: #0f1419;
 }
 
@@ -73,8 +74,6 @@
   --input: #67696b;
   --primary: #eff3f4;
   --primary-foreground: #0f1419;
-  /* A shadow can't be seen on black, so what floats has a soft glow */
-  --elevation: 0 0 16px rgb(255 255 255 / 0.16);
   --overlay: rgb(91 97 102 / 0.4);
 
   --critical: #f4212e;
@@ -94,23 +93,23 @@
   --l-middleware: #a2a5a7;
   --l-guard: #a2a5a7;
   --l-pipe: #a2a5a7;
-  --l-handler: #727577;
-  --l-provider: #cfd1d3;
-  --l-db: #ffffff;
+  --l-handler: #338ced;
+  --l-provider: #d28e05;
+  --l-db: #00a888;
   --l-external: #ffffff;
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  /* Geist has no Thai letters. Those come from Anuphan. */
-  --font-sans: "Geist Variable", "Anuphan Variable", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", "Anuphan Variable", ui-monospace, monospace;
+  /* Classes such as `rounded-lg` and `shadow-md` don't exist, so a new component can't bring them back */
+  --radius-*: initial;
+  --shadow-*: initial;
+  /* JetBrains Mono has no Thai letters. Those come from Anuphan. */
+  --font-sans: "JetBrains Mono Variable", "Anuphan Variable", ui-monospace, monospace;
+  --font-mono: var(--font-sans);
+  /* Its letters are wide and tall, so text is a step smaller than usual: 13 px, and 12 px for `text-xs` */
+  --text-sm: 0.8125rem;
+  --text-xs--line-height: 1.5;
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
-  --shadow-md: var(--elevation);
-  --shadow-lg: var(--elevation);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -158,11 +157,17 @@
   }
   body {
     @apply bg-background font-sans text-sm leading-relaxed text-foreground antialiased;
+    /* JetBrains Mono joins signs such as != and --, but code and commands have to read as they are typed */
+    font-variant-ligatures: none;
   }
   h1,
   h2,
   h3 {
     text-wrap: balance;
+  }
+  .lucide {
+    stroke-linecap: square;
+    stroke-linejoin: miter;
   }
   a,
   button,
@@ -181,7 +186,7 @@
 
 /* The dotted surface behind services */
 @utility dot-grid {
-  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1px);
+  background-image: conic-gradient(from 270deg at 2px 2px, var(--grid-dot) 90deg, transparent 0);
   background-position: center;
   background-size: 20px 20px;
 }
@@ -192,7 +197,6 @@
     content: "";
     position: absolute;
     inset: 0;
-    border-radius: inherit;
   }
   &:focus-visible {
     outline: none;

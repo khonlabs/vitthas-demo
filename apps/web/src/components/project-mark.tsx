@@ -6,7 +6,7 @@ export const ProjectMark = ({ name, className }: ProjectMarkProps) => (
   <span
     aria-hidden
     className={cn(
-      'grid size-7 shrink-0 place-items-center rounded-md bg-primary text-[13px] font-semibold text-primary-foreground',
+      'grid size-7 shrink-0 place-items-center bg-primary text-xs font-semibold text-primary-foreground',
       className,
     )}
   >

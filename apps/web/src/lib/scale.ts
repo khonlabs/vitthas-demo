@@ -40,13 +40,7 @@ export function timeTicks([from, to]: Domain, width: number, minGap = 72) {
   return ticks
 }
 
-/** A bar with only its top end rounded. */
-export function barPath(x: number, y: number, w: number, h: number, r = 2.5) {
-  const q = Math.min(r, h, w / 2)
-  return `M${x},${y + h}V${y + q}Q${x},${y} ${x + q},${y}H${x + w - q}Q${x + w},${y} ${x + w},${y + q}V${y + h}Z`
-}
-
-/** A line that breaks where data is missing. A lone point still shows as a dot when line caps are round. */
+/** A line that breaks where data is missing. A lone point still shows as a dot when line caps are square. */
 export function linePath(points: ([x: number, y: number] | null)[]) {
   let drawing = false
   return points

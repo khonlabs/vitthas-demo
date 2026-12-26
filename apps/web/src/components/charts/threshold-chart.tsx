@@ -31,6 +31,8 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
   const x = linear(domain, PAD.left, width - PAD.right)
   const y = linear([0, max], height - PAD.bottom, PAD.top)
   const line = linePath(series.map(({ ts, value }) => (value === null ? null : [x.at(ts), y.at(value)])))
+  // The chart has no margin for a label that is centered on its edge
+  const ticks = timeTicks(domain, width).filter((t) => x.at(t) > 20 && x.at(t) < width - 20)
   const limit = y.at(threshold)
   const visible = limit >= PAD.top - 1
   // Mark the latest value when nothing is hovered
@@ -48,7 +50,7 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
         height={height}
         role="img"
         aria-label={`Last 24 hours. Highest ${format(peak)}, limit ${format(threshold)}`}
-        className="absolute inset-0 text-[12px] tabular-nums"
+        className="absolute inset-0 text-xs tabular-nums"
       >
         <defs>
           <clipPath id={`${id}-over`}>
@@ -56,12 +58,12 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
           </clipPath>
         </defs>
         <line x1={PAD.left} x2={width - PAD.right} y1={y.at(0)} y2={y.at(0)} stroke="var(--axis)" />
-        {timeTicks(domain, width).map((t) => (
+        {ticks.map((t) => (
           <text key={t} x={x.at(t)} y={height - 5} textAnchor="middle" fill="var(--muted-foreground)">
             {time(t)}
           </text>
         ))}
-        <g fill="none" strokeWidth={1.75} strokeLinejoin="round" strokeLinecap="round">
+        <g fill="none" strokeWidth={1.75} strokeLinejoin="bevel" strokeLinecap="square">
           <path d={line} stroke="var(--dot)" />
           <path d={line} stroke="var(--critical)" strokeWidth={2.25} clipPath={`url(#${id}-over)`} />
         </g>
@@ -86,10 +88,11 @@ export function ThresholdChart({ series, threshold, format, height = 116 }: Thre
           {!visible && ' (far above every value)'}
         </text>
         {marked.value !== null && (
-          <circle
-            cx={x.at(marked.ts)}
-            cy={y.at(marked.value)}
-            r={4}
+          <rect
+            x={x.at(marked.ts) - 4}
+            y={y.at(marked.value) - 4}
+            width={8}
+            height={8}
             fill={marked.value > threshold ? 'var(--critical)' : 'var(--foreground)'}
             stroke="var(--card)"
             strokeWidth={2}

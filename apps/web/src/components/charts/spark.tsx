@@ -11,8 +11,8 @@ export function SparkLine({ values, label, width = 96, height = 28 }: SparkLineP
   const last = points.findLast((p) => p !== null)
   return (
     <svg width={width} height={height} role="img" aria-label={label} className="overflow-visible">
-      <path d={linePath(points)} fill="none" stroke="var(--dot)" strokeWidth={1.5} strokeLinejoin="round" />
-      {last && <circle cx={last[0]} cy={last[1]} r={2.75} fill="var(--primary)" />}
+      <path d={linePath(points)} fill="none" stroke="var(--dot)" strokeWidth={1.5} strokeLinejoin="bevel" />
+      {last && <rect x={last[0] - 2.5} y={last[1] - 2.5} width={5} height={5} fill="var(--primary)" />}
     </svg>
   )
 }
@@ -25,7 +25,7 @@ export function SparkBars({ values, label }: { values: number[]; label: string }
       {values.map((v, i) => (
         <span
           key={i}
-          className="flex-1 rounded-t-[1.5px]"
+          className="flex-1"
           style={{
             height: v ? `${Math.max(14, (v / max) * 100)}%` : 1,
             background: v ? 'var(--critical)' : 'var(--axis)',

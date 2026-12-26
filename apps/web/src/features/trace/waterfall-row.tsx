@@ -61,7 +61,7 @@ export function WaterfallRow(props: WaterfallRowProps) {
       className={cn(
         ROW_GRID,
         // Rows below a folded one slide to their new place, and new rows fade in
-        'absolute inset-x-0 top-0 h-(--row) cursor-pointer overflow-hidden rounded-md transition-[transform,opacity,background-color] duration-300 ease-out outline-none select-none motion-reduce:transition-none starting:opacity-0',
+        'absolute inset-x-0 top-0 h-(--row) cursor-pointer overflow-hidden transition-[transform,opacity,background-color] duration-300 ease-out outline-none select-none motion-reduce:transition-none starting:opacity-0',
         selected ? 'bg-accent' : 'hover:bg-muted/70',
         dimmed && 'opacity-30',
       )}
@@ -74,7 +74,7 @@ export function WaterfallRow(props: WaterfallRowProps) {
           <span
             data-toggle
             aria-hidden
-            className="grid size-6 shrink-0 place-items-center rounded text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+            className="grid size-6 shrink-0 place-items-center text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
           >
             <ChevronRight className={cn('size-3.5 transition-transform duration-200', open && 'rotate-90')} />
           </span>
@@ -82,17 +82,18 @@ export function WaterfallRow(props: WaterfallRowProps) {
           <span className="w-6 shrink-0" />
         )}
         {!plain && <LayerIcon layer={span.layer} className="mr-2 text-muted-foreground" />}
-        <span title={span.name} className="truncate font-mono text-[13px]">
+        <span title={span.name} className="truncate font-mono text-xs">
           {span.name}
         </span>
         {repeat && (
-          <span className="ml-2 shrink-0 rounded-full bg-warn-soft px-2 text-xs leading-5 font-medium text-warn-ink">
+          <span className="ml-2 shrink-0 bg-warn-soft px-2 text-xs leading-5 font-medium text-warn-ink">
             ×{row.spans.length}
           </span>
         )}
         {threw && <CircleAlert className="ml-1.5 size-4 shrink-0 text-critical-ink" aria-hidden />}
         <span className="ml-auto shrink-0 px-2 text-xs text-muted-foreground max-sm:hidden">
-          {[service, !plain && span.layer].filter(Boolean).join(' · ')}
+          {/* The icon already tells the layer, so a step that enters a service has room for its own name */}
+          {service || (!plain && span.layer)}
         </span>
       </div>
       <div className="relative overflow-hidden max-sm:col-span-2 max-sm:row-start-2 max-sm:mx-2 max-sm:mb-1.5 max-sm:h-3.5">
@@ -107,7 +108,7 @@ export function WaterfallRow(props: WaterfallRowProps) {
           threw={threw}
         />
       </div>
-      <span className="self-center pr-2 text-right text-[13px] tabular-nums">{ms(end - start)}</span>
+      <span className="self-center pr-2 text-right text-xs tabular-nums">{ms(end - start)}</span>
     </div>
   )
 }
@@ -134,7 +135,7 @@ function Bar({ layer, plain, start, end, pieces, hollow, threw }: BarProps) {
     background: hollow ? 'var(--muted)' : plain ? 'var(--bar)' : LAYERS[layer].fill,
     boxShadow: outline ? `inset 0 0 0 ${outline}` : undefined,
   }
-  const shape = 'absolute top-1/2 h-3.5 min-w-[3px] -translate-y-1/2 rounded-[3px]'
+  const shape = 'absolute top-1/2 h-3.5 min-w-[3px] -translate-y-1/2'
   if (pieces)
     return pieces.map((p) => (
       <span

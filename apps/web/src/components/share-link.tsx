@@ -18,7 +18,7 @@ export function LocalLinkWarning() {
   const host = origin && new URL(origin).hostname
   if (!host || !LOCAL_HOSTS.includes(host)) return null
   return (
-    <p className="mt-2 text-[13px] text-warn-ink">
+    <p className="mt-2 text-xs text-warn-ink">
       This link only opens on this machine, because you opened this page through {host}. Open Vitthas by the
       IP or name of the machine it runs on, then copy the link.
     </p>
@@ -39,10 +39,10 @@ type OneTimeLinkProps = { title: ReactNode; path: string }
 
 /** A link shown once, for the user to copy and send. */
 export const OneTimeLink = ({ title, path }: OneTimeLinkProps) => (
-  <div role="status" className="rounded-xl border border-primary bg-accent/40 p-4">
+  <div role="status" className="border border-primary bg-accent/40 p-4">
     <p className="font-medium">{title}</p>
     <div className="mt-2 flex items-center gap-2">
-      <code className="min-w-0 flex-1 truncate font-mono text-[13px]">
+      <code className="min-w-0 flex-1 truncate font-mono text-xs">
         {useOrigin()}
         {path}
       </code>

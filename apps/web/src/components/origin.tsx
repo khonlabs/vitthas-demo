@@ -12,7 +12,7 @@ export function Origin({
   if (!deploy && !reopenedAt) return null
   const Icon = deploy ? Rocket : RotateCcw
   return (
-    <p className="mb-8 flex items-start gap-3 rounded-xl bg-critical-soft px-4 py-3 text-critical-ink">
+    <p className="mb-8 flex items-start gap-3 bg-critical-soft px-4 py-3 text-critical-ink">
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
         {reopenedAt

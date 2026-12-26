@@ -62,7 +62,7 @@ export function Sampling({ project }: { project: string }) {
       title="Choose which traces to keep"
       note="Vitthas decides once a trace has finished. Request counts, latency and failure rates always cover every request. This only decides which traces can be opened step by step."
     >
-      <div className="grid items-start gap-x-12 gap-y-8 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid items-start gap-x-12 gap-y-8 border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <form.AppForm>
           <form.FormBody error={save.error} className="space-y-7">
             <form.Field name="keepErrors">
@@ -126,7 +126,7 @@ function Result({ data }: { data: SamplingResult }) {
   const kept = data.total - data.dropped
   return (
     <div>
-      <p aria-live="polite" className="text-[1.625rem] leading-tight font-semibold tabular-nums">
+      <p aria-live="polite" className="text-xl leading-tight font-semibold tabular-nums">
         Keeps {int(kept)} of {count(data.total, 'trace')}
       </p>
       <p className="text-muted-foreground">
@@ -139,7 +139,7 @@ function Result({ data }: { data: SamplingResult }) {
         {cellColors(data).map((color, i) => (
           <span
             key={i}
-            className="aspect-square rounded-[2px] transition-colors duration-300"
+            className="aspect-square transition-colors duration-300"
             style={{ background: color }}
           />
         ))}
@@ -147,8 +147,8 @@ function Result({ data }: { data: SamplingResult }) {
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2">
         {PARTS.map((p) => (
           <div key={p.key}>
-            <dt className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
-              <span aria-hidden className="size-2.5 rounded-[3px]" style={{ background: p.color }} />
+            <dt className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <span aria-hidden className="size-2.5" style={{ background: p.color }} />
               {p.label}
             </dt>
             <dd className="font-semibold tabular-nums">{int(data[p.key])}</dd>

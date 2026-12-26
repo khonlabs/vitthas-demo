@@ -12,16 +12,12 @@ export function LayerIcon({ layer, className }: { layer: Layer; className?: stri
 
 /** The same fill as in the bars, to look up what a part of a bar is. */
 export const LayerSwatch = ({ layer }: { layer: Layer }) => (
-  <span
-    aria-hidden
-    className="inline-block size-3 shrink-0 rounded-[3px]"
-    style={{ background: LAYERS[layer].fill }}
-  />
+  <span aria-hidden className="inline-block size-3 shrink-0" style={{ background: LAYERS[layer].fill }} />
 )
 
 export function LayerTag({ layer }: { layer: Layer }) {
   return (
-    <span className="inline-flex items-center gap-1.5 font-mono text-[13px] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1.5 font-mono text-xs whitespace-nowrap">
       <LayerSwatch layer={layer} />
       {layer}
     </span>
@@ -61,7 +57,7 @@ export function LayerBar({ layers, max, className }: LayerBarProps) {
           initial={false}
           animate={{ width: `${max ? Math.max(2, (total / max) * 100) : 100}%` }}
           transition={{ duration: 0.45, ease: [0.25, 1, 0.5, 1] }}
-          className={cn('flex h-2 gap-0.5 overflow-hidden rounded-[3px]', className)}
+          className={cn('flex h-2 gap-0.5 overflow-hidden', className)}
         >
           {parts.map(({ layer, time }) => (
             <span
@@ -72,7 +68,7 @@ export function LayerBar({ layers, max, className }: LayerBarProps) {
           ))}
         </m.div>
       </TooltipTrigger>
-      <TooltipContent className="block w-52 p-2.5">
+      <TooltipContent className="block w-60 p-2.5">
         {parts.map(({ layer, time }) => (
           <div key={layer} className="flex items-center justify-between gap-3 py-0.5">
             <LayerTag layer={layer} />

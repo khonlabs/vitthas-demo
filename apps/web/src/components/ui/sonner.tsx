@@ -11,7 +11,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme}
       // Clear of the bottom bar on small screens
       mobileOffset={{ bottom: "5rem" }}
-      className="toaster group"
+      className="toaster group font-sans!"
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />
@@ -33,13 +33,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
         {
           "--normal-bg": "var(--popover)",
           "--normal-text": "var(--foreground)",
-          "--normal-border": "var(--border)",
+          "--normal-border": "var(--input)",
           "--border-radius": "var(--radius)",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast",
+          toast: "shadow-none!",
         },
       }}
       {...props}

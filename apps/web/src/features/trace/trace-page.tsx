@@ -52,7 +52,7 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
     <PageHeader
       title={
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <RouteName method={trace.method} path={trace.path} className="text-[1.375rem]" />
+          <RouteName method={trace.method} path={trace.path} className="text-xl" />
           <StatusCode {...trace} />
         </span>
       }
@@ -65,7 +65,7 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
       }
       actions={
         <CopyButton text={trace.id} size="lg">
-          <span className="font-mono text-[13px]">{trace.id.slice(0, 8)}</span>
+          <span className="font-mono text-xs">{trace.id.slice(0, 8)}</span>
         </CopyButton>
       }
     />
@@ -76,7 +76,7 @@ function TraceHeader({ trace, routeP50 }: Pick<TraceDetail, 'trace' | 'routeP50'
 const SummaryOnly = ({ trace }: { trace: TraceSummary }) => (
   <>
     <Section title="Where the time goes">
-      <LayerBar layers={trace.layers} className="h-7 rounded-lg" />
+      <LayerBar layers={trace.layers} className="h-7" />
       <LayerLegend />
     </Section>
     <EmptyState
@@ -160,7 +160,7 @@ function TraceExplorer({ data }: { data: TraceDetail }) {
         />
         <aside
           aria-label="Details of the selected step"
-          className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto rounded-xl border bg-card max-xl:hidden"
+          className="sticky top-20 max-h-[calc(100dvh-6rem)] overflow-y-auto border bg-card max-xl:hidden"
         >
           <StepDetail row={selected} total={total} within={within} plain={plain} />
         </aside>

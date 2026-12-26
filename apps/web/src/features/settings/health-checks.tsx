@@ -74,7 +74,7 @@ export function HealthChecks({ project }: { project: string }) {
             )}
           </form.AppField>
           <div aria-live="polite">
-            {preview.isPending && <Skeleton className="h-16 rounded-xl" />}
+            {preview.isPending && <Skeleton className="h-16" />}
             {preview.data && (
               <Stale active={preview.isPlaceholderData}>
                 <Matches routes={preview.data} />
@@ -127,11 +127,11 @@ function Matches({ routes }: { routes: HealthCheckRoute[] }) {
               <Link to="/routes/$routeId" params={{ routeId: route.id }} className="row-link block truncate">
                 <RouteName method={route.method} path={route.path} />
               </Link>
-              <p className="text-[13px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 <ServiceTag service={route.service} />
               </p>
             </div>
-            <p className="shrink-0 text-right text-[13px] tabular-nums">
+            <p className="shrink-0 text-right text-xs tabular-nums">
               {count(route.count, 'request')}
               {route.failures > 0 && (
                 <span className="block font-medium text-critical-ink">{int(route.failures)} failed</span>

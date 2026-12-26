@@ -4,16 +4,7 @@ import { type PointerEvent, useRef, useState } from 'react'
 import { useAnimatedDomain } from '~/hooks/use-animated-domain'
 import { useWidth } from '~/hooks/use-width'
 import { count, int, ms, time, timeSec } from '~/lib/format'
-import {
-  barPath,
-  LATENCY_DOMAIN,
-  LATENCY_TICKS,
-  linear,
-  linePath,
-  log,
-  niceMax,
-  timeTicks,
-} from '~/lib/scale'
+import { LATENCY_DOMAIN, LATENCY_TICKS, linear, linePath, log, niceMax, timeTicks } from '~/lib/scale'
 import { useProject } from '~/lib/scope'
 import { DeployMarkers } from './deploy-markers'
 import { RequestCloudCanvas } from './request-cloud-canvas'
@@ -145,7 +136,7 @@ export function RequestCloud({
       }}
       onPointerLeave={() => setCursor(null)}
     >
-      <svg width={width} height={height} aria-hidden className="absolute inset-0 text-[12px] tabular-nums">
+      <svg width={width} height={height} aria-hidden className="absolute inset-0 text-xs tabular-nums">
         {LATENCY_TICKS.map((v) => (
           <g key={v}>
             <line x1={PAD.left} x2={width - PAD.right} y1={y.at(v)} y2={y.at(v)} stroke="var(--border)" />
@@ -185,7 +176,7 @@ export function RequestCloud({
       <DeployMarkers deploys={deploys} x={x.at} width={width} height={volumeBottom} />
       {rect && (
         <div
-          className="pointer-events-none absolute rounded-sm border border-primary bg-primary/10"
+          className="pointer-events-none absolute border border-primary bg-primary/10"
           style={{ left: rect.x0, top: rect.y0, width: rect.x1 - rect.x0, height: rect.y1 - rect.y0 }}
         />
       )}
@@ -256,8 +247,10 @@ function VolumeBars({
     const ok = h(b.count - b.errors)
     return (
       <g key={b.ts}>
-        {ok > 0 && <path d={barPath(left, bottom - ok, w, ok, failed ? 0 : 2.5)} fill="var(--bar)" />}
-        {failed > 0 && <path d={barPath(left, bottom - ok - 1 - failed, w, failed)} fill="var(--critical)" />}
+        {ok > 0 && <rect x={left} y={bottom - ok} width={w} height={ok} fill="var(--bar)" />}
+        {failed > 0 && (
+          <rect x={left} y={bottom - ok - 1 - failed} width={w} height={failed} fill="var(--critical)" />
+        )}
       </g>
     )
   })
@@ -269,13 +262,8 @@ function P95Line({ buckets, bucketMs, x, y, width, height }: P95LineProps) {
   const d = linePath(buckets.map((b) => (b.p95 === null ? null : [x(b.ts + bucketMs / 2), y(b.p95)])))
   const last = buckets.findLast((b) => b.p95 !== null)
   return (
-    <svg
-      width={width}
-      height={height}
-      aria-hidden
-      className="pointer-events-none absolute inset-0 text-[12px]"
-    >
-      <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+    <svg width={width} height={height} aria-hidden className="pointer-events-none absolute inset-0 text-xs">
+      <g fill="none" strokeLinejoin="bevel" strokeLinecap="square">
         <path d={d} stroke="var(--card)" strokeWidth={5} opacity={0.8} />
         <path d={d} stroke="var(--foreground)" strokeWidth={1.75} />
       </g>
@@ -317,7 +305,7 @@ function PointTip({
   return (
     <>
       <span
-        className="pointer-events-none absolute size-3.5 -translate-1/2 rounded-full border-2 border-foreground"
+        className="pointer-events-none absolute size-3.5 -translate-1/2 border-2 border-foreground"
         style={{ left: px, top: py }}
       />
       <Tip x={px} y={py} width={width}>

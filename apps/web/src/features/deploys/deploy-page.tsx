@@ -35,7 +35,7 @@ export function DeployPage() {
       <Change deploy={d} />
       <Section
         title="p95 before and after"
-        note={`Compares the ${minutes(windowMinutes)} before the deploy with the ${minutes(afterMinutes)} after it, for every route that passes through ${d.service}. With few requests it looks further, up to 24 hours. An open circle is before, a filled one is after.`}
+        note={`Compares the ${minutes(windowMinutes)} before the deploy with the ${minutes(afterMinutes)} after it, for every route that passes through ${d.service}. With few requests it looks further, up to 24 hours. An open square is before, a filled one is after.`}
       >
         {routes.length > 0 ? (
           <CompareChart routes={routes.toSorted(byImpact)} />
@@ -73,7 +73,7 @@ export function DeployPage() {
                   >
                     {e.type}
                   </Link>
-                  <p className="font-mono text-[13px] break-words text-muted-foreground">{e.message}</p>
+                  <p className="font-mono text-xs break-words text-muted-foreground">{e.message}</p>
                 </div>
                 <span className="shrink-0 font-medium tabular-nums">{count(e.count, 'time')}</span>
               </li>
@@ -89,19 +89,18 @@ export function DeployPage() {
 function Change({ deploy: d }: { deploy: Deploy }) {
   if (d.source === 'detected')
     return (
-      <p className="mb-10 rounded-xl border bg-card px-4 py-3 text-muted-foreground">
+      <p className="mb-10 border bg-card px-4 py-3 text-muted-foreground">
         {d.version.startsWith(BUILD_PREFIX)
           ? 'The app does not say which commit it runs, so this version is an ID made from its files. It changes when they do. To see the commit here, set service.version to it with every deploy.'
           : 'Vitthas found this version in your traces. Report deploys from CI to also see the commit and the changed files.'}
       </p>
     )
   return (
-    <div className="mb-10 rounded-xl border bg-card px-4 py-3">
+    <div className="mb-10 border bg-card px-4 py-3">
       <p className="font-medium break-words">
-        {d.message}{' '}
-        <span className="font-mono text-[13px] font-normal text-muted-foreground">{d.commit}</span>
+        {d.message} <span className="font-mono text-xs font-normal text-muted-foreground">{d.commit}</span>
       </p>
-      <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-0.5 font-mono text-[13px] text-muted-foreground">
+      <ul className="mt-1 flex flex-wrap gap-x-5 gap-y-0.5 font-mono text-xs text-muted-foreground">
         {d.filesChanged.map((f) => (
           <li key={f} className="flex min-w-0 items-center gap-1.5">
             <FileCode2 className="size-3.5 shrink-0" aria-hidden />
@@ -126,11 +125,11 @@ function headline(detail: DeployDetail) {
 }
 
 const LayerChange = ({ route: r }: { route: RouteCompare }) => (
-  <li className="rounded-xl border bg-card p-4">
+  <li className="border bg-card p-4">
     <RouteName method={r.method} path={r.path} />
-    <p className="mt-1 text-[15px]">
+    <p className="mt-1 text-sm">
       <strong className="font-semibold">{r.topLayer}</strong> layer {signedMs(r.topLayerDelta)}
     </p>
-    <LayerCompare route={r} className="h-4 rounded-md" />
+    <LayerCompare route={r} className="h-4" />
   </li>
 )

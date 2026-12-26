@@ -148,7 +148,7 @@ function FormBody({
   return (
     <form noValidate method="post" onSubmit={onSubmit} className={className}>
       {children}
-      {error && <FieldError className="rounded-lg bg-critical-soft px-3 py-2">{error.message}</FieldError>}
+      {error && <FieldError className="bg-critical-soft px-3 py-2">{error.message}</FieldError>}
     </form>
   )
 }
@@ -162,7 +162,7 @@ function SubmitButton({ disabled, className, children }: SubmitButtonProps) {
       {(submitting) => (
         <Button
           type="submit"
-          className={cn('h-10 w-full text-[15px]', className)}
+          className={cn('h-10 w-full text-sm', className)}
           focusableWhenDisabled
           disabled={disabled || submitting}
         >

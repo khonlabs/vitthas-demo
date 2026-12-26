@@ -95,7 +95,7 @@ type ProjectCardProps = { project: Project; summary: ProjectSummary; range: Rang
 function ProjectCard({ project, summary, range }: ProjectCardProps) {
   const { stats, trend, openErrors, insights } = summary
   return (
-    <li className="relative flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-input">
+    <li className="relative flex flex-col overflow-hidden border bg-card transition-colors hover:border-input">
       <div className="flex items-center gap-3 p-4">
         <ProjectMark name={project.name} className="size-9 text-base" />
         <div className="min-w-0 flex-1">
@@ -108,7 +108,7 @@ function ProjectCard({ project, summary, range }: ProjectCardProps) {
               {project.name}
             </Link>
           </h2>
-          <p className="truncate text-[13px] text-muted-foreground">
+          <p className="truncate text-xs text-muted-foreground">
             {project.sample ? 'Sample data' : project.slug}
           </p>
         </div>
@@ -135,18 +135,18 @@ function Services({ services }: Pick<Project, 'services'>) {
   return (
     <ul className="dot-grid flex h-28 flex-wrap content-center justify-center gap-2 overflow-hidden border-y bg-background px-4">
       {services.slice(0, SERVICES_SHOWN).map(({ id, framework }) => (
-        <li key={id} className="flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-[13px]">
+        <li key={id} className="flex h-8 items-center gap-1.5 border bg-card px-2.5 text-xs">
           <span className="font-medium">{id}</span>
           <span className="text-muted-foreground">{frameworkLabel(framework)}</span>
         </li>
       ))}
       {rest > 0 && (
-        <li className="flex h-8 items-center rounded-lg border bg-card px-2.5 text-[13px] text-muted-foreground">
+        <li className="flex h-8 items-center border bg-card px-2.5 text-xs text-muted-foreground">
           {rest} more
         </li>
       )}
       {services.length === 0 && (
-        <li className="text-[13px] text-muted-foreground">Waiting for the first trace</li>
+        <li className="text-xs text-muted-foreground">Waiting for the first trace</li>
       )}
     </ul>
   )
@@ -177,7 +177,7 @@ function Status({ insights: [worst, ...rest], openErrors }: Pick<ProjectSummary,
 
 const Figure = ({ label, value }: { label: string; value: string }) => (
   <div>
-    <dt className="text-[13px] text-muted-foreground">{label}</dt>
+    <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className="font-semibold">{value}</dd>
   </div>
 )

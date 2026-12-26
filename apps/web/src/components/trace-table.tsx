@@ -32,7 +32,7 @@ const route = column.display({
   cell: ({ row: { original: t } }) => (
     <>
       <RouteName method={t.method} path={t.path} className="block truncate" />
-      <span className="text-[13px] text-muted-foreground sm:hidden">{when(t)}</span>
+      <span className="text-xs text-muted-foreground sm:hidden">{when(t)}</span>
     </>
   ),
 })
@@ -42,7 +42,7 @@ const time = (className?: string) =>
     id: 'time',
     header: 'Time',
     meta: { className },
-    cell: ({ row: { original: t } }) => <span className="text-[13px] text-muted-foreground">{when(t)}</span>,
+    cell: ({ row: { original: t } }) => <span className="text-xs text-muted-foreground">{when(t)}</span>,
   })
 
 const layers = column.display({

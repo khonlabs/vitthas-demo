@@ -50,10 +50,10 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
       note="Use a separate key for each place, so you can revoke one without touching the others."
     >
       {created && (
-        <div role="status" className="mb-4 rounded-xl border border-primary bg-accent/40 p-4">
+        <div role="status" className="mb-4 border border-primary bg-accent/40 p-4">
           <p className="font-medium">Copy {created.name} now. It is only shown once.</p>
           <div className="mt-2 flex items-center gap-2">
-            <code className="min-w-0 flex-1 truncate font-mono text-[13px]">{created.secret}</code>
+            <code className="min-w-0 flex-1 truncate font-mono text-xs">{created.secret}</code>
             <CopyButton text={created.secret} />
           </div>
         </div>
@@ -64,7 +64,7 @@ export function ApiKeys({ project, keys, created, onCreated }: ApiKeysProps) {
             <li key={key.id} className="flex items-center gap-4 py-3 pr-2 pl-4">
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium">{key.name}</p>
-                <p className="text-[13px] text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   <span className="font-mono">{key.prefix}…</span>{' '}
                   {key.lastUsedAt ? (
                     <>

@@ -28,7 +28,7 @@ export function SendTest({ send, sent }: SendTestProps) {
       >
         <Send aria-hidden /> {test.isPending ? 'Sending' : 'Send a test'}
       </Button>
-      <p role="status" className={cn('min-w-0 text-[13px]', test.isError && 'text-destructive')}>
+      <p role="status" className={cn('min-w-0 text-xs', test.isError && 'text-destructive')}>
         {test.error?.message ?? (test.isSuccess && sent)}
       </p>
     </div>

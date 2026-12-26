@@ -6,7 +6,7 @@ import { CountBadge } from './count-badge'
 import { useNav } from './use-nav'
 
 const ITEM =
-  'relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&_svg]:size-5'
+  'relative flex h-12 flex-1 flex-col items-center justify-center gap-0.5 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset [&_svg]:size-5'
 
 /** The most used pages within reach of a thumb, floating above the page. The rest is in the menu. */
 export function BottomBar() {
@@ -15,7 +15,7 @@ export function BottomBar() {
   return (
     <nav
       aria-label="Shortcuts"
-      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md rounded-xl border bg-popover/90 p-1 shadow-lg backdrop-blur-md lg:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 mx-auto flex max-w-md border border-input bg-popover/90 p-1 backdrop-blur-md lg:hidden"
     >
       {nav
         .filter((item) => item.pinned)

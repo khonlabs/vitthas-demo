@@ -53,7 +53,7 @@ export default function CommandPalette({ open, onOpenChange }: CommandPalettePro
 }
 
 const Aside = ({ children }: { children: ReactNode }) => (
-  <CommandShortcut className="truncate text-[13px] tracking-normal tabular-nums">{children}</CommandShortcut>
+  <CommandShortcut className="truncate text-xs tracking-normal tabular-nums">{children}</CommandShortcut>
 )
 
 function MatchCount() {
@@ -97,7 +97,7 @@ function Palette({ close }: { close: () => void }) {
                   navigate({ to: '/traces/$traceId', params: { traceId: id.toLowerCase() } }),
                 )}
               >
-                <Hash aria-hidden /> Open trace <span className="truncate font-mono text-[13px]">{id}</span>
+                <Hash aria-hidden /> Open trace <span className="truncate font-mono text-xs">{id}</span>
               </CommandItem>
             ) : (
               <CommandItem
@@ -158,7 +158,7 @@ function Palette({ close }: { close: () => void }) {
               )}
             >
               <Bug aria-hidden /> <span className="shrink-0">{e.type}</span>
-              <span className="truncate font-mono text-[13px] text-muted-foreground">{e.message}</span>
+              <span className="truncate font-mono text-xs text-muted-foreground">{e.message}</span>
             </CommandItem>
           ))}
         </CommandGroup>
@@ -197,7 +197,7 @@ function Palette({ close }: { close: () => void }) {
         </CommandGroup>
       </CommandList>
       {id && <MatchCount />}
-      <div className="flex items-center gap-4 border-t px-3 py-2 text-[13px] text-muted-foreground">
+      <div className="flex items-center gap-4 border-t px-3 py-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <Kbd>↑</Kbd>
           <Kbd>↓</Kbd> Move

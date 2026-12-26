@@ -32,8 +32,8 @@ function RepeatDetail({ spans, total, within, plain }: { spans: Span[] } & Omit<
   return (
     <div className="divide-y">
       <div className="p-4">
-        <h2 className="font-mono text-[15px] font-medium break-words">{first.name}</h2>
-        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+        <h2 className="font-mono text-sm font-medium break-words">{first.name}</h2>
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
           {!plain && <LayerIcon layer={first.layer} />}
           The same query, one after another
         </p>
@@ -57,9 +57,9 @@ function SpanDetail({ span, total, within, plain }: { span: Span } & Omit<StepDe
   return (
     <div className="divide-y">
       <div className="p-4">
-        <h2 className="font-mono text-[15px] font-medium break-words">{span.name}</h2>
+        <h2 className="font-mono text-sm font-medium break-words">{span.name}</h2>
         {!plain && (
-          <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
+          <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <LayerIcon layer={span.layer} />
             {span.layer}
             {/* Only for steps where the adapter gives the framework's own name */}
@@ -79,7 +79,7 @@ function SpanDetail({ span, total, within, plain }: { span: Span } & Omit<StepDe
       )}
       {sql && <Statement sql={sql} />}
       <Block title="Attributes">
-        <dl className="font-mono text-[13px]">
+        <dl className="font-mono text-xs">
           {attributes.map(([key, value]) => (
             <div key={key} className="flex justify-between gap-4 py-1">
               <dt className="text-muted-foreground">{key}</dt>
@@ -95,7 +95,7 @@ function SpanDetail({ span, total, within, plain }: { span: Span } & Omit<StepDe
 function Block({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="p-4">
-      <h3 className="mb-2 text-[13px] font-semibold">{title}</h3>
+      <h3 className="mb-2 text-xs font-semibold">{title}</h3>
       {children}
     </div>
   )
@@ -103,7 +103,7 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
 
 const Statement = ({ sql }: { sql: ReactNode }) => (
   <Block title="SQL">
-    <pre className="rounded-md bg-muted p-3 font-mono text-[13px] break-words whitespace-pre-wrap">{sql}</pre>
+    <pre className="bg-muted p-3 font-mono text-xs break-words whitespace-pre-wrap">{sql}</pre>
   </Block>
 )
 
@@ -120,11 +120,11 @@ const Timing = ({ span, total, within }: { span: Span; total: number; within: nu
 )
 
 const Timeline = ({ spans, total }: { spans: Span[]; total: number }) => (
-  <div aria-hidden className="relative mt-4 h-1.5 overflow-hidden rounded-full bg-muted">
+  <div aria-hidden className="relative mt-4 h-1.5 overflow-hidden bg-muted">
     {spans.map((s, i) => (
       <span
         key={i}
-        className="absolute inset-y-0 min-w-px rounded-full bg-foreground transition-[left,width] duration-300 ease-out-quart"
+        className="absolute inset-y-0 min-w-px bg-foreground transition-[left,width] duration-300 ease-out-quart"
         style={{ left: `${(s.start / total) * 100}%`, width: `${(s.duration / total) * 100}%` }}
       />
     ))}
@@ -133,9 +133,9 @@ const Timeline = ({ spans, total }: { spans: Span[]; total: number }) => (
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: string }) => (
   <div>
-    <dt className="text-[13px] text-muted-foreground">{label}</dt>
+    <dt className="text-xs text-muted-foreground">{label}</dt>
     <dd className="font-semibold">
-      {value} {note && <span className="text-[13px] font-normal text-muted-foreground">{note}</span>}
+      {value} {note && <span className="text-xs font-normal text-muted-foreground">{note}</span>}
     </dd>
   </div>
 )
