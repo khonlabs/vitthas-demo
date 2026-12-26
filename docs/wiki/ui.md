@@ -39,6 +39,7 @@ Black, white and gray. Dark is the default. Light and the system setting are in 
 - Content sits on cards (`--card`) with a thin border, a shade off the page. A list is one card with lines between its rows, made with `List`. Dots in the background (`dot-grid`) mean a map of services
 - The main action of a page is the one solid button. The others are outlined
 - `Segmented` has two looks: `tabs` chooses what the list below shows, and `buttons` is for filters and settings
+- The logo is a V made of a trace: the spans on its left step down, each one inside the last. `BrandMark` takes the color of the text around it. The icons of the browser tab are in `apps/web/src/assets`. `favicon.svg` follows the theme of the browser, and the two PNG files are pictures of its light version, so make them again when it changes. Keep horizontal edges on even numbers of the 32 by 32 grid, so they stay sharp at 16 px
 
 The README shows three pages in `docs/images`. Take them again when these pages change: a new installation with the sample data, a window of 1280 by 800, at double scale.
 
