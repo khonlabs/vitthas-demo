@@ -24,15 +24,16 @@ const ungraded = sessions
 if (ungraded.length > 0)
   throw new Error(`${ungraded.length} answers are not graded yet. Run bun run study:grade first.`)
 
-const [overhead, capacity, detection] = await Promise.all([
+const [overhead, capacity, detection, detectionBefore] = await Promise.all([
   readResults<Sample[]>('overhead'),
   readResults<Step[]>('capacity'),
   readResults<DetectionResults>('detection'),
+  readResults<DetectionResults>('detection-before-0024'),
 ])
 const reports: { charts: Record<string, string>; markdown: string }[] = [
   overheadReport(overhead),
   capacityReport(capacity),
-  detectionReport(detection),
+  detectionReport(detection, detectionBefore),
 ]
 // A confidence interval needs at least two participants.
 if (sessions.length > 1) reports.push(rootCauseReport(sessions))

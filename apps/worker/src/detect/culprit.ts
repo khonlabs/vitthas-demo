@@ -120,8 +120,7 @@ function failuresOf({ clickhouse, project, deploy, impact }: Subject, side: Side
 
 /** Errors that made requests fail more often after the deploy, most frequent first */
 export async function newCauses(subject: Subject) {
-  const { before, after } = subject.impact
-  const { sides } = subject.impact
+  const { before, after, sides } = subject.impact
   const [earlier, later] = await Promise.all([
     failuresOf(subject, sides.before),
     failuresOf(subject, sides.after),
