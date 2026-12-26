@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { Link, useParams } from '@tanstack/react-router'
 import type { Deploy, DeployDetail, RouteCompare } from '@vitthas/contracts'
+import { BUILD_PREFIX } from '@vitthas/semantics'
 import { FileCode2, Hourglass } from 'lucide-react'
 import { RouteName, ServiceTag } from '~/components/badges'
 import { LayerLegend } from '~/components/layers'
@@ -89,8 +90,9 @@ function Change({ deploy: d }: { deploy: Deploy }) {
   if (d.source === 'detected')
     return (
       <p className="mb-10 rounded-xl border bg-card px-4 py-3 text-muted-foreground">
-        Vitthas found this version in your traces. Report deploys from CI to also see the commit and the
-        changed files.
+        {d.version.startsWith(BUILD_PREFIX)
+          ? 'The app does not say which commit it runs, so this version is an ID made from its files. It changes when they do. To see the commit here, set service.version to it with every deploy.'
+          : 'Vitthas found this version in your traces. Report deploys from CI to also see the commit and the changed files.'}
       </p>
     )
   return (

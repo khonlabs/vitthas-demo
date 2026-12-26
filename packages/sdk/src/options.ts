@@ -12,7 +12,8 @@ export type VitthasOptions = {
   apiKey?: string
   /**
    * The running version, used to compare before and after a deploy.
-   * Defaults to `OTEL_RESOURCE_ATTRIBUTES`, then the commit that the host deployed, then `package.json`.
+   * Defaults to `OTEL_RESOURCE_ATTRIBUTES`, then the commit that the host deployed, then an ID made from the files of the app.
+   * On a developer's machine it is the version in `package.json`.
    */
   version?: string
   /** Such as `production`. Defaults to `OTEL_RESOURCE_ATTRIBUTES` or `NODE_ENV`. */

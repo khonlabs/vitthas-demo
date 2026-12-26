@@ -14,6 +14,8 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 - Bun stacks have no class names and leave out functions that end with `return other()`. Messages differ from Node.js too, such as `undefined is not an object (evaluating 'a.b')`
 - `toMatchObject` in `bun test` accepts any `Date` for a `Date`, so a wrong time passes. Compare times on their own with `toEqual`
 - `Bun.Glob` doesn't support `/` inside braces
+- `bun build` replaces `process.env.NODE_ENV` with `production` while it bundles, whatever it is when the app runs. Read it from a variable that holds `process.env` when the real value matters
+- In an executable from `bun build --compile`, `process.argv[1]` is a path such as `/$bunfs/root/server`. Reading that file works and gives the bundled code
 - `fetch` cuts a connection that is silent for 5 minutes, even with a longer `signal`. Turn that off with `timeout: false`, which the types don't know
 - `Bun.serve` cuts requests that take more than 10 seconds to answer. `web` sets `idleTimeout: 60`, because testing an AI connection takes longer
 - A package installed from a URL is locked by its checksum, in npm too. When the file behind the URL changes, a clean install stops with `Integrity check failed`. See [ADR 0020](decisions/0020-keep-every-sdk-file.md)
@@ -152,6 +154,10 @@ Behavior that was not what we expected and cost us time. The versions are in `pa
 
 - Database images start a temporary server during their first setup. A health check has to connect over TCP or by host name, or `migrate` starts too early
 - Don't set `ulimits.nofile`. Machines with a lower limit can't start the container
+
+## Reading files
+
+- Reading many small files with `node:fs/promises` or a callback takes 5 to 15 times the CPU of `readFileSync`, on Bun and Node.js. For 1,000 files that is 160 ms against 10 ms on Node.js, so waiting for the disk costs less than not waiting
 
 ## OpenTelemetry for Node.js
 

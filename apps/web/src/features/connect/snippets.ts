@@ -16,10 +16,10 @@ const EVERY_DEPLOY = `
 # Change this with every deploy, so you can tell which version a problem started in
 OTEL_RESOURCE_ATTRIBUTES=service.version=1.0.0`
 
-/** The Vitthas SDK finds the commit on most hosts, and a version that nobody changes would hide it. */
-const UNKNOWN_HOST = `
-# The version is the commit on Coolify, Railway, Render, Heroku or a git checkout.
-# Anywhere else, set it with every deploy, so you can tell which version a problem started in
+/** The Vitthas SDK finds the version by itself, and one that nobody changes would hide it. */
+const OWN_VERSION = `
+# New code shows up as a deploy by itself, in a container or with NODE_ENV=production.
+# To name a version yourself, set this with every deploy
 # OTEL_RESOURCE_ATTRIBUTES=service.version=1.0.0`
 
 /** Standard OpenTelemetry variables. They work with the Vitthas SDK and with the SDK of any language. */
@@ -27,7 +27,7 @@ export const envFile = (setup: Setup, { endpoint, apiKey = KEY_PLACEHOLDER }: Co
   `OTEL_SERVICE_NAME=my-api
 OTEL_EXPORTER_OTLP_ENDPOINT=${endpoint}
 OTEL_EXPORTER_OTLP_HEADERS=x-vitthas-key=${apiKey}
-${setup === 'standard' ? TRACES_ONLY + EVERY_DEPLOY : UNKNOWN_HOST}`
+${setup === 'standard' ? TRACES_ONLY + EVERY_DEPLOY : OWN_VERSION}`
 
 /** Sends an empty batch, so the address and key can be checked without putting fake data in the project. */
 export const testCommand = ({ endpoint, apiKey = KEY_PLACEHOLDER }: Connection) =>

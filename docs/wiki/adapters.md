@@ -38,7 +38,25 @@ const app = vitthas(new Hono())
 
 Nothing has to be passed in. The adapter reads the standard OpenTelemetry variables from `.env`, the same ones the Connect page gives to copy. The values that can be overridden are in `packages/sdk/src/options.ts`.
 
-The version of the app is `version` or `service.version` when the app sets it, then the commit that the host deployed, then the version in `package.json`. `packages/sdk/src/version.ts` lists the hosts, and reads the commit of a git checkout in production. A deploy shows up without any setup this way.
+### The version of the app
+
+The SDK takes the first of these that it finds, so a deploy shows up without any setup. The reasons are in [ADR 0025](decisions/0025-version-from-the-code.md).
+
+1. `version` or `service.version`, when the app sets it
+2. The commit that the host deployed. `packages/sdk/src/version.ts` lists the hosts
+3. The commit of the git checkout that the app runs from
+4. An ID made from the files of the app, such as `build a1b2c3d`, in `packages/sdk/src/code-hash.ts`
+5. The version in `package.json`
+
+The third and fourth need a container or `NODE_ENV=production`, or every change on a developer's machine would look like a deploy.
+
+What the ID is made from:
+
+- JavaScript, TypeScript, `package.json` and the lockfile of the folder with the closest `package.json`, or of the whole monorepo. Without a `package.json` it is the folder of the file that was started, and an executable made with `bun build --compile` counts as one file
+- Not `node_modules`, hidden folders other than `.next` and `.output`, or anything else that an app writes while it runs. A deploy that only changes settings, SQL files or other data is not seen, and neither is code outside that folder, such as `../shared/db.ts` without a workspace
+- An app with more than 20,000 files or 100 MB of code next to it gets no ID and falls back to `package.json`, because it would have to wait
+
+Reading happens once at the start and takes about 1 ms for a small app. An app with 1,000 more files of 4 KB started 14 ms later on Bun and 30 ms later on Node.js.
 
 NestJS finds every provider on its own. Elysia and Hono have no service classes, so users wrap theirs with `traceService(OrderService)`. Background jobs outside NestJS use `traceJob(name, run)`.
 

@@ -8,7 +8,7 @@ const CHANGES = join(import.meta.dir, 'changes')
 
 export const SERVICES: Service[] = ['catalog', 'orders']
 
-/** Every deploy raises the minor version. The SDK reads it from `package.json`. */
+/** Every deploy raises the minor version in `package.json`, and the shop runs with it as `service.version`. */
 const nextVersion = (version: string) =>
   version.replace(/\d+(?=\.\d+$)/, (minor) => String(Number(minor) + 1))
 

@@ -39,8 +39,8 @@ export function NextSteps() {
           <StepLink
             to="/connect"
             icon={Rocket}
-            title="Set the version on every deploy"
-            note="The .env on the Connect page says how, and Vitthas can tell what got worse after which deploy."
+            title="Compare your next deploy"
+            note="The Vitthas SDK notices new code by itself. With standard OpenTelemetry, set the version as the Connect page says."
           />
         )}
         {unwatched && (

@@ -17,7 +17,7 @@ import { warn } from './log'
 import { hasApiKey, packageInfo, tracesUrl, type VitthasOptions } from './options'
 import { CleaningProcessor } from './processor'
 import { getRuntime, setRuntime } from './runtime'
-import { deployedCommit } from './version'
+import { deployedVersion } from './version'
 
 const EXPORT = {
   /** The first trace should show up as soon as the user tries a request */
@@ -37,21 +37,20 @@ const definedOnly = (attributes: Record<string, string | undefined>) =>
 
 function describeApp(framework: KnownFramework, { service, version, environment }: VitthasOptions) {
   const app = packageInfo()
-  const guessed = {
-    'service.name': app.name,
-    'service.version': deployedCommit() ?? app.version,
-    'deployment.environment.name': process.env.NODE_ENV,
-  }
+  const guessed = { 'service.name': app.name, 'deployment.environment.name': process.env.NODE_ENV }
   const declared = {
     'service.name': service,
     'service.version': version,
     'deployment.environment.name': environment,
     [FW.name]: framework,
   }
-  return defaultResource()
+  const resource = defaultResource()
     .merge(resourceFromAttributes(definedOnly(guessed)))
     .merge(detectResources({ detectors: [envDetector] }))
     .merge(resourceFromAttributes(definedOnly(declared)))
+  // Last, because finding the version can mean reading all code of the app. Only done when nobody says what it is.
+  const known = resource.attributes['service.version'] || deployedVersion() || app.version
+  return resource.merge(resourceFromAttributes({ 'service.version': known }))
 }
 
 /** Waiting spans have to arrive before the process ends, but the app still decides when it ends */
