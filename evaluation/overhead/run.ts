@@ -11,7 +11,7 @@ import { cp, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
-import { ADAPTERS, sdkFile } from '@vitthas/semantics'
+import { ADAPTERS, SDK_VERSION, sdkFile } from '@vitthas/semantics'
 import { $ } from 'bun'
 import { saveResults } from '../lib/results'
 import { shuffled } from '../lib/statistics'
@@ -19,6 +19,7 @@ import {
   type App,
   APPS,
   type Load,
+  type OverheadResults,
   type Peak,
   type Route,
   ROUTES,
@@ -149,7 +150,7 @@ try {
       )
     }
     // Save after every round, so an interrupted run keeps the finished rounds.
-    await saveResults('overhead', samples)
+    await saveResults<OverheadResults>('overhead', { sdkVersion: SDK_VERSION, samples })
   }
 } finally {
   await cleanUp()

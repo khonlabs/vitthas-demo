@@ -8,7 +8,7 @@ import { join } from 'node:path'
 import type { Step } from '../capacity/run'
 import type { DetectionResults } from '../detection/score'
 import { readResults, RESULTS } from '../lib/results'
-import type { Sample } from '../overhead/cases'
+import type { OverheadResults } from '../overhead/cases'
 import { readSessions } from '../root-cause/session'
 import { capacityReport } from './capacity'
 import { saveChart } from './chart'
@@ -25,7 +25,7 @@ if (ungraded.length > 0)
   throw new Error(`${ungraded.length} answers are not graded yet. Run bun run study:grade first.`)
 
 const [overhead, capacity, detection, detectionBefore] = await Promise.all([
-  readResults<Sample[]>('overhead'),
+  readResults<OverheadResults>('overhead'),
   readResults<Step[]>('capacity'),
   readResults<DetectionResults>('detection'),
   readResults<DetectionResults>('detection-before-0024'),

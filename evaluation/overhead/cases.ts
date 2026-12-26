@@ -44,3 +44,5 @@ export type Sample = {
   peak: Record<Route, Peak>
   memoryMb: number
 }
+
+export type OverheadResults = { sdkVersion: string; samples: Sample[] }
