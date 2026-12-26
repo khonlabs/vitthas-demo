@@ -20,7 +20,7 @@ export const BackLink = createLink(({ className, children, ...props }: Component
   <a
     {...props}
     className={cn(
-      'group/back -ml-1 mb-2 inline-flex items-center gap-0.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground',
+      'group/back -ml-1 mb-2 inline-flex items-center gap-0.5 text-xs text-muted-foreground transition-colors hover:text-foreground',
       className,
     )}
   >
@@ -43,13 +43,10 @@ export function PageHeader({ title, note, back, actions }: PageHeaderProps) {
       {back}
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <h1
-            tabIndex={-1}
-            className="outline-none text-2xl leading-tight font-semibold tracking-[-0.02em] break-words"
-          >
+          <h1 tabIndex={-1} className="outline-none text-xl leading-tight font-semibold break-words">
             {title}
           </h1>
-          {note && <div className="mt-1 max-w-[80ch] text-pretty text-muted-foreground">{note}</div>}
+          {note && <div className="mt-1 max-w-[90ch] text-pretty text-muted-foreground">{note}</div>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
@@ -69,7 +66,7 @@ export function Section({ title, note, actions, className, children, ...props }:
       <div className="mb-3 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h2 className="text-base leading-snug font-semibold">{title}</h2>
-          {note && <p className="max-w-[72ch] text-[13px] text-muted-foreground">{note}</p>}
+          {note && <p className="max-w-[90ch] text-xs text-muted-foreground">{note}</p>}
         </div>
         {actions}
       </div>
@@ -80,10 +77,10 @@ export function Section({ title, note, actions, className, children, ...props }:
 
 /** The surface of a single piece of content, such as a table, a chart or a detail panel. */
 export function Panel({ className, ...props }: ComponentProps<'div'>) {
-  return <div className={cn('overflow-hidden rounded-xl border bg-card', className)} {...props} />
+  return <div className={cn('overflow-hidden border bg-card', className)} {...props} />
 }
 
 /** Rows of the same kind in one panel, with thin lines between them. */
 export function List({ className, ...props }: ComponentProps<'ul'>) {
-  return <ul className={cn('divide-y overflow-hidden rounded-xl border bg-card', className)} {...props} />
+  return <ul className={cn('divide-y overflow-hidden border bg-card', className)} {...props} />
 }

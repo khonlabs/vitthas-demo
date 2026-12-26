@@ -58,7 +58,7 @@ function HomeLink() {
         aria-label="All projects"
         title="All projects"
         onClick={() => setOpenMobile(false)}
-        className="grid size-8 shrink-0 place-items-center rounded-md outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden"
+        className="grid size-8 shrink-0 place-items-center outline-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring group-data-[collapsible=icon]:hidden"
       >
         <BrandMark />
       </Link>
@@ -78,7 +78,7 @@ function NavList({ items }: { items: ReturnType<typeof useNav> }) {
           {active && (
             <m.span
               layoutId="nav-active"
-              className="absolute inset-0 rounded-md bg-sidebar-accent"
+              className="absolute inset-0 bg-sidebar-accent"
               transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }}
             />
           )}
@@ -128,10 +128,7 @@ function Services() {
               >
                 <span className="grid size-4 place-items-center" aria-hidden>
                   <span
-                    className={cn(
-                      'size-2 rounded-full',
-                      hasIssues ? 'bg-critical' : 'border border-muted-foreground',
-                    )}
+                    className={cn('size-2', hasIssues ? 'bg-critical' : 'border border-muted-foreground')}
                   />
                 </span>
                 <span className="truncate">{id}</span>

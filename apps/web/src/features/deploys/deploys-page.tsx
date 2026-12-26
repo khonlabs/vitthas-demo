@@ -50,7 +50,7 @@ function Entry({ detail }: { detail: DeployDetail }) {
     <li className="group/entry relative grid gap-x-5 pb-4 pl-8 sm:grid-cols-[6.5rem_minmax(0,1fr)] sm:pl-0">
       <div className="tabular-nums sm:pt-4 sm:text-right">
         <p className="font-semibold">{time(d.ts)}</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {day(d.ts)}
           <span className="sm:hidden">, </span>
           <span className="sm:block">
@@ -65,21 +65,21 @@ function Entry({ detail }: { detail: DeployDetail }) {
       <span
         aria-hidden
         className={cn(
-          'absolute top-1.5 left-[3px] size-3 rounded-full ring-4 ring-background sm:top-5 sm:left-[7.02rem]',
+          'absolute top-1.5 left-[3px] size-3 ring-4 ring-background sm:top-5 sm:left-[7.02rem]',
           isHarmful(detail) ? 'bg-critical' : 'bg-axis',
         )}
       />
-      <div className="relative mt-2 grid gap-x-8 gap-y-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/60 sm:mt-0 sm:ml-5 lg:grid-cols-2">
+      <div className="relative mt-2 grid gap-x-8 gap-y-3 border bg-card p-4 transition-colors hover:bg-muted/60 sm:mt-0 sm:ml-5 lg:grid-cols-2">
         <div className="min-w-0">
           <Link
             to="/deploys/$deployId"
             params={{ deployId: d.id }}
-            className="row-link text-[15px] font-semibold"
+            className="row-link text-sm font-semibold"
           >
             {d.service} {d.version}
           </Link>
           <p className="break-words">{d.message}</p>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {d.author} <span className="font-mono">{d.commit}</span>
           </p>
         </div>

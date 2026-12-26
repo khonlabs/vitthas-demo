@@ -40,9 +40,7 @@ export function RouteSelect({ routes, value, onChange, id, className }: RouteSel
         {routes.map((r) => (
           <SelectItem key={r.id} value={r.id} className="h-9">
             <RouteName method={r.method} path={r.path} />
-            {showService && (
-              <span className="ml-auto pl-4 text-[13px] text-muted-foreground">{r.service}</span>
-            )}
+            {showService && <span className="ml-auto pl-4 text-xs text-muted-foreground">{r.service}</span>}
           </SelectItem>
         ))}
       </SelectContent>

@@ -25,7 +25,7 @@ export function RoleSelect({ label, value, onChange, disabled, className = 'h-9!
           <SelectItem key={role} value={role} className="py-2">
             <span className="grid leading-snug">
               {ROLES[role].label}
-              <span className="text-[13px] text-muted-foreground">{ROLES[role].can}</span>
+              <span className="text-xs text-muted-foreground">{ROLES[role].can}</span>
             </span>
           </SelectItem>
         ))}

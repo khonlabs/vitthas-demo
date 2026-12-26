@@ -26,7 +26,7 @@ export function ToneBadge({
 }) {
   const { className: color, Icon } = TONES[tone]
   return (
-    <Badge variant="secondary" className={cn('h-6 rounded-full px-2.5 text-[13px]', color, className)}>
+    <Badge variant="secondary" className={cn('h-6 px-2.5', color, className)}>
       {Icon && <Icon aria-hidden />}
       {children}
     </Badge>
@@ -50,7 +50,7 @@ export function StatusCode({ status, failed }: StatusCodeProps) {
 
 export function RouteName({ method, path, className }: { method: string; path: string; className?: string }) {
   return (
-    <span className={cn('font-mono text-[13px] whitespace-nowrap', className)}>
+    <span className={cn('font-mono text-xs whitespace-nowrap', className)}>
       <span className="font-normal text-muted-foreground">{method}</span>{' '}
       <span className="font-medium">{path}</span>
     </span>
@@ -61,7 +61,7 @@ export function ServiceTag({ service }: { service: string }) {
   const framework = useProject().services.find((s) => s.id === service)?.framework ?? ''
   return (
     <span className="whitespace-nowrap">
-      {service} <span className="text-[13px] text-muted-foreground">{frameworkLabel(framework)}</span>
+      {service} <span className="text-xs text-muted-foreground">{frameworkLabel(framework)}</span>
     </span>
   )
 }

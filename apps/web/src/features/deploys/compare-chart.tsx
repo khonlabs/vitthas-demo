@@ -8,7 +8,7 @@ import { ChangeBadge } from '~/components/route-change'
 import { count, int, ms, percent } from '~/lib/format'
 import { LATENCY_TICKS, log } from '~/lib/scale'
 
-const GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_9rem]'
+const GRID = 'grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_12rem]'
 
 /** p95 before and after for each route on one log axis. The longer the line, the bigger the change. */
 export function CompareChart({ routes }: { routes: RouteCompare[] }) {
@@ -39,7 +39,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
               <Link to="/routes/$routeId" params={{ routeId: r.routeId }} className="row-link block truncate">
                 <RouteName method={r.method} path={r.path} />
               </Link>
-              <p className="text-[13px] text-muted-foreground tabular-nums">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {int(r.before.count)} and {count(r.after.count, 'request')}
               </p>
             </div>
@@ -56,7 +56,7 @@ export function CompareChart({ routes }: { routes: RouteCompare[] }) {
             </div>
             <div className="flex flex-col items-end text-right">
               <ChangeBadge route={r} />
-              <span className="mt-0.5 text-[13px] text-muted-foreground tabular-nums">
+              <span className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                 Failed {percent(r.before.errorRate)}, now {percent(r.after.errorRate)}
               </span>
             </div>
@@ -83,21 +83,21 @@ function Dumbbell({
     <div
       role="img"
       aria-label={`p95 before ${ms(before.p95)}, after ${ms(after.p95)}`}
-      className="text-[13px] tabular-nums"
+      className="text-xs tabular-nums"
     >
       <m.span
-        className="absolute top-1/2 h-1 -translate-y-1/2 rounded-full opacity-50"
+        className="absolute top-1/2 h-1 -translate-y-1/2 opacity-50"
         style={{ background: color }}
         initial={{ left: `${a}%`, width: 0 }}
         animate={{ left: `${Math.min(a, b)}%`, width: `${Math.abs(b - a)}%` }}
         transition={{ duration: 0.6, ease: [0.25, 1, 0.5, 1] }}
       />
       <span
-        className="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 bg-background"
+        className="absolute top-1/2 size-3 -translate-1/2 border-2 bg-background"
         style={{ left: `${a}%`, borderColor: color }}
       />
       <m.span
-        className="absolute top-1/2 size-3.5 -translate-1/2 rounded-full"
+        className="absolute top-1/2 size-3.5 -translate-1/2"
         style={{ background: color }}
         initial={{ left: `${a}%` }}
         animate={{ left: `${b}%` }}

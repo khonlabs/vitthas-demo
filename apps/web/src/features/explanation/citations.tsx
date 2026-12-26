@@ -31,7 +31,7 @@ export const Citations = ({ ids, evidence }: { ids: string[]; evidence: Evidence
         <Popover>
           <PopoverTrigger
             aria-label={`Evidence: ${nameOf(item)}`}
-            className="inline-flex h-6 max-w-56 items-center rounded-md bg-accent px-2 align-middle text-[13px] font-normal text-foreground outline-none transition-shadow hover:ring-1 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring data-popup-open:ring-1 data-popup-open:ring-primary"
+            className="inline-flex h-6 max-w-56 items-center bg-accent px-2 align-middle text-xs font-normal text-foreground outline-none transition-shadow hover:ring-1 hover:ring-primary focus-visible:ring-2 focus-visible:ring-ring data-popup-open:ring-1 data-popup-open:ring-primary"
           >
             <span className="truncate">{nameOf(item)}</span>
           </PopoverTrigger>

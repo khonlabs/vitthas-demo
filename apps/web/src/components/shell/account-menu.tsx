@@ -30,7 +30,7 @@ export function AccountMenu() {
           >
             <span
               aria-hidden
-              className="grid size-7 shrink-0 place-items-center rounded-full border bg-accent text-[13px] font-semibold"
+              className="grid size-7 shrink-0 place-items-center border bg-accent text-xs font-semibold"
             >
               {user.name[0]}
             </span>

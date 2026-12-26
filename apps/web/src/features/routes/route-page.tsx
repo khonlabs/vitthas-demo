@@ -22,9 +22,7 @@ export function RoutePage() {
   return (
     <Stale active={isPlaceholderData}>
       <PageHeader
-        title={
-          <RouteName method={route.method} path={route.path} className="text-[1.375rem] whitespace-normal" />
-        }
+        title={<RouteName method={route.method} path={route.path} className="text-xl whitespace-normal" />}
         note={
           <>
             <ServiceTag service={route.service} />
@@ -54,7 +52,7 @@ export function RoutePage() {
         title="Where the time goes"
         note={`${ms(totalOf(route.layers))} per request on average, across every service it passes through.`}
       >
-        <LayerBar layers={route.layers} className="h-6 rounded-lg" />
+        <LayerBar layers={route.layers} className="h-6" />
         <div className="mt-2">
           <LayerLegend />
         </div>

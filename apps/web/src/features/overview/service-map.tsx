@@ -17,7 +17,7 @@ import { ServiceIcon } from './service-icon'
 type ServiceStats = Overview['services'][number]
 
 /** The map is laid out before anything is drawn, so the height of a card can't depend on its text. */
-const CARD = { width: 248, height: 116, stores: 32 }
+const CARD = { width: 248, height: 126, stores: 32 }
 
 type ServiceMapProps = {
   scope: Scope
@@ -43,7 +43,7 @@ export function ServiceMap({ scope, open }: ServiceMapProps) {
     map?.calls ?? [],
   )
   return (
-    <section aria-labelledby="services" className="overflow-hidden rounded-xl border">
+    <section aria-labelledby="services" className="overflow-hidden border">
       <div
         className={cn(
           'dot-grid overflow-x-auto p-4 transition-[padding] duration-200 md:p-6',
@@ -143,7 +143,7 @@ function ServiceCard({ place, service, stats, stores, openIssues, selected, fade
         } as CSSProperties
       }
       className={cn(
-        'relative flex flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow,opacity] duration-200 hover:border-input md:absolute md:top-(--y) md:left-(--x) md:h-(--height) md:w-(--width)',
+        'relative flex flex-col overflow-hidden border bg-card transition-[border-color,box-shadow,opacity] duration-200 hover:border-input md:absolute md:top-(--y) md:left-(--x) md:h-(--height) md:w-(--width)',
         selected && 'border-primary shadow-[0_0_0_1px_var(--primary)] hover:border-primary',
         faded && 'opacity-50',
       )}
@@ -167,7 +167,7 @@ function ServiceCard({ place, service, stats, stores, openIssues, selected, fade
         </div>
         {stats ? (
           <>
-            <p className="flex items-center justify-between gap-2 text-xs tabular-nums">
+            <p className="flex flex-wrap items-center justify-between gap-x-2 text-xs whitespace-nowrap tabular-nums">
               <Health openIssues={openIssues} />
               <span className="text-muted-foreground">
                 {ms(stats.p95)} p95, {percent(stats.errorRate)} failed

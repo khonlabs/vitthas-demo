@@ -32,7 +32,7 @@ export function ErrorPage() {
             <StatusBadge status={group.status} />
           </span>
         }
-        note={<span className="font-mono text-[13px] break-words">{group.message}</span>}
+        note={<span className="font-mono text-xs break-words">{group.message}</span>}
         actions={<StatusActions status={group.status} onChange={(status) => setStatus(group, status)} />}
       />
       <Origin issue={group} />

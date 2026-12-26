@@ -138,7 +138,7 @@ function SortButton({ sorted, align, onSort, children }: SortButtonProps) {
       type="button"
       onClick={onSort}
       className={cn(
-        '-mx-1.5 inline-flex h-8 items-center gap-1 rounded-md px-1.5 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+        '-mx-1.5 inline-flex h-8 items-center gap-1 px-1.5 outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
         align !== 'right' && 'flex-row-reverse',
         !sorted && 'text-muted-foreground',
       )}

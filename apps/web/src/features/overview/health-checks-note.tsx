@@ -6,7 +6,7 @@ import { count, int } from '~/lib/format'
 export function HealthChecksNote({ count: total, failures }: Overview['healthChecks']) {
   if (total === 0) return null
   return (
-    <p className="mt-2 text-[13px] text-muted-foreground tabular-nums">
+    <p className="mt-2 text-xs text-muted-foreground tabular-nums">
       Leaves out{' '}
       <TextLink to="/routes" search={{ show: 'healthChecks' }}>
         {count(total, 'health check')}

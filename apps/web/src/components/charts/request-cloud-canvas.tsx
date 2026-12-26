@@ -2,18 +2,7 @@ import type { Points } from '@vitthas/contracts'
 import { useLayoutEffect, useRef } from 'react'
 import { useIsDark } from '~/hooks/use-is-dark'
 
-/** One dot drawn ahead of time and stamped again and again, fast enough for ten thousand dots per frame. */
-function stamp(color: string, radius: number, alpha: number, dpr: number) {
-  const size = Math.ceil((radius + 1) * 2 * dpr)
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = size
-  const ctx = canvas.getContext('2d')!
-  ctx.globalAlpha = alpha
-  ctx.fillStyle = color
-  ctx.arc(size / 2, size / 2, radius * dpr, 0, 2 * Math.PI)
-  ctx.fill()
-  return { canvas, half: size / 2 }
-}
+type Dot = { color: string; side: number; alpha: number }
 
 type Props = {
   points: Points
@@ -40,15 +29,25 @@ export function RequestCloudCanvas({ points, x, y, width, height, focusRoute }: 
     const focus = focusRoute ? points.routes.indexOf(focusRoute) : -1
     const dimmed = focus >= 0
 
-    const normal = stamp(color('--dot'), 1.6, dimmed ? 0.55 : 0.75, dpr)
-    const focused = stamp(color('--primary'), 2.1, 0.75, dpr)
-    const failed = stamp(color('--critical'), 2.6, 0.95, dpr)
-    const failedDim = stamp(color('--critical'), 2.2, 0.6, dpr)
+    const normal = { color: color('--dot'), side: 3, alpha: dimmed ? 0.55 : 0.75 }
+    const focused = { color: color('--primary'), side: 4, alpha: 0.75 }
+    const failed = { color: color('--critical'), side: 5, alpha: 0.95 }
+    const failedDim = { color: color('--critical'), side: 4, alpha: 0.6 }
 
     // Important dots go last so nothing covers them
-    const later: [number, ReturnType<typeof stamp>][] = []
-    const put = (i: number, { canvas: dot, half }: ReturnType<typeof stamp>) =>
-      ctx.drawImage(dot, x(points.ts[i]) * dpr - half, y(points.duration[i]) * dpr - half)
+    const later: [number, Dot][] = []
+    const put = (i: number, { color, side, alpha }: Dot) => {
+      const size = Math.round(side * dpr)
+      ctx.fillStyle = color
+      ctx.globalAlpha = alpha
+      // Whole pixels keep the edges of the squares sharp
+      ctx.fillRect(
+        Math.round(x(points.ts[i]) * dpr - size / 2),
+        Math.round(y(points.duration[i]) * dpr - size / 2),
+        size,
+        size,
+      )
+    }
     for (let i = 0; i < points.ts.length; i++) {
       const own = points.route[i] === focus
       if (points.failed[i]) later.push([i, dimmed && !own ? failedDim : failed])

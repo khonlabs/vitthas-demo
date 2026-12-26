@@ -100,7 +100,7 @@ export function RequestsPage() {
       )}
       {total > pageSize && (
         <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-4 tabular-nums">
-          <span className="text-[13px] text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             {int((page - 1) * pageSize + 1)}–{int(Math.min(total, page * pageSize))} of {int(total)}
           </span>
           <div className="flex gap-2">

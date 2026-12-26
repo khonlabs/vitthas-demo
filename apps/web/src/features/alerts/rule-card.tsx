@@ -31,7 +31,7 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
   const route = useProject().routes.find((r) => r.id === rule.routeId)
   const { Icon: ChannelIcon } = ALERT_CHANNELS[rule.channel]
   return (
-    <article className="grid gap-x-8 gap-y-4 rounded-xl border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+    <article className="grid gap-x-8 gap-y-4 border bg-card p-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <div className="flex min-w-0 flex-col">
         <div className="flex items-start justify-between gap-3">
           <h2 className="text-base leading-snug font-semibold">{rule.name}</h2>
@@ -62,14 +62,14 @@ export function RuleCard({ rule }: { rule: AlertRule }) {
             'All routes'
           )}
         </p>
-        <p className="mt-1 flex items-center gap-1.5 text-[13px] break-all text-muted-foreground">
+        <p className="mt-1 flex items-center gap-1.5 text-xs break-all text-muted-foreground">
           <ChannelIcon className="size-3.5 shrink-0" aria-hidden />
           {rule.target}
         </p>
         {rule.delivery && <Delivery delivery={rule.delivery} />}
         <div className="mt-3 flex items-center gap-3 lg:mt-auto lg:pt-4">
           <RuleStatus rule={rule} />
-          <span className="text-[13px] text-muted-foreground tabular-nums">
+          <span className="text-xs text-muted-foreground tabular-nums">
             {rule.current === null
               ? 'Too few requests in this window'
               : `Now ${formatAlertValue(rule.metric, rule.current)}`}
@@ -104,7 +104,7 @@ function Delivery({
 }) {
   if (sentAt)
     return (
-      <p className="mt-1 text-[13px] text-muted-foreground tabular-nums">
+      <p className="mt-1 text-xs text-muted-foreground tabular-nums">
         Last {EVENTS[event]} sent on {dateTime(sentAt)}
       </p>
     )
@@ -112,7 +112,7 @@ function Delivery({
   return (
     <p
       className={cn(
-        'mt-2 rounded-lg px-3 py-2 text-[13px] tabular-nums',
+        'mt-2 px-3 py-2 text-xs tabular-nums',
         status === 'failed' ? 'bg-critical-soft text-critical-ink' : 'bg-warn-soft text-warn-ink',
       )}
     >
@@ -124,10 +124,10 @@ function Delivery({
 
 function Incidents({ rule: { incidents, metric } }: { rule: AlertRule }) {
   if (!incidents.length)
-    return <p className="mt-1 text-[13px] text-muted-foreground">No alerts in the last 24 hours</p>
+    return <p className="mt-1 text-xs text-muted-foreground">No alerts in the last 24 hours</p>
   const rest = incidents.length - INCIDENTS_SHOWN
   return (
-    <ul className="mt-1 flex flex-wrap gap-x-5 text-[13px] tabular-nums">
+    <ul className="mt-1 flex flex-wrap gap-x-5 text-xs tabular-nums">
       {incidents.slice(0, INCIDENTS_SHOWN).map((i) => (
         <li key={i.start}>
           {i.end ? `${dateTime(i.start)} to ${time(i.end)}` : `Since ${dateTime(i.start)}`}{' '}

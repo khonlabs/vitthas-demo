@@ -116,7 +116,7 @@ function GroupHeading({ deploy }: { deploy: Deploy | null }) {
           {deploy.service} {deploy.version}
         </TextLink>
       </h2>
-      <p className="text-[13px] break-words text-muted-foreground">
+      <p className="text-xs break-words text-muted-foreground">
         {dateTime(deploy.ts)} {deploy.message}
       </p>
     </div>
@@ -130,8 +130,8 @@ function Row({ issue }: { issue: Issue }) {
       <KindIcon kind={issue.kind} />
       <div className="min-w-0 flex-1">
         <IssueLink issue={issue} className="line-clamp-2 font-medium break-words" />
-        <p className="truncate font-mono text-[13px]">{causeOf(issue)}</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="truncate font-mono text-xs">{causeOf(issue)}</p>
+        <p className="text-xs text-muted-foreground">
           {KINDS[issue.kind].label} in <ServiceTag service={issue.service} />, last seen{' '}
           <Ago ts={issue.lastSeen} />
           {issue.reopenedAt && issue.status === 'open' && ', came back after it was resolved'}

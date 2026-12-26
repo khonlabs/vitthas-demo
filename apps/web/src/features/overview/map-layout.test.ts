@@ -13,21 +13,25 @@ const place = (ids: string[], calls: [string, string][]) => {
 const overlap = (a: PlacedService, b: PlacedService) =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
 
-/** Every point a path goes through, without the control points of its curves. */
-const stopsOf = (path: string) =>
-  [...path.matchAll(/[ML]([\d.-]+),([\d.-]+)|C\S+ \S+ ([\d.-]+),([\d.-]+)/g)].map((match) => ({
-    x: Number(match[1] ?? match[3]),
-    y: Number(match[2] ?? match[4]),
-  }))
+/** Every corner of a path. */
+function cornersOf(path: string) {
+  const [start, ...turns] = path.match(/[MHV][^MHV]+/g)!
+  const [x, y] = start!.slice(1).split(',').map(Number)
+  const corners = [{ x: x!, y: y! }]
+  for (const turn of turns) {
+    const value = Number(turn.slice(1))
+    corners.push({ ...corners.at(-1)!, [turn[0] === 'H' ? 'x' : 'y']: value })
+  }
+  return corners
+}
 
 test('a service stands left of the services it calls, and a line joins their facing sides', () => {
   const { at, calls } = place(['orders', 'gateway'], [['gateway', 'orders']])
   const [gateway, orders] = [at('gateway'), at('orders')]
   expect(gateway.x + gateway.width).toBeLessThan(orders.x)
-  expect(stopsOf(calls[0]!.path)).toEqual([
-    { x: gateway.x + gateway.width, y: gateway.y + gateway.height / 2 },
-    { x: orders.x, y: orders.y + orders.height / 2 },
-  ])
+  const corners = cornersOf(calls[0]!.path)
+  expect(corners[0]).toEqual({ x: gateway.x + gateway.width, y: gateway.y + gateway.height / 2 })
+  expect(corners.at(-1)).toEqual({ x: orders.x, y: orders.y + orders.height / 2 })
 })
 
 test('cards never cover each other, also when some services call nobody', () => {
@@ -56,11 +60,29 @@ test('a call that skips a column passes next to the card there, not behind it', 
     ],
   )
   const orders = at('orders')
-  const [enter, leave] = stopsOf(
-    calls.find(({ to, from }) => from === 'gateway' && to === 'catalog')!.path,
-  ).slice(1, -1)
-  expect([enter!.x, leave!.x]).toEqual([orders.x, orders.x + orders.width])
-  expect(enter!.y === leave!.y && (enter!.y < orders.y || enter!.y > orders.y + orders.height)).toBe(true)
+  const { path } = calls.find(({ to, from }) => from === 'gateway' && to === 'catalog')!
+  const beside = cornersOf(path).filter(({ y }) => y < orders.y || y > orders.y + orders.height)
+  expect(beside).toHaveLength(2)
+  const [enter, leave] = beside
+  expect(enter!.y).toBe(leave!.y)
+  expect(enter!.x).toBeLessThan(orders.x)
+  expect(leave!.x).toBeGreaterThan(orders.x + orders.width)
+})
+
+test('the lines of two callers turn at different places, so they can be told apart', () => {
+  const { calls } = place(
+    ['gateway', 'admin', 'orders', 'catalog'],
+    [
+      ['gateway', 'orders'],
+      ['gateway', 'catalog'],
+      ['admin', 'orders'],
+      ['admin', 'catalog'],
+    ],
+  )
+  const turnsOf = (caller: string) =>
+    new Set(calls.filter(({ from }) => from === caller).map(({ path }) => cornersOf(path)[1]!.x))
+  expect(turnsOf('gateway').size).toBe(1)
+  expect(turnsOf('gateway')).not.toEqual(turnsOf('admin'))
 })
 
 test('services that call each other are both placed and joined both ways', () => {
@@ -72,7 +94,9 @@ test('services that call each other are both placed and joined both ways', () =>
     ],
   )
   expect(calls).toHaveLength(2)
-  expect(stopsOf(calls[0]!.path)).toEqual(stopsOf(calls[1]!.path).toReversed())
+  const [there, back] = calls.map(({ path }) => cornersOf(path))
+  expect(there![0]).toEqual(back!.at(-1)!)
+  expect(back![0]).toEqual(there!.at(-1)!)
 })
 
 test('a call to a service that is not on the map is left out', () => {

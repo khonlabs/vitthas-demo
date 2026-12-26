@@ -11,7 +11,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme}
       // Clear of the bottom bar on small screens
       mobileOffset={{ bottom: "5rem" }}
-      className="toaster group"
+      className="toaster group font-sans!"
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

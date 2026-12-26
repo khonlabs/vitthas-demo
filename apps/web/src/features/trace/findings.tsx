@@ -118,8 +118,8 @@ type FindingProps = { icon: LucideIcon; tone: string; title: string; children: R
 
 function Finding({ icon: Icon, tone, title, children }: FindingProps) {
   return (
-    <li className="flex min-w-0 gap-3 rounded-xl border bg-card p-4">
-      <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${tone}`}>
+    <li className="flex min-w-0 gap-3 border bg-card p-4">
+      <span className={`grid size-8 shrink-0 place-items-center ${tone}`}>
         <Icon className="size-4" aria-hidden />
       </span>
       <div className="min-w-0 flex-1">

@@ -101,8 +101,8 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
           </Link>
           <OriginBadge group={g} />
         </div>
-        <p className="truncate font-mono text-[13px]">{g.message}</p>
-        <p className="truncate text-[13px] text-muted-foreground">
+        <p className="truncate font-mono text-xs">{g.message}</p>
+        <p className="truncate text-xs text-muted-foreground">
           <ServiceTag service={g.service} /> in {g.thrownIn}
         </p>
       </div>
@@ -111,7 +111,7 @@ function GroupRow({ group: g }: { group: ErrorGroup }) {
       </div>
       <div className="text-right tabular-nums max-lg:row-start-1 max-lg:col-start-2">
         <p className="font-semibold">{count(g.count, 'time')}</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           <Ago ts={g.lastSeen} />
         </p>
       </div>

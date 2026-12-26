@@ -51,8 +51,7 @@
         "@elysia/eden": "2.0.0-rc.2",
         "@elysia/openapi": "2.0.0-rc.2",
         "@fontsource-variable/anuphan": "^5.3.1",
-        "@fontsource-variable/geist": "^6.0.0",
-        "@fontsource/ibm-plex-mono": "^5.3.2",
+        "@fontsource-variable/jetbrains-mono": "^6.0.0",
         "@tanstack/react-form": "^1.33.6",
         "@tanstack/react-query": "^5.108.9",
         "@tanstack/react-router": "^1.172.1",
@@ -691,9 +690,7 @@
 
     "@fontsource-variable/anuphan": ["@fontsource-variable/anuphan@5.3.1", "", {}, "sha512-2nEy1kYHu1gkiszuqq9vWjtYHoSv+ZyDQ1bJaDxJRfJNvdmVWXZfDxQfjXHLeKvSA7n9XrKHyBawoHW5b2VVjg=="],
 
-    "@fontsource-variable/geist": ["@fontsource-variable/geist@6.0.0", "", {}, "sha512-c4kbxQHB3wrKnYqGk1TiaSLDe6UifVRBAEGjAYRHBBqNdTQDjC2CMbC7YWqkvpXh04NjxXfNAV1/8SoQZ0gQQg=="],
-
-    "@fontsource/ibm-plex-mono": ["@fontsource/ibm-plex-mono@5.3.2", "", {}, "sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w=="],
+    "@fontsource-variable/jetbrains-mono": ["@fontsource-variable/jetbrains-mono@6.0.0", "", {}, "sha512-AT+eaG6UbSPcSRfaavnNI7qQMYWUW8lZEOM88VXM5LnTjCyIcLEkQvq8SK2/tvMpSUnBB3m40Ac6WoqhVR4eXg=="],
 
     "@graphql-tools/merge": ["@graphql-tools/merge@9.2.8", "", { "dependencies": { "@graphql-tools/utils": "^12.1.0", "tslib": "^2.4.0" }, "peerDependencies": { "graphql": "^14.0.0 || ^15.0.0 || ^16.0.0 || ^17.0.0" } }, "sha512-OsCEmJ9RIMT4LB/1jBbyKHe7pMIlfGhLAQ0FVNaZqteydDUC+rTI9wZ+yaKqxQpPOFFycD+UtMhovg19lPq92Q=="],
 

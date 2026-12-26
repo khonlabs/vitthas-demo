@@ -31,7 +31,7 @@ export function FirstConnection(props: FirstConnectionProps) {
 
 function Troubleshooting({ endpoint, apiKey }: Pick<FirstConnectionProps, 'endpoint' | 'apiKey'>) {
   return (
-    <details className="mt-3 text-[13px]">
+    <details className="mt-3 text-xs">
       <summary className="w-fit cursor-pointer font-medium underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-current">
         I called it, but no trace arrived
       </summary>

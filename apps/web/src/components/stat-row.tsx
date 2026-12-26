@@ -26,7 +26,7 @@ export function StatRow({ now, before }: StatRowProps) {
     <Facts>
       {ITEMS.map(({ key, label, format, upIsBad }) => (
         <Fact key={key} label={label}>
-          <span className="block text-2xl leading-tight font-semibold tracking-tight">
+          <span className="block text-xl leading-tight font-semibold">
             <AnimatedNumber value={now[key]} format={format} />
           </span>
           {before !== undefined && (
@@ -43,14 +43,14 @@ type ChangeProps = { now: number; before?: number; upIsBad: boolean; format: (n:
 function Change({ now, before, upIsBad, format }: ChangeProps) {
   if (before === undefined)
     return (
-      <span className="text-[13px] font-normal text-muted-foreground">No earlier period to compare with</span>
+      <span className="text-xs font-normal text-muted-foreground">No earlier period to compare with</span>
     )
   // A rise from zero has no ratio, but it always counts as an increase
   const delta = before ? (now - before) / before : now > 0 ? 1 : 0
   const notable = Math.abs(delta) > NOTABLE
   const Icon = delta >= 0 ? ArrowUp : ArrowDown
   return (
-    <span className="mt-0.5 block text-[13px] font-normal text-muted-foreground tabular-nums">
+    <span className="mt-0.5 block text-xs font-normal text-muted-foreground tabular-nums">
       {notable ? (
         <span className={cn('font-medium', upIsBad && (delta > 0 ? 'text-critical-ink' : 'text-good-ink'))}>
           <Icon className="mr-0.5 inline size-3.5 align-[-2px]" aria-hidden />

@@ -32,7 +32,7 @@ export function DeployMarkers({ deploys, x, width, height }: DeployMarkersProps)
           title={[first, ...rest].map((d) => `${d.service} ${d.version} at ${time(d.ts)}`).join('\n')}
           className={cn(
             'pointer-events-auto absolute top-0 z-10 flex h-6 items-center bg-foreground px-2 text-xs font-medium whitespace-nowrap text-background transition-opacity hover:opacity-85',
-            flip ? 'right-0 rounded-l-md' : 'left-0 rounded-r-md',
+            flip ? 'right-0' : 'left-0',
           )}
         >
           deploy {first.version}

@@ -16,7 +16,7 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
             <li key={to}>
               <Link
                 to={to}
-                className="flex h-9 items-center gap-2.5 lg:h-8 rounded-md px-3 whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[status=active]:bg-accent data-[status=active]:font-medium data-[status=active]:text-foreground"
+                className="flex h-9 items-center gap-2.5 lg:h-8 px-3 whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[status=active]:bg-accent data-[status=active]:font-medium data-[status=active]:text-foreground"
               >
                 <Icon className="size-4 shrink-0" aria-hidden /> {label}
               </Link>

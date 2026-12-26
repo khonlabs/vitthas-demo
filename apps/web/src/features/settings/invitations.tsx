@@ -61,7 +61,7 @@ export function Invitations({ organization }: { organization: Organization }) {
             </form.AppField>
           </div>
           {/* The email field has a label above it, so the rest moves down to line up with the input */}
-          <div className="flex items-center gap-3 sm:mt-[1.625rem]">
+          <div className="flex items-center gap-3 sm:mt-[1.375rem]">
             <form.Field name="role">
               {(field) => (
                 <RoleSelect
@@ -78,7 +78,7 @@ export function Invitations({ organization }: { organization: Organization }) {
       </form.AppForm>
       {pending.length > 0 && (
         <>
-          <h3 className="mt-6 mb-2 text-[13px] text-muted-foreground">
+          <h3 className="mt-6 mb-2 text-xs text-muted-foreground">
             {count(pending.length, 'pending invitation')}
           </h3>
           <List>
@@ -115,7 +115,7 @@ function PendingInvitation({ invitation, isNew, onRevoke, revoking }: PendingInv
     >
       <div className="min-w-40 flex-1">
         <p className="truncate font-medium">{email}</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {ROLES[role].label}, link works until {dateTime(expiresAt)}
         </p>
       </div>

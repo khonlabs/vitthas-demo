@@ -56,7 +56,7 @@ export function ServicePanel({ scope, service, onClose }: ServicePanelProps) {
       <SheetContent
         overlay={false}
         initialFocus={title}
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:top-14 data-[side=right]:sm:h-[calc(100dvh-3.5rem)] data-[side=right]:sm:max-w-xl data-[side=right]:sm:rounded-tl-xl data-[side=right]:sm:border-t"
+        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:top-14 data-[side=right]:sm:h-[calc(100dvh-3.5rem)] data-[side=right]:sm:max-w-xl data-[side=right]:sm:border-t"
       >
         {last && (
           <>
@@ -111,7 +111,7 @@ function Content({ tab, scope }: { tab: Tab; scope: Scope }) {
   }
 }
 
-const Loading = () => <Skeleton className="h-48 rounded-xl" />
+const Loading = () => <Skeleton className="h-48" />
 
 function Summary({ scope }: { scope: Scope }) {
   const query = useQuery({ ...queries.overview(scope), placeholderData: undefined, throwOnError: false })
@@ -143,8 +143,8 @@ function Layers({ layers }: Pick<Overview['services'][number], 'layers'>) {
   const total = totalOf(layers)
   return (
     <Section title="Where the time goes" note="Average time per request, without the services it calls.">
-      <LayerBar layers={layers} className="h-5 rounded-md" />
-      <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-[13px] sm:grid-cols-2">
+      <LayerBar layers={layers} className="h-5" />
+      <dl className="mt-2 grid gap-x-6 gap-y-1.5 text-xs sm:grid-cols-2">
         {presentLayers(layers).map(({ layer, time }) => (
           <div key={layer} className="flex items-center justify-between gap-2">
             <dt>
@@ -219,7 +219,7 @@ function Routes({ scope }: { scope: Scope }) {
               <Link to="/routes/$routeId" params={{ routeId: route.id }} className="row-link block truncate">
                 <RouteName method={route.method} path={route.path} />
               </Link>
-              <p className="text-[13px] text-muted-foreground tabular-nums">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {count(route.count, 'request')}, {percent(route.errorRate)} failed
               </p>
             </div>
@@ -281,11 +281,11 @@ function Deploys({ scope }: { scope: Scope }) {
               <Link to="/deploys/$deployId" params={{ deployId: deploy.id }} className="row-link font-medium">
                 {deploy.version}
               </Link>
-              <span className="shrink-0 text-[13px] text-muted-foreground">
+              <span className="shrink-0 text-xs text-muted-foreground">
                 <Ago ts={deploy.ts} />
               </span>
             </div>
-            <p className="truncate text-[13px] text-muted-foreground">{deploy.message}</p>
+            <p className="truncate text-xs text-muted-foreground">{deploy.message}</p>
           </li>
         ))}
       </List>

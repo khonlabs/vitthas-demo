@@ -44,7 +44,7 @@ export const ChangeBadge = ({ route }: { route: RouteCompare }) => (
 export function LayerCompare({ route, className }: { route: RouteCompare; className?: string }) {
   const max = Math.max(totalOf(route.before.layers), totalOf(route.after.layers))
   return (
-    <dl className="mt-2 text-[13px]">
+    <dl className="mt-2 text-xs">
       {(['before', 'after'] as const).map((side) => (
         <div key={side} className="grid grid-cols-[2.75rem_minmax(0,1fr)_3.75rem] items-center gap-2">
           <dt className="text-muted-foreground">{side === 'before' ? 'Before' : 'After'}</dt>

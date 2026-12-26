@@ -31,7 +31,7 @@ const COLUMNS = column.columns([
     cell: ({ row: { original: framework } }) => (
       <div className="py-1">
         <span className="font-medium">{FRAMEWORKS[framework.id].label}</span>
-        <span className="block text-[13px] text-muted-foreground">{framework.origin}</span>
+        <span className="block text-xs text-muted-foreground">{framework.origin}</span>
       </div>
     ),
   }),
@@ -40,7 +40,7 @@ const COLUMNS = column.columns([
       id: layer,
       header: () => <LayerTag layer={layer} />,
       cell: ({ row: { original: framework } }) => (
-        <span className="text-[13px]">{nativeNames(framework.id, stages)}</span>
+        <span className="text-xs">{nativeNames(framework.id, stages)}</span>
       ),
     }),
   ),

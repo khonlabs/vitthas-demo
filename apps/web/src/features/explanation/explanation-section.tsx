@@ -88,7 +88,7 @@ const Offer = ({ ai: { provider, model }, children }: { ai: Ai; children: ReactN
   <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-5">
     <div className="max-w-[60ch] min-w-0">
       <p>Get the likely cause from the measured evidence. Every statement links to the evidence behind it.</p>
-      <p className="mt-1 text-[13px] text-muted-foreground">
+      <p className="mt-1 text-xs text-muted-foreground">
         Sends only this issue's evidence to {AI_PROVIDERS[provider].recipient} ({model}). Values in queries,
         and emails, IPs and long numbers in error messages, are removed first.
       </p>
@@ -104,7 +104,7 @@ function Waiting({ attempt, now }: { attempt: Attempt; now: number }) {
       <LoaderCircle className="mt-1 size-4 shrink-0 animate-spin text-primary" aria-hidden />
       <div>
         <p>{attempt.model} is reading the evidence</p>
-        <p className="text-[13px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {isSlow
             ? 'This is taking longer than usual. A self-hosted model without a GPU can need several minutes. Otherwise, check that the worker is running.'
             : 'You can leave this page. The explanation will be here when you come back.'}
@@ -156,7 +156,7 @@ function Explained({ content, evidence, model, createdAt }: IssueExplanation) {
           )}
         </div>
       </div>
-      <p className="mt-6 border-t pt-3 text-[13px] text-muted-foreground">
+      <p className="mt-6 border-t pt-3 text-xs text-muted-foreground">
         Explained by {model} <Ago ts={createdAt} />. Numbers and names were checked against the evidence, but
         the conclusion can still be wrong. Open the evidence before you change anything.
       </p>

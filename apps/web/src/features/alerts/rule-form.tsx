@@ -195,7 +195,7 @@ function Preview({ values }: { values: AlertCondition }) {
   })
   const times = data?.incidents.length ?? 0
   return (
-    <div className="rounded-xl bg-muted p-4 [--card:var(--muted)]">
+    <div className="bg-muted p-4 [--card:var(--muted)]">
       <p aria-live="polite" className="font-semibold">
         {!condition
           ? 'Enter a limit to see how it would have done'
@@ -221,7 +221,7 @@ function Preview({ values }: { values: AlertCondition }) {
 function EmailMissing() {
   const { isAdmin } = useCurrentUser()
   return (
-    <p className="rounded-lg bg-muted px-4 py-3 text-sm">
+    <p className="bg-muted px-4 py-3 text-sm">
       Vitthas can't send email yet.{' '}
       {isAdmin ? (
         <TextLink to="/settings/email">Set up email</TextLink>

@@ -22,7 +22,7 @@ export function OpenIssues({ scope }: { scope: Scope }) {
       {issues.isError ? (
         <SectionError query={issues} />
       ) : !open ? (
-        <Skeleton className="h-40 rounded-xl" />
+        <Skeleton className="h-40" />
       ) : open.length === 0 ? (
         <EmptyState icon={CircleCheck} title="No open issues" />
       ) : (

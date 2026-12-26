@@ -84,12 +84,12 @@ function Connected({ organizationId, setting: { provider, model, baseUrl } }: Co
     onError: (error) => toast.error(error.message),
   })
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-5">
+    <div className="flex flex-wrap items-center justify-between gap-4 border bg-card p-5">
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">
           {AI_PROVIDERS[provider].label} <ToneBadge tone="good">Connected</ToneBadge>
         </p>
-        <p className="mt-1 font-mono text-[13px] break-all text-muted-foreground">
+        <p className="mt-1 font-mono text-xs break-all text-muted-foreground">
           {model} {baseUrl}
         </p>
       </div>

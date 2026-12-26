@@ -20,7 +20,7 @@ export function IssueLink({ issue, className }: { issue: Issue; className?: stri
 export function KindIcon({ kind }: { kind: Issue['kind'] }) {
   const { Icon } = KINDS[kind]
   return (
-    <span className="grid size-8 shrink-0 place-items-center rounded-lg border bg-muted text-muted-foreground">
+    <span className="grid size-8 shrink-0 place-items-center border bg-muted text-muted-foreground">
       <Icon className="size-4" aria-hidden />
     </span>
   )

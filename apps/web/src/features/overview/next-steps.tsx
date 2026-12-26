@@ -67,13 +67,13 @@ export function NextSteps() {
 type StepProps = Omit<ComponentProps<'a'>, 'title'> & { icon: LucideIcon; title: string; note: string }
 
 const StepLink = createLink(({ icon: Icon, title, note, ...props }: StepProps) => (
-  <li className="relative flex gap-3 rounded-xl border bg-card p-4 transition-colors hover:bg-muted/60">
+  <li className="relative flex gap-3 border bg-card p-4 transition-colors hover:bg-muted/60">
     <Icon className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
     <div className="min-w-0">
       <a {...props} className="row-link font-medium">
         {title}
       </a>
-      <p className="text-[13px] text-pretty text-muted-foreground">{note}</p>
+      <p className="text-xs text-pretty text-muted-foreground">{note}</p>
     </div>
   </li>
 ))

@@ -28,7 +28,7 @@ export function Minimap({ spans, total, plain, view, onChange }: MinimapProps) {
   return (
     <div
       aria-hidden
-      className="relative cursor-crosshair touch-none overflow-hidden rounded-lg bg-muted"
+      className="relative cursor-crosshair touch-none overflow-hidden bg-muted"
       style={{ height: HEIGHT + 8 }}
       onPointerDown={(e) => {
         const at = timeAt(e)
@@ -59,7 +59,7 @@ export function Minimap({ spans, total, plain, view, onChange }: MinimapProps) {
           <Shade style={{ left: 0, width: `${(from / total) * 100}%` }} />
           <Shade style={{ right: 0, width: `${(1 - to / total) * 100}%` }} />
           <span
-            className="absolute inset-y-0 cursor-grab rounded-sm ring-2 ring-primary ring-inset"
+            className="absolute inset-y-0 cursor-grab ring-2 ring-primary ring-inset"
             style={{ left: `${(from / total) * 100}%`, width: `${((to - from) / total) * 100}%` }}
           />
         </>
@@ -74,7 +74,7 @@ function Bars({ spans, total, plain }: Pick<MinimapProps, 'spans' | 'total' | 'p
   return spans.map((s, i) => (
     <span
       key={s.id}
-      className="absolute min-w-0.5 rounded-[1px]"
+      className="absolute min-w-0.5"
       style={{
         top: 4 + i * step,
         height: Math.max(1, step - 0.75),

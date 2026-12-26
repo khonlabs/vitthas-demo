@@ -23,7 +23,7 @@ The layout follows the dashboards of Railway and Vercel: one sidebar that stays,
 - The sidebar holds everything that moves between pages: the project menu, search, the pages of the project and its services. A service there opens on the overview. The top bar only has breadcrumbs and the filters of the page
 - A route's `staticData` tells the shell what it needs: `scope` for the filters, `crumb` for the name of a page below a menu item, and `wholeOrganization` for pages about every project, which leave the current project out of the menu and the breadcrumbs
 - Breadcrumbs lead back up, so only `_focus` pages, which have no top bar, use `BackLink`
-- The overview starts with the service map. Lines go from the caller to the service it calls, and the strip below a card names its data stores. `map-layout.ts` places the cards, so nobody arranges them by hand. Small screens show the same cards as a list
+- The overview starts with the service map. Lines go from the caller to the service it calls, and the strip below a card names its data stores. `map-layout.ts` places the cards, so nobody arranges them by hand. Every caller has its own place to turn, so its lines never lie on top of those of another caller. Small screens show the same cards as a list
 - Opening a service on the map shows a panel on the right and puts `open` in the URL, so the panel can be shared and the Back button closes it. The map stays usable next to it
 - Below 1024 px, a floating bar at the bottom has the four `pinned` pages of `components/shell/nav.ts`. The rest is behind Menu
 
@@ -35,7 +35,9 @@ Black, white and gray. Dark is the default. Light and the system setting are in 
 - Red is the only hue and always means that something is broken. Success and warnings differ by icon and shade. To give them a hue again, change `--good-*` and `--warn-*`
 - Text needs a contrast of 4.5 on its own background, and the borders of fields need 3
 - Black hides shadows, so menus and dialogs have a soft glow (`--elevation`) and dim the page behind them (`--overlay`)
-- Buttons, fields and menu items are rectangles with slightly round corners. Only badges are pills. Links in text are underlined, because color can't set them apart
+- The components are the Lyra style of shadcn/ui (`base-lyra` in `components.json`), and everything is square: no round corners, no dots that are circles, and lines on the map turn at right angles. The theme has no radius, so `rounded-lg` does nothing. Leave out `rounded-full` and `rounded-[...]`, which still work. Lyra keeps its switch round, ours is square
+- Text is JetBrains Mono, the font of Lyra, with Anuphan for Thai. It is wide, so there are two sizes for text: 13 px (`text-sm`, the default) and 12 px (`text-xs`) for notes, tables and controls. Titles are `text-xl` and `text-base`. Fields have 16 px on small screens, because Safari on iPhones zooms in on anything smaller
+- Links in text are underlined, because color can't set them apart
 - Content sits on cards (`--card`) with a thin border, a shade off the page. A list is one card with lines between its rows, made with `List`. Dots in the background (`dot-grid`) mean a map of services
 - The main action of a page is the one solid button. The others are outlined
 - `Segmented` has two looks: `tabs` chooses what the list below shows, and `buttons` is for filters and settings
@@ -44,7 +46,7 @@ The README shows three pages in `docs/images`. Take them again when these pages 
 
 ### Layers without color
 
-`apps/web/src/lib/layers.ts` gives each layer a shade, sometimes with stripes or dots, and an icon. Neighbors in a bar have shades far apart. Bars are never the only way to read a layer: names and times are next to them or in the tooltip. In the timeline, a hollow bar waits for the steps inside it, a filled bar is a step's own work, and a red outline is where an error was thrown.
+`apps/web/src/lib/layers.ts` gives each layer a shade, sometimes with stripes or dots, and an icon. Neighbors in a bar have shades far apart. Bars are never the only way to read a layer: names and times are next to them or in the tooltip. In the timeline, a step that enters a service shows the name of the service in place of its layer, a hollow bar waits for the steps inside it, a filled bar is a step's own work, and a red outline is where an error was thrown.
 
 ## States every part needs
 

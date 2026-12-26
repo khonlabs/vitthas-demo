@@ -22,15 +22,15 @@ export function Grouping({ group, grouping, rawMessages }: ErrorDetail) {
       }
     >
       {varies && (
-        <ul className="divide-y rounded-t-xl border border-b-0">
+        <ul className="divide-y border border-b-0">
           {rawMessages.map((text) => (
-            <li key={text} className="px-4 py-2.5 font-mono text-[13px] break-words">
+            <li key={text} className="px-4 py-2.5 font-mono text-xs break-words">
               {message === null ? text : <Message text={text} />}
             </li>
           ))}
         </ul>
       )}
-      <dl className="grid gap-2 rounded-xl border bg-muted p-4 text-[13px] [ul+&]:rounded-t-none">
+      <dl className="grid gap-2 border bg-muted p-4 text-xs">
         <Key label="Service">{group.service}</Key>
         <Key label="Type">{type}</Key>
         {message !== null && <Key label="Message">{message}</Key>}
@@ -52,7 +52,7 @@ export function Grouping({ group, grouping, rawMessages }: ErrorDetail) {
 const Message = ({ text }: { text: string }) =>
   messageParts(text).map((part, i) =>
     part.kind ? (
-      <mark key={i} className="rounded bg-warn-soft px-0.5 text-warn-ink">
+      <mark key={i} className="bg-warn-soft px-0.5 text-warn-ink">
         {part.text}
       </mark>
     ) : (

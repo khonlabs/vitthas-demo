@@ -12,7 +12,7 @@ declare module '@tanstack/react-router' {
 }
 
 const LINK =
-  'truncate rounded-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
+  'truncate text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring'
 
 /** Where this page is, and the way back up. */
 export function Breadcrumbs() {

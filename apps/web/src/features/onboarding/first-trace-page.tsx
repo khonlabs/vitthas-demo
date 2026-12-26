@@ -36,7 +36,7 @@ function WaitingProject({ project: { name, slug, organizationId } }: { project: 
         apiKey={createKey.data?.secret}
         keyHelp={
           !createKey.data && (
-            <p className="mt-2 flex flex-wrap items-center gap-x-3 text-[13px]">
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 text-xs">
               Lost the API key?
               <Button variant="outline" size="sm" disabled={createKey.isPending} onClick={create}>
                 Create a new one in this file
