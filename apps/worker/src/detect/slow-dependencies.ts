@@ -1,73 +1,98 @@
-import { count, epochMs, instant, isCounted, quantile, rawAs } from '@vitthas/clickhouse'
-import { chanceOf, ms, routeLabel, shortHash } from '@vitthas/core'
-import { suspectDeployOf } from '../suspect-deploy'
+import { count, epochMs, instant, isCounted, rawAs } from '@vitthas/clickhouse'
+import { ms, routeLabel, shortHash, type SlowStretch, slowStretches } from '@vitthas/core'
+import { requestsOn, suspectDeployOf } from '../suspect-deploy'
 import { type DetectContext, type Finding, numbered, type Window } from './finding'
 
 const HOUR = 60 * 60_000
 
-/** Being slow once or twice can happen at any time */
-const MIN_SLOW = 3
 /** More than half of the request is spent waiting, so the slowness comes from the dependency */
 const MIN_SHARE = 0.5
-/** A normal route is no slower than this. When other hours were faster, the real value is used. */
-const USUAL_SLOW = 0.1
-/** Every route is checked every hour, so chance has to be very unlikely or false alarms become routine */
-const MAX_CHANCE = 1e-5
 const EXAMPLES = 20
 const UNKNOWN_TARGET = 'an external service'
 
 /** Time spent waiting for external services, without the time used by services that also send traces */
 const WAIT = "service_layers['external']"
+const waitedAtLeast = (ms: number) => `${WAIT} >= ${Number(ms)}`
 
-type Hour = Awaited<ReturnType<typeof hoursOf>>[number]
+type Route = { service: string; route_id: string; method: string; route: string }
 
-function hoursOf({ clickhouse: { query }, project, slowMs }: DetectContext, { from, to }: Window) {
-  const slow = `${WAIT} >= ${Number(slowMs)}`
-  return query
+const requestsIn = ({ clickhouse: { query }, project }: DetectContext, { from, to }: Window) =>
+  query
     .table('requests')
     .where('project_id', 'eq', project.id)
     .where('start_time', 'gte', instant(from))
     .where('start_time', 'lt', instant(to))
     .where(isCounted(project.healthCheckPaths))
+
+/** Requests per minute of every route that had a slow one */
+function minutesOf(context: DetectContext, window: Window) {
+  const slow = waitedAtLeast(context.slowMs)
+  const slowRoutes = requestsIn(context, window)
+    .where((is) => is.raw(slow))
+    .select(['service', 'route_id'])
+    .groupBy(['service', 'route_id'])
+  return requestsIn(context, window)
+    .withCTE('slow_routes', slowRoutes)
+    .where((is) => is.raw('(service, route_id) IN (SELECT service, route_id FROM slow_routes)'))
     .select([
       'service',
       'route_id',
       'method',
       'route',
-      rawAs<string, 'hour'>('toStartOfHour(start_time)', 'hour'),
+      rawAs<string, 'minute'>('toStartOfMinute(start_time)', 'minute'),
       count('total'),
       count('slow', slow),
-      quantile(0.5, WAIT, 'wait'),
-      rawAs<number, 'share'>(`sum(${WAIT}) / sum(arraySum(mapValues(service_layers)))`, 'share'),
-      epochMs('min(start_time)', 'observed_ms'),
-      epochMs(`minIf(start_time, ${slow})`, 'first_ms'),
-      epochMs(`maxIf(start_time, ${slow})`, 'last_ms'),
-      rawAs<[string, string], 'first'>(
-        `argMinIf((environment, service_version), start_time, ${slow})`,
-        'first',
-      ),
+      epochMs(`minIf(start_time, ${slow})`, 'firstSlow'),
+      epochMs(`maxIf(start_time, ${slow})`, 'lastSlow'),
     ])
-    .groupBy(['service', 'route_id', 'method', 'route', 'hour'])
-    .orderBy('observed_ms')
+    .groupBy(['service', 'route_id', 'method', 'route', 'minute'])
+    .orderBy('minute')
     .execute()
 }
 
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)]
+/** How long the route waits in its slow stretches and at other times */
+async function waitsOf(context: DetectContext, window: Window, route: Route, stretches: SlowStretch[]) {
+  const within = stretches
+    .map(({ from, to }) => `toUnixTimestamp64Milli(start_time) BETWEEN ${from} AND ${to}`)
+    .join(' OR ')
+  const slow = waitedAtLeast(context.slowMs)
+  const [waits] = await requestsIn(context, window)
+    .where('service', 'eq', route.service)
+    .where('route_id', 'eq', route.route_id)
+    .select([
+      rawAs<number, 'typical'>(`quantileTDigestIf(0.5)(${WAIT}, ${within})`, 'typical'),
+      rawAs<number, 'share'>(
+        `sumIf(${WAIT}, ${within}) / sumIf(arraySum(mapValues(service_layers)), ${within})`,
+        'share',
+      ),
+      count('total', within),
+      count('others', `NOT (${within})`),
+      rawAs<number, 'usual'>(`quantileTDigestIf(0.5)(${WAIT}, NOT (${within}))`, 'usual'),
+      epochMs('min(start_time)', 'observed_ms'),
+      rawAs<[string, string], 'first'>(
+        `argMinIf((environment, service_version), start_time, ${slow} AND (${within}))`,
+        'first',
+      ),
+    ])
+    .execute()
+  return waits!
+}
 
 /** The dependency that the latest slow request waited for the longest. Null when sampling kept none. */
 async function targetOf(
   { clickhouse: { query }, project, slowMs }: DetectContext,
-  { service, route_id, last_ms }: Hour,
+  { service, route_id }: Route,
+  { to }: SlowStretch,
 ) {
   const traces = await query
     .table('requests')
     .select(['trace_id'])
     .where('project_id', 'eq', project.id)
-    .where('start_time', 'gte', instant(last_ms - HOUR))
-    .where('start_time', 'lte', instant(last_ms))
+    .where('start_time', 'gte', instant(to - HOUR))
+    .where('start_time', 'lte', instant(to))
     .where('route_id', 'eq', route_id)
     .where('sampled', 'eq', true)
-    .where((e) => e.raw(`${WAIT} >= ${Number(slowMs)}`))
+    .where((is) => is.raw(waitedAtLeast(slowMs)))
     .orderBy('start_time', 'DESC')
     .limit(EXAMPLES)
     .execute()
@@ -96,76 +121,88 @@ async function targetOf(
   return target ?? null
 }
 
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
-
-/** Tells unusually slow hours apart from hours that had a slow request by chance */
-function slowHoursOf(hours: Hour[]) {
-  const [candidates, calm] = [true, false].map((mostlySlow) =>
-    hours.filter((hour) => hour.slow >= hour.total / 2 === mostlySlow),
-  ) as [Hour[], Hour[]]
-  const seen = (sum(calm.map((hour) => hour.slow)) + 1) / (sum(calm.map((hour) => hour.total)) + 1)
-  const usual = Math.min(USUAL_SLOW, seen)
-  const slow = candidates.filter(
-    (hour) =>
-      hour.slow >= MIN_SLOW && hour.share >= MIN_SHARE && chanceOf(hour.slow, hour.total, usual) < MAX_CHANCE,
-  )
-  return { slow, calm }
-}
-
-async function findingOf(context: DetectContext, hours: Hour[]): Promise<Finding[]> {
-  const { slow, calm } = slowHoursOf(hours)
-  const [start, end, first] = [slow[0], slow.at(-1), hours[0]]
-  if (!start || !end || !first) return []
-
-  const target = await targetOf(context, end)
-  const [environment, version] = start.first
-  const suspect = suspectDeployOf(
-    { at: start.first_ms, version, absentSince: first.observed_ms },
-    context.deploys.filter((d) => d.service === start.service && d.environment === environment),
-  )
-  // This route has requests every hour. If the deploy were the cause, the first hour would already be slow.
-  const blamed = suspect && start.first_ms - suspect.ts < HOUR ? suspect : null
-
-  const typicalMs = median(slow.map((hour) => hour.wait)) ?? 0
-  const label = target?.target ?? UNKNOWN_TARGET
-  return [
-    {
-      kind: 'slow_dependency',
-      fingerprint: shortHash(['slow_dependency', start.route_id]),
-      title: `${routeLabel({ method: start.method, path: start.route })} waits ${ms(typicalMs)} for ${label}`,
-      service: start.service,
-      routeId: start.route_id,
-      evidence: numbered([
-        {
-          type: 'dependency',
-          target: label,
-          typicalMs,
-          share: median(slow.map((hour) => hour.share)) ?? 0,
-          usualMs: median(calm.map((hour) => hour.wait)) ?? null,
-          sampleSize: sum(slow.map((hour) => hour.total)),
-        },
-        ...(target
-          ? [
-              {
-                type: 'span' as const,
-                traceId: target.longest[0],
-                spanId: target.longest[1],
-                label,
-                durationMs: target.longest[2],
-              },
-            ]
-          : []),
-        ...(blamed ? [{ type: 'deployment' as const, deploy: blamed }] : []),
-      ]),
-      suspect: blamed,
-      firstSeen: start.first_ms,
-      lastSeen: end.last_ms,
+/** The deploy that made the route wait, if one did */
+async function suspectOf(
+  { clickhouse, project, deploys, slowMs }: DetectContext,
+  { service, route_id }: Route,
+  { from, total, slow }: SlowStretch,
+  { first: [environment, version], observed_ms }: Awaited<ReturnType<typeof waitsOf>>,
+) {
+  const suspect = await suspectDeployOf(
+    { at: from, version, absentSince: observed_ms },
+    deploys.filter((deploy) => deploy.service === service && deploy.environment === environment),
+    async (deploy) => {
+      const [atFirst] = await requestsOn(clickhouse, project.id, deploy)
+        .where('route_id', 'eq', route_id)
+        .where('start_time', 'lt', instant(from))
+        .select([count('total'), count('slow', waitedAtLeast(slowMs))])
+        .execute()
+      return {
+        atFirst: { count: atFirst!.total, failures: atFirst!.slow },
+        since: { count: total, failures: slow },
+      }
     },
-  ]
+  )
+  // Without versions there is no proof that the first requests were fine. A deploy shows its effect within the hour.
+  return suspect && from - suspect.ts < HOUR ? suspect : null
 }
 
-/** Routes that spend most of their time waiting for an external service. Checked hour by hour to catch short outages. */
+async function findingOf(context: DetectContext, window: Window, route: Route, stretches: SlowStretch[]) {
+  const [start, end] = [stretches[0]!, stretches.at(-1)!]
+  const waits = await waitsOf(context, window, route, stretches)
+  if (waits.share < MIN_SHARE) return []
+
+  const [target, suspect] = await Promise.all([
+    targetOf(context, route, end),
+    suspectOf(context, route, start, waits),
+  ])
+  const label = target?.target ?? UNKNOWN_TARGET
+  const finding: Finding = {
+    kind: 'slow_dependency',
+    fingerprint: shortHash(['slow_dependency', route.route_id]),
+    title: `${routeLabel({ method: route.method, path: route.route })} waits ${ms(waits.typical)} for ${label}`,
+    service: route.service,
+    routeId: route.route_id,
+    evidence: numbered([
+      {
+        type: 'dependency',
+        target: label,
+        typicalMs: waits.typical,
+        share: waits.share,
+        usualMs: waits.others > 0 ? waits.usual : null,
+        sampleSize: waits.total,
+      },
+      ...(target
+        ? [
+            {
+              type: 'span' as const,
+              traceId: target.longest[0],
+              spanId: target.longest[1],
+              label,
+              durationMs: target.longest[2],
+            },
+          ]
+        : []),
+      ...(suspect ? [{ type: 'deployment' as const, deploy: suspect }] : []),
+    ]),
+    suspect,
+    firstSeen: start.from,
+    lastSeen: end.to,
+  }
+  return [finding]
+}
+
+/** Routes that spend most of their time waiting for an external service, for a few minutes or for the whole period */
 export async function detectSlowDependencies(context: DetectContext, window: Window): Promise<Finding[]> {
-  const byRoute = Map.groupBy(await hoursOf(context, window), (hour) => hour.route_id)
-  return (await Promise.all([...byRoute.values()].map((hours) => findingOf(context, hours)))).flat()
+  const byRoute = Map.groupBy(await minutesOf(context, window), (minute) =>
+    [minute.service, minute.route_id].join('\n'),
+  )
+  const slowRoutes = Array.from(byRoute.values(), (minutes) => ({
+    route: minutes[0]!,
+    stretches: slowStretches(minutes),
+  })).filter(({ stretches }) => stretches.length > 0)
+  const findings = await Promise.all(
+    slowRoutes.map(({ route, stretches }) => findingOf(context, window, route, stretches)),
+  )
+  return findings.flat()
 }

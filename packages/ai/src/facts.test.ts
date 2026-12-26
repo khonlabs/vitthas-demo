@@ -39,3 +39,21 @@ test('the AI sees where the code failed and how many times', () => {
   expect(sent).toContain('OrdersService.create (src/orders.ts:63)')
   expect(sent).toContain('4 times')
 })
+
+test('a deploy that is not a suspect is not mentioned next to the numbers', () => {
+  const evidence: Evidence[] = [
+    {
+      id: 'E1',
+      type: 'metric',
+      metric: 'p95',
+      label: 'POST /orders',
+      unit: 'ms',
+      before: 100,
+      after: 400,
+      sampleSize: { before: 90, after: 80 },
+    },
+  ]
+  const [fact] = factsOf({ kind: 'latency_regression', title: 'POST /orders slowed', evidence }).evidence
+  expect(fact!.fact).toContain('was 100 ms before it got worse')
+  expect(fact!.fact).not.toContain('deploy')
+})

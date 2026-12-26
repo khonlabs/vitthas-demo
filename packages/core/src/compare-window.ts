@@ -6,7 +6,7 @@ export const COMPARE_MS = 2 * HOUR
 /** Routes with little traffic need a longer period than this to have enough requests */
 const MAX_COMPARE_MS = 24 * HOUR
 /** A process that just started is slow because its caches and connections are empty. That passes and is not caused by the new code. */
-const WARM_UP_MS = 2 * MINUTE
+export const WARM_UP_MS = 2 * MINUTE
 
 /** Requests from `from` until the deploy, compared with `start` until `to` */
 export type CompareWindow = { from: number; deployedAt: number; start: number; to: number }

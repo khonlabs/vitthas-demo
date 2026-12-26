@@ -56,9 +56,9 @@ export async function saveIssues(postgres: Database, issues: FoundIssue[]) {
           reopenedAt: sql`case when ${recurred} then ${found(issue.lastSeenAt)} else ${issue.reopenedAt} end`,
           resolvedAt: clearedWhenRecurred(issue.resolvedAt),
           resolvedBy: clearedWhenRecurred(issue.resolvedBy),
-          // The deploy that brought it back is not the one that caused it the first time
-          suspectDeploymentId: sql`case when ${recurred} then ${found(issue.suspectDeploymentId)}
-            else coalesce(${issue.suspectDeploymentId}, ${found(issue.suspectDeploymentId)}) end`,
+          // Follows the evidence too. More requests can show that the deploy was fine at first,
+          // and the deploy that brought it back is not the one that caused it the first time.
+          suspectDeploymentId: whileSettling(issue.suspectDeploymentId),
         },
       })
 }

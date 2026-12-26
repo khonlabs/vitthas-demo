@@ -37,6 +37,9 @@ The web app reads groups from ClickHouse and adds the status from `issue`. A new
 - It is the version that was running when the error first happened, or the latest deploy before that when the app sends no version
 - The error happened within 24 hours after the deploy
 - The quiet time before the deploy is longer than the time from the deploy to the error, so a rare error doesn't blame a deploy that happened to be close
+- The first requests on the new version don't show that it was fine. When the same routes answered well for a while and then a certainly larger share failed with this error, something else started it, such as an external service
+
+The last rule needs at least 5 errors, so a deploy can be named at first and cleared a little later. After two hours the suspect stays fixed, like the evidence.
 
 An error that comes back after it was resolved follows the same rules, counted from the moment it was marked as resolved.
 

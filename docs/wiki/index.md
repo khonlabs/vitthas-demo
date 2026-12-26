@@ -53,6 +53,7 @@ The project's memory, for people and LLMs. Read this page first, then open only 
 - [0021 Hide health checks when reading, never drop them](decisions/0021-hide-health-checks-when-reading.md)
 - [0022 Queued work continues the trace, but is measured apart](decisions/0022-link-queued-work-but-measure-it-apart.md)
 - [0023 Wrap the functions of an Elysia app instead of using `.trace()`](decisions/0023-wrap-elysia-instead-of-trace.md)
+- [0024 Blame a deploy only for what changed at that moment](decisions/0024-blame-only-what-changed-with-the-deploy.md)
 
 ## History and sources
 

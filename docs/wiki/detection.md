@@ -11,9 +11,11 @@ They are in `apps/worker/src/detect`. Each one reads the last 24 hours again on 
 | `latency_regression` | We are 99.9% sure that a route got more than 20% slower after a deploy, and its p95 grew by at least 10 ms |
 | `error_rate_regression` | We are 99% sure that the share of failures grew by more than 1 point after a deploy, with at least 5 failures |
 | `repeated_query` | The same query runs 5 or more times in one step, takes more than 20 ms in total, and this happens in at least 3 requests |
-| `slow_dependency` | Within an hour, at least half of the requests wait for an external service longer than the project's slow limit, waiting takes more than half of the request, and the odds of this being chance are below 1 in 100,000 |
+| `slow_dependency` | For at least 2 minutes, half of the requests or more wait for an external service longer than the project's slow limit, waiting takes more than half of the request, and the odds of this being chance are below 1 in 10,000 for the route |
 
 Latency only counts successful requests. Failed ones tend to end early or wait until they time out, so counting them would make a new error look like a faster route.
+
+`slow_dependency` looks for the stretch of time in which slow requests outnumber the others the most, in `packages/core/src/slow-stretch.ts`. It has no fixed hours, so a new outage counts from its first slow request, however long the route was fine before.
 
 Nobody waits for a [health check](decisions/0021-hide-health-checks-when-reading.md), so its speed and its queries never become an issue. One that starts to fail after a deploy does.
 
@@ -24,9 +26,25 @@ Nobody waits for a [health check](decisions/0021-hide-health-checks-when-reading
 1. Take the traces that pass through the deployed service, and split them into before and after by the version each trace really ran on
 2. Compare the 2 hours before with the 2 hours after, skipping the first 2 minutes while the new process warms up
 3. Routes with too few requests look further, up to 24 hours, but never past a deploy of any service in the project
-4. If several services deploy within 2 hours and the same route gets worse, blame the one whose own time grew more, or that has more new errors of its own
+4. When a route got worse, keep only the time right before and right after the deploy, as described below
+5. If several services deploy within 2 hours and the same route gets worse, blame the one whose own time grew more, or that has more new errors of its own
 
 There are five verdicts: failing more, slower, faster, about the same, and too few requests to compare.
+
+## Whether the deploy did it
+
+A deploy is only responsible for what changes at that moment. An outage of a payment provider five minutes later also makes the time after the deploy slower, so comparing two periods is not enough. The reasons are in [ADR 0024](decisions/0024-blame-only-what-changed-with-the-deploy.md).
+
+**Routes that got worse.** `packages/core/src/abrupt-change.ts` looks for other moments when the route suddenly changed, by a certain (99.9%) and noticeable difference (20% in time or 1 point in failures).
+
+- Before the deploy, only the time since the last such moment counts. A route that broke two minutes earlier was already like this, so the deploy did not do it
+- After the deploy, only the time until the route suddenly got worse again counts. Requests during the warm-up help to show that the new version was fine, but a change within the first 2 minutes is still the deploy's
+- What came later is an issue without a suspected deploy. It is left out when another issue says it better: `slow_dependency`, or the error behind the failures
+- A route that gets slower little by little has no such moment, so a memory leak is still blamed on the deploy that brought it
+
+**Errors, repeated queries and slow external services.** `suspectDeployOf` in `apps/worker/src/suspect-deploy.ts` first picks a deploy by time, as described in [Error grouping](error-grouping.md#the-suspected-deploy). It then clears that deploy when the first requests on the new version were fine and the share with the problem has certainly grown since. The first occurrence alone cannot tell, so the suspect can disappear within the first minutes of an issue.
+
+Both only trust requests that say which version they ran on. An app that sends no `service.version` is still split by time alone.
 
 ## When fewer traces are kept
 
@@ -71,8 +89,10 @@ Splitting by version makes no difference in this table because the simulated sys
 ## What it can't find yet
 
 - A route that gets slower without a deploy and without waiting for an external service, such as a table that grows until a query is slow. Use [alerts](alerts.md) for that
-- That an external service is at fault, when it starts to fail or slow down soon after a deploy. The issue is found, but it blames the deploy, because nothing checks whether the first requests after the deploy were still fine
-- A slow external service right away. `slow_dependency` looks at one clock hour at a time and needs half of its requests to be slow, so a problem that starts halfway through an hour takes up to 30 minutes
+- That something else is at fault, when it starts before the route had enough good requests on the new version. The first 2 minutes always count as the deploy's. After that it takes about 40 good requests for an outage that hits every request, and 100 for one that fails a sixth of them
+- That something else is behind an error that happened fewer than 5 times. A deploy that came shortly before it stays the suspect, even if the cause was another service that restarted
+- That a deploy is at fault, when its problem starts suddenly after many good requests, such as a connection pool that runs out. The issue is found, but names no deploy
+- An outage of an external service that lasts less than 2 minutes. Errors from it are still found
 - Routes with fewer than 20 requests on each side
 - Apps that don't send `service.version` and have no CI reporting deploys
 

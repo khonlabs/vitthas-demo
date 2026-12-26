@@ -34,7 +34,7 @@ export const MIN_SAMPLES = 20
 /** 99.9% confidence, because every route is checked every minute and even a small chance of error becomes a false alarm every day */
 const LATENCY_Z = 3.29
 /** It has to be certainly more than 20% slower to be worth reporting */
-const MEANINGFUL_RATIO = Math.log(1.2)
+export const MEANINGFUL_RATIO = Math.log(1.2)
 /** When a difference above 50% cannot be ruled out, the answer is unknown and not unchanged */
 const UNNOTICED_RATIO = Math.log(1.5)
 /** A route that answers in a few milliseconds can get several times slower without anyone noticing */
@@ -44,7 +44,7 @@ const MEANINGFUL_MS = 10
 const ERROR_Z = 2.58
 /** Once or twice in the first requests can be chance, even though the share looks high */
 const MIN_FAILURES = 5
-const MEANINGFUL_ERROR_RATE = 0.01
+export const MEANINGFUL_ERROR_RATE = 0.01
 const UNNOTICED_ERROR_RATE = 0.1
 
 export type LatencyChange = 'slower' | 'faster' | 'same' | 'unsure'
@@ -62,8 +62,11 @@ export function judgeLatency(before: Sample, after: Sample): LatencyChange {
   return Math.max(Math.abs(low), Math.abs(high)) < UNNOTICED_RATIO ? 'same' : 'unsure'
 }
 
+/** How many requests something happened to, out of all of them */
+export type Share = Pick<Sample, 'count' | 'failures'>
+
 /** Wilson confidence interval. Works with 0 failures or few requests. */
-function wilson({ count, failures }: Sample) {
+function wilson({ count, failures }: Share) {
   const rate = failures / count
   const z2 = ERROR_Z ** 2 / count
   const center = rate + z2 / 2
@@ -72,7 +75,7 @@ function wilson({ count, failures }: Sample) {
 }
 
 /** Newcombe confidence interval of the difference between failure rates */
-export function judgeErrors(before: Sample, after: Sample): ErrorChange {
+export function judgeErrors(before: Share, after: Share): ErrorChange {
   if (before.count === 0 || after.count === 0) return 'unsure'
   const [a, b] = [wilson(before), wilson(after)]
   const change = b.rate - a.rate
@@ -115,6 +118,10 @@ export type Comparison = Pick<RouteCompare, 'before' | 'after' | 'verdict' | 'to
   latency: LatencyChange
   errors: ErrorChange
 }
+
+/** Slower, failing more, or both */
+export const isWorse = ({ latency, errors }: Pick<Comparison, 'latency' | 'errors'>) =>
+  latency === 'slower' || errors === 'more'
 
 export function compareSamples(before: Sample, after: Sample): Comparison {
   const latency = judgeLatency(before, after)

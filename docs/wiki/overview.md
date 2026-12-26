@@ -14,7 +14,7 @@ Vitthas tells small teams without DevOps why their backend broke. It knows the s
 | Technology | How it works | Code |
 | --- | --- | --- |
 | Tail-based Sampling | Waits for the complete trace, then decides by what really happened: failed, slow, or picked at random. Every request is still counted. [Details and test results](sampling.md) | `apps/ingest/src/pipeline`, `packages/core/src/sampling.ts` |
-| Trace-Deploy Correlation | Ties each trace to the version it ran on, compares the same route before and after a deploy by layer with confidence intervals, and names the deploy a new error came from. See [Issue detection](detection.md) | `packages/clickhouse/src/compare-deploy.ts`, `packages/core/src/compare.ts`, `apps/worker/src/detect`, `apps/worker/src/suspect-deploy.ts` |
+| Trace-Deploy Correlation | Ties each trace to the version it ran on, compares the same route before and after a deploy by layer with confidence intervals, checks that the change came at that moment, and names the deploy a new error came from. See [Issue detection](detection.md) | `packages/clickhouse/src/compare-deploy.ts`, `packages/core/src/compare.ts`, `packages/core/src/abrupt-change.ts`, `apps/worker/src/detect`, `apps/worker/src/suspect-deploy.ts` |
 | Error Fingerprinting | Groups the same error by its type, its message without the parts that change, and the app function where it happened. See [Error grouping](error-grouping.md) | `packages/core/src/fingerprint.ts`, `apps/worker/src/jobs/group-errors.ts` |
 
 The status of each part is in the [plan](plan.md).

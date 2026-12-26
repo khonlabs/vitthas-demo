@@ -1,7 +1,7 @@
 {
- "measuredAt": "2026-12-25T22:00:46.649Z",
+ "measuredAt": "2026-12-26T00:53:15.630Z",
  "machine": {
-  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.30GHz",
   "cpus": 4,
   "memoryGb": 16
  },
@@ -24,33 +24,23 @@
       "blames": "orders"
      }
     ],
-    "incidentAt": 1798232155538,
+    "incidentAt": 1798242507621,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.0007,
+    "minutes": 24.001116666666668,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /orders slowed from 10 ms to 80 ms",
+      "title": "GET /orders slowed from 8.4 ms to 71 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232325481
-     },
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798232289787
+      "reportedAt": 1798242678609
      },
      {
       "kind": "repeated_query",
@@ -60,7 +50,7 @@
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232203876
+      "reportedAt": 1798242556598
      }
     ]
    },
@@ -75,23 +65,23 @@
       "blames": "catalog"
      }
     ],
-    "incidentAt": 1798232155535,
+    "incidentAt": 1798242507621,
     "culprit": {
      "service": "catalog",
      "version": "2.4.0"
     },
     "deploys": 3,
-    "minutes": 24.00095,
+    "minutes": 24.00865,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /search slowed from 20 ms to 139 ms",
+      "title": "GET /search slowed from 19 ms to 136 ms",
       "service": "catalog",
       "blames": {
        "service": "catalog",
        "version": "2.4.0"
       },
-      "reportedAt": 1798232325646
+      "reportedAt": 1798242678795
      }
     ]
    },
@@ -113,23 +103,23 @@
       "errorType": "TypeError"
      }
     ],
-    "incidentAt": 1798232155540,
+    "incidentAt": 1798242507624,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.002683333333334,
+    "minutes": 24.009366666666665,
     "reported": [
      {
       "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "title": "TypeError: undefined is not an object (evaluating 'coupon.code')",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232289787
+      "reportedAt": 1798242522118
      },
      {
       "kind": "error_rate_regression",
@@ -139,17 +129,7 @@
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232387120
-     },
-     {
-      "kind": "error",
-      "title": "TypeError: undefined is not an object (evaluating 'coupon.code')",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798232169420
+      "reportedAt": 1798242678982
      }
     ]
    },
@@ -176,33 +156,43 @@
       "blames": "orders"
      }
     ],
-    "incidentAt": 1798232155537,
+    "incidentAt": 1798242507622,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.000333333333334,
+    "minutes": 24.006416666666667,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /orders slowed from 11 ms to 88 ms",
+      "title": "GET /orders/:id slowed from 10 ms to 72 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232325951
+      "reportedAt": 1798242679233
      },
      {
       "kind": "latency_regression",
-      "title": "POST /orders slowed from 129 ms to 179 ms",
+      "title": "GET /orders slowed from 8.4 ms to 73 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232325951
+      "reportedAt": 1798242679233
+     },
+     {
+      "kind": "latency_regression",
+      "title": "POST /orders slowed from 127 ms to 177 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798242679233
      },
      {
       "kind": "error",
@@ -212,17 +202,7 @@
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232289787
-     },
-     {
-      "kind": "latency_regression",
-      "title": "GET /orders/:id slowed from 11 ms to 88 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798232325951
+      "reportedAt": 1798242642556
      }
     ]
    },
@@ -237,23 +217,30 @@
       "blames": "catalog"
      }
     ],
-    "incidentAt": 1798232155533,
+    "incidentAt": 1798242507619,
     "culprit": {
      "service": "catalog",
      "version": "2.4.0"
     },
     "deploys": 3,
-    "minutes": 24.015966666666667,
+    "minutes": 24.001666666666665,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "POST /orders slowed from 124 ms to 347 ms",
+      "title": "POST /orders slowed from 124 ms to 324 ms",
       "service": "catalog",
       "blames": {
        "service": "catalog",
        "version": "2.4.0"
       },
-      "reportedAt": 1798232326111
+      "reportedAt": 1798242679431
+     },
+     {
+      "kind": "error",
+      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "service": "orders",
+      "blames": null,
+      "reportedAt": 1798242522118
      }
     ]
    },
@@ -268,23 +255,23 @@
       "blames": "orders"
      }
     ],
-    "incidentAt": 1798232155538,
+    "incidentAt": 1798242507622,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.0046,
+    "minutes": 24.0037,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /orders/:id slowed from 13 ms to 336 ms",
+      "title": "GET /orders/:id slowed from 12 ms to 316 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798232387760
+      "reportedAt": 1798242741332
      }
     ]
    },
@@ -298,27 +285,17 @@
       "service": "orders"
      }
     ],
-    "incidentAt": 1798232155539,
+    "incidentAt": 1798242507625,
     "culprit": null,
     "deploys": 2,
-    "minutes": 24.007583333333333,
+    "minutes": 24.003566666666668,
     "reported": [
      {
-      "kind": "latency_regression",
-      "title": "POST /orders slowed from 129 ms to 4.05 s",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798232265105
-     },
-     {
       "kind": "slow_dependency",
-      "title": "POST /orders waits 2.41 s for payments.localhost",
+      "title": "POST /orders waits 2.44 s for payments.localhost",
       "service": "orders",
       "blames": null,
-      "reportedAt": 1798232449531
+      "reportedAt": 1798242679683
      }
     ]
    },
@@ -333,30 +310,17 @@
       "errorType": "HttpError"
      }
     ],
-    "incidentAt": 1798232155537,
+    "incidentAt": 1798242507625,
     "culprit": null,
     "deploys": 2,
-    "minutes": 24.00235,
+    "minutes": 24.0001,
     "reported": [
-     {
-      "kind": "error_rate_regression",
-      "title": "POST /orders failures rose from 0% to 15%",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798232204415
-     },
      {
       "kind": "error",
       "title": "HttpError: payments.localhost responded 503",
       "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798232189462
+      "blames": null,
+      "reportedAt": 1798242532162
      }
     ]
    },
@@ -367,19 +331,8 @@
     "incidentAt": null,
     "culprit": null,
     "deploys": 3,
-    "minutes": 24.000866666666667,
-    "reported": [
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798232289787
-     }
-    ]
+    "minutes": 24.001533333333334,
+    "reported": []
    },
    {
     "incident": "order-history-items",
@@ -398,24 +351,14 @@
       "blames": "orders"
      }
     ],
-    "incidentAt": 1798233697033,
+    "incidentAt": 1798244046108,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.001833333333334,
+    "minutes": 24.0032,
     "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "GET /orders slowed from 10.0 ms to 77 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798233882761
-     },
      {
       "kind": "repeated_query",
       "title": "GET /orders runs the same query about 30 times per request",
@@ -424,7 +367,17 @@
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798233819723
+      "reportedAt": 1798244111743
+     },
+     {
+      "kind": "latency_regression",
+      "title": "GET /orders slowed from 8.9 ms to 72 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244238855
      }
     ]
    },
@@ -439,23 +392,23 @@
       "blames": "catalog"
      }
     ],
-    "incidentAt": 1798233697032,
+    "incidentAt": 1798244046112,
     "culprit": {
      "service": "catalog",
      "version": "2.4.0"
     },
     "deploys": 3,
-    "minutes": 24.008433333333333,
+    "minutes": 24.00045,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /search slowed from 21 ms to 142 ms",
+      "title": "GET /search slowed from 22 ms to 144 ms",
       "service": "catalog",
       "blames": {
        "service": "catalog",
        "version": "2.4.0"
       },
-      "reportedAt": 1798233882913
+      "reportedAt": 1798244239080
      }
     ]
    },
@@ -477,13 +430,350 @@
       "errorType": "TypeError"
      }
     ],
-    "incidentAt": 1798233697037,
+    "incidentAt": 1798244046110,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.00273333333333,
+    "minutes": 24.004333333333335,
+    "reported": [
+     {
+      "kind": "error_rate_regression",
+      "title": "POST /orders failures rose from 0% to 9.7%",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244303201
+     },
+     {
+      "kind": "error",
+      "title": "TypeError: undefined is not an object (evaluating 'coupon.code')",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244055871
+     }
+    ]
+   },
+   {
+    "incident": "hashed-sessions",
+    "keptPercent": 25,
+    "expected": [
+     {
+      "kind": "latency_regression",
+      "route": "GET /orders",
+      "service": "orders",
+      "blames": "orders"
+     },
+     {
+      "kind": "latency_regression",
+      "route": "GET /orders/:id",
+      "service": "orders",
+      "blames": "orders"
+     },
+     {
+      "kind": "latency_regression",
+      "route": "POST /orders",
+      "service": "orders",
+      "blames": "orders"
+     }
+    ],
+    "incidentAt": 1798244046111,
+    "culprit": {
+     "service": "orders",
+     "version": "1.6.0"
+    },
+    "deploys": 3,
+    "minutes": 24.0105,
+    "reported": [
+     {
+      "kind": "latency_regression",
+      "title": "GET /orders slowed from 9.4 ms to 78 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244239508
+     },
+     {
+      "kind": "latency_regression",
+      "title": "POST /orders slowed from 119 ms to 178 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244239508
+     },
+     {
+      "kind": "error",
+      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244176487
+     },
+     {
+      "kind": "latency_regression",
+      "title": "GET /orders/:id slowed from 11 ms to 78 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244239508
+     }
+    ]
+   },
+   {
+    "incident": "effective-prices",
+    "keptPercent": 25,
+    "expected": [
+     {
+      "kind": "latency_regression",
+      "route": "POST /orders",
+      "service": "catalog",
+      "blames": "catalog"
+     }
+    ],
+    "incidentAt": 1798244046106,
+    "culprit": {
+     "service": "catalog",
+     "version": "2.4.0"
+    },
+    "deploys": 3,
+    "minutes": 24.00555,
+    "reported": [
+     {
+      "kind": "latency_regression",
+      "title": "POST /orders slowed from 120 ms to 342 ms",
+      "service": "catalog",
+      "blames": {
+       "service": "catalog",
+       "version": "2.4.0"
+      },
+      "reportedAt": 1798244239694
+     },
+     {
+      "kind": "error",
+      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "service": "orders",
+      "blames": null,
+      "reportedAt": 1798243755561
+     }
+    ]
+   },
+   {
+    "incident": "shipment-status",
+    "keptPercent": 25,
+    "expected": [
+     {
+      "kind": "latency_regression",
+      "route": "GET /orders/:id",
+      "service": "orders",
+      "blames": "orders"
+     }
+    ],
+    "incidentAt": 1798244046116,
+    "culprit": {
+     "service": "orders",
+     "version": "1.6.0"
+    },
+    "deploys": 3,
+    "minutes": 24.000766666666667,
+    "reported": [
+     {
+      "kind": "error",
+      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244176487
+     },
+     {
+      "kind": "latency_regression",
+      "title": "GET /orders/:id slowed from 10 ms to 316 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798244239850
+     }
+    ]
+   },
+   {
+    "incident": "slow-payments",
+    "keptPercent": 25,
+    "expected": [
+     {
+      "kind": "slow_dependency",
+      "route": "POST /orders",
+      "service": "orders"
+     }
+    ],
+    "incidentAt": 1798244046112,
+    "culprit": null,
+    "deploys": 2,
+    "minutes": 24.001533333333334,
+    "reported": [
+     {
+      "kind": "slow_dependency",
+      "title": "POST /orders waits 2.50 s for payments.localhost",
+      "service": "orders",
+      "blames": null,
+      "reportedAt": 1798244240056
+     }
+    ]
+   },
+   {
+    "incident": "failing-payments",
+    "keptPercent": 25,
+    "expected": [
+     {
+      "kind": "error",
+      "route": "POST /orders",
+      "service": "orders",
+      "errorType": "HttpError"
+     }
+    ],
+    "incidentAt": 1798244046116,
+    "culprit": null,
+    "deploys": 2,
+    "minutes": 24.011033333333334,
+    "reported": [
+     {
+      "kind": "error",
+      "title": "HttpError: payments.localhost responded 503",
+      "service": "orders",
+      "blames": null,
+      "reportedAt": 1798244065910
+     }
+    ]
+   },
+   {
+    "incident": null,
+    "keptPercent": 25,
+    "expected": [],
+    "incidentAt": null,
+    "culprit": null,
+    "deploys": 3,
+    "minutes": 24.001533333333334,
+    "reported": []
+   },
+   {
+    "incident": "order-history-items",
+    "keptPercent": 5,
+    "expected": [
+     {
+      "kind": "latency_regression",
+      "route": "GET /orders",
+      "service": "orders",
+      "blames": "orders"
+     },
+     {
+      "kind": "repeated_query",
+      "route": "GET /orders",
+      "service": "orders",
+      "blames": "orders"
+     }
+    ],
+    "incidentAt": 1798245584869,
+    "culprit": {
+     "service": "orders",
+     "version": "1.6.0"
+    },
+    "deploys": 3,
+    "minutes": 24.00235,
+    "reported": [
+     {
+      "kind": "latency_regression",
+      "title": "GET /orders slowed from 8.8 ms to 70 ms",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798245784823
+     },
+     {
+      "kind": "repeated_query",
+      "title": "GET /orders runs the same query about 30 times per request",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798245719616
+     }
+    ]
+   },
+   {
+    "incident": "search-descriptions",
+    "keptPercent": 5,
+    "expected": [
+     {
+      "kind": "latency_regression",
+      "route": "GET /search",
+      "service": "catalog",
+      "blames": "catalog"
+     }
+    ],
+    "incidentAt": 1798245584867,
+    "culprit": {
+     "service": "catalog",
+     "version": "2.4.0"
+    },
+    "deploys": 3,
+    "minutes": 24.011666666666667,
+    "reported": [
+     {
+      "kind": "latency_regression",
+      "title": "GET /search slowed from 18 ms to 143 ms",
+      "service": "catalog",
+      "blames": {
+       "service": "catalog",
+       "version": "2.4.0"
+      },
+      "reportedAt": 1798245785004
+     }
+    ]
+   },
+   {
+    "incident": "coupon-details",
+    "keptPercent": 5,
+    "expected": [
+     {
+      "kind": "error_rate_regression",
+      "route": "POST /orders",
+      "service": "orders",
+      "blames": "orders"
+     },
+     {
+      "kind": "error",
+      "route": "POST /orders",
+      "service": "orders",
+      "blames": "orders",
+      "errorType": "TypeError"
+     }
+    ],
+    "incidentAt": 1798245584868,
+    "culprit": {
+     "service": "orders",
+     "version": "1.6.0"
+    },
+    "deploys": 3,
+    "minutes": 24.002366666666667,
     "reported": [
      {
       "kind": "error_rate_regression",
@@ -493,7 +783,17 @@
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798234009659
+      "reportedAt": 1798245785156
+     },
+     {
+      "kind": "error",
+      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798245720452
      },
      {
       "kind": "error",
@@ -503,373 +803,7 @@
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798233742473
-     }
-    ]
-   },
-   {
-    "incident": "hashed-sessions",
-    "keptPercent": 25,
-    "expected": [
-     {
-      "kind": "latency_regression",
-      "route": "GET /orders",
-      "service": "orders",
-      "blames": "orders"
-     },
-     {
-      "kind": "latency_regression",
-      "route": "GET /orders/:id",
-      "service": "orders",
-      "blames": "orders"
-     },
-     {
-      "kind": "latency_regression",
-      "route": "POST /orders",
-      "service": "orders",
-      "blames": "orders"
-     }
-    ],
-    "incidentAt": 1798233697035,
-    "culprit": {
-     "service": "orders",
-     "version": "1.6.0"
-    },
-    "deploys": 3,
-    "minutes": 24.009616666666666,
-    "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "GET /orders/:id slowed from 11 ms to 86 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798233883212
-     },
-     {
-      "kind": "latency_regression",
-      "title": "POST /orders slowed from 122 ms to 186 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798233883212
-     },
-     {
-      "kind": "latency_regression",
-      "title": "GET /orders slowed from 11 ms to 88 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798233883212
-     }
-    ]
-   },
-   {
-    "incident": "effective-prices",
-    "keptPercent": 25,
-    "expected": [
-     {
-      "kind": "latency_regression",
-      "route": "POST /orders",
-      "service": "catalog",
-      "blames": "catalog"
-     }
-    ],
-    "incidentAt": 1798233697034,
-    "culprit": {
-     "service": "catalog",
-     "version": "2.4.0"
-    },
-    "deploys": 3,
-    "minutes": 24.002016666666666,
-    "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "POST /orders slowed from 117 ms to 331 ms",
-      "service": "catalog",
-      "blames": {
-       "service": "catalog",
-       "version": "2.4.0"
-      },
-      "reportedAt": 1798233883368
-     }
-    ]
-   },
-   {
-    "incident": "shipment-status",
-    "keptPercent": 25,
-    "expected": [
-     {
-      "kind": "latency_regression",
-      "route": "GET /orders/:id",
-      "service": "orders",
-      "blames": "orders"
-     }
-    ],
-    "incidentAt": 1798233697034,
-    "culprit": {
-     "service": "orders",
-     "version": "1.6.0"
-    },
-    "deploys": 3,
-    "minutes": 24.00015,
-    "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "GET /orders/:id slowed from 11 ms to 341 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798233883555
-     },
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798233832715
-     }
-    ]
-   },
-   {
-    "incident": "slow-payments",
-    "keptPercent": 25,
-    "expected": [
-     {
-      "kind": "slow_dependency",
-      "route": "POST /orders",
-      "service": "orders"
-     }
-    ],
-    "incidentAt": 1798233697038,
-    "culprit": null,
-    "deploys": 2,
-    "minutes": 24.013566666666666,
-    "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "POST /orders slowed from 130 ms to 4.30 s",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798233755854
-     },
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798233832715
-     }
-    ]
-   },
-   {
-    "incident": "failing-payments",
-    "keptPercent": 25,
-    "expected": [
-     {
-      "kind": "error",
-      "route": "POST /orders",
-      "service": "orders",
-      "errorType": "HttpError"
-     }
-    ],
-    "incidentAt": 1798233697038,
-    "culprit": null,
-    "deploys": 2,
-    "minutes": 24.013416666666668,
-    "reported": [
-     {
-      "kind": "error_rate_regression",
-      "title": "POST /orders failures rose from 0% to 16%",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798233755963
-     },
-     {
-      "kind": "error",
-      "title": "HttpError: payments.localhost responded 503",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798233712394
-     },
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798233832715
-     }
-    ]
-   },
-   {
-    "incident": null,
-    "keptPercent": 25,
-    "expected": [],
-    "incidentAt": null,
-    "culprit": null,
-    "deploys": 3,
-    "minutes": 24.000783333333334,
-    "reported": []
-   },
-   {
-    "incident": "order-history-items",
-    "keptPercent": 5,
-    "expected": [
-     {
-      "kind": "latency_regression",
-      "route": "GET /orders",
-      "service": "orders",
-      "blames": "orders"
-     },
-     {
-      "kind": "repeated_query",
-      "route": "GET /orders",
-      "service": "orders",
-      "blames": "orders"
-     }
-    ],
-    "incidentAt": 1798235236037,
-    "culprit": {
-     "service": "orders",
-     "version": "1.6.0"
-    },
-    "deploys": 3,
-    "minutes": 24.00123333333333,
-    "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "GET /orders slowed from 11 ms to 85 ms",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798235430358
-     },
-     {
-      "kind": "repeated_query",
-      "title": "GET /orders runs the same query about 30 times per request",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798235299046
-     }
-    ]
-   },
-   {
-    "incident": "search-descriptions",
-    "keptPercent": 5,
-    "expected": [
-     {
-      "kind": "latency_regression",
-      "route": "GET /search",
-      "service": "catalog",
-      "blames": "catalog"
-     }
-    ],
-    "incidentAt": 1798235236032,
-    "culprit": {
-     "service": "catalog",
-     "version": "2.4.0"
-    },
-    "deploys": 3,
-    "minutes": 24.005366666666667,
-    "reported": [
-     {
-      "kind": "latency_regression",
-      "title": "GET /search slowed from 22 ms to 172 ms",
-      "service": "catalog",
-      "blames": {
-       "service": "catalog",
-       "version": "2.4.0"
-      },
-      "reportedAt": 1798235430609
-     }
-    ]
-   },
-   {
-    "incident": "coupon-details",
-    "keptPercent": 5,
-    "expected": [
-     {
-      "kind": "error_rate_regression",
-      "route": "POST /orders",
-      "service": "orders",
-      "blames": "orders"
-     },
-     {
-      "kind": "error",
-      "route": "POST /orders",
-      "service": "orders",
-      "blames": "orders",
-      "errorType": "TypeError"
-     }
-    ],
-    "incidentAt": 1798235236034,
-    "culprit": {
-     "service": "orders",
-     "version": "1.6.0"
-    },
-    "deploys": 3,
-    "minutes": 24.009033333333335,
-    "reported": [
-     {
-      "kind": "error",
-      "title": "TypeError: undefined is not an object (evaluating 'coupon.code')",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798235255487
-     },
-     {
-      "kind": "error_rate_regression",
-      "title": "POST /orders failures rose from 0% to 14%",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798235430869
-     },
-     {
-      "kind": "latency_regression",
-      "title": "GET /search slowed from 22 ms to 32 ms",
-      "service": "catalog",
-      "blames": {
-       "service": "catalog",
-       "version": "2.3.0"
-      },
-      "reportedAt": 1798235564526
+      "reportedAt": 1798245599893
      }
     ]
    },
@@ -896,53 +830,43 @@
       "blames": "orders"
      }
     ],
-    "incidentAt": 1798235236033,
+    "incidentAt": 1798245584872,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.009,
+    "minutes": 24.00198333333333,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /orders/:id slowed from 13 ms to 99 ms",
+      "title": "POST /orders slowed from 123 ms to 164 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798235431126
+      "reportedAt": 1798245785377
      },
      {
       "kind": "latency_regression",
-      "title": "POST /orders slowed from 135 ms to 198 ms",
+      "title": "GET /orders/:id slowed from 10 ms to 72 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798235431126
-     },
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.6.0"
-      },
-      "reportedAt": 1798235375909
+      "reportedAt": 1798245785377
      },
      {
       "kind": "latency_regression",
-      "title": "GET /orders slowed from 12 ms to 96 ms",
+      "title": "GET /orders slowed from 9.3 ms to 59 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798235431126
+      "reportedAt": 1798245785377
      }
     ]
    },
@@ -957,37 +881,23 @@
       "blames": "catalog"
      }
     ],
-    "incidentAt": 1798235236033,
+    "incidentAt": 1798245584868,
     "culprit": {
      "service": "catalog",
      "version": "2.4.0"
     },
     "deploys": 3,
-    "minutes": 24.008966666666666,
+    "minutes": 24.001683333333332,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "POST /orders slowed from 132 ms to 387 ms",
+      "title": "POST /orders slowed from 121 ms to 330 ms",
       "service": "catalog",
       "blames": {
        "service": "catalog",
        "version": "2.4.0"
       },
-      "reportedAt": 1798235431380
-     },
-     {
-      "kind": "error",
-      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
-      "service": "orders",
-      "blames": null,
-      "reportedAt": 1798234955022
-     },
-     {
-      "kind": "error",
-      "title": "ECONNRESET: ECONNRESET: The socket connection was closed unexpectedly. For more information, pass `verbose: true` in the second argument to fetch()",
-      "service": "orders",
-      "blames": null,
-      "reportedAt": 1798235245451
+      "reportedAt": 1798245785603
      }
     ]
    },
@@ -1002,23 +912,33 @@
       "blames": "orders"
      }
     ],
-    "incidentAt": 1798235236036,
+    "incidentAt": 1798245584870,
     "culprit": {
      "service": "orders",
      "version": "1.6.0"
     },
     "deploys": 3,
-    "minutes": 24.007633333333334,
+    "minutes": 24.00215,
     "reported": [
      {
       "kind": "latency_regression",
-      "title": "GET /orders/:id slowed from 12 ms to 326 ms",
+      "title": "GET /orders/:id slowed from 11 ms to 326 ms",
       "service": "orders",
       "blames": {
        "service": "orders",
        "version": "1.6.0"
       },
-      "reportedAt": 1798235431569
+      "reportedAt": 1798245785756
+     },
+     {
+      "kind": "error",
+      "title": "ECONNREFUSED: ECONNREFUSED: Unable to connect. Is the computer able to access the url?",
+      "service": "orders",
+      "blames": {
+       "service": "orders",
+       "version": "1.6.0"
+      },
+      "reportedAt": 1798245720452
      }
     ]
    },
@@ -1032,30 +952,17 @@
       "service": "orders"
      }
     ],
-    "incidentAt": 1798235236037,
+    "incidentAt": 1798245584868,
     "culprit": null,
     "deploys": 2,
-    "minutes": 24.0001,
+    "minutes": 24.000283333333332,
     "reported": [
      {
-      "kind": "latency_regression",
-      "title": "POST /orders slowed from 129 ms to 4.21 s",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798235299723
-     },
-     {
       "kind": "slow_dependency",
-      "title": "POST /orders waits 1.44 s for payments.localhost",
+      "title": "POST /orders waits 2.52 s for payments.localhost",
       "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798235965629
+      "blames": null,
+      "reportedAt": 1798245785879
      }
     ]
    },
@@ -1070,30 +977,17 @@
       "errorType": "HttpError"
      }
     ],
-    "incidentAt": 1798235236033,
+    "incidentAt": 1798245584869,
     "culprit": null,
     "deploys": 2,
-    "minutes": 24.002633333333332,
+    "minutes": 24.000133333333334,
     "reported": [
-     {
-      "kind": "error_rate_regression",
-      "title": "POST /orders failures rose from 0% to 17%",
-      "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798235431887
-     },
      {
       "kind": "error",
       "title": "HttpError: payments.localhost responded 503",
       "service": "orders",
-      "blames": {
-       "service": "orders",
-       "version": "1.5.0"
-      },
-      "reportedAt": 1798235245451
+      "blames": null,
+      "reportedAt": 1798245619941
      }
     ]
    },
@@ -1104,40 +998,40 @@
     "incidentAt": null,
     "culprit": null,
     "deploys": 3,
-    "minutes": 24.009133333333335,
+    "minutes": 24.01145,
     "reported": []
    }
   ],
   "storage": [
    {
     "table": "spans",
-    "rows": 612814,
-    "bytes": 20374638
+    "rows": 658136,
+    "bytes": 21530565
    },
    {
     "table": "requests",
-    "rows": 178784,
-    "bytes": 18476501
+    "rows": 178186,
+    "bytes": 18276729
    },
    {
     "table": "request_stats_1m",
-    "rows": 5111,
-    "bytes": 1100365
+    "rows": 5126,
+    "bytes": 1093233
    },
    {
     "table": "exceptions",
-    "rows": 383,
-    "bytes": 23988
-   },
-   {
-    "table": "error_groups",
-    "rows": 18,
-    "bytes": 12035
+    "rows": 424,
+    "bytes": 45714
    },
    {
     "table": "service_versions",
-    "rows": 131,
-    "bytes": 8251
+    "rows": 129,
+    "bytes": 5857
+   },
+   {
+    "table": "error_groups",
+    "rows": 13,
+    "bytes": 5448
    },
    {
     "table": "schema_migrations",

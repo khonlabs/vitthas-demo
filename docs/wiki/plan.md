@@ -55,7 +55,7 @@ SDK overhead, what one receiver can take and detection on real apps are measured
 
 Left is the study of how fast people find a cause compared with logs. Its data, tools and analysis are ready, but it needs 12 to 16 participants and someone to sit with them. The steps are in the [study guide](../../evaluation/root-cause/README.md).
 
-Before the study, decide whether to fix how detection handles [external services](detection.md#what-it-cant-find-yet). It blames a deploy for a slow payment provider, and that is one of the four problems participants solve. The recordings hold the raw traces, so a fix needs no new recording.
+The study uses the recordings from before [ADR 0024](decisions/0024-blame-only-what-changed-with-the-deploy.md), which hold raw traces. Participants see them through the current detection, so the slow payment provider is no longer blamed on a deploy.
 
 ## Order
 

@@ -109,6 +109,7 @@ sequenceDiagram
     Worker->>CH: read all groups
     Worker->>PG: read the saved issues
     Worker->>PG: find the suspected deploy of groups with something new
+    Worker->>CH: were the first requests after that deploy still fine?
     alt this group has no issue yet
       Worker->>PG: create an issue with evidence
     else resolved, and it happened after that
@@ -142,6 +143,8 @@ sequenceDiagram
       alt too few requests to compare
         Worker->>CH: look further, up to the neighboring deploys, and compare again
       else sure that it got worse
+        Worker->>CH: requests in short slices, to see when the route suddenly changed
+        Worker->>CH: compare again, only right before and right after the deploy
         Worker->>CH: find the step or error that grew, from traces
       end
     end
